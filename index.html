@@ -283,6 +283,13 @@ table.cst td.hot{color:var(--bad);font-weight:600}
 .ftleg{font-size:11.5px;color:var(--muted);line-height:1.45}
 .notebox{font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:8px;padding:7px 9px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:65ch}
 .notebox b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.notebox .ntext{display:block}
+/* on Learn cards a long note stops at 3 lines; tap it for the rest */
+.case .notebox .ntext{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.case .notebox.open .ntext{display:block;-webkit-line-clamp:none}
+.case .notebox.clamp{cursor:pointer}
+.case .notebox.clamp::after{content:"More";display:block;margin-top:3px;font-size:12px;font-weight:700;color:var(--muted)}
+.case .notebox.clamp.open::after{content:"Less"}
 .moreinner textarea{font-family:var(--f-body);font-size:13px;word-break:normal}
 .recog{font-family:var(--f-mono);font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
 .pickbox{display:flex;flex-direction:column;gap:6px}
@@ -2408,7 +2415,7 @@ const FT_LEGEND = `<p class="ftleg">wr wrist · Ri / Li right / left index · Rt
 function ftHTML(alg, legend){ const h = fingerHints(alg); if (!h) return '';
   return `<div class="ft" aria-label="Fingertrick suggestions">${h.map(x=>`${x.rg?'<span class="ftg" title="Regrip here" aria-label="regrip">‖</span>':''}<span class="ftk${x.f==='?'?' q':''}" title="${esc(x.t)}: ${esc(FT_NAME[x.f])}"><b>${esc(x.t)}</b><i>${x.f}</i></span>`).join('')}</div>${legend===false?'':FT_LEGEND}`; }
 const noteOf = c => (D.notes[c.id]||'').trim();
-const noteHTML = c => noteOf(c) ? `<p class="notebox"><b>Your notes</b><br>${esc(noteOf(c))}</p>` : '';
+const noteHTML = c => noteOf(c) ? `<p class="notebox"><b>Your notes</b><span class="ntext">${esc(noteOf(c))}</span></p>` : '';
 const recAvg = id => { const r = D.recog[id]; if (!r || !r.length) return null; const t = r.slice(-10); return t.reduce((a,b)=>a+b,0)/t.length; };
 // ---- how much each case needs work, from everything the app records ----
 // recognition (timed flashcards), execution TPS on your alg (case time if moves can't be counted), DNFs, misses and recent trend.
@@ -4906,7 +4913,7 @@ const FT_LEGEND = `<p class="ftleg">wr wrist · Ri / Li right / left index · Rt
 function ftHTML(alg, legend){ const h = fingerHints(alg); if (!h) return '';
   return `<div class="ft" aria-label="Fingertrick suggestions">${h.map(x=>`${x.rg?'<span class="ftg" title="Regrip here" aria-label="regrip">‖</span>':''}<span class="ftk${x.f==='?'?' q':''}" title="${esc(x.t)}: ${esc(FT_NAME[x.f])}"><b>${esc(x.t)}</b><i>${x.f}</i></span>`).join('')}</div>${legend===false?'':FT_LEGEND}`; }
 const noteOf = c => (D.notes[c.id]||'').trim();
-const noteHTML = c => noteOf(c) ? `<p class="notebox"><b>Your notes</b><br>${esc(noteOf(c))}</p>` : '';
+const noteHTML = c => noteOf(c) ? `<p class="notebox"><b>Your notes</b><span class="ntext">${esc(noteOf(c))}</span></p>` : '';
 const recAvg = id => { const r = D.recog[id]; if (!r || !r.length) return null; const t = r.slice(-10); return t.reduce((a,b)=>a+b,0)/t.length; };
 // ---- how much each case needs work, from everything the app records ----
 const median = a => { if (!a.length) return null; const b = a.slice().sort((x,y)=>x-y), m = b.length>>1; return b.length%2 ? b[m] : (b[m-1]+b[m])/2; };
@@ -6176,6 +6183,26 @@ CubeLab.register('3', {exportData:()=>JSON.parse(JSON.stringify(D)), importData:
   sync(); new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   if (mq.addEventListener) mq.addEventListener('change', sync);
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+})();
+// Long notes on Learn cards: mark the ones cut off at 3 lines so a tap can open them
+(() => {
+  let queued = false;
+  const mark = () => { queued = false;
+    document.querySelectorAll('.case .notebox').forEach(n => {
+      if (n.classList.contains('open') || n.offsetParent === null) return;
+      const t = n.querySelector('.ntext'); if (!t) return;
+      const cut = t.scrollHeight > t.clientHeight + 1;
+      n.classList.toggle('clamp', cut);
+      if (cut) { n.setAttribute('role', 'button'); n.tabIndex = 0; n.setAttribute('aria-expanded', 'false'); }
+      else { n.removeAttribute('role'); n.removeAttribute('tabindex'); n.removeAttribute('aria-expanded'); }
+    }); };
+  const soon = () => { if (!queued) { queued = true; requestAnimationFrame(mark); } };
+  new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  addEventListener('resize', soon); soon();
+  const flip = n => { const o = n.classList.toggle('open'); n.setAttribute('aria-expanded', String(o)); if (!o) soon(); };
+  document.addEventListener('click', e => { const n = e.target.closest('.case .notebox.clamp'); if (n && !getSelection().toString()) flip(n); });
+  document.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return;
+    const n = e.target.closest && e.target.closest('.case .notebox.clamp'); if (n) { e.preventDefault(); flip(n); } });
 })();
 // Updates: the service worker downloads the newest page and reports its build. If it's newer than the
 // one running, a bar offers to switch. Checks on open and whenever the app comes back to the front,
