@@ -284,6 +284,9 @@ table.cst td.hot{color:var(--bad);font-weight:600}
 .notebox{font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:8px;padding:7px 9px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:65ch}
 .notebox b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .notebox .ntext{display:block}
+.bkCodeBox{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:var(--chip);border-radius:12px;padding:12px 14px}
+.bkCodeBox[hidden]{display:none}
+.bkCode{font-family:var(--f-mono);font-size:30px;font-weight:600;letter-spacing:.08em;color:var(--ink);user-select:all;-webkit-user-select:all}
 /* on Learn cards a long note stops at 3 lines; tap it for the rest */
 .case .notebox .ntext{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .case .notebox.open .ntext{display:block;-webkit-line-clamp:none}
@@ -847,12 +850,19 @@ window.CubeLabHost = {
       <span class="glabel">Your data</span>
       <p class="stats" id="syncNote" aria-live="polite"></p>
     <details class="sdrop" id="backup"><summary>Backup and restore</summary>
-      <p class="lede" style="font-size:13.5px">This code backs up all of your 2x2 and 3x3 progress. To move your progress to another device or browser, copy the code, paste it into Cube Lab there, and tap Restore.</p>
+      <p class="lede" style="font-size:13.5px">Moves all of your 2x2 and 3x3 progress to another device or browser.</p>
+      <h3>Send from this device</h3>
+      <div class="row"><button class="btn yellow bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
+      <div class="bkCodeBox" hidden><span class="bkCode"></span><span class="stats bkCodeNote"></span></div>
+      <p class="msg bkSendMsg" aria-live="polite"></p>
+      <details class="bkFull"><summary class="rec" style="cursor:pointer">Or copy the full code (works offline)</summary><div style="display:flex;flex-direction:column;gap:8px;padding-top:8px">
       <textarea id="bkOut" readonly rows="3" aria-label="Your backup code"></textarea>
-      <div class="row"><button class="btn alt" id="bkCopy">Copy code</button><span class="msg" id="bkCopyMsg" aria-live="polite"></span></div>
-      <label class="label" for="bkIn">Paste a code to restore</label>
-      <textarea id="bkIn" autocapitalize="off" autocorrect="off" rows="3" placeholder="CUBELAB1:…" autocomplete="off" spellcheck="false"></textarea>
-      <div class="row"><button class="btn" id="bkRestore">Restore</button><span class="msg" id="bkMsg" aria-live="polite"></span></div>
+      <div class="row"><button class="btn alt sm" id="bkCopy">Copy code</button><span class="msg" id="bkCopyMsg" aria-live="polite"></span></div></div></details>
+      <h3 style="padding-top:6px">Restore on this device</h3>
+      <label class="label" for="bkIn">Enter a short code, or paste a full code</label>
+      <textarea id="bkIn" autocapitalize="characters" autocorrect="off" rows="2" placeholder="K7Q-M2X" autocomplete="off" spellcheck="false"></textarea>
+      <div class="row"><button class="btn" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
+      <p class="msg" id="bkMsg" aria-live="polite"></p>
     </details>
     <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary>
       <h3>Bring your csTimer times here</h3>
@@ -1085,12 +1095,19 @@ window.CubeLabHost = {
       <span class="glabel">Your data</span>
       <p class="stats" id="syncNote" aria-live="polite"></p>
     <details class="sdrop" id="backup"><summary>Backup and restore</summary>
-      <p class="lede" style="font-size:13.5px">This code backs up all of your 2x2 and 3x3 progress. To move your progress to another device or browser, copy the code, paste it into Cube Lab there, and tap Restore.</p>
+      <p class="lede" style="font-size:13.5px">Moves all of your 2x2 and 3x3 progress to another device or browser.</p>
+      <h3>Send from this device</h3>
+      <div class="row"><button class="btn yellow bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
+      <div class="bkCodeBox" hidden><span class="bkCode"></span><span class="stats bkCodeNote"></span></div>
+      <p class="msg bkSendMsg" aria-live="polite"></p>
+      <details class="bkFull"><summary class="rec" style="cursor:pointer">Or copy the full code (works offline)</summary><div style="display:flex;flex-direction:column;gap:8px;padding-top:8px">
       <textarea id="bkOut" readonly rows="3" aria-label="Your backup code"></textarea>
-      <div class="row"><button class="btn alt" id="bkCopy">Copy code</button><span class="msg" id="bkCopyMsg" aria-live="polite"></span></div>
-      <label class="label" for="bkIn3">Paste a code to restore</label>
-      <textarea id="bkIn3" autocapitalize="off" autocorrect="off" rows="3" placeholder="CUBELAB1:…" autocomplete="off" spellcheck="false"></textarea>
-      <div class="row"><button class="btn" id="bkRestore">Restore</button><span class="msg" id="bkMsg" aria-live="polite"></span></div>
+      <div class="row"><button class="btn alt sm" id="bkCopy">Copy code</button><span class="msg" id="bkCopyMsg" aria-live="polite"></span></div></div></details>
+      <h3 style="padding-top:6px">Restore on this device</h3>
+      <label class="label" for="bkIn3">Enter a short code, or paste a full code</label>
+      <textarea id="bkIn3" autocapitalize="characters" autocorrect="off" rows="2" placeholder="K7Q-M2X" autocomplete="off" spellcheck="false"></textarea>
+      <div class="row"><button class="btn" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
+      <p class="msg" id="bkMsg" aria-live="polite"></p>
     </details>
     <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary>
       <h3>Bring your csTimer times here</h3>
@@ -1316,12 +1333,98 @@ const CubeLab = (() => {
   const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   const unb64u = t => { t = t.replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
   const squeeze = async (u8, T) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(T)).arrayBuffer());
+  // CUBELAB3: before compressing, solve history is stored by column (all times together, all dates as gaps,
+  // each scramble move as one letter). Same data, laid out so deflate shrinks it much further. Lossless:
+  // anything that doesn't fit the pattern is kept exactly as it was.
+  const MOVES = []; for (const f of 'RUFLDB') for (const m of ['', "'", '2']) MOVES.push(f + m);
+  const MCH = 'abcdefghijklmnopqr', M2C = Object.fromEntries(MOVES.map((m, i) => [m, MCH[i]]));
+  const packScr = s => { if (typeof s !== 'string') return null; if (s === '') return '';
+    const t = s.split(' '), o = t.map(m => M2C[m]); return o.every(Boolean) && o.length === t.length ? o.join('') : null; };
+  const unpackScr = p => p === '' ? '' : [...p].map(c => MOVES[MCH.indexOf(c)]).join(' ');
+  function packSolves(list){
+    if (!Array.isArray(list) || !list.every(r => Array.isArray(r) && r.length >= 4 && typeof r[0] === 'number' && typeof r[2] === 'number')) return null;
+    const out = { t: [], p: [], d: [], s: [], x: {} }; let prev = 0;
+    list.forEach((r, i) => { out.t.push(r[0]); out.p.push(r[1]); out.d.push(r[2] - prev); prev = r[2];
+      const ps = packScr(r[3]); out.s.push(ps === null ? ['~', r[3]] : ps);
+      if (r.length > 4) out.x[i] = r.slice(4); });
+    if (!Object.keys(out.x).length) delete out.x;
+    return out; }
+  function unpackSolves(c){ let prev = 0;
+    return c.t.map((t, i) => { prev += c.d[i]; const s = c.s[i];
+      const r = [t, c.p[i], prev, Array.isArray(s) ? s[1] : unpackScr(s)];
+      return c.x && c.x[i] ? r.concat(c.x[i]) : r; }); }
+  function pack3(o){ const c = JSON.parse(JSON.stringify(o));
+    for (const k of Object.keys(c)) { const d = c[k]; if (!d || typeof d !== 'object' || !Array.isArray(d.sessions)) continue;
+      d.sessions.forEach(s => { const p = s && packSolves(s.solves); if (p) { delete s.solves; s.cols = p; } }); }
+    return c; }
+  function unpack3(c){
+    for (const k of Object.keys(c)) { const d = c[k]; if (!d || typeof d !== 'object' || !Array.isArray(d.sessions)) continue;
+      d.sessions.forEach(s => { if (s && s.cols) { s.solves = unpackSolves(s.cols); delete s.cols; } }); }
+    return c; }
+  // Lists of numbers (times, dates, splits) go into a binary stream as whole numbers (scaled and, where it
+  // helps, stored as gaps), each in 1-3 bytes instead of 5-7 characters of text.
+  const NUMK = '§';
+  function toBin(o){ const bytes = [];
+    const vput = n => { let z = n >= 0 ? n * 2 : -n * 2 - 1; while (z >= 128) { bytes.push((z % 128) | 128); z = Math.floor(z / 128); } bytes.push(z); };
+    const walk = v => {
+      if (Array.isArray(v)) {
+        if (v.length >= 6 && v.every(x => typeof x === 'number' && isFinite(x))) {
+          for (let e = 0; e <= 3; e++) { const sc = 10 ** e, ints = v.map(x => Math.round(x * sc));
+            if (ints.every((n, i) => n / sc === v[i] && Math.abs(n) < 2 ** 50)) {
+              const gaps = ints.map((n, i) => i ? n - ints[i - 1] : n), useGap = gaps.reduce((a, n) => a + Math.abs(n), 0) < ints.reduce((a, n) => a + Math.abs(n), 0);
+              (useGap ? gaps : ints).forEach(vput); return { [NUMK]: [v.length, e, useGap ? 1 : 0] }; } } }
+        return v.map(walk); }
+      if (v && typeof v === 'object') { const r = {}; for (const k of Object.keys(v)) r[k] = walk(v[k]); return r; }
+      return v; };
+    const j = new TextEncoder().encode(JSON.stringify(walk(o)));
+    const head = []; let L = j.length * 2; while (L >= 128) { head.push((L % 128) | 128); L = Math.floor(L / 128); } head.push(L);
+    const out = new Uint8Array(head.length + j.length + bytes.length); out.set(head); out.set(j, head.length); out.set(bytes, head.length + j.length); return out; }
+  function fromBin(u){ let i = 0;
+    const vget = () => { let z = 0, m = 1, b; do { b = u[i++]; if (b === undefined) throw new Error('short'); z += (b & 127) * m; m *= 128; } while (b & 128); return z % 2 ? -(z + 1) / 2 : z / 2; };
+    const L = vget(); const j = JSON.parse(new TextDecoder().decode(u.subarray(i, i + L))); i += L;
+    const walk = v => {
+      if (Array.isArray(v)) return v.map(walk);
+      if (v && typeof v === 'object') { const h = v[NUMK];
+        if (Array.isArray(h) && Object.keys(v).length === 1) { const [n, e, g] = h, sc = 10 ** e, out = []; let acc = 0;
+          for (let k = 0; k < n; k++) { const x = vget(); acc = g ? acc + x : x; out.push(acc / sc); } return out; }
+        const r = {}; for (const k of Object.keys(v)) r[k] = walk(v[k]); return r; }
+      return v; };
+    return walk(j); }
   async function backupCode(){ const o = {v:1}; for (const [pz, a] of Object.entries(apps)) o['p' + pz] = a.exportData();
-    try { return 'CUBELAB2:' + b64u(await squeeze(new TextEncoder().encode(JSON.stringify(o)), new CompressionStream('deflate-raw'))); }
+    try { return 'CUBELAB3:' + b64u(await squeeze(toBin(pack3(o)), new CompressionStream('deflate-raw'))); }
     catch (e) { return 'CUBELAB1:' + enc(o); } }   // a browser that can't compress still gets a working code
-  async function parseBackup(raw){ raw = String(raw || '').replace(/\s+/g, '').replace(/^(cubelab[12]|2x2lab1|3x3lab1):/i, m => m.toUpperCase()); const ok = d => !!d && typeof d === 'object' && !!d.status && typeof d.status === 'object';
+  // Short codes: the full code is kept online for 24 hours under 6 letters and digits (Firestore, REST API).
+  // No 0, 1, I, L or O, so a code can't be misread.
+  const FS = 'https://firestore.googleapis.com/v1/projects/cube-lab-e56a7/databases/(default)/documents/backups', FS_KEY = '';
+  const SC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ', SC_RE = new RegExp('^[' + SC + ']{6}$');
+  const fsUrl = (path, q) => FS + path + '?' + [q, FS_KEY && 'key=' + FS_KEY].filter(Boolean).join('&');
+  let bkErr = '';
+  const shortOf = raw => { const t = String(raw || '').toUpperCase().replace(/[\s-]/g, ''); return SC_RE.test(t) ? t : null; };
+  async function shortCode(){ bkErr = '';
+    const full = await backupCode(), exp = new Date(Date.now() + 24 * 3600e3).toISOString();
+    for (let tries = 0; tries < 4; tries++) {
+      const r = crypto.getRandomValues(new Uint8Array(6)), id = [...r].map(b => SC[b % SC.length]).join('');
+      let res; try { res = await fetch(fsUrl('', 'documentId=' + id), { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { d: { stringValue: full }, exp: { timestampValue: exp } } }) }); }
+      catch (e) { bkErr = "Couldn't reach Cube Lab. Short codes need internet; the backup file and full code work offline."; return null; }
+      if (res.ok) return { code: id.slice(0, 3) + '-' + id.slice(3), exp: new Date(exp) };
+      if (res.status === 409) continue;   // that code is taken, pick another
+      bkErr = res.status === 413 || res.status === 400 ? 'Your progress is too big for a short code. Use the backup file instead.'
+        : "Short codes aren't working right now. Use the backup file or the full code instead.";
+      return null; }
+    bkErr = "Couldn't make a short code. Try again."; return null; }
+  async function fetchShort(id){
+    let res; try { res = await fetch(fsUrl('/' + id), { cache: 'no-store' }); }
+    catch (e) { bkErr = "Couldn't reach Cube Lab. Entering a short code needs internet."; return null; }
+    if (res.status === 404 || res.status === 403) { bkErr = 'No backup has that code. Codes last 24 hours, so it may have run out. Make a new one on the other device.'; return null; }
+    if (!res.ok) { bkErr = "Short codes aren't working right now. Use the backup file or the full code instead."; return null; }
+    try { return (await res.json()).fields.d.stringValue; } catch (e) { bkErr = "That backup couldn't be read. Make a new code on the other device."; return null; } }
+  async function parseBackup(raw){ bkErr = '';
+    const sid = shortOf(raw); if (sid) { const full = await fetchShort(sid); if (!full) return null; raw = full; }
+    raw = String(raw || '').replace(/\s+/g, '').replace(/^(cubelab[123]|2x2lab1|3x3lab1):/i, m => m.toUpperCase()); const ok = d => !!d && typeof d === 'object' && !!d.status && typeof d.status === 'object';
     const both = o => { const out = {}; for (const pz of ['2', '3']) if (o && ok(o['p' + pz])) out[pz] = o['p' + pz]; return Object.keys(out).length ? out : null; };
     try {
+      if (raw.startsWith('CUBELAB3:')) return both(unpack3(fromBin(await squeeze(unb64u(raw.slice(9)), new DecompressionStream('deflate-raw')))));
       if (raw.startsWith('CUBELAB2:')) return both(JSON.parse(new TextDecoder().decode(await squeeze(unb64u(raw.slice(9)), new DecompressionStream('deflate-raw')))));
       if (raw.startsWith('CUBELAB1:')) return both(dec(raw.slice(9)));
       if (raw.startsWith('2X2LAB1:')){ const d = dec(raw.slice(8)); return ok(d) ? {'2': d} : null; }
@@ -1341,7 +1444,7 @@ const CubeLab = (() => {
   window.addEventListener('pointerup', () => { if (eat) eat = Math.min(eat, Date.now() + 150); }, true);
   window.addEventListener('pointercancel', () => { if (eat) eat = Math.min(eat, Date.now() + 150); }, true);
   window.addEventListener('click', e => { if (eat && Date.now() < eat){ e.stopPropagation(); e.preventDefault(); } }, true);
-  return { scope, register, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, cstFile, streak, eatClick, get current(){ return cur; } };
+  return { scope, register, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
 })();
 
 // ---------- full solves: one timer, stats and sessions for both puzzles; each puzzle hands in what differs ----------
@@ -2608,8 +2711,8 @@ const bkReset=()=>{ bkArmed=false; $('#bkRestore').textContent='Restore'; };
 $('#bkIn').addEventListener('input', ()=>{ bkReset(); $('#bkMsg').textContent=''; });
 function restoreFrom(obj){ const keepStamp = D.stamp; for (const k of Object.keys(D)) delete D[k];
   Object.assign(D, {v:2,status:{},times:{},cards:{},custom:{},cstat:{},recog:{},notes:{},atimes:{},daily:null,ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
-$('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'), parts=await CubeLab.parseBackup($('#bkIn').value);
-  if(!parts){ m.className='msg err'; m.textContent="That code isn't valid. Copy the whole code, starting with CUBELAB"; bkReset(); return; }
+$('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn').value);
+  if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
   const what = Object.keys(parts).map(p=>p+'x'+p).join(' and ');
   if(!bkArmed){ bkArmed=true; $('#bkRestore').textContent='Tap again to replace'; m.className='msg err'; m.textContent=`This replaces all ${what} progress in this browser.`; return; }
   CubeLab.restoreBackup(parts); bkReset(); $('#bkIn').value=''; encD(); m.className='msg ok'; m.textContent=`Restored your ${what} progress.`; });
@@ -5088,8 +5191,8 @@ const bkReset=()=>{ bkArmed=false; $('#bkRestore').textContent='Restore'; };
 $('#bkIn3').addEventListener('input', ()=>{ bkReset(); $('#bkMsg').textContent=''; });
 function restoreFrom(obj){ const keepStamp = D.stamp; for (const k of Object.keys(D)) delete D[k];
   Object.assign(D, {v:1,status:{},times:{},cards:{},custom:{},cstat:{},recog:{},notes:{},atimes:{},daily:null,rd:{n:0,c:0},ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
-$('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'), parts=await CubeLab.parseBackup($('#bkIn3').value);
-  if(!parts){ m.className='msg err'; m.textContent="That code isn't valid. Copy the whole code, starting with CUBELAB"; bkReset(); return; }
+$('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn3').value);
+  if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
   const what = Object.keys(parts).map(p=>p+'x'+p).join(' and ');
   if(!bkArmed){ bkArmed=true; $('#bkRestore').textContent='Tap again to replace'; m.className='msg err'; m.textContent=`This replaces all ${what} progress in this browser.`; return; }
   CubeLab.restoreBackup(parts); bkReset(); $('#bkIn3').value=''; encD(); m.className='msg ok'; m.textContent=`Restored your ${what} progress.`; });
@@ -6183,6 +6286,34 @@ CubeLab.register('3', {exportData:()=>JSON.parse(JSON.stringify(D)), importData:
   sync(); new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   if (mq.addEventListener) mq.addEventListener('change', sync);
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+})();
+// Backup: short online code, backup file (share sheet where there is one), and opening a backup file
+(() => {
+  const box = el => el.closest('details');
+  const say = (d, t, cls) => { const m = d.querySelector('.bkSendMsg'); m.className = 'msg bkSendMsg' + (cls ? ' ' + cls : ''); m.textContent = t; };
+  document.addEventListener('click', async e => {
+    const sb = e.target.closest('.bkShort'), fb = e.target.closest('.bkFile');
+    if (sb) { const d = box(sb); sb.disabled = true; d.querySelector('.bkCodeBox').hidden = true; say(d, 'Making a code...');
+      const r = await CubeLab.shortCode(); sb.disabled = false;
+      if (!r) { say(d, CubeLab.backupError(), 'err'); return; }
+      say(d, '');
+      d.querySelector('.bkCode').textContent = r.code;
+      d.querySelector('.bkCodeNote').textContent = 'Works until ' + r.exp.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' tomorrow. On the other device, open Settings, then Backup and restore, and enter it.';
+      d.querySelector('.bkCodeBox').hidden = false; sb.textContent = 'Get a new code'; }
+    if (fb) { const d = box(fb); say(d, '');
+      const code = await CubeLab.backupCode(), day = new Date().toLocaleDateString('en-CA');
+      const file = new File([code], 'cube-lab-backup-' + day + '.txt', { type: 'text/plain' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file] }); } catch (err) { if (err && err.name !== 'AbortError') say(d, "Couldn't open the share menu.", 'err'); }
+        return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); say(d, 'Saved ' + file.name + ' to your downloads.', 'ok'); }
+  });
+  document.addEventListener('change', async e => {
+    const inp = e.target.closest && e.target.closest('.bkOpen'); if (!inp || !inp.files || !inp.files[0]) return;
+    const d = box(inp), ta = d.querySelector('textarea:not([readonly])'), txt = await inp.files[0].text(); inp.value = '';
+    ta.value = txt.trim(); ta.dispatchEvent(new Event('input', { bubbles: true })); d.querySelector('#bkRestore').click();
+  });
 })();
 // Long notes on Learn cards: mark the ones cut off at 3 lines so a tap can open them
 (() => {

@@ -1,0 +1,21 @@
+rules_version = '2';
+// Cube Lab short backup codes. Anyone can save a backup under a new 6-character code and read it back
+// with that code for 24 hours. Nobody can list, change or delete backups.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /backups/{code} {
+      allow get: if resource.data.exp > request.time;
+      allow create: if code.matches('^[2-9A-HJKMNP-Z]{6}$')
+        && request.resource.data.keys().hasOnly(['d', 'exp'])
+        && request.resource.data.d is string
+        && request.resource.data.d.size() > 9
+        && request.resource.data.d.size() < 1000000
+        && request.resource.data.exp is timestamp
+        && request.resource.data.exp > request.time
+        && request.resource.data.exp < request.time + duration.value(25, 'h');
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
