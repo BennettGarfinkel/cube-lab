@@ -2656,10 +2656,20 @@ function renderNext(){ const box=$('#nextUp'); if(!box) return; const p = nextPi
   if (p.practice && !nxNew){
     box.innerHTML = head('Practice next in '+esc(learnGroup)) + row(p.practice.c, p.practice.why, `<button class="btn sm" data-nxdrill="${p.practice.c.id}">Drill it</button>`)
       + (p.learn ? `<button class="linkbtn" data-nxnew>You have ${p.nLearning} in progress. Learn a new one anyway</button>` : ''); return; }
-  if (!p.learn){ box.innerHTML=`${head('Learn next')}<p class="rec">You've started every ${esc(learnGroup)} case. Mark them Learned as they stick.</p>`; return; }
+  if (!p.learn){ const gc = CASES.filter(c=>c.g===learnGroup), sv = gc.map(c=>status(c.id)), n = gc.length;
+    const mst = sv.filter(v=>v==='mastered').length, known = mst + sv.filter(v=>v==='learned').length;
+    // the next group (in the order shown above) that still has cases to learn
+    const order = [...document.querySelectorAll('#groups [data-g]')].map(b=>b.dataset.g).filter(g=>g!==learnGroup);
+    const nextG = order.find(g=>CASES.some(c=>c.g===g && !['learned','mastered'].includes(status(c.id))));
+    const go = nextG ? `<div class="row"><button class="btn sm" data-nxgroup="${esc(nextG)}">Start ${esc(nextG)}</button></div>` : '';
+    const msg = mst===n ? `Every ${esc(learnGroup)} case is mastered.`
+      : known===n ? `You've learned all ${n} ${esc(learnGroup)} cases, ${mst} mastered. Keep drilling them to master the rest.`
+      : `You've started every ${esc(learnGroup)} case. ${known} of ${n} learned so far; mark each one Learned once it sticks.`;
+    box.innerHTML=`${head(known===n ? esc(learnGroup)+' done' : 'Learn next')}<p class="rec">${msg}</p>${known===n ? go : ''}`; return; }
   box.innerHTML = head('Learn next in '+esc(learnGroup)) + row(p.learn.c, p.learn.why, `<button class="btn sm" data-nxstart="${p.learn.c.id}">Start learning</button>`)
     + (p.practice ? `<button class="linkbtn" data-nxprac>Back to practicing</button>` : ''); }
 $('#nextUp').addEventListener('click', e=>{
+  { const g = e.target.closest('[data-nxgroup]'); if (g){ const b = $('#groups [data-g="'+g.dataset.nxgroup+'"]'); if (b) b.click(); return; } }
   if (e.target.closest('[data-nxnew]')){ nxNew = true; renderNext(); return; }
   if (e.target.closest('[data-nxprac]')){ nxNew = false; renderNext(); return; }
   const d = e.target.closest('[data-nxdrill]'); if (d){ drillCase(d.dataset.nxdrill); location.hash = '#timer'; return; }
@@ -5175,10 +5185,20 @@ function renderNext(){ const box=$('#nextUp'); if(!box) return; const p = nextPi
   if (p.practice && !nxNew){
     box.innerHTML = head('Practice next in '+esc(learnGroup)) + row(p.practice.c, p.practice.why, `<button class="btn sm" data-nxdrill="${p.practice.c.id}">Drill it</button>`)
       + (p.learn ? `<button class="linkbtn" data-nxnew>You have ${p.nLearning} in progress. Learn a new one anyway</button>` : ''); return; }
-  if (!p.learn){ box.innerHTML=`${head('Learn next')}<p class="rec">You've started every ${esc(learnGroup)} case. Mark them Learned as they stick.</p>`; return; }
+  if (!p.learn){ const gc = CASES.filter(c=>c.g===learnGroup), sv = gc.map(c=>status(c.id)), n = gc.length;
+    const mst = sv.filter(v=>v==='mastered').length, known = mst + sv.filter(v=>v==='learned').length;
+    // the next group (in the order shown above) that still has cases to learn
+    const order = [...document.querySelectorAll('#groups [data-g]')].map(b=>b.dataset.g).filter(g=>g!==learnGroup);
+    const nextG = order.find(g=>CASES.some(c=>c.g===g && !['learned','mastered'].includes(status(c.id))));
+    const go = nextG ? `<div class="row"><button class="btn sm" data-nxgroup="${esc(nextG)}">Start ${esc(nextG)}</button></div>` : '';
+    const msg = mst===n ? `Every ${esc(learnGroup)} case is mastered.`
+      : known===n ? `You've learned all ${n} ${esc(learnGroup)} cases, ${mst} mastered. Keep drilling them to master the rest.`
+      : `You've started every ${esc(learnGroup)} case. ${known} of ${n} learned so far; mark each one Learned once it sticks.`;
+    box.innerHTML=`${head(known===n ? esc(learnGroup)+' done' : 'Learn next')}<p class="rec">${msg}</p>${known===n ? go : ''}`; return; }
   box.innerHTML = head('Learn next in '+esc(learnGroup)) + row(p.learn.c, p.learn.why, `<button class="btn sm" data-nxstart="${p.learn.c.id}">Start learning</button>`)
     + (p.practice ? `<button class="linkbtn" data-nxprac>Back to practicing</button>` : ''); }
 $('#nextUp').addEventListener('click', e=>{
+  { const g = e.target.closest('[data-nxgroup]'); if (g){ const b = $('#groups [data-g="'+g.dataset.nxgroup+'"]'); if (b) b.click(); return; } }
   if (e.target.closest('[data-nxnew]')){ nxNew = true; renderNext(); return; }
   if (e.target.closest('[data-nxprac]')){ nxNew = false; renderNext(); return; }
   const d = e.target.closest('[data-nxdrill]'); if (d){ drillCase(d.dataset.nxdrill); location.hash = '#timer'; return; }
