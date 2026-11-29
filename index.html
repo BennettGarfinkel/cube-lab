@@ -755,6 +755,19 @@ section.view:not([hidden]){animation:viewin .26s var(--ease) both}
 .timer .t{font-weight:600}
 /* tab hover on laptops */
 @media (hover:hover) and (pointer:fine){nav.tabs a:not([aria-current="page"]):hover{color:var(--ink)}}
+/* scrambles that are still being built show a soft shimmer instead of a sentence */
+.loading.sk{display:block;width:min(100%,420px);height:2.6em;margin:0 auto;border-radius:10px;color:transparent;font-size:14px;overflow:hidden;user-select:none;
+  background:linear-gradient(90deg,transparent 0,color-mix(in srgb,var(--surface) 70%,transparent) 50%,transparent 100%) no-repeat,
+    linear-gradient(var(--chip),var(--chip)) 0 0/100% 42% no-repeat,linear-gradient(var(--chip),var(--chip)) 50% 100%/64% 42% no-repeat;
+  background-size:40% 100%,100% 42%,64% 42%;background-position:-60% 0,0 0,50% 100%;animation:sk 1.2s ease-in-out infinite}
+@keyframes sk{to{background-position:160% 0,0 0,50% 100%}}
+body.noanim .loading.sk{animation:none}
+@media (prefers-reduced-motion:reduce){.loading.sk{animation:none}}
+/* focus mode: the page fades away more gently and the running time grows */
+header.top,nav.tabs,section.view>*,.scrbox{transition:opacity .32s ease}
+body.focus header.top,body.focus nav.tabs,body.focus section.view>:not(.stage),body.focus .scrbox{transition:opacity .32s ease,visibility 0s linear .32s}
+body.focus .timer.running .t{transform:scale(1.22);transform-origin:50% 85%;transition:transform .45s var(--ease)}
+body.focus{background:radial-gradient(90% 70% at 50% 62%,var(--bg) 0%,color-mix(in srgb,var(--bg) 92%,var(--ink)) 100%) fixed}
 /* celebration canvas (PBs, mastered cases) */
 #celebrate{position:fixed;inset:0;pointer-events:none;z-index:80}
 @media (prefers-reduced-motion:reduce){section.view:not([hidden]),.chartwrap path.draw,.chartwrap circle.pop,.timer .t.pb{animation:none!important}.chartwrap path.draw{stroke-dasharray:none}.chartwrap circle.pop{opacity:1}}
@@ -838,7 +851,7 @@ window.CubeLabHost = {
     </details>
     <div class="row" id="tFocusRow" hidden><span class="chip" aria-pressed="true" id="tFocusChip"></span><button class="linkbtn" id="tFocusOff">Back to your picked sets</button></div>
     <div class="stage">
-      <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p></div>
+      <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading sk" role="status">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p></div>
       <div class="timer" id="tBox" role="button" tabindex="0" aria-label="Start or stop the timer"><div class="t" id="tTime">0.00</div><div class="hint" id="tHint">Hold, then let go to start</div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
     </div>
     <div class="card" id="tResult" hidden></div>
@@ -867,7 +880,7 @@ window.CubeLabHost = {
     <div class="stage">
       <div class="scrbox">
         <div class="scrhead"><span class="label">Scramble</span><div class="row" style="gap:6px"><button class="linkbtn" id="sAuto">Auto solve</button><button class="linkbtn" id="sNext">New scramble</button></div></div>
-        <div class="scramble" id="sScr"><span class="loading">Preparing scrambles…</span></div>
+        <div class="scramble" id="sScr"><span class="loading sk" role="status">Preparing scrambles…</span></div>
         <p class="stats" id="sBuilt" style="text-align:center;max-width:none" hidden></p>
         <p class="stats" id="sRound" style="text-align:center;max-width:none;font-weight:600;color:var(--ink)" hidden></p>
         <details id="sPrevWrap"><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="seg sm" id="sPrevView" role="group" aria-label="Show the cube as"></div><div class="netwrap" id="sPrev" style="width:100%"></div></div></details>
@@ -1082,7 +1095,7 @@ window.CubeLabHost = {
     </details>
     <div class="row" id="tFocusRow" hidden><span class="chip" aria-pressed="true" id="tFocusChip"></span><button class="linkbtn" id="tFocusOff">Back to your picked sets</button></div>
     <div class="stage">
-      <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p></div>
+      <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading sk" role="status">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p></div>
       <div class="timer" id="tBox" role="button" tabindex="0" aria-label="Start or stop the timer"><div class="t" id="tTime">0.00</div><div class="hint" id="tHint">Hold, then let go to start</div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
     </div>
     <div class="card" id="tResult" hidden></div>
@@ -1111,7 +1124,7 @@ window.CubeLabHost = {
     <div class="stage">
       <div class="scrbox">
         <div class="scrhead"><span class="label">Scramble</span><div class="row" style="gap:6px"><button class="linkbtn" id="sAuto">Auto solve</button><button class="linkbtn" id="sNext">New scramble</button></div></div>
-        <div class="scramble" id="sScr"><span class="loading">Preparing scrambles…</span></div>
+        <div class="scramble" id="sScr"><span class="loading sk" role="status">Preparing scrambles…</span></div>
         <p class="stats" id="sBuilt" style="text-align:center;max-width:none" hidden></p>
         <p class="stats" id="sRound" style="text-align:center;max-width:none;font-weight:600;color:var(--ink)" hidden></p>
         <details id="sPrevWrap"><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="netwrap" id="sPrev" style="width:100%"></div><button class="btn alt sm" id="sPrev3d">Turn it in 3D</button></div></details>
@@ -1379,24 +1392,21 @@ const CubeLab = (() => {
     // the turn keeps the same speed through the halfway point (the curves' slopes match across the 260 / 390 ms halves)
     // first half: turn the question side away; second half: the answer side turns in while the card eases to its new height
     const P = 'perspective(1600px)', h0 = el.offsetHeight; el.style.height = h0 + 'px'; el.style.overflow = 'hidden';
-    const out = el.animate([{transform:`${P} rotateY(0deg) scale(1)`},{transform:`${P} rotateY(90deg) scale(.97)`}], {duration:260, easing:'cubic-bezier(.5,0,.75,.5)', fill:'forwards'});
+    const out = el.animate([{transform:`${P} rotateY(0deg) scale(1)`, filter:'brightness(1)', boxShadow:'0 1px 2px rgba(0,0,0,.05)'},{transform:`${P} rotateY(90deg) scale(.97)`, filter:'brightness(.82)', boxShadow:'0 26px 40px -18px rgba(0,0,0,.35)'}], {duration:260, easing:'cubic-bezier(.5,0,.75,.5)', fill:'forwards'});
     out.onfinish = () => { fn(); el.style.height = ''; const h1 = el.offsetHeight; el.style.height = h0 + 'px'; out.cancel();
-      const inn = el.animate([{transform:`${P} rotateY(-90deg) scale(.97)`, height:h0 + 'px'},{transform:`${P} rotateY(0deg) scale(1)`, height:h1 + 'px'}], {duration:390, easing:'cubic-bezier(.25,.75,.6,1)'});
+      const inn = el.animate([{transform:`${P} rotateY(-90deg) scale(.97)`, height:h0 + 'px', filter:'brightness(.82)', boxShadow:'0 26px 40px -18px rgba(0,0,0,.35)'},{transform:`${P} rotateY(0deg) scale(1)`, height:h1 + 'px', filter:'brightness(1)', boxShadow:'0 1px 2px rgba(0,0,0,.05)'}], {duration:390, easing:'cubic-bezier(.25,.75,.6,1)'});
       const done = () => { el.style.height = ''; el.style.overflow = ''; }; inn.onfinish = done; inn.oncancel = done; }; }
   // timer: the final time settles when a solve stops; a new best bursts
   let lastStop = 0;
-  function burst(from){ if (!animOn() || !from) return; const r = from.getBoundingClientRect(), x = r.left + r.width/2, y = r.top + r.height/2, box = document.createElement('div'); box.className = 'burst'; document.body.appendChild(box);
-    const cols = ['U','R','F','D','L','B']; for (let i = 0; i < 22; i++){ const p = document.createElement('i'); p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.background = `var(--s-${cols[i % 6]})`; box.appendChild(p);
-      const ang = Math.random() * Math.PI * 2, d = 70 + Math.random() * 90, rot = (Math.random() * 2 - 1) * 360;
-      p.animate([{transform:'translate(-50%,-50%) scale(.6)', opacity:1},{transform:`translate(calc(-50% + ${Math.cos(ang)*d}px), calc(-50% + ${Math.sin(ang)*d + 30}px)) rotate(${rot}deg) scale(1)`, opacity:0}], {duration:750 + Math.random()*350, easing:'cubic-bezier(.15,.7,.3,1)', fill:'forwards'}); }
-    setTimeout(() => box.remove(), 1300); }
+  function burst(from, big){ if (from) celebrate(from, big); }
   const timerObs = new MutationObserver(ms => { for (const m of ms){ const el = m.target, was = (m.oldValue || '').split(' ').includes('running');
+      if (!(m.oldValue || '').split(' ').includes('ready') && el.classList.contains('ready')) haptic('ready');
       if (was && !el.classList.contains('running')){ lastStop = Date.now(); const t = el.querySelector('.t'); if (t && animOn()){ t.classList.remove('land'); void t.offsetWidth; t.classList.add('land'); } } } });
   const pbSeen = new WeakMap();
   const lastObs = new MutationObserver(ms => { for (const m of ms){ const el = m.target, pb = el.querySelector('.pbmsg'); if (!pb || el.hidden) continue;
       const key = el.textContent; if (pbSeen.get(el) === key) continue; pbSeen.set(el, key);
       const typed = document.activeElement && /^sTypeIn/.test(document.activeElement.id || '');
-      if (Date.now() - lastStop < 2500 || typed) burst(el.querySelector('.big') || pb); } });
+      if (Date.now() - lastStop < 2500 || typed) burst(el.querySelector('.big') || pb, (+el.dataset.pbn || 1) > 1); } });
   function watch(){ for (const r of Object.values(roots)){ r.querySelectorAll('.timer').forEach(t => timerObs.observe(t, {attributes:true, attributeFilter:['class'], attributeOldValue:true})); const sl = r.querySelector('#sLast'); if (sl) lastObs.observe(sl, {childList:true, subtree:true, characterData:true}); } }
 
   // practice settings are shared: the most recently changed value wins and is copied to the other puzzle
@@ -1537,7 +1547,17 @@ const CubeLab = (() => {
 
 // ---------- full solves: one timer, stats and sessions for both puzzles; each puzzle hands in what differs ----------
 // A short burst of cube-sticker confetti for PBs and mastered cases. Skipped when Animations is off or reduced motion is on.
+// Light haptic taps: navigator.vibrate on Android; on iPhone (iOS 18+) toggling a hidden switch control gives a system tap.
+const haptic = (() => { let lab = null;
+  return kind => { try {
+    if (navigator.vibrate) { navigator.vibrate(kind === 'big' ? [18, 60, 28] : kind === 'ready' ? 8 : 14); return; }
+    if (!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) || !('ontouchend' in document)) return;
+    if (!lab) { lab = document.createElement('label'); lab.setAttribute('aria-hidden', 'true'); lab.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none';
+      const inp = document.createElement('input'); inp.type = 'checkbox'; inp.setAttribute('switch', ''); inp.tabIndex = -1; lab.appendChild(inp); document.body.appendChild(lab); }
+    lab.click(); if (kind === 'big') setTimeout(() => lab.click(), 90);
+  } catch (e) {} }; })();
 function celebrate(from, big){
+  haptic(big ? 'big' : 'pb');
   try {
     if (document.body.classList.contains('noanim') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let cv = document.getElementById('celebrate'); if (cv) cv.remove();
@@ -1668,10 +1688,10 @@ function makeSV(X){
   function prefetch(){ if (next || fetching) return; fetching = true; X.Scr.random().then(x=>{ fetching = false; next = x; }); }
   function showScramble3(x, my){ if (my !== genId) return; scr = x; $('#sScr').textContent = scr; renderPrev(); if (state==='idle') setS('idle'); }
   function newScramble(){
-    if (!P2){ const my = ++genId; scr = null; $('#sScr').innerHTML = '<span class="loading">'+(X.Scr.ready ? 'Building a scramble…' : 'Preparing scrambles…')+'</span>'; $('#sPrev').innerHTML = ''; $('#sBuilt').hidden = true;
+    if (!P2){ const my = ++genId; scr = null; $('#sScr').innerHTML = '<span class="loading sk" role="status">'+(X.Scr.ready ? 'Building a scramble…' : 'Preparing scrambles…')+'</span>'; $('#sPrev').innerHTML = ''; $('#sBuilt').hidden = true;
       const use = x => { if (my !== genId) return; if (!x){ $('#sScr').innerHTML = '<span class="loading">Couldn\'t build a scramble. Tap New scramble.</span>'; return; } showScramble3(x, my); prefetch(); };
       if (next){ const x = next; next = null; use(x); } else X.Scr.random().then(use); return; }
-    const my = ++genId; scr = null; $('#sScr').innerHTML = '<span class="loading">Preparing scrambles…</span>'; $('#sPrev').innerHTML = ''; $('#sBuilt').hidden = true;
+    const my = ++genId; scr = null; $('#sScr').innerHTML = '<span class="loading sk" role="status">Preparing scrambles…</span>'; $('#sPrev').innerHTML = ''; $('#sBuilt').hidden = true;
     X.whenReady(() => {
       if (my !== genId) return;
       if (sMethod==='any' || isComp()) return showScramble(randomState(), my);
@@ -1771,6 +1791,7 @@ function makeSV(X){
     $('#sTime').textContent = p===2 ? 'DNF' : fmt(ms + (p===1?2000:0));
     if (state!=='stopped') setS('idle');
     save(); render(true); newScramble();
+    $('#sLast').dataset.pbn = msgs.length;
     if (msgs.length && !document.body.classList.contains('noanim')){ const t = $('#sTime'); t.classList.remove('pb'); void t.offsetWidth; t.classList.add('pb'); setTimeout(()=>t.classList.remove('pb'), 1700); }
   }
   function setPen(p){ setPenAt(cur().solves.length-1, p); }
@@ -3149,7 +3170,7 @@ function newScramble(){
   if(tState==='idle') $('#tHint').textContent=HINTS.idle; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = tKind==='alg' ? 'Setup' : 'Scramble'; $('#tNext').textContent = tKind==='alg' ? 'New case' : 'New scramble';
   if(tKind==='alg'){ tCase=pickCase(l); tModeNote(); tPair=algPair(tCase); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
     th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
-  if(!prunReady) $('#tScr').innerHTML='<span class="loading">Preparing scrambles…</span>';
+  if(!prunReady) $('#tScr').innerHTML='<span class="loading sk" role="status">Preparing scrambles…</span>';
   whenReady(()=>{ const l2=tPool(); if(!l2.length) return; tCase=pickCase(l2); tModeNote(); $('#tScr').textContent=caseScramble(variant(tCase));
     const cm=cnPick(), th=$('#tHold'); th.hidden=!cnOn(); th.textContent = cnOn() ? `${holdTxt(cm)}. The ${CNAME[cm.D]} ${tCase.g==='CLL'?'layer':'face'} ends up solved on the bottom.` : ''; });
 }
@@ -3216,7 +3237,7 @@ const fsFetch = () => (fsQ = {key: fsKey(), p: fsMake(fsGoal, fsCn())});
 function fsSetup(){ const my = ++fsGen; tCase = null; $('#tScr').closest('.scrbox').classList.remove('keep');
   $('#tScrLabel').textContent = 'Scramble'; $('#tNext').textContent = 'New scramble';
   const th = $('#tHold'); th.hidden = false; th.textContent = fsCn() ? `White on top, green in front. Build a ${fsWord()} on any color, then time it.` : `White on top, green in front. Build the white ${fsWord()}, then time it.`;
-  $('#tScr').innerHTML = '<span class="loading">Building a scramble…</span>'; if (tState==='idle') $('#tHint').textContent = HINTS.idle;
+  $('#tScr').innerHTML = '<span class="loading sk" role="status">Building a scramble…</span>'; if (tState==='idle') $('#tHint').textContent = HINTS.idle;
   const q = fsQ && fsQ.key===fsKey() ? fsQ : fsFetch(); fsQ = null;
   q.p.then(r => { if (my!==fsGen || tPrac==='algs') return; fsCur = r; tCase = {id:'fs'}; $('#tScr').textContent = r.scr; if (tState==='idle') setTState('idle'); fsFetch(); }); }
 const fmtF = v => v<60 ? v.toFixed(2) : Math.floor(v/60)+':'+(v%60).toFixed(2).padStart(5,'0');
@@ -5645,7 +5666,7 @@ function newScramble(){
   tCase=pickCase(l); tModeNote(); tReady=false;
   if(tKind==='alg'){ tReady=true; tPair=algPair(tCase); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
     th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · from solved, yellow on top, green in front. Then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
-  const c = tCase; $('#tScr').innerHTML='<span class="loading">'+(Scr.ready?'Building a scramble…':'Preparing scrambles…')+'</span>'; $('#tHold').hidden=true;
+  const c = tCase; $('#tScr').innerHTML='<span class="loading sk" role="status">'+(Scr.ready?'Building a scramble…':'Preparing scrambles…')+'</span>'; $('#tHold').hidden=true;
   const hm = cnOn() ? pickOne(CN_MAPS) : null;
   Scr.forState(variant(c)).then(scr=>{ if (my!==tGen) return; if (!scr){ $('#tScr').innerHTML='<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; return; }
     tReady=true; $('#tScr').textContent = scr; const th=$('#tHold'); th.hidden=false; th.textContent = holdNote(c, hm); });
@@ -5698,7 +5719,7 @@ const pracFetch = () => (pracQ = {key: pracKey(), p: pracGen(tPrac, crLvl)});
 function pracSetup(my){ if (cnOn() && crLvl===7){ crLvl = 6; D.prefs.crLevel = 6; save(); renderPrac(); } tCase = null; tReady = false; $('#tScr').closest('.scrbox').classList.remove('keep');
   $('#tScrLabel').textContent = 'Scramble'; $('#tNext').textContent = 'New scramble';
   const th = $('#tHold'); th.hidden = false; th.textContent = cnOn() ? (tPrac==='cross' ? 'White on top, green in front. Plan a cross on any color, then time it.' : 'White on top, green in front. One cross is already solved: hold it on the bottom, then time all four pairs.') : 'White on top, green in front, then turn it over (x2). ' + (tPrac==='cross' ? 'Plan the white cross, then time it.' : 'The white cross is solved: time all four pairs.');
-  $('#tScr').innerHTML = '<span class="loading">' + (Scr.ready ? 'Building a scramble…' : 'Preparing scrambles…') + '</span>'; if (tState==='idle') $('#tHint').textContent = HINTS.idle;
+  $('#tScr').innerHTML = '<span class="loading sk" role="status">' + (Scr.ready ? 'Building a scramble…' : 'Preparing scrambles…') + '</span>'; if (tState==='idle') $('#tHint').textContent = HINTS.idle;
   const q = pracQ && pracQ.key===pracKey() ? pracQ : pracFetch(); pracQ = null;
   q.p.then(r=>{ if (my!==tGen) return; if (!r){ $('#tScr').innerHTML = '<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; return; }
     pracCur = r; tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; if (tPrac==='f2l' && cnOn()) th.textContent = `White on top, green in front. The ${CNAME[r.col]} cross is solved: hold it on the bottom (${CR_HOLD[r.col] || 'no turn needed'}), then time all four pairs.`; if (tState==='idle') setTState('idle'); pracFetch(); }); }
