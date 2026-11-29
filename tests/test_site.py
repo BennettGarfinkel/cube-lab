@@ -234,13 +234,22 @@ def main():
                 pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space'); time.sleep(1); pg.keyboard.down('Space'); pg.keyboard.up('Space'); time.sleep(1)
                 shown = pg.evaluate("(()=>{const e=[...document.querySelectorAll('.rscr')].find(x=>x.offsetParent); return e ? e.querySelector('.mono').textContent : null})()")
                 return before, shown
+            scr = lambda: pg.evaluate("(()=>{const e=[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent); return e && !e.querySelector('.loading') ? e.textContent.trim() : ''})()")
+            def n_key(label):
+                pg.wait_for_function("(()=>{const e=[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent); return e && !e.querySelector('.loading') && e.textContent.trim().length>5})()", timeout=60000)
+                a = scr(); pg.keyboard.press('n')
+                pg.wait_for_function("a => { const e=[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent); return e && !e.querySelector('.loading') && e.textContent.trim().length>5 && e.textContent.trim() !== a; }", arg=a, timeout=60000)
             open_puzzle(pg, '2'); visible(pg, 'a[href="#timer"]').click(); time.sleep(1)
             visible(pg, '[data-tp="first"]').click(); time.sleep(1)
+            n_key('2x2 first')
             b, s = solve(); check(s == b, f'2x2 First side should keep the scramble ({b!r} vs {s!r})')
+            n_key('2x2 first after a solve')
             open_puzzle(pg, '3'); visible(pg, 'a[href="#timer"]').click(); time.sleep(1)
             for tp in ['cross', 'f2l']:
                 visible(pg, f'[data-tp="{tp}"]').click(); time.sleep(1)
+                n_key(tp)
                 b, s = solve(); check(s == b, f'3x3 {tp} should keep the scramble ({b!r} vs {s!r})')
+                n_key(tp + ' after a solve')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_notes_clamp():
@@ -387,7 +396,7 @@ def main():
         for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
-                         ('drill results keep the scramble', t_drill_scramble), ('long notes clamp on Learn cards', t_notes_clamp),
+                         ('drill results keep the scramble, N works in every mode', t_drill_scramble), ('long notes clamp on Learn cards', t_notes_clamp),
                          ('progress charts and learned dates', t_progress), ('pull to refresh', t_pull_refresh),
                          ('polish: short solve list, stats card, celebration, Animations off', t_polish),
                          ('skips: chips, suggestions, averages, markers, backup, csTimer', t_skips)]:
