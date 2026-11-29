@@ -1,0 +1,319 @@
+"""Browser tests for Cube Lab. Run: python tests/test_site.py
+
+Serves the site from a temporary copy, opens it in headless Chromium (Playwright) and checks the
+features that are easy to break: loading, backups and short codes, updates, drills, notes and the
+progress charts. Firestore is simulated, so no network is needed. Exits non-zero if any test fails,
+which stops the deploy.
+"""
+import json, os, re, shutil, socket, subprocess, sys, tempfile, time, traceback
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CHROME = os.environ.get('CHROME_PATH')  # optional: use an installed Chrome instead of Playwright's
+ST2, ST3 = 'cll-lab-v1', 'cube-lab-333-v1'
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0)); return s.getsockname()[1]
+
+
+class Site:
+    """A copy of the site in a temp folder, stamped with a build id, served on localhost."""
+    def __init__(self):
+        self.dir = tempfile.mkdtemp(prefix='cubelab-test-')
+        for f in ['index.html', 'sw.js', 'manifest.webmanifest']:
+            shutil.copy(os.path.join(ROOT, f), self.dir)
+        if os.path.isdir(os.path.join(ROOT, 'icons')):
+            shutil.copytree(os.path.join(ROOT, 'icons'), os.path.join(self.dir, 'icons'))
+        self.stamp('aaa1111')
+        self.port = free_port()
+        self.proc = subprocess.Popen([sys.executable, '-m', 'http.server', str(self.port), '-d', self.dir],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(50):
+            try:
+                socket.create_connection(('127.0.0.1', self.port), 0.2).close(); break
+            except OSError:
+                time.sleep(0.1)
+        self.url = f'http://localhost:{self.port}/'
+
+    def stamp(self, build):
+        p = os.path.join(self.dir, 'index.html'); s = open(p).read()
+        s = re.sub(r'data-build="[^"]*" data-built="[^"]*"', f'data-build="{build}" data-built="2026-11-27T10:00:00-06:00"', s, count=1)
+        open(p, 'w').write(s)
+
+    def close(self):
+        self.proc.terminate(); shutil.rmtree(self.dir, ignore_errors=True)
+
+
+class FakeFirestore:
+    """Stands in for the Firestore REST API used by short backup codes."""
+    def __init__(self):
+        self.docs = {}
+
+    def handle(self, route):
+        req = route.request
+        if req.method == 'POST':
+            doc = re.search(r'documentId=([A-Z0-9]+)', req.url).group(1)
+            if doc in self.docs:
+                return route.fulfill(status=409, body='{}')
+            self.docs[doc] = json.loads(req.post_data)
+            return route.fulfill(status=200, body=json.dumps({'name': doc}), content_type='application/json')
+        doc = req.url.split('/backups/')[1].split('?')[0]
+        if doc not in self.docs:
+            return route.fulfill(status=404, body='{}')
+        return route.fulfill(status=200, body=json.dumps(self.docs[doc]), content_type='application/json')
+
+
+SEED = r"""
+() => {
+  const now = Math.round(Date.now()/1000), day = 86400;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a,b)=>a+rnd()*(b-a);
+  const mv = (faces, n) => { const s=[]; let last=''; while(s.length<n){ const f=faces[rnd()*faces.length|0]; if(f===last) continue; last=f; s.push(f+['',"'",'2'][rnd()*3|0]); } return s.join(' '); };
+  for (const [k, pz] of [['cll-lab-v1','2'],['cube-lab-333-v1','3']]) {
+    const d = JSON.parse(localStorage.getItem(k)); const solves = [];
+    for (let dd=20; dd>=0; dd-=2) { const f = 1 + dd/40; for (let i=0;i<10;i++) {
+      if (pz==='3') { const c=R(2.5,4)*f*1000, f2=R(9,12)*f*1000, o=R(3,4.5)*1000, p=R(3.5,5)*1000; solves.push([Math.round(c+f2+o+p), rnd()<.05?2:0, now-dd*day+i*60, mv('RUFLDB',20), [Math.round(c),Math.round(c+f2),Math.round(c+f2+o)]]); }
+      else { const a=R(2,3.5)*f*1000, b=R(2.5,4)*1000; solves.push([Math.round(a+b), 0, now-dd*day+i*60, mv('RUF',10), [Math.round(a)]]); } } }
+    d.sessions = [{id:'s1', name:'Session 1', solves}]; d.cur = 's1';
+    d.prac = {}; for (const key of (pz==='3' ? ['cross-any','f2l'] : ['fs-face','fs-layer'])) { d.prac[key] = []; for (let dd=18; dd>=0; dd-=3) for (let i=0;i<5;i++) d.prac[key].push([+(R(2,5)*(1+dd/30)).toFixed(2), now-dd*day+i*30]); }
+    const ids = pz==='3' ? ['OLL-1','OLL-2','PLL-H','PLL-Ua','F2L-1'] : ['AS-1','AS-2','S-1','H-1'];
+    d.status = d.status || {}; d.stamp = d.stamp || {}; d.times = d.times || {}; d.notes = d.notes || {};
+    ids.forEach((id,i)=>{ d.status[id] = i%2 ? 'learned' : 'mastered'; d.stamp['status:'+id] = Date.now() - (15-i*3)*86400e3; d.times[id] = [1.23, 1.5, 2.01, 1.8, 1.4, 1.66]; });
+    d.notes[ids[0]] = 'A note to check that notes survive a backup';
+    delete d.lrn;
+    localStorage.setItem(k, JSON.stringify(d));
+  }
+}"""
+
+SNAP = """() => JSON.stringify(['cll-lab-v1','cube-lab-333-v1'].map(k => { const d = JSON.parse(localStorage.getItem(k));
+  return ['status','times','recog','notes','cards','custom','cstat','prac','algt'].map(f => d[f]).concat([(d.sessions||[]).map(s => [s.name, s.solves])]); }))"""
+
+
+class Runner:
+    def __init__(self, pw):
+        opts = {'args': ['--no-sandbox']}
+        if CHROME: opts['executable_path'] = CHROME
+        self.browser = pw.chromium.launch(**opts)
+        self.results = []
+
+    def context(self, **kw):
+        ctx = self.browser.new_context(viewport={'width': 390, 'height': 844}, **kw)
+        ctx.errors = []
+        return ctx
+
+    def page(self, ctx, url):
+        pg = ctx.new_page()
+        pg.on('pageerror', lambda e: ctx.errors.append(str(e)))
+        pg.goto(url); pg.wait_for_function('typeof CubeLab !== "undefined" && !!document.querySelector("[data-pz]")', timeout=20000)
+        time.sleep(0.8)
+        return pg
+
+    def run(self, name, fn):
+        t = time.time()
+        try:
+            fn(); self.results.append((name, True, '')); print(f'PASS  {name}  ({time.time()-t:.1f}s)', flush=True)
+        except Exception as e:
+            self.results.append((name, False, str(e))); print(f'FAIL  {name}: {e}', flush=True); traceback.print_exc()
+
+
+def check(cond, msg):
+    if not cond: raise AssertionError(msg)
+
+
+def visible(pg, sel):
+    return pg.locator(f'{sel}:visible').first
+
+
+def open_puzzle(pg, pz):
+    visible(pg, f'button[data-pz="{pz}"]').click(); time.sleep(0.8)
+
+
+def seeded(r, site, ctx=None):
+    ctx = ctx or r.context()
+    pg = r.page(ctx, site.url)
+    open_puzzle(pg, '3'); open_puzzle(pg, '2')
+    pg.evaluate(SEED); pg.reload(); time.sleep(1.5)
+    return ctx, pg
+
+
+def main():
+    site = Site()
+    with sync_playwright() as pw:
+        r = Runner(pw)
+
+        def t_loads():
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            for pz in ['2', '3']:
+                open_puzzle(pg, pz)
+                for tab in ['learn', 'cards', 'timer', 'solve', 'onelook', 'prefs']:
+                    pg.goto(site.url + '#' + tab); time.sleep(0.6)
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_alg_data():
+            s = open(os.path.join(ROOT, 'index.html')).read()
+            algs = set(re.findall(r'"alg":"([^"]+)"', s))
+            check(len(algs) > 100, f'only found {len(algs)} algs')
+            doubled = [a for a in algs if any(x[0] == y[0] for x, y in zip(a.split(), a.split()[1:]))]
+            check(not doubled, f'algs with a doubled turn (use U2, not U U): {doubled}')
+
+        def t_backup_codes():
+            ctx, pg = seeded(r, site); orig = pg.evaluate(SNAP)
+            v3 = pg.evaluate('CubeLab.backupCode()')
+            check(v3.startswith('CUBELAB3:'), 'new codes should start with CUBELAB3')
+            v2 = pg.evaluate("""async () => { const a = {v:1, p2:JSON.parse(localStorage.getItem('cll-lab-v1')), p3:JSON.parse(localStorage.getItem('cube-lab-333-v1'))};
+              const z = new Uint8Array(await new Response(new Blob([new TextEncoder().encode(JSON.stringify(a))]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());
+              let s = ''; for (const c of z) s += String.fromCharCode(c); return 'CUBELAB2:' + btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,''); }""")
+            check(len(v3) < len(v2), f'CUBELAB3 ({len(v3)}) should be shorter than CUBELAB2 ({len(v2)})')
+            for label, code in [('CUBELAB3', v3), ('CUBELAB2', v2)]:
+                c2 = r.context(); p2 = r.page(c2, site.url)
+                ok = p2.evaluate('async c => { const parts = await CubeLab.parseBackup(c); if (!parts) return false; CubeLab.restoreBackup(parts); return true; }', code)
+                check(ok, f'{label} code did not parse'); time.sleep(0.5)
+                check(p2.evaluate(SNAP) == orig, f'{label} restore did not bring back the same data')
+                check(not c2.errors, f'{label} page errors: {c2.errors}'); c2.close()
+            ctx.close()
+
+        def t_short_code():
+            fs = FakeFirestore()
+            ctx = r.context(); ctx.route('https://firestore.googleapis.com/**', fs.handle)
+            ctx, pg = seeded(r, site, ctx); orig = pg.evaluate(SNAP)
+            pg.goto(site.url + '#prefs'); time.sleep(0.8)
+            det = visible(pg, '#backup'); det.locator('> summary').click(); time.sleep(0.3)
+            det.locator('.bkShort').click()
+            pg.wait_for_function("[...document.querySelectorAll('.bkCode')].some(e => e.offsetParent && e.textContent)", timeout=20000)
+            code = pg.evaluate("[...document.querySelectorAll('.bkCode')].find(e => e.offsetParent).textContent")
+            check(re.fullmatch(r'[2-9A-HJKMNP-Z]{3}-[2-9A-HJKMNP-Z]{3}', code), f'bad short code {code!r}')
+            c2 = r.context(); c2.route('https://firestore.googleapis.com/**', fs.handle); p2 = r.page(c2, site.url + '#prefs')
+            d2 = visible(p2, '#backup'); d2.locator('> summary').click(); time.sleep(0.3)
+            d2.locator('textarea:not([readonly])').fill(code.lower().replace('-', ''))
+            d2.locator('#bkRestore').click(); p2.wait_for_function("[...document.querySelectorAll('#bkRestore')].some(b => b.offsetParent && /again/i.test(b.textContent))", timeout=20000)
+            d2.locator('#bkRestore').click(); p2.wait_for_function("[...document.querySelectorAll('#bkMsg')].some(m => m.offsetParent && /Restored/.test(m.textContent))", timeout=20000); time.sleep(1)
+            check(p2.evaluate(SNAP) == orig, 'short code restore did not bring back the same data')
+            d2.locator('textarea:not([readonly])').fill('ZZZ-ZZZ'); d2.locator('#bkRestore').click(); time.sleep(1.5)
+            check('24 hours' in d2.locator('#bkMsg').text_content(), 'unknown code should explain that codes run out')
+            check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
+
+        def t_backup_file():
+            ctx, pg = seeded(r, site); orig = pg.evaluate(SNAP)
+            pg.goto(site.url + '#prefs'); time.sleep(0.8)
+            det = visible(pg, '#backup'); det.locator('> summary').click(); time.sleep(0.3)
+            with pg.expect_download() as dl:
+                det.locator('.bkFile').click()
+            path = dl.value.path(); check(dl.value.suggested_filename.startswith('cube-lab-backup-'), 'file name')
+            c2 = r.context(); p2 = r.page(c2, site.url + '#prefs')
+            d2 = visible(p2, '#backup'); d2.locator('> summary').click(); time.sleep(0.3)
+            d2.locator('.bkOpen').set_input_files(path); time.sleep(1.5)
+            d2.locator('#bkRestore').click(); time.sleep(1)
+            check('Restored' in d2.locator('#bkMsg').text_content(), 'file restore message')
+            check(p2.evaluate(SNAP) == orig, 'file restore did not bring back the same data')
+            ctx.close(); c2.close()
+
+        def t_updates():
+            local = Site()
+            try:
+                ctx = r.context(); pg = r.page(ctx, local.url)
+                pg.wait_for_function('navigator.serviceWorker.controller', timeout=20000); time.sleep(1)
+                check(pg.locator('.upd').count() == 0 or not pg.locator('.upd').is_visible(), 'no banner before an update')
+                local.stamp('bbb2222')
+                pg.goto(local.url + '#prefs'); time.sleep(1)
+                visible(pg, '.updCheck').click(); time.sleep(2)
+                check(pg.locator('.upd').is_visible(), 'update banner should show after a new deploy')
+                pg.locator('.upd .go').click(); pg.wait_for_load_state(); time.sleep(1.5)
+                check(pg.evaluate('document.documentElement.dataset.build') == 'bbb2222', 'Update should load the new build')
+                ctx.set_offline(True); pg.reload(); time.sleep(1)
+                check(pg.evaluate('document.documentElement.dataset.build') == 'bbb2222', 'should open offline from the saved copy')
+                check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+            finally:
+                local.close()
+
+        def t_drill_scramble():
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            def solve():
+                pg.wait_for_function("(()=>{const e=[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent); return e && !e.querySelector('.loading') && e.textContent.trim().length>5})()", timeout=60000)
+                before = pg.evaluate("[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent).textContent.trim()")
+                pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space'); time.sleep(1); pg.keyboard.down('Space'); pg.keyboard.up('Space'); time.sleep(1)
+                shown = pg.evaluate("(()=>{const e=[...document.querySelectorAll('.rscr')].find(x=>x.offsetParent); return e ? e.querySelector('.mono').textContent : null})()")
+                return before, shown
+            open_puzzle(pg, '2'); visible(pg, 'a[href="#timer"]').click(); time.sleep(1)
+            visible(pg, '[data-tp="first"]').click(); time.sleep(1)
+            b, s = solve(); check(s == b, f'2x2 First side should keep the scramble ({b!r} vs {s!r})')
+            open_puzzle(pg, '3'); visible(pg, 'a[href="#timer"]').click(); time.sleep(1)
+            for tp in ['cross', 'f2l']:
+                visible(pg, f'[data-tp="{tp}"]').click(); time.sleep(1)
+                b, s = solve(); check(s == b, f'3x3 {tp} should keep the scramble ({b!r} vs {s!r})')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_notes_clamp():
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            pg.evaluate("""() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.notes = {'PLL-H':'Short note', 'PLL-Ua':'word '.repeat(80)}; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }""")
+            pg.reload(); time.sleep(1.5); pg.set_viewport_size({'width': 1180, 'height': 820}); time.sleep(0.8)
+            cls = pg.evaluate("[...document.querySelectorAll('#app3 .case .notebox')].map(n => n.className)")
+            check(any('clamp' in c for c in cls) and any('clamp' not in c for c in cls), f'long notes clamp, short ones do not: {cls}')
+            visible(pg, '#app3 .case .notebox.clamp').click(); time.sleep(0.3)
+            check(pg.locator('#app3 .case .notebox.open').count() == 1, 'tapping a long note opens it')
+            ctx.close()
+
+        def t_progress():
+            ctx, pg = seeded(r, site)
+            for pz in ['3', '2']:
+                open_puzzle(pg, pz); pg.goto(site.url + '#solve'); time.sleep(1)
+                visible(pg, '#sTrend').locator('> summary').click(); time.sleep(1)
+                closed = pg.evaluate("[...document.querySelectorAll('#sTrend')].find(x => x.offsetParent).querySelectorAll('details.tsec[open]').length")
+                check(closed == 0 or pz == '2', 'the extra sections start folded')
+                sums = pg.evaluate("[...[...document.querySelectorAll('#sTrend')].find(x => x.offsetParent).querySelectorAll('.tsum')].map(e => e.textContent)")
+                check(all(sums), f'folded sections show a summary: {sums}')
+                for sec in ['#sBreak', '#sDrill', '#sLearn']:
+                    d = visible(pg, f'#sTrend {sec}')
+                    if not d.evaluate('e => e.open'): d.locator('> summary').click(); time.sleep(0.4)
+                st = pg.evaluate("""() => { const d = [...document.querySelectorAll('#sTrend')].find(x => x.offsetParent);
+                  return Object.fromEntries(['#sTrendChart', '#sBreak', '#sDrill', '#sLearn'].map(s => { const e = d.querySelector(s); return [s, !e.hidden && !!e.querySelector('svg')]; })); }""")
+                check(all(st.values()), f'{pz}x{pz} progress charts missing: {st}')
+            lrn = pg.evaluate("JSON.parse(localStorage.getItem('cube-lab-333-v1')).lrn")
+            check(lrn and all(v[2] == 1 for v in lrn.values()), 'cases known before tracking get estimated dates')
+            # a live status change gets today's date: open a new case's Details and tap its status to Learned
+            open_puzzle(pg, '3'); pg.goto(site.url + '#learn'); time.sleep(1.2)
+            cid = pg.evaluate("""() => { const st = JSON.parse(localStorage.getItem('cube-lab-333-v1')).status || {};
+              const c = [...document.querySelectorAll('#app3 .case')].find(x => x.offsetParent && x.querySelector('a.morelink') && !st[x.querySelector('[data-id]')?.dataset.id || x.dataset.id]);
+              const id = c && (c.dataset.id || c.querySelector('[data-id]').dataset.id); if (c) c.querySelector('a.morelink').click(); return id; }""")
+            check(cid, 'could not find a new case to mark'); time.sleep(1)
+            for _ in range(4):
+                b = visible(pg, '[data-act="status"]')
+                if b.text_content().strip().lower() == 'learned': break
+                b.click(); time.sleep(0.3)
+            time.sleep(2.5)
+            rec = pg.evaluate("id => JSON.parse(localStorage.getItem('cube-lab-333-v1')).lrn[id]", cid)
+            check(rec and abs(rec[0] / 1000 - time.time()) < 120 and len(rec) == 2, f'new Learned case should be dated now: {rec}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_pull_refresh():
+            ctx = r.context(has_touch=True, is_mobile=True); pg = r.page(ctx, site.url)
+            pg.wait_for_function('navigator.serviceWorker.controller', timeout=20000); time.sleep(1)
+            cdp = ctx.new_cdp_session(pg)
+            def pull(x, y1, y2):
+                cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y1}]})
+                for i in range(1, 13):
+                    cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y1 + (y2 - y1) * i / 12}]}); time.sleep(0.02)
+                cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+            pg.evaluate('window.__mark = 1'); pull(200, 200, 450); time.sleep(3)
+            check(pg.evaluate('!window.__mark'), 'pulling down from the top should reload')
+            pg.goto(site.url + '#solve'); time.sleep(1.5); cdp = ctx.new_cdp_session(pg); pg.evaluate('window.__mark = 1')
+            box = visible(pg, '.timer').bounding_box()
+            pull(box['x'] + box['width'] / 2, box['y'] + 20, box['y'] + 300); time.sleep(2)
+            check(pg.evaluate('window.__mark === 1'), 'pulling on the timer should not reload')
+            ctx.close()
+
+        for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data),
+                         ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
+                         ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
+                         ('drill results keep the scramble', t_drill_scramble), ('long notes clamp on Learn cards', t_notes_clamp),
+                         ('progress charts and learned dates', t_progress), ('pull to refresh', t_pull_refresh)]:
+            r.run(name, fn)
+        r.browser.close()
+    site.close()
+    failed = [n for n, ok, _ in r.results if not ok]
+    print(f"\n{len(r.results) - len(failed)} passed, {len(failed)} failed")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,10 +1,13 @@
-# Deploys the site to Firebase Hosting (https://cube-lab-e56a7.web.app) on every push to main.
+# Tests the site, then deploys it to Firebase Hosting (https://cube-lab-e56a7.web.app) on every push to main.
+# If any test fails, nothing is deployed and the live site stays on the last good version.
+# Pull requests run the tests only.
 # Needs a repository secret named FIREBASE_SERVICE_ACCOUNT that holds a service account key for the Firebase project.
 name: Deploy to Firebase Hosting
 
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 # The workflow only reads the code and reports the deploy result.
@@ -13,7 +16,24 @@ permissions:
   checks: write
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run browser tests
+        run: python tests/test_site.py
+
   deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -39,6 +39,10 @@ Cube Lab is an installable web app. Open it once with internet, then add it to y
 
 Each time Cube Lab opens or comes back to the front with internet, it downloads the newest version in the background. When one is ready, a bar at the bottom offers to switch with one tap; it never appears during a running solve. You can also pull down from the top of the page to check and reload. Settings shows which version you have and has a Check for updates button.
 
+## Tests
+
+`tests/test_site.py` opens the site in headless Chromium and checks loading, backups and short codes, updates, drills, notes, the progress charts and pull to refresh. GitHub runs it on every push and pull request, and the deploy only happens if every test passes. To run it yourself: `pip install playwright`, `python -m playwright install chromium`, then `python tests/test_site.py`.
+
 ## Short backup codes
 
 Short codes keep the backup in Cloud Firestore for 24 hours. `firestore.rules` only lets someone create a backup under a new code and read it back with that code before it runs out; nobody can list, change or delete backups.
