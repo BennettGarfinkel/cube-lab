@@ -332,12 +332,65 @@ def main():
             check(pg.locator('#celebrate').count() == 0, 'no celebration when Animations are off')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+
+        def t_skips():
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            for pz, k in [('3', ST3), ('2', ST2)]:
+                open_puzzle(pg, pz)
+                pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.prefs.entry = 'split'; localStorage.setItem(k, JSON.stringify(d)); }", k)
+            pg.reload(); time.sleep(1.5); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.2)
+            def press(): pg.keyboard.down('Space'); pg.keyboard.up('Space')
+            def split_solve(gaps):
+                pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space')
+                for g in gaps: time.sleep(g); press()
+                time.sleep(1.2)
+            chips = lambda: pg.evaluate("[...document.querySelectorAll('#sLast .skipseg button')].filter(b => b.offsetParent).map(b => b.textContent + (b.classList.contains('sug') ? '*' : ''))")
+            split_solve([1.0, 2.0, 1.5, 1.5])
+            split_solve([1.0, 2.0, 1.4, 0.35])
+            check(chips() == ['OLL skip', 'PLL skip*', 'LL skip'], f'quick PLL should highlight PLL skip: {chips()}')
+            visible(pg, '#sLast [data-sski][data-sk="8"]').click(); time.sleep(0.5)
+            cells = pg.evaluate("[...[...document.querySelectorAll('#sSplitBars')].find(x => x.offsetParent).querySelectorAll('.splits b')].map(b => b.textContent)")
+            check(cells[3] == '1.50', f'skipped PLL should be left out of the PLL average: {cells}')
+            check(pg.evaluate("[...document.querySelectorAll('#sList .sktag')].some(x => x.offsetParent && x.textContent === 'PLL skip')"), 'session list should mark the skip')
+            check(pg.evaluate("document.querySelectorAll('#sChart circle[stroke=\"var(--mast)\"]').length") == 1, 'chart should ring the skipped solve')
+            stats = pg.evaluate("[...document.querySelectorAll('#sStats .v')].filter(x => x.offsetParent).map(x => x.textContent)")
+            check(any(v not in ('', '–', '-') for v in stats), 'normal stats still count the solve')
+            split_solve([1.0, 2.0, 0.3, 0.3])
+            check(chips() == ['OLL skip', 'PLL skip', 'LL skip*'], f'quick OLL and PLL should highlight LL skip: {chips()}')
+            orig = pg.evaluate(SNAP)
+            # backup keeps skips
+            code = pg.evaluate('CubeLab.backupCode()')
+            c2 = r.context(); p2 = r.page(c2, site.url)
+            p2.evaluate('async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))', code); time.sleep(0.6)
+            got2 = p2.evaluate(SNAP)
+            if got2 != orig:
+                a, b2 = json.loads(orig), json.loads(got2)
+                for pi in range(2):
+                    for fi in range(len(a[pi])):
+                        if a[pi][fi] != b2[pi][fi]: print('   diff puzzle', pi, 'field', fi, json.dumps(a[pi][fi])[:300], '||', json.dumps(b2[pi][fi])[:300])
+            check(got2 == orig, 'backup should keep skips exactly')
+            # csTimer: export writes the comment, import reads it back
+            cst = pg.evaluate('CubeLab.cstFile()')
+            check('"PLL skip"' in cst, 'csTimer export should put the skip in the comment')
+            p2.goto(site.url + '#solve'); open_puzzle(p2, '3'); time.sleep(0.8)
+            p2.evaluate("t => { const e = [...document.querySelectorAll('#ctPaste')].find(x => x.closest('#app3')); e.value = t; }", cst)
+            p2.evaluate("[...document.querySelectorAll('#ctPasteGo')].find(x => x.closest('#app3')).click()"); time.sleep(0.5)
+            p2.evaluate("[...document.querySelectorAll('#ctImport')].find(x => x.closest('#app3')).click()"); time.sleep(0.8)
+            got = p2.evaluate("JSON.parse(localStorage.getItem('cube-lab-333-v1')).sessions.flatMap(s => s.solves).filter(x => x[5] === 8).length")
+            check(got >= 2, f'csTimer import should bring the PLL skip back (found {got})')
+            # 2x2: LL skip
+            open_puzzle(pg, '2'); pg.goto(site.url + '#solve'); time.sleep(1)
+            split_solve([1.5, 0.3])
+            check(chips() == ['LL skip*'], f'2x2 quick last layer should highlight LL skip: {chips()}')
+            check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
+
         for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
                          ('drill results keep the scramble', t_drill_scramble), ('long notes clamp on Learn cards', t_notes_clamp),
                          ('progress charts and learned dates', t_progress), ('pull to refresh', t_pull_refresh),
-                         ('polish: short solve list, stats card, celebration, Animations off', t_polish)]:
+                         ('polish: short solve list, stats card, celebration, Animations off', t_polish),
+                         ('skips: chips, suggestions, averages, markers, backup, csTimer', t_skips)]:
             r.run(name, fn)
         r.browser.close()
     site.close()

@@ -24,7 +24,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube. A switch at the top chan
 ### Both puzzles
 
 - Full solve timer with WCA inspection, practice and competition sessions, and averages that follow WCA rules in competition sessions.
-- Splits that record each step of a solve (first side and last layer on the 2x2; cross, F2L, OLL, and PLL on the 3x3).
+- Splits that record each step of a solve (first side and last layer on the 2x2; cross, F2L, OLL, and PLL on the 3x3). Mark an OLL, PLL, or LL skip on a split solve and that step is left out of your split averages and best splits; the solve still counts in every normal average. A very quick step highlights the matching skip so you can confirm it with one tap. Skips go into the comment when you export to csTimer and come back when you import.
 - A target time for each session, a chart for each session, and a chart of your best and average for each day.
 - An auto solver that shows a step-by-step solution for any scramble.
 - Status filters in the case timer, flashcards, and recognition drill, so you can train any mix of unlearned, learning, learned, and mastered cases.
