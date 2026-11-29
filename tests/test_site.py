@@ -302,11 +302,42 @@ def main():
             check(pg.evaluate('window.__mark === 1'), 'pulling on the timer should not reload')
             ctx.close()
 
+
+        def t_polish():
+            ctx, pg = seeded(r, site)
+            open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1)
+            # the solve list starts short and expands
+            n0 = pg.evaluate("[...document.querySelectorAll('#sList')].find(x => x.offsetParent).querySelectorAll('[data-sopen]').length")
+            check(n0 == 12, f'solve list should show the latest 12, showed {n0}')
+            visible(pg, '#sList [data-sall="1"]').click(); time.sleep(0.4)
+            n1 = pg.evaluate("[...document.querySelectorAll('#sList')].find(x => x.offsetParent).querySelectorAll('[data-sopen]').length")
+            check(n1 > 12, f'Show all should list more solves, listed {n1}')
+            # stats card draws (3x3 has five groups) without errors
+            visible(pg, '#sShare').click(); time.sleep(1.5)
+            src = pg.evaluate("([...document.querySelectorAll('#shareImg')].find(x => x.offsetParent) || {}).src || ''")
+            check(src.startswith('data:image/png'), 'stats card should render')
+            # celebration appears and cleans up after itself
+            pg.evaluate('celebrate(null, true)'); time.sleep(0.2)
+            check(pg.locator('#celebrate').count() == 1, 'celebration canvas should appear')
+            time.sleep(1.8)
+            check(pg.locator('#celebrate').count() == 0, 'celebration canvas should be removed')
+            # with Animations off, charts are fully drawn (not left invisible by the draw-in effect)
+            pg.evaluate("document.body.classList.add('noanim')")
+            visible(pg, '#sTrend').locator('> summary').click(); time.sleep(0.6)
+            d = visible(pg, '#sTrend #sDrill')
+            if not d.evaluate('e => e.open'): d.locator('> summary').click(); time.sleep(0.5)
+            off = pg.evaluate("(() => { const p = [...document.querySelectorAll('#sDrillChart path.draw')].find(x => x.getBoundingClientRect().width); return p ? getComputedStyle(p).strokeDasharray : 'none-found'; })()")
+            check(off in ('none', ''), f'with Animations off the chart line should not use the draw-in dash: {off}')
+            pg.evaluate('celebrate(null, true)'); time.sleep(0.1)
+            check(pg.locator('#celebrate').count() == 0, 'no celebration when Animations are off')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
                          ('drill results keep the scramble', t_drill_scramble), ('long notes clamp on Learn cards', t_notes_clamp),
-                         ('progress charts and learned dates', t_progress), ('pull to refresh', t_pull_refresh)]:
+                         ('progress charts and learned dates', t_progress), ('pull to refresh', t_pull_refresh),
+                         ('polish: short solve list, stats card, celebration, Animations off', t_polish)]:
             r.run(name, fn)
         r.browser.close()
     site.close()

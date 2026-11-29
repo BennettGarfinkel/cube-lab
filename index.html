@@ -693,6 +693,72 @@ body.focus{overscroll-behavior:none}
   #caseBody > .cs-stats{grid-column:2;height:100%}
   #caseBody:not(:has(> .cs-iso)) > .cs-stats{grid-column:1/-1}
 }
+
+/* ---------- polish layer (Nov 2026): depth, glass header, motion. Everything animated is skipped when Animations is off or the device asks for reduced motion ---------- */
+:root{
+  --shadow:0 1px 1px rgba(18,20,24,.04),0 2px 6px rgba(18,20,24,.04),0 10px 28px -12px rgba(18,20,24,.10);
+  --shadow-lift:0 2px 4px rgba(18,20,24,.05),0 14px 34px -14px rgba(18,20,24,.22);
+  --glass:color-mix(in srgb,var(--bg) 80%,transparent);
+}
+:root[data-theme="dark"]{--shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 30px -18px rgba(0,0,0,.8);--shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 36px -16px rgba(0,0,0,.9)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 30px -18px rgba(0,0,0,.8);--shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 36px -16px rgba(0,0,0,.9)}}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+/* frosted tab bar: content scrolls softly underneath */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  nav.tabs{background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px)}
+}
+/* numbers line up and don't jiggle while they change */
+.timer .t,.overall,.stats,.mono,.v,.bkCode,.big{font-variant-numeric:tabular-nums}
+.timer .t{letter-spacing:-.02em;transition:color .18s ease,transform .25s var(--ease),text-shadow .3s ease}
+.timer.holding .t{transform:scale(.97)}
+.timer.ready .t{text-shadow:0 0 28px color-mix(in srgb,var(--good) 35%,transparent)}
+.timer .t.pb{animation:pbglow 1.6s ease-out}
+
+.timer .t.land.pb{animation:land .38s var(--ease),pbglow 1.6s ease-out}
+@keyframes pbglow{0%{text-shadow:0 0 0 transparent}18%{text-shadow:0 0 34px color-mix(in srgb,var(--accent) 80%,transparent);color:var(--ink)}100%{text-shadow:0 0 0 transparent}}
+/* pressing things feels physical */
+.btn,.chip,.seg button,.gsum,.linkbtn,.qbtn,.gear{transition:transform .12s ease,background-color .15s ease,color .15s ease,box-shadow .2s ease,border-color .15s ease}
+.btn:active,.chip:active,.seg button:active,.gsum:active,.qbtn:active{transform:scale(.97)}
+.btn.yellow{box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 6px 16px -8px color-mix(in srgb,var(--accent) 80%,transparent)}
+/* cards: soft depth, and a gentle lift under the pointer on laptops */
+.case,.card,.panel.card,.drawer{box-shadow:var(--shadow)}
+@media (hover:hover) and (pointer:fine){
+  .case{transition:transform .22s var(--ease),box-shadow .22s var(--ease),border-color .2s ease}
+  .case:hover{transform:translateY(-2px);box-shadow:var(--shadow-lift);border-color:color-mix(in srgb,var(--ink) 14%,var(--line))}
+  .btn:hover{filter:brightness(1.06)}
+  .chip:hover{border-color:color-mix(in srgb,var(--ink) 25%,var(--line));color:var(--ink)}
+  .gsum:hover{background:var(--chip)}
+}
+/* each tab eases in when you switch to it */
+section.view:not([hidden]){animation:viewin .26s var(--ease) both}
+@keyframes viewin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* charts draw themselves in when opened */
+.chartwrap path.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .8s var(--ease) forwards}
+.chartwrap circle.pop{opacity:0;animation:fadein .3s ease forwards;animation-delay:calc(var(--i,0) * 18ms + .25s)}
+@keyframes draw{to{stroke-dashoffset:0}}
+/* drawers open smoothly */
+.drawer[open]>.dbody,.tsec[open]>.tbody,details.sdrop[open]>*:not(summary){animation:fadein .22s ease both}
+/* the "N learned" count in the header ticks up */
+.overall b{display:inline-block;transition:transform .3s var(--ease)}
+.overall b.bump{transform:scale(1.18)}
+/* settings: lighter help text, hairlines between rows */
+.setgroup .srow > .stats,.setgroup .srow > p.stats{font-size:13px;line-height:1.5;color:var(--muted)}
+.setgroup > .srow + .srow{border-top:1px solid var(--line);padding-top:14px}
+.linkbtn.sall{align-self:center;margin-top:10px}
+/* selected alg group lifts off the page */
+.gsum[aria-pressed="true"]{background:var(--surface);box-shadow:var(--shadow);outline:1px solid var(--line)}
+/* "Learn next" reads as the one thing to do next */
+.nextup{border-top:0;margin-top:4px;padding:12px 10px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 14%,var(--surface)),var(--surface) 62%);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));box-shadow:var(--shadow)}
+/* the timer sits on a soft stage */
+.timer{background:radial-gradient(120% 90% at 50% 40%,color-mix(in srgb,var(--surface) 92%,var(--ink)) 0%,transparent 70%)}
+.timer.running{background:transparent}
+.timer .t{font-weight:600}
+/* tab hover on laptops */
+@media (hover:hover) and (pointer:fine){nav.tabs a:not([aria-current="page"]):hover{color:var(--ink)}}
+/* celebration canvas (PBs, mastered cases) */
+#celebrate{position:fixed;inset:0;pointer-events:none;z-index:80}
+@media (prefers-reduced-motion:reduce){section.view:not([hidden]),.chartwrap path.draw,.chartwrap circle.pop,.timer .t.pb{animation:none!important}.chartwrap path.draw{stroke-dasharray:none}.chartwrap circle.pop{opacity:1}}
+body.noanim .chartwrap path.draw{stroke-dasharray:none;stroke-dashoffset:0}body.noanim .chartwrap circle.pop{opacity:1}
 </style>
 <script>
 // Cube Lab runs as a plain web page. Anything the page needs from the place it's hosted goes through here.
@@ -823,7 +889,7 @@ window.CubeLabHost = {
     <details class="drawer" id="sTrend"><summary><span class="dlabel">Progress over time</span><span class="dsum">Your times, steps, drills and algs by day</span></summary>
       <div class="dbody"><p class="rec" id="sTrendNote"></p><div class="chartwrap" id="sTrendChart"></div><div class="hist" id="sPbList"></div>
         <div class="tsecs">
-        <details class="tsec" id="sBreak" hidden><summary><span class="tlabel">Where your time goes</span><span class="tsum" id="sBreakSum"></span></summary><div class="tbody"><p class="rec" id="sBreakNote"></p><div class="chartwrap" id="sBreakChart"></div><div class="legend tkey" id="sBreakKey"></div></div></details>
+        <details class="tsec" id="sBreak" hidden><summary><span class="tlabel">Steps over time</span><span class="tsum" id="sBreakSum"></span></summary><div class="tbody"><p class="rec" id="sBreakNote"></p><div class="chartwrap" id="sBreakChart"></div><div class="legend tkey" id="sBreakKey"></div></div></details>
         <details class="tsec" id="sDrill" hidden><summary><span class="tlabel">Drills</span><span class="tsum" id="sDrillSum"></span></summary><div class="tbody"><div class="chips" id="sDrillPick" role="group" aria-label="Which drill"></div><div class="chartwrap" id="sDrillChart"></div><p class="rec" id="sDrillNote"></p></div></details>
         <details class="tsec" id="sLearn" hidden><summary><span class="tlabel">Algs learned</span><span class="tsum" id="sLearnSum"></span></summary><div class="tbody"><div class="chartwrap" id="sLearnChart"></div><div class="legend tkey"><span><i class="ln"></i>Learned</span><span><i class="ln mst"></i>Mastered</span></div><p class="rec" id="sLearnNote"></p></div></details>
         </div></div>
@@ -861,7 +927,7 @@ window.CubeLabHost = {
     <div class="setgroup">
       <span class="glabel">Appearance</span>
       <div class="srow"><span class="slabel">Theme</span><div class="seg" id="gTheme" role="group" aria-label="Theme" style="align-self:flex-start"></div></div>
-      <div class="srow"><label class="check"><input type="checkbox" id="gAnim"> Animations</label><span class="stats">Page and panel transitions, the card flip, progress bars and the new-best burst. Devices set to reduce motion never get them.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gAnim"> Animations</label><span class="stats">Page and panel transitions, the card flip, progress bars, and the bursts for a new best or a mastered case. Devices set to reduce motion never get them.</span></div>
     </div>
     <div class="setgroup">
       <span class="glabel">Your data</span>
@@ -1067,7 +1133,7 @@ window.CubeLabHost = {
     <details class="drawer" id="sTrend"><summary><span class="dlabel">Progress over time</span><span class="dsum">Your times, steps, drills and algs by day</span></summary>
       <div class="dbody"><p class="rec" id="sTrendNote"></p><div class="chartwrap" id="sTrendChart"></div><div class="hist" id="sPbList"></div>
         <div class="tsecs">
-        <details class="tsec" id="sBreak" hidden><summary><span class="tlabel">Where your time goes</span><span class="tsum" id="sBreakSum"></span></summary><div class="tbody"><p class="rec" id="sBreakNote"></p><div class="chartwrap" id="sBreakChart"></div><div class="legend tkey" id="sBreakKey"></div></div></details>
+        <details class="tsec" id="sBreak" hidden><summary><span class="tlabel">Steps over time</span><span class="tsum" id="sBreakSum"></span></summary><div class="tbody"><p class="rec" id="sBreakNote"></p><div class="chartwrap" id="sBreakChart"></div><div class="legend tkey" id="sBreakKey"></div></div></details>
         <details class="tsec" id="sDrill" hidden><summary><span class="tlabel">Drills</span><span class="tsum" id="sDrillSum"></span></summary><div class="tbody"><div class="chips" id="sDrillPick" role="group" aria-label="Which drill"></div><div class="chartwrap" id="sDrillChart"></div><p class="rec" id="sDrillNote"></p></div></details>
         <details class="tsec" id="sLearn" hidden><summary><span class="tlabel">Algs learned</span><span class="tsum" id="sLearnSum"></span></summary><div class="tbody"><div class="chartwrap" id="sLearnChart"></div><div class="legend tkey"><span><i class="ln"></i>Learned</span><span><i class="ln mst"></i>Mastered</span></div><p class="rec" id="sLearnNote"></p></div></details>
         </div></div>
@@ -1111,7 +1177,7 @@ window.CubeLabHost = {
     <div class="setgroup">
       <span class="glabel">Appearance</span>
       <div class="srow"><span class="slabel">Theme</span><div class="seg" id="gTheme" role="group" aria-label="Theme" style="align-self:flex-start"></div></div>
-      <div class="srow"><label class="check"><input type="checkbox" id="gAnim"> Animations</label><span class="stats">Page and panel transitions, the card flip, progress bars and the new-best burst. Devices set to reduce motion never get them.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gAnim"> Animations</label><span class="stats">Page and panel transitions, the card flip, progress bars, and the bursts for a new best or a mastered case. Devices set to reduce motion never get them.</span></div>
     </div>
     <div class="setgroup">
       <span class="glabel">Your data</span>
@@ -1470,15 +1536,38 @@ const CubeLab = (() => {
 })();
 
 // ---------- full solves: one timer, stats and sessions for both puzzles; each puzzle hands in what differs ----------
+// A short burst of cube-sticker confetti for PBs and mastered cases. Skipped when Animations is off or reduced motion is on.
+function celebrate(from, big){
+  try {
+    if (document.body.classList.contains('noanim') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let cv = document.getElementById('celebrate'); if (cv) cv.remove();
+    cv = document.createElement('canvas'); cv.id = 'celebrate'; document.body.appendChild(cv);
+    const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight; cv.width = W*dpr; cv.height = H*dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const css = getComputedStyle(document.documentElement), cols = ['--s-U','--s-F','--s-R','--s-B','--s-L','--accent'].map(v=>css.getPropertyValue(v).trim() || '#F2C21B');
+    const r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : {left:W/2-1, top:H*0.35, width:2, height:2};
+    const ox = r.left + r.width/2, oy = r.top + Math.min(r.height/2, 120), N = big ? 90 : 56;
+    const ps = Array.from({length:N}, () => { const a = -Math.PI/2 + (Math.random()-.5)*Math.PI*1.25, v = 6 + Math.random()*(big ? 9 : 7);
+      return {x:ox, y:oy, vx:Math.cos(a)*v, vy:Math.sin(a)*v, s:5 + Math.random()*6, rot:Math.random()*6.3, vr:(Math.random()-.5)*.35, c:cols[Math.random()*cols.length|0]}; });
+    const t0 = performance.now(), DUR = 1500;
+    const tick = now => { const k = (now - t0)/DUR; g.clearRect(0, 0, W, H);
+      for (const p of ps){ p.vy += .32; p.vx *= .985; p.vy *= .985; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        g.save(); g.globalAlpha = Math.max(0, 1 - Math.max(0, k - .55)/.45); g.translate(p.x, p.y); g.rotate(p.rot); g.fillStyle = p.c;
+        const h = p.s/2; g.beginPath(); if (g.roundRect) g.roundRect(-h, -h, p.s, p.s, 1.5); else g.rect(-h, -h, p.s, p.s); g.fill(); g.restore(); }
+      if (k < 1) requestAnimationFrame(tick); else cv.remove(); };
+    requestAnimationFrame(tick);
+  } catch (e) {}
+}
 // When each case was first marked Learned and Mastered: lrn[id] = [learned ms, mastered ms or 0, 1 if estimated].
 // Cases already known before this was added get the time their status last changed (estimated).
 function trackLearned(D, init){ const now = Date.now();
   if (!D.lrn || typeof D.lrn!=='object' || Array.isArray(D.lrn)) D.lrn = {};
-  const L = D.lrn, st = D.status || {}, known = x => x==='learned' || x==='mastered';
+  const L = D.lrn, st = D.status || {}, known = x => x==='learned' || x==='mastered'; let newM = false;
   for (const id of Object.keys(L)){ const r = L[id]; if (!Array.isArray(r) || typeof r[0]!=='number' || !known(st[id])) { delete L[id]; continue; } if (st[id]!=='mastered') r[1] = 0; }
   for (const [id, x] of Object.entries(st)){ if (!known(x)) continue; let r = L[id];
     if (!r){ const t = init && D.stamp && D.stamp['status:' + id] > 0 ? D.stamp['status:' + id] : null; r = L[id] = t ? [t, 0, 1] : [now, 0]; }
-    if (x==='mastered' && !r[1]) r[1] = r[2] ? r[0] : now; } }
+    if (x==='mastered' && !r[1]){ r[1] = r[2] ? r[0] : now; if (!init && !r[2]) newM = true; } }
+  if (newM) setTimeout(()=>celebrate(null, true), 30); }
 function makeSV(X){
   const {document, window, $, D, save, esc, Cube, S0, SPLIT_STEPS, SPLIT_SAY} = X, PZ = X.pz, P2 = PZ==='2', SFX = X.sfx;
   const box = $('#sBox');
@@ -1682,12 +1771,14 @@ function makeSV(X){
     $('#sTime').textContent = p===2 ? 'DNF' : fmt(ms + (p===1?2000:0));
     if (state!=='stopped') setS('idle');
     save(); render(true); newScramble();
+    if (msgs.length && !document.body.classList.contains('noanim')){ const t = $('#sTime'); t.classList.remove('pb'); void t.offsetWidth; t.classList.add('pb'); setTimeout(()=>t.classList.remove('pb'), 1700); }
   }
   function setPen(p){ setPenAt(cur().solves.length-1, p); }
   function setPenAt(i, p){ const so = cur().solves, x = so[i]; if (!x) return; x[1] = p; pbNote = ''; save(); render(i===so.length-1 && !$('#sLast').hidden); }
   function del(i){ const s = cur(), x = s.solves[i]; if (!x) return; s.solves.splice(i,1); pbNote = ''; if (sOpen!==null) sOpen = null; save(); render(i===s.solves.length);
     X.Toast.show(`Deleted solve ${i+1} · ${showSolve(x)}`, ()=>{ const s2 = sessions().find(z=>z.id===s.id); if (!s2) return; s2.solves.splice(Math.min(i, s2.solves.length), 0, x); save(); render(i===s2.solves.length-1); }); }
   let sOpen = null;   // which solve in the list is expanded
+  let sAll = false;   // the list shows the latest 12 until you ask for more
   const scrBtns = i => `<span class="row" style="gap:6px"><button class="linkbtn" data-sredo="${i}">Do it again</button><button class="linkbtn" data-scopy="${i}">Copy</button><button class="linkbtn" data-sauto="${i}">Auto solve</button><span class="msg smsg" aria-live="polite"></span></span>`;
   // a solve's scramble: put it back up to redo it, copy it, or auto solve it
   function scrAction(e){ const b = e.target.closest('[data-sredo],[data-scopy],[data-sauto]'); if (!b) return false;
@@ -1742,14 +1833,17 @@ function makeSV(X){
       return `<span class="h">${l}</span>${k==='s' ? (n?`<span class="v">${showSolve(so[n-1])}</span>`:cell(null,1)) : cell(curV,short)}${cell(sb,sb===null)}${cell(ab[k],ab[k]===null)}`; }).join('');
     $('#sCount').textContent = n ? `${n} solve${n>1?'s':''} · mean ${fmt(mean)}${so.length-ok.length?` · ${so.length-ok.length} DNF`:''}` : '';
   }
+  $('#sList').addEventListener('click', e=>{ const b = e.target.closest('[data-sall]'); if (!b) return; e.stopPropagation(); sAll = b.dataset.sall==='1'; renderList(); });
   function renderList(){
     const so = cur().solves;
     if (!so.length){ $('#sList').innerHTML = '<p class="rec">No solves in this session yet.</p>'; return; }
-    const rows = []; for (let i=so.length-1; i>=Math.max(0, so.length-100); i--){ const a5 = aoAt(so,i,5);
+    const lim = sAll ? 100 : 12;
+    const rows = []; for (let i=so.length-1; i>=Math.max(0, so.length-lim); i--){ const a5 = aoAt(so,i,5);
       const open = sOpen===i, x = so[i];
       rows.push(`<div data-sopen="${i}" role="button" tabindex="0" aria-expanded="${open}" aria-label="Solve ${i+1}: show its scramble" title="Show this solve's scramble"><span><span class="num">${i+1}.</span><span class="mono">${showSolve(x)}</span></span><span class="row" style="gap:10px"><span class="stats">${a5===null?'':'ao5 '+fmt(a5)}</span><button class="x sm" data-sdel="${i}" aria-label="Delete solve ${i+1}">×</button></span></div>`);
       if (open) rows.push(`<section class="sdet"><span class="seg sm" role="group" aria-label="Penalty for solve ${i+1}" style="align-self:flex-start">${[0,1,2].map(p=>`<button aria-pressed="${x[1]===p}" data-spi="${i}" data-p="${p}">${['OK','+2','DNF'][p]}</button>`).join('')}</span><span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${splitHTML(x)}${x[3] ? `<code>${esc(x[3])}</code>${scrBtns(i)}` : '<span class="stats">No scramble saved for this solve (it was timed before scrambles were saved).</span>'}</section>`); }
-    $('#sList').innerHTML = rows.join('') + (so.length>100?`<p class="rec" style="padding-top:6px">Showing your latest 100 solves.</p>`:'');
+    const more = so.length > 12 ? (sAll ? `<button class="linkbtn sall" data-sall="0">Show fewer</button>${so.length>100?'<p class="rec" style="padding-top:6px">Showing your latest 100 solves.</p>':''}` : `<button class="linkbtn sall" data-sall="1">Show all ${Math.min(so.length,100)}${so.length>100?' latest':''}</button>`) : '';
+    $('#sList').innerHTML = rows.join('') + more;
   }
   let chartPts = [];
   function renderChart(){
@@ -1821,8 +1915,8 @@ function makeSV(X){
     g += `<text x="${L}" y="${H-6}" font-size="11" fill="var(--muted)">${dl(days[0])}</text>` + (n>1 ? `<text x="${W-R}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--muted)">${dl(days[n-1])}</text>` : '');
     for (const sr of series){
       if (sr.line !== false){ let d = '', pen = false; sr.vals.forEach((v,k)=>{ if (v!==null && isFinite(v)){ d += (pen?'L':'M') + x(k).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; } else if (!sr.join) pen = false; });
-        if (d) g += `<path d="${d}" fill="none" stroke="${sr.color}" stroke-width="${sr.width||2}" stroke-linejoin="round" stroke-linecap="round"/>`; }
-      if (sr.dots) sr.vals.forEach((v,k)=>{ if (v!==null && isFinite(v)) g += `<circle cx="${x(k).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${sr.r||4}" fill="${sr.color}" stroke="var(--surface)" stroke-width="2">${sr.tip ? `<title>${esc(sr.tip(k))}</title>` : ''}</circle>`; }); }
+        if (d) g += `<path class="draw" pathLength="1" d="${d}" fill="none" stroke="${sr.color}" stroke-width="${sr.width||2}" stroke-linejoin="round" stroke-linecap="round"/>`; }
+      if (sr.dots) sr.vals.forEach((v,k)=>{ if (v!==null && isFinite(v)) g += `<circle class="pop" style="--i:${k}" cx="${x(k).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${sr.r||4}" fill="${sr.color}" stroke="var(--surface)" stroke-width="2">${sr.tip ? `<title>${esc(sr.tip(k))}</title>` : ''}</circle>`; }); }
     el.innerHTML = g + '</svg>'; }
   function renderTrend(){ const box = $('#sTrend'); if (!box.open) return; const comp = isComp(), all = [];
     for (const s of sessions()) if (!!s.comp===comp) for (const x of s.solves) if (x[2]) all.push(x);
@@ -1986,7 +2080,7 @@ function makeSV(X){
   let shareBlob = null;
   function drawCard(){
     const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
-    const C = {bg:v('--bg'), surf:v('--surface'), ink:v('--ink'), mut:v('--muted'), line:v('--line'), chip:v('--chip'), good:v('--good'), F:v('--s-F'), B:v('--s-B'), R:v('--s-R'), L:v('--s-L'), U:v('--s-U')};
+    const C = {bg:v('--bg'), surf:v('--surface'), ink:v('--ink'), mut:v('--muted'), line:v('--line'), chip:v('--chip'), good:v('--good'), mast:v('--mast'), warn:v('--warn'), F:v('--s-F'), B:v('--s-B'), R:v('--s-R'), L:v('--s-L'), U:v('--s-U')};
     const W = 1080, H = 1350, P = 72, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
     const DISP = '"Familjen Grotesk", "Helvetica Neue", Arial, sans-serif', MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
     const rr = (x,y,w,h,r) => { g.beginPath(); if (g.roundRect) g.roundRect(x,y,w,h,r); else g.rect(x,y,w,h); };
@@ -2019,13 +2113,19 @@ function makeSV(X){
       pts.forEach((p,k)=>{ if (p.a!==null && isFinite(p.a)){ if (pen) g.lineTo(x(k), y(p.a)); else g.moveTo(x(k), y(p.a)); pen = true; } else pen = false; }); g.stroke();
     } else text('Do a couple of solves to see the chart', W/2, cy+24+ch/2+10, `500 28px ${DISP}`, C.mut, 'center');
     const ok = so.filter(x=>x[1]!==2).map(val), mean = ok.length ? ok.reduce((a,b)=>a+b,0)/ok.length : null;
-    text(`${so.length} solve${so.length===1?'':'s'}${mean!==null?' · mean '+fmt(mean):''}`, P, cy+24+ch+42, `500 24px ${DISP}`, C.mut);
+    text(`${so.length} solve${so.length===1?'':'s'}${mean!==null?', mean '+fmt(mean):''}`, P, cy+24+ch+42, `500 24px ${DISP}`, C.mut);
     // cases learned
     const py = 1188; text('Cases learned', P, py, `700 34px ${DISP}`, C.ink);
-    const cols = [C.good, C.good, C.good, C.good], gw = (W-2*P-3*24)/4;
-    X.GROUPS.forEach((gr,i)=>{ const all = X.CASES.filter(c=>c.g===gr), n = all.length, a = all.filter(c=>['learned','mastered'].includes(X.status(c.id))).length, x = P+i*(gw+24);
+    const NG = X.GROUPS.length, gw = (W-2*P-(NG-1)*24)/NG;
+    X.GROUPS.forEach((gr,i)=>{ const all = X.CASES.filter(c=>c.g===gr), n = all.length, st = all.map(c=>X.status(c.id)), x = P+i*(gw+24);
+      const m = st.filter(v=>v==='mastered').length, l = st.filter(v=>v==='learned').length, lg = st.filter(v=>v==='learning').length, a = m + l;
       text(gr, x, py+56, `700 24px ${DISP}`, C.ink); text(`${a}/${n}`, x+gw, py+56, `500 26px ${MONO}`, C.mut, 'right');
-      g.fillStyle = C.chip; rr(x, py+76, gw, 14, 7); g.fill(); if (a){ g.fillStyle = cols[i]; rr(x, py+76, Math.max(14, gw*a/n), 14, 7); g.fill(); } });
+      // same colors as the Learn tab: mastered, then learned, then learning
+      g.fillStyle = C.chip; rr(x, py+76, gw, 14, 7); g.fill();
+      g.save(); rr(x, py+76, gw, 14, 7); g.clip(); let at = x;
+      for (const [k, col] of [[m, C.mast], [l, C.good], [lg, C.warn]]) if (k){ const w = gw*k/n; g.fillStyle = col; g.fillRect(at, py+76, w, 14); at += w; }
+      g.restore(); });
+    let lx = P; for (const [lab, col] of [['Mastered', C.mast], ['Learned', C.good], ['Learning', C.warn]]){ g.fillStyle = col; rr(lx, py+120, 16, 16, 4); g.fill(); text(lab, lx+26, py+135, `500 22px ${DISP}`, C.mut); g.font = `500 22px ${DISP}`; lx += 26 + g.measureText(lab).width + 34; }
     return cv; }
   async function openShare(){ const box = $('#shareBox'); $('#shareMsg').textContent = ''; try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch(e){}
     const cv = drawCard(); $('#shareImg').src = cv.toDataURL('image/png'); box.hidden = false;
@@ -2552,7 +2652,7 @@ function actDays(){ const set=new Set(Object.keys(D.act||{})); for(const ss of (
 let learnGroup=GROUPS.includes(D.prefs.learnGroup)?D.prefs.learnGroup:'CLL', learnFilter=D.prefs.learnFilter||'All';
 function renderProgress(){
   const learned = CASES.filter(c=>isOn(status(c.id))).length;
-  $('#overall').innerHTML = `<b>${learned}</b> / ${CASES.length} learned`;
+  { const prev = +($('#overall b')||{}).textContent; $('#overall').innerHTML = `<b>${learned}</b> / ${CASES.length} learned`; if (prev && learned > prev){ const b = $('#overall b'); requestAnimationFrame(()=>{ b.classList.add('bump'); setTimeout(()=>b.classList.remove('bump'), 320); }); } }
   const sk = CubeLab.streak(); $('#progtxt').textContent = (sk.n ? `${sk.n}-day streak · ` : '') + `${CASES.filter(c=>status(c.id)==='learning').length} learning`; $('#progtxt').title = sk.n ? (sk.today ? 'Days in a row with practice on either puzzle.' : 'Practice today to keep your streak going.') : '';
   renderNext();
   { const gs = [$('#groups'), $('#prog')], old = gs.map(barsOf); queueMicrotask(()=>gs.forEach((g,i)=>growBars(g, old[i]))); }
@@ -3125,7 +3225,7 @@ function fsStats(key){ const a = (D.prac[key]||[]).map(x=>x[0]); if (!a.length) 
   return [`best ${fmtF(Math.min(...a))}`, ao(5)!==null ? `ao5 ${fmtF(ao(5))}` : '', ao(12)!==null ? `ao12 ${fmtF(ao(12))}` : '', `${a.length} timed`].filter(Boolean).join(' · '); }
 function fsStop(ms){ const r = fsCur; if (!r) return; const key = fsKey(), a = D.prac[key] || (D.prac[key] = []), t = +(ms/1000).toFixed(2), ts = Math.round(Date.now()/1000), prior = a.map(x=>x[0]);
   a.push([t, ts]); if (a.length > 200) a.shift(); touchDay(); save();
-  const b = r.best || {col:'D', rot:'', sol:'', n:0}; fsLast = {key, goal:r.goal, cn:fsCn(), scr:r.scr, st:r.st, col:b.col, rot:b.rot, sol:b.sol, n:b.n, t, ts, rated:false, pb: prior.length>0 && t < Math.min(...prior)};
+  const b = r.best || {col:'D', rot:'', sol:'', n:0}; fsLast = {key, goal:r.goal, cn:fsCn(), scr:r.scr, st:r.st, col:b.col, rot:b.rot, sol:b.sol, n:b.n, t, ts, rated:false, pb: prior.length>0 && t < Math.min(...prior)}; if (fsLast.pb) setTimeout(()=>celebrate($('#tTime')||$('#tResult')), 60);
   fsCur = null; renderFsRes(); newScramble(); }
 function fsNote(withStats){ const m = D.crs[fsKey()];
   $('#pracNote').textContent = [fsCn() ? `Shortest ${fsWord()} on any color` : `Shortest white ${fsWord()}`, withStats===false ? '' : fsStats(fsKey()) || '', m && m.n ? `shortest found ${m.c} of ${m.n} times` : ''].filter(Boolean).join(' · '); }
@@ -5071,7 +5171,7 @@ function actDays(){ const set=new Set(Object.keys(D.act||{})); for(const ss of (
 let learnGroup = GROUPS.includes(D.prefs.learnGroup) ? D.prefs.learnGroup : 'PLL', learnFilter = D.prefs.learnFilter||'All';
 function renderProgress(){
   const learned = CASES.filter(c=>isOn(status(c.id))).length;
-  $('#overall').innerHTML = `<b>${learned}</b> / ${CASES.length} learned`;
+  { const prev = +($('#overall b')||{}).textContent; $('#overall').innerHTML = `<b>${learned}</b> / ${CASES.length} learned`; if (prev && learned > prev){ const b = $('#overall b'); requestAnimationFrame(()=>{ b.classList.add('bump'); setTimeout(()=>b.classList.remove('bump'), 320); }); } }
   const sk = CubeLab.streak(); $('#progtxt').textContent = (sk.n ? `${sk.n}-day streak · ` : '') + `${CASES.filter(c=>status(c.id)==='learning').length} learning`; $('#progtxt').title = sk.n ? (sk.today ? 'Days in a row with practice on either puzzle.' : 'Practice today to keep your streak going.') : '';
   renderNext();
   { const gs = [$('#groups'), $('#prog')], old = gs.map(barsOf); queueMicrotask(()=>gs.forEach((g,i)=>growBars(g, old[i]))); }
@@ -5608,7 +5708,7 @@ function pracStats(key){ const a = (D.prac[key]||[]).map(x=>x[0]); if (!a.length
 const pracLine = st => st ? [`best ${fmtA(st.best)}`, st.ao5!==null ? `ao5 ${fmtA(st.ao5)}` : '', st.ao12!==null ? `ao12 ${fmtA(st.ao12)}` : '', `${st.n} timed`].filter(Boolean).join(' · ') : '';
 function pracStop(ms){ const r = pracCur; if (!r) return; const key = pracKey(), a = D.prac[key] || (D.prac[key] = []), t = +(ms/1000).toFixed(2), ts = Math.round(Date.now()/1000), prior = a.map(x=>x[0]);
   a.push([t, ts]); if (a.length > 200) a.shift(); touchDay(); save();
-  const b = r.best || {col:'D', rot:'x2', sol:'', n:0}; pracLast = {kind:tPrac, lvl:crLvl, key, hitKey:(cnOn() ? 'cn-' : '') + crLvl, cn:cnOn(), col:b.col, rot:b.rot, sol:b.sol, scr:r.scr, st:r.st, t, ts, rated:false, pb: prior.length>0 && t < Math.min(...prior)}; pracCur = null; renderPracRes(); newScramble(); }
+  const b = r.best || {col:'D', rot:'x2', sol:'', n:0}; pracLast = {kind:tPrac, lvl:crLvl, key, hitKey:(cnOn() ? 'cn-' : '') + crLvl, cn:cnOn(), col:b.col, rot:b.rot, sol:b.sol, scr:r.scr, st:r.st, t, ts, rated:false, pb: prior.length>0 && t < Math.min(...prior)}; if (pracLast.pb) setTimeout(()=>celebrate($('#tTime')||$('#tResult')), 60); pracCur = null; renderPracRes(); newScramble(); }
 function pracNote(withStats){ const st = withStats===false ? null : pracStats(pracKey()), m = tPrac==='cross' ? D.crs[(cnOn() ? 'cn-' : '') + crLvl] : null;
   $('#pracNote').textContent = [tPrac==='cross' ? (crLvl==='any' ? 'Fully random scrambles' + (cnOn() ? ', any color' : '') : `Every best cross${cnOn() ? ', on any color,' : ''} takes exactly ${crLvl} moves`) : cnOn() ? 'A cross on a random color is already solved' : 'The white cross is already solved', pracLine(st), m && m.n ? `best cross found ${m.c} of ${m.n} times` : ''].filter(Boolean).join(' · '); }
 function renderPracRes(){ const box = $('#tResult'), r = pracLast;
