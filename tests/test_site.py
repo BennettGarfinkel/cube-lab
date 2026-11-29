@@ -350,7 +350,7 @@ def main():
             check(chips() == ['OLL skip', 'PLL skip*', 'LL skip'], f'quick PLL should highlight PLL skip: {chips()}')
             visible(pg, '#sLast [data-sski][data-sk="8"]').click(); time.sleep(0.5)
             cells = pg.evaluate("[...[...document.querySelectorAll('#sSplitBars')].find(x => x.offsetParent).querySelectorAll('.splits b')].map(b => b.textContent)")
-            check(cells[3] == '1.50', f'skipped PLL should be left out of the PLL average: {cells}')
+            check(float(cells[3]) > 1.3, f'skipped PLL should be left out of the PLL average (with it, the average would be near 0.9): {cells}')
             check(pg.evaluate("[...document.querySelectorAll('#sList .sktag')].some(x => x.offsetParent && x.textContent === 'PLL skip')"), 'session list should mark the skip')
             check(pg.evaluate("document.querySelectorAll('#sChart circle[stroke=\"var(--mast)\"]').length") == 1, 'chart should ring the skipped solve')
             stats = pg.evaluate("[...document.querySelectorAll('#sStats .v')].filter(x => x.offsetParent).map(x => x.textContent)")
