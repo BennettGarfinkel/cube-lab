@@ -747,8 +747,8 @@ section.view:not([hidden]){animation:viewin .26s var(--ease) both}
 .linkbtn.sall{align-self:center;margin-top:10px}
 /* selected alg group lifts off the page */
 .gsum[aria-pressed="true"]{background:var(--surface);box-shadow:var(--shadow);outline:1px solid var(--line)}
-/* "Learn next" reads as the one thing to do next */
-.nextup{border-top:0;margin-top:4px;padding:12px 10px;border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 14%,var(--surface)),var(--surface) 62%);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));box-shadow:var(--shadow)}
+/* "Learn next" sits on a plain raised card */
+.nextup{border-top:0;margin-top:4px;padding:12px 10px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
 /* the timer sits on a soft stage */
 .timer{background:radial-gradient(120% 90% at 50% 40%,color-mix(in srgb,var(--surface) 92%,var(--ink)) 0%,transparent 70%)}
 .timer.running{background:transparent}
