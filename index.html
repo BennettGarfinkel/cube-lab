@@ -780,6 +780,12 @@ body.focus{background:radial-gradient(90% 70% at 50% 62%,var(--bg) 0%,color-mix(
 .splits small.sbest{color:var(--ink);opacity:.75}
 .sktag{margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--mast);border:1px solid color-mix(in srgb,var(--mast) 45%,transparent);border-radius:999px;padding:1px 7px;white-space:nowrap}
 .dot.skip{background:transparent;box-shadow:inset 0 0 0 2px var(--mast)}
+/* drill catalog */
+.pcrow{cursor:pointer}.pcrow[aria-expanded="true"]{background:var(--chip);border-radius:8px;padding-left:6px;padding-right:6px}
+.pctag{font-size:11px;font-weight:700;color:var(--good);margin-left:6px}
+.pcdet{display:flex;flex-direction:column;gap:8px;padding:8px 6px 12px;border-top:0!important}
+.pct tr.cur td{font-weight:700;color:var(--ink)}
+#pracCat .drawer{margin-top:10px}
 /* celebration canvas (PBs, mastered cases) */
 #celebrate{position:fixed;inset:0;pointer-events:none;z-index:80}
 @media (prefers-reduced-motion:reduce){section.view:not([hidden]),.chartwrap path.draw,.chartwrap circle.pop,.timer .t.pb{animation:none!important}.chartwrap path.draw{stroke-dasharray:none}.chartwrap circle.pop{opacity:1}}
@@ -868,6 +874,11 @@ window.CubeLabHost = {
     </div>
     <div class="card" id="tResult" hidden></div>
     <div class="panel" id="tRecent"><div class="row" style="justify-content:space-between"><span class="label">Recent solves</span><span class="stats" id="tAvg"></span></div><div class="hist" id="tHist"></div></div>
+    <div class="panel" id="pracCat" hidden>
+      <div class="row" style="justify-content:space-between;gap:10px"><span class="label" id="pcTitle">This drill</span><span class="stats" id="pcSum"></span></div>
+      <div class="hist" id="pcList"></div>
+      <details class="drawer" id="pcAll"><summary><span class="dlabel">Every drill</span><span class="dsum" id="pcAllSum"></span></summary><div class="dbody"><div class="tblwrap"><table class="cst pct" id="pcTable"></table></div></div></details>
+    </div>
     <div class="panel" id="csPanel">
       <div class="row" style="justify-content:space-between"><span class="label">Case stats</span><select id="csGroup" aria-label="Which set to show"></select></div>
       <p class="rec">Tap a column to sort, or a case to drill just that one.</p>
@@ -1112,6 +1123,11 @@ window.CubeLabHost = {
     </div>
     <div class="card" id="tResult" hidden></div>
     <div class="panel" id="tRecent"><div class="row" style="justify-content:space-between"><span class="label">Recent solves</span><span class="stats" id="tAvg"></span></div><div class="hist" id="tHist"></div></div>
+    <div class="panel" id="pracCat" hidden>
+      <div class="row" style="justify-content:space-between;gap:10px"><span class="label" id="pcTitle">This drill</span><span class="stats" id="pcSum"></span></div>
+      <div class="hist" id="pcList"></div>
+      <details class="drawer" id="pcAll"><summary><span class="dlabel">Every drill</span><span class="dsum" id="pcAllSum"></span></summary><div class="dbody"><div class="tblwrap"><table class="cst pct" id="pcTable"></table></div></div></details>
+    </div>
     <div class="panel" id="csPanel">
       <div class="row" style="justify-content:space-between"><span class="label">Case stats</span><select id="csGroup" aria-label="Which set to show"></select></div>
       <p class="rec">Tap a column to sort, or a case to drill just that one.</p>
@@ -1600,6 +1616,44 @@ function trackLearned(D, init){ const now = Date.now();
     if (!r){ const t = init && D.stamp && D.stamp['status:' + id] > 0 ? D.stamp['status:' + id] : null; r = L[id] = t ? [t, 0, 1] : [now, 0]; }
     if (x==='mastered' && !r[1]){ r[1] = r[2] ? r[0] : now; if (!init && !r[2]) newM = true; } }
   if (newM) setTimeout(()=>celebrate(null, true), 30); }
+// ---------- drill catalog (Cross, F2L, First side): your times for the current drill, every drill's stats, replay and delete ----------
+// Records in D.prac[key] are [seconds, unix time] and, since Nov 2026, also [.., scramble, shortest solution, color, turn first].
+function makePracCat(X){ const {$, D, save, esc} = X; let all = false, open = -1;
+  const recs = () => D.prac[X.key()] || [];
+  const ao = (a, k) => { if (a.length < k) return null; const w = a.slice(-k).sort((x,y)=>x-y).slice(1, k-1); return w.reduce((p,q)=>p+q,0)/w.length; };
+  const statsOf = a => { const t = a.map(x=>x[0]); return {n:t.length, best:Math.min(...t), ao5:ao(t,5), ao12:ao(t,12), mean:t.reduce((p,q)=>p+q,0)/t.length, last:t[t.length-1]}; };
+  const day = ts => ts ? new Date(ts*1000).toLocaleDateString(undefined, {month:'short', day:'numeric'}) : '';
+  const f = v => v===null || v===undefined ? '<span class="mut">–</span>' : X.fmt(v);
+  function render(){ const box = $('#pracCat'); if (!box || box.hidden) return; const key = X.key(), a = recs();
+    $('#pcTitle').textContent = X.name(key) || 'This drill';
+    if (!a.length){ $('#pcSum').textContent = ''; $('#pcList').innerHTML = '<p class="rec">No times for this drill yet. Each solve you time shows here.</p>'; }
+    else { const st = statsOf(a); $('#pcSum').innerHTML = [`Best ${X.fmt(st.best)}`, st.ao5!==null ? `ao5 ${X.fmt(st.ao5)}` : '', st.ao12!==null ? `ao12 ${X.fmt(st.ao12)}` : ''].filter(Boolean).join('<span class="sep"></span>');
+      const lim = all ? 200 : 12, rows = []; let best = Infinity; const pbAt = new Set(); a.forEach((r,i)=>{ if (r[0] < best){ best = r[0]; if (i) pbAt.add(i); } });
+      for (let i = a.length-1; i >= Math.max(0, a.length-lim); i--){ const r = a[i], isOpen = open===i;
+        rows.push(`<div class="pcrow" data-pci="${i}" role="button" tabindex="0" aria-expanded="${isOpen}"><span><span class="num">${i+1}.</span> <span class="mono">${X.fmt(r[0])}</span>${pbAt.has(i)?' <span class="pctag" title="A new best when you timed it">PB</span>':''}</span><span class="stats">${day(r[1])}</span></div>`);
+        if (isOpen) rows.push(`<section class="sdet pcdet">${typeof r[2]==='string' && r[2] ? `<p class="stats rscr">Scramble: <span class="mono">${esc(r[2])}</span></p>${X.solLine(r, key)}
+          <div class="row" style="gap:14px;flex-wrap:wrap"><button class="linkbtn" data-pcagain="${i}">Do it again</button>${X.canView(key) ? `<button class="linkbtn" data-pcview="${i}">${X.viewLabel(key)}</button>` : ''}<button class="linkbtn ghost" data-pcdel="${i}">Delete</button></div>`
+          : `<p class="rec">This one was timed before Cube Lab saved scrambles, so there's nothing to replay.</p><div class="row"><button class="linkbtn ghost" data-pcdel="${i}">Delete</button></div>`}</section>`); }
+      if (a.length > 12) rows.push(all ? '<button class="linkbtn sall" data-pcall="0">Show fewer</button>' : `<button class="linkbtn sall" data-pcall="1">Show all ${Math.min(a.length,200)}</button>`);
+      $('#pcList').innerHTML = rows.join(''); }
+    // every drill of this puzzle, in a table that only draws when opened
+    if ($('#pcAll').open) renderTable(); else { const nd = Object.keys(D.prac).filter(k=>X.name(k) && D.prac[k].length).length; $('#pcAllSum').textContent = nd + ' drill' + (nd===1?'':'s'); } }
+  function renderTable(){ const key = X.key(), keys = Object.keys(D.prac).filter(k=>X.name(k) && D.prac[k].length).sort((p,q)=>X.name(p).localeCompare(X.name(q), undefined, {numeric:true}));
+    $('#pcAllSum').textContent = keys.length + ' drill' + (keys.length===1?'':'s');
+    $('#pcTable').innerHTML = !keys.length ? '<tbody><tr><td class="mut" style="font-family:var(--f-body);text-align:left">No drill times yet.</td></tr></tbody>'
+      : '<thead><tr><th>Drill</th><th>Solves</th><th>Best</th><th>ao5</th><th>ao12</th><th>Mean</th><th>Last</th></tr></thead><tbody>' + keys.map(k=>{ const st = statsOf(D.prac[k]);
+        return `<tr${k===key?' class="cur"':''}><td>${esc(X.name(k))}</td><td>${st.n}</td><td>${f(st.best)}</td><td>${f(st.ao5)}</td><td>${f(st.ao12)}</td><td>${f(st.mean)}</td><td>${f(st.last)}</td></tr>`; }).join('') + '</tbody>'; }
+  $('#pcAll').addEventListener('toggle', ()=>{ if ($('#pcAll').open) renderTable(); });
+  const act = e => { const t = e.target;
+    const sa = t.closest('[data-pcall]'); if (sa){ all = sa.dataset.pcall==='1'; render(); return; }
+    const ag = t.closest('[data-pcagain]'); if (ag){ const r = recs()[+ag.dataset.pcagain]; if (r){ X.again(r); X.toast('Scramble loaded. Time it again.'); $('#tScr').closest('.scrbox').scrollIntoView({behavior:'smooth', block:'center'}); } return; }
+    const vw = t.closest('[data-pcview]'); if (vw){ const r = recs()[+vw.dataset.pcview]; if (r) X.view(r, X.key(), vw); return; }
+    const dl = t.closest('[data-pcdel]'); if (dl){ const key = X.key(), a = D.prac[key], i = +dl.dataset.pcdel; if (!a || !a[i]) return; const [r] = a.splice(i, 1); if (!a.length) delete D.prac[key]; open = -1; save(); X.changed(r); render();
+      X.undo(`Deleted ${X.fmt(r[0])}`, ()=>{ const b = D.prac[key] || (D.prac[key] = []); b.splice(Math.min(i, b.length), 0, r); save(); X.changed(); render(); }); return; }
+    const row = t.closest('[data-pci]'); if (row){ const i = +row.dataset.pci; open = open===i ? -1 : i; render(); } };
+  $('#pcList').addEventListener('click', act);
+  $('#pcList').addEventListener('keydown', e=>{ if ((e.key==='Enter' || e.key===' ') && e.target.matches('[data-pci]')){ e.preventDefault(); act(e); } });
+  return { render, reset(){ open = -1; all = false; } }; }
 function makeSV(X){
   const {document, window, $, D, save, esc, Cube, S0, SPLIT_STEPS, SPLIT_SAY} = X, PZ = X.pz, P2 = PZ==='2', SFX = X.sfx;
   const box = $('#sBox');
@@ -3292,8 +3346,8 @@ function fsStats(key){ const a = (D.prac[key]||[]).map(x=>x[0]); if (!a.length) 
   const ao = k => { if (a.length < k) return null; const w = a.slice(-k).sort((x,y)=>x-y).slice(1, k-1); return w.reduce((p,q)=>p+q,0)/w.length; };
   return [`best ${fmtF(Math.min(...a))}`, ao(5)!==null ? `ao5 ${fmtF(ao(5))}` : '', ao(12)!==null ? `ao12 ${fmtF(ao(12))}` : '', `${a.length} timed`].filter(Boolean).join(' · '); }
 function fsStop(ms){ const r = fsCur; if (!r) return; const key = fsKey(), a = D.prac[key] || (D.prac[key] = []), t = +(ms/1000).toFixed(2), ts = Math.round(Date.now()/1000), prior = a.map(x=>x[0]);
-  a.push([t, ts]); if (a.length > 200) a.shift(); touchDay(); save();
-  const b = r.best || {col:'D', rot:'', sol:'', n:0}; fsLast = {key, goal:r.goal, cn:fsCn(), scr:r.scr, st:r.st, col:b.col, rot:b.rot, sol:b.sol, n:b.n, t, ts, rated:false, pb: prior.length>0 && t < Math.min(...prior)}; if (fsLast.pb) setTimeout(()=>celebrate($('#tTime')||$('#tResult')), 60);
+  const b = r.best || {col:'D', rot:'', sol:'', n:0};
+  a.push([t, ts, r.scr, b.sol || '', b.col, b.rot || '']); if (a.length > 200) a.shift(); touchDay(); save(); PC.render(); fsLast = {key, goal:r.goal, cn:fsCn(), scr:r.scr, st:r.st, col:b.col, rot:b.rot, sol:b.sol, n:b.n, t, ts, rated:false, pb: prior.length>0 && t < Math.min(...prior)}; if (fsLast.pb) setTimeout(()=>celebrate($('#tTime')||$('#tResult')), 60);
   fsCur = null; renderFsRes(); newScramble(); }
 function fsNote(withStats){ const m = D.crs[fsKey()];
   $('#pracNote').textContent = [fsCn() ? `Shortest ${fsWord()} on any color` : `Shortest white ${fsWord()}`, withStats===false ? '' : fsStats(fsKey()) || '', m && m.n ? `shortest found ${m.c} of ${m.n} times` : ''].filter(Boolean).join(' · '); }
@@ -3309,12 +3363,23 @@ function renderFsRes(){ const box = $('#tResult'), r = fsLast;
     <div class="ractions"><button class="linkbtn" data-pv3="1">Watch it in 3D</button><button class="linkbtn ghost" data-pdel="1">Delete</button></div>`; }
 $('#tResult').addEventListener('click', e=>{ const r = fsLast; if (tPrac==='algs' || !r) return;
   const h = e.target.closest('[data-pr]'); if (h && !r.rated){ r.rated = true; const m = D.crs[r.key] || (D.crs[r.key] = {n:0, c:0}); m.n++; if (h.dataset.pr==='1') m.c++; save(); renderFsRes(); return; }
-  if (e.target.closest('[data-pv3]')){ const w = r.goal==='face' ? 'face' : 'layer', st = mv => ({n: mv ? Cube.parse(mv).length : 0, cnt: mv ? moveCount(mv) : 0});
-    Viewer.openSolve(`First ${w}: ` + r.scr, `Shortest · ${r.n} move${r.n===1?'':'s'}`, r.st, [...(r.rot ? [{label:'Turn the cube', moves:r.rot, ...st(r.rot)}] : []), ...(r.sol ? [{label:`First ${w} (${CNAME[r.col]})`, moves:r.sol, ...st(r.sol)}] : [])]); return; }
-  if (e.target.closest('[data-pdel]')){ const a = D.prac[r.key]; if (a){ const i = a.findIndex(x=>x[1]===r.ts && x[0]===r.t); if (i>=0) a.splice(i,1); if (!a.length) delete D.prac[r.key]; } fsLast = null; save(); renderFsRes();
-    Toast.show(`Deleted ${fmtF(r.t)}`, ()=>{ const b = D.prac[r.key] || (D.prac[r.key] = []); b.push([r.t, r.ts]); b.sort((x,y)=>x[1]-y[1]); fsLast = r; save(); renderFsRes(); }); } });
+  if (e.target.closest('[data-pv3]')){ fsView(r); return; }
+  if (e.target.closest('[data-pdel]')){ const a = D.prac[r.key]; let gone = [r.t, r.ts]; if (a){ const i = a.findIndex(x=>x[1]===r.ts && x[0]===r.t); if (i>=0) gone = a.splice(i,1)[0]; if (!a.length) delete D.prac[r.key]; } fsLast = null; save(); renderFsRes(); PC.render();
+    Toast.show(`Deleted ${fmtF(r.t)}`, ()=>{ const b = D.prac[r.key] || (D.prac[r.key] = []); b.push(gone); b.sort((x,y)=>x[1]-y[1]); fsLast = r; save(); renderFsRes(); PC.render(); }); } });
+// the 3D view, shared by the result card and the drill catalog
+function fsView(r){ const w = r.goal==='face' ? 'face' : 'layer', st = mv => ({n: mv ? Cube.parse(mv).length : 0, cnt: mv ? moveCount(mv) : 0}), n = r.sol ? Cube.parse(r.sol).length : 0;
+  Viewer.openSolve(`First ${w}: ` + r.scr, `Shortest · ${n} move${n===1?'':'s'}`, r.st, [...(r.rot ? [{label:'Turn the cube', moves:r.rot, ...st(r.rot)}] : []), ...(r.sol ? [{label:`First ${w} (${CNAME[r.col]})`, moves:r.sol, ...st(r.sol)}] : [])]); }
+const fsRec = (rec, key) => ({scr:rec[2], st:Cube.apply(S0, rec[2]).map(c=>FS_W[c]), sol:rec[3] || '', col:rec[4] || 'D', rot:rec[5] || '', goal:/layer$/.test(key) ? 'layer' : 'face'});
+const PC = makePracCat({$, D, save, esc, fmt:fmtF, key:()=>fsKey(), toast:t=>Toast.show(t), undo:(t, fn)=>Toast.show(t, fn),
+  name:k=>{ const m = /^fs-(cn-)?(face|layer)$/.exec(k); return m ? `First ${m[2]}${m[1]?' any color':''}` : null; },
+  solLine:(r, key)=>{ const w = /layer$/.test(key) ? 'layer' : 'face', n = r[3] ? Cube.parse(r[3]).length : 0;
+    return `<span class="label">Shortest ${w} · ${n} move${n===1?'':'s'} · ${CNAME[r[4]] || 'white'}</span><div class="alg">${esc(r[3] || 'Already done')}</div>${r[5] ? `<p class="rec">Turn the cube ${r[5]} first.</p>` : ''}`; },
+  canView:()=>true, viewLabel:()=>'Watch it in 3D', view:(rec, key)=>fsView(fsRec(rec, key)),
+  again:rec=>{ ++fsGen; const r = fsRec(rec, fsKey()); fsCur = {scr:r.scr, st:r.st, goal:fsGoal, best:{col:r.col, rot:r.rot, sol:r.sol, n:r.sol ? Cube.parse(r.sol).length : 0}, key:fsKey()}; tCase = {id:'fs'}; $('#tScr').textContent = r.scr; if (tState==='idle') setTState('idle'); },
+  changed:gone=>{ if (gone && fsLast && fsLast.ts===gone[1] && fsLast.t===gone[0]){ fsLast = null; renderFsRes(); } else fsNote(); } });
 function renderPrac(){ $('#tPrac').innerHTML = [['algs','Algs'],['first','First side']].map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join('');
   const on = tPrac!=='algs'; $('#tKind').hidden = on; $('#tSettings').hidden = on; $('#tRecent').hidden = on; $('#csPanel').hidden = on; $('#tFocusRow').hidden = on || !tFocus; $('#pracOpts').hidden = !on;
+  $('#pracCat').hidden = !on; if (on){ PC.reset(); PC.render(); }
   $('#fsGoal').innerHTML = [['face','Face'],['layer','Layer']].map(([v,l])=>`<button aria-pressed="${fsGoal===v}" data-fg="${v}">${l}</button>`).join('');
   if (on) fsNote(); }
 function setPrac(v){ tPrac = v; D.prefs.tPrac = v; save(); fsLast = null; tCase = null; renderPrac(); renderTRes(); newScramble(); }
@@ -5788,8 +5853,8 @@ function pracStats(key){ const a = (D.prac[key]||[]).map(x=>x[0]); if (!a.length
   return {n:a.length, best:Math.min(...a), ao5:ao(5), ao12:ao(12)}; }
 const pracLine = st => st ? [`best ${fmtA(st.best)}`, st.ao5!==null ? `ao5 ${fmtA(st.ao5)}` : '', st.ao12!==null ? `ao12 ${fmtA(st.ao12)}` : '', `${st.n} timed`].filter(Boolean).join(' · ') : '';
 function pracStop(ms){ const r = pracCur; if (!r) return; const key = pracKey(), a = D.prac[key] || (D.prac[key] = []), t = +(ms/1000).toFixed(2), ts = Math.round(Date.now()/1000), prior = a.map(x=>x[0]);
-  a.push([t, ts]); if (a.length > 200) a.shift(); touchDay(); save();
-  const b = r.best || {col:'D', rot:'x2', sol:'', n:0}; pracLast = {kind:tPrac, lvl:crLvl, key, hitKey:(cnOn() ? 'cn-' : '') + crLvl, cn:cnOn(), col:b.col, rot:b.rot, sol:b.sol, scr:r.scr, st:r.st, t, ts, rated:false, pb: prior.length>0 && t < Math.min(...prior)}; if (pracLast.pb) setTimeout(()=>celebrate($('#tTime')||$('#tResult')), 60); pracCur = null; renderPracRes(); newScramble(); }
+  const b = r.best || {col:r.col || 'D', rot:'x2', sol:'', n:0};
+  a.push(tPrac==='cross' ? [t, ts, r.scr, b.sol || '', b.col, b.rot || ''] : [t, ts, r.scr, '', r.col || 'D', '']); if (a.length > 200) a.shift(); touchDay(); save(); PC.render(); pracLast = {kind:tPrac, lvl:crLvl, key, hitKey:(cnOn() ? 'cn-' : '') + crLvl, cn:cnOn(), col:b.col, rot:b.rot, sol:b.sol, scr:r.scr, st:r.st, t, ts, rated:false, pb: prior.length>0 && t < Math.min(...prior)}; if (pracLast.pb) setTimeout(()=>celebrate($('#tTime')||$('#tResult')), 60); pracCur = null; renderPracRes(); newScramble(); }
 function pracNote(withStats){ const st = withStats===false ? null : pracStats(pracKey()), m = tPrac==='cross' ? D.crs[(cnOn() ? 'cn-' : '') + crLvl] : null;
   $('#pracNote').textContent = [tPrac==='cross' ? (crLvl==='any' ? 'Fully random scrambles' + (cnOn() ? ', any color' : '') : `Every best cross${cnOn() ? ', on any color,' : ''} takes exactly ${crLvl} moves`) : cnOn() ? 'A cross on a random color is already solved' : 'The white cross is already solved', pracLine(st), m && m.n ? `best cross found ${m.c} of ${m.n} times` : ''].filter(Boolean).join(' · '); }
 function renderPracRes(){ const box = $('#tResult'), r = pracLast;
@@ -5804,12 +5869,26 @@ function renderPracRes(){ const box = $('#tResult'), r = pracLast;
     <div class="ractions"><button class="linkbtn" ${r.kind==='cross' ? 'data-pv3="1">Watch it in 3D' : 'data-pauto="1">Compare with the auto solver'}</button><button class="linkbtn ghost" data-pdel="1">Delete</button></div>`; }
 $('#tResult').addEventListener('click', e=>{ const r = pracLast; if (tPrac==='algs' || !r) return;
   const h = e.target.closest('[data-pr]'); if (h && !r.rated){ r.rated = true; const m = D.crs[r.hitKey] || (D.crs[r.hitKey] = {n:0, c:0}); m.n++; if (h.dataset.pr==='1') m.c++; save(); renderPracRes(); return; }
-  if (e.target.closest('[data-pv3]')){ const n = mvCount(r.sol); Viewer.openSolve('Cross: ' + r.scr, `Best cross · ${n} move${n===1?'':'s'}`, r.st, [...(r.rot ? [{label:`Hold ${CNAME[r.col]} on the bottom`, moves:r.rot, kind:'rot'}] : []), {label:`Cross (${CNAME[r.col]})`, moves:r.sol, kind:'cross'}]); return; }
-  const au = e.target.closest('[data-pauto]'); if (au){ AutoSolve.run(Cube.apply(S0, r.scr).map(c=>PRAC_W2[c]), 'F2L: ' + r.scr, au); return; }
-  if (e.target.closest('[data-pdel]')){ const a = D.prac[r.key]; if (a){ const i = a.findIndex(x=>x[1]===r.ts && x[0]===r.t); if (i>=0) a.splice(i,1); if (!a.length) delete D.prac[r.key]; } pracLast = null; save(); renderPracRes();
-    Toast.show(`Deleted ${fmtA(r.t)}`, ()=>{ const b = D.prac[r.key] || (D.prac[r.key] = []); b.push([r.t, r.ts]); b.sort((x,y)=>x[1]-y[1]); pracLast = r; save(); renderPracRes(); }); } });
+  if (e.target.closest('[data-pv3]')){ pracView(r, 'cross'); return; }
+  const au = e.target.closest('[data-pauto]'); if (au){ pracView(r, 'f2l', au); return; }
+  if (e.target.closest('[data-pdel]')){ const a = D.prac[r.key]; let gone = [r.t, r.ts]; if (a){ const i = a.findIndex(x=>x[1]===r.ts && x[0]===r.t); if (i>=0) gone = a.splice(i,1)[0]; if (!a.length) delete D.prac[r.key]; } pracLast = null; save(); renderPracRes(); PC.render();
+    Toast.show(`Deleted ${fmtA(r.t)}`, ()=>{ const b = D.prac[r.key] || (D.prac[r.key] = []); b.push(gone); b.sort((x,y)=>x[1]-y[1]); pracLast = r; save(); renderPracRes(); PC.render(); }); } });
+// the 3D view and auto solver, shared by the result card and the drill catalog
+function pracView(r, kind, el){ if (kind==='cross'){ const n = mvCount(r.sol); Viewer.openSolve('Cross: ' + r.scr, `Best cross · ${n} move${n===1?'':'s'}`, r.st, [...(r.rot ? [{label:`Hold ${CNAME[r.col]} on the bottom`, moves:r.rot, kind:'rot'}] : []), {label:`Cross (${CNAME[r.col]})`, moves:r.sol, kind:'cross'}]); }
+  else AutoSolve.run(Cube.apply(S0, r.scr).map(c=>PRAC_W2[c]), 'F2L: ' + r.scr, el); }
+const pracRec = rec => ({scr:rec[2], st:Cube.apply(S0, rec[2]).map(c=>PRAC_W2[c]), sol:rec[3] || '', col:rec[4] || 'D', rot:rec[5] || ''});
+const PC = makePracCat({$, D, save, esc, fmt:fmtA, key:()=>pracKey(), toast:t=>Toast.show(t), undo:(t, fn)=>Toast.show(t, fn),
+  name:k=>{ let m = /^cross-(cn-)?(any|\d)$/.exec(k); if (m) return `Cross${m[2]==='any'?'':' ('+m[2]+' moves)'}${m[1]?' any color':''}`; return k==='f2l' ? 'F2L' : k==='f2lcn' ? 'F2L any color' : null; },
+  solLine:(r, key)=>{ if (!key.startsWith('cross')) return r[4] && key==='f2lcn' ? `<p class="rec">The ${CNAME[r[4]]} cross was already solved.</p>` : ''; const n = mvCount(r[3] || '');
+    return `<span class="label">Best cross · ${n} move${n===1?'':'s'} · ${CNAME[r[4]] || 'white'}</span><div class="alg">${esc(r[3] || 'Already solved')}</div>${r[5] ? `<p class="rec">Turn the cube ${r[5]} first.</p>` : ''}`; },
+  canView:()=>true, viewLabel:key=>key.startsWith('cross') ? 'Watch it in 3D' : 'Compare with the auto solver',
+  view:(rec, key, el)=>pracView(pracRec(rec), key.startsWith('cross') ? 'cross' : 'f2l', el),
+  again:rec=>{ const my = ++tGen, r = pracRec(rec), cross = tPrac==='cross'; pracCur = {scr:r.scr, st:r.st, col:r.col, best: cross ? {col:r.col, rot:r.rot, sol:r.sol, n:mvCount(r.sol)} : null, key:pracKey()};
+    tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; if (!cross && cnOn()) $('#tHold').textContent = `White on top, green in front. The ${CNAME[r.col]} cross is solved: hold it on the bottom (${CR_HOLD[r.col] || 'no turn needed'}), then time all four pairs.`; if (tState==='idle') setTState('idle'); },
+  changed:gone=>{ if (gone && pracLast && pracLast.ts===gone[1] && pracLast.t===gone[0]){ pracLast = null; renderPracRes(); } else pracNote(); } });
 function renderPrac(){ $('#tPrac').innerHTML = [['algs','Algs'],['cross','Cross'],['f2l','F2L']].map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join('');
   const on = tPrac!=='algs'; $('#tKind').hidden = on; $('#tSettings').hidden = on; $('#tRecent').hidden = on; $('#csPanel').hidden = on; $('#tFocusRow').hidden = on || !tFocus;
+  $('#pracCat').hidden = !on; if (on){ PC.reset(); PC.render(); }
   $('#pracOpts').hidden = !on; $('#crLevel').hidden = $('#pracOptLabel').hidden = tPrac!=='cross';
   if (tPrac==='cross') $('#crLevel').innerHTML = CR_LEVELS.filter(v=>!(v===7 && cnOn())).map(v=>`<button aria-pressed="${crLvl===v}" data-cl="${v}">${v==='any'?'Any':v}</button>`).join('');
   if (on) pracNote(); }

@@ -393,13 +393,52 @@ def main():
             check(chips() == ['LL skip*'], f'2x2 quick last layer should highlight LL skip: {chips()}')
             check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
 
+
+        def t_drill_catalog():
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prac = {'cross-any': [[3.21, 1795000000]]}; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
+            pg.reload(); time.sleep(1.5); open_puzzle(pg, '3')
+            def ready(): pg.wait_for_function("(()=>{const e=[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent); return e && !e.querySelector('.loading') && e.textContent.trim().length>5})()", timeout=60000)
+            scr = lambda: pg.evaluate("[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent).textContent.trim()")
+            def solve(secs):
+                ready(); s0 = scr(); pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space'); time.sleep(secs); pg.keyboard.down('Space'); pg.keyboard.up('Space'); time.sleep(1); return s0
+            visible(pg, 'a[href="#timer"]').click(); time.sleep(1); visible(pg, '[data-tp="cross"]').click(); time.sleep(1)
+            check(pg.locator('#pracCat:visible').count() == 1, 'the catalog shows in Cross')
+            s1 = solve(1.0)
+            rec = json.loads(pg.evaluate("localStorage.getItem('cube-lab-333-v1')"))['prac']['cross-any']
+            check(len(rec) == 2 and rec[0][:2] == [3.21, 1795000000] and rec[1][2] == s1 and len(rec[1]) == 6, f'new drill solves save the scramble and best cross, old ones stay: {rec}')
+            rows = pg.evaluate("[...document.querySelectorAll('#pcList [data-pci]')].filter(x => x.offsetParent).length")
+            check(rows == 2, f'both solves are listed ({rows})')
+            visible(pg, '#pcList [data-pci]').click(); time.sleep(0.3)
+            visible(pg, '[data-pcagain]').click(); time.sleep(0.5)
+            check(scr() == s1, 'Do it again loads that scramble')
+            if not pg.locator('[data-pcview]:visible').count(): visible(pg, '#pcList [data-pci]').click(); time.sleep(0.3)
+            visible(pg, '[data-pcview]').click(); time.sleep(1)
+            check(pg.evaluate("[...document.querySelectorAll('#sheet')].some(x => !x.hidden)"), 'Watch it in 3D opens the viewer')
+            pg.keyboard.press('Escape'); time.sleep(0.4)
+            n = pg.locator('#pcList [data-pci]:visible').count(); pg.locator('#pcList [data-pci]:visible').nth(n - 1).click(); time.sleep(0.3)
+            check('before Cube Lab saved scrambles' in pg.evaluate("[...document.querySelectorAll('.pcdet')].find(x => x.offsetParent).innerText"), 'old solves explain there is nothing to replay')
+            visible(pg, '[data-pcdel]').click(); time.sleep(0.5)
+            check(len(json.loads(pg.evaluate("localStorage.getItem('cube-lab-333-v1')"))['prac']['cross-any']) == 1, 'delete removes the solve')
+            pg.locator('.toast button:visible, #toast button:visible').first.click(); time.sleep(0.5)
+            check(len(json.loads(pg.evaluate("localStorage.getItem('cube-lab-333-v1')"))['prac']['cross-any']) == 2, 'undo brings it back')
+            visible(pg, '#pcAll > summary').click(); time.sleep(0.4)
+            check(pg.evaluate("[...document.querySelectorAll('#pcTable tbody tr')].filter(x => x.offsetParent).length") >= 1, 'the Every drill table lists drills')
+            open_puzzle(pg, '2'); visible(pg, 'a[href="#timer"]').click(); time.sleep(1); visible(pg, '[data-tp="first"]').click(); time.sleep(1)
+            s2 = solve(1.0); visible(pg, '#pcList [data-pci]').click(); time.sleep(0.3); visible(pg, '[data-pcagain]').click(); time.sleep(0.4)
+            check(scr() == s2, '2x2 First side: Do it again loads that scramble')
+            visible(pg, '[data-tp="algs"]').click(); time.sleep(0.5)
+            check(pg.locator('#pracCat:visible').count() == 0, 'the catalog hides in Algs')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
                          ('drill results keep the scramble, N works in every mode', t_drill_scramble), ('long notes clamp on Learn cards', t_notes_clamp),
                          ('progress charts and learned dates', t_progress), ('pull to refresh', t_pull_refresh),
                          ('polish: short solve list, stats card, celebration, Animations off', t_polish),
-                         ('skips: chips, suggestions, averages, markers, backup, csTimer', t_skips)]:
+                         ('skips: chips, suggestions, averages, markers, backup, csTimer', t_skips),
+                         ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog)]:
             r.run(name, fn)
         r.browser.close()
     site.close()
