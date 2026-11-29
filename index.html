@@ -284,6 +284,7 @@ table.cst td.hot{color:var(--bad);font-weight:600}
 .notebox{font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:8px;padding:7px 9px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:65ch}
 .notebox b{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .notebox .ntext{display:block}
+.rscr{overflow-wrap:anywhere;margin:0}.rscr .mono{color:var(--ink)}
 .bkCodeBox{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:var(--chip);border-radius:12px;padding:12px 14px}
 .bkCodeBox[hidden]{display:none}
 .bkCode{font-family:var(--f-mono);font-size:30px;font-weight:600;letter-spacing:.08em;color:var(--ink);user-select:all;-webkit-user-select:all}
@@ -3032,6 +3033,7 @@ function renderFsRes(){ const box = $('#tResult'), r = fsLast;
   fsNote(false); box.hidden = false; const w = r.goal==='face' ? 'face' : 'layer', col = CNAME[r.col], n = r.n;
   box.innerHTML = `<div class="rhead"><h3>First ${w}</h3>${r.pb ? '<span class="tag pb">New best</span>' : ''}</div>
     <div class="rtime"><span class="rbig">${fmtF(r.t)}</span><span class="stats">${fsStats(r.key)}</span></div>
+    <p class="stats rscr">Scramble you solved: <span class="mono">${esc(r.scr)}</span></p>
     <span class="label">Shortest ${w} · ${n} move${n===1?'':'s'} · ${col}</span><div class="alg">${esc(r.sol || 'Already done')}</div>
     <p class="rec">${r.rot ? `From the scramble hold, turn the cube ${r.rot} first. The ${col} ${w} ends up on the bottom.` : `No turn first: the ${col} ${w} ends up on the bottom.`}</p>
     ${r.rated ? '' : `<div class="ractions" style="flex-wrap:wrap"><span class="stats">Did you find a ${n}-move ${w}?</span><span class="row"><button class="btn good sm" data-pr="1">Yes</button><button class="btn alt sm" data-pr="0">Longer</button></span></div>`}
@@ -5509,6 +5511,7 @@ function renderPracRes(){ const box = $('#tResult'), r = pracLast;
   const n = mvCount(r.sol); box.hidden = false;
   box.innerHTML = `<div class="rhead"><h3>${r.kind==='cross' ? 'Cross' + (r.lvl==='any' ? '' : ` · ${r.lvl} moves`) : 'F2L'}</h3>${r.pb ? '<span class="tag pb">New best</span>' : ''}</div>
     <div class="rtime"><span class="rbig">${fmtA(r.t)}</span><span class="stats">${pracLine(pracStats(r.key))}</span></div>
+    <p class="stats rscr">Scramble you solved: <span class="mono">${esc(r.scr)}</span></p>
     ${r.kind==='cross' ? `<span class="label">Best cross · ${n} move${n===1?'':'s'}${r.cn ? ' · ' + CNAME[r.col] : ''}</span><div class="alg">${esc(r.sol || 'Already solved')}</div><p class="rec">${r.rot ? `Turn the cube ${r.rot} first, so ${CNAME[r.col]} is on the bottom.` : `${cap(CNAME[r.col])} is already on the bottom, so no turn first.`}</p>
       ${r.rated ? '' : `<div class="ractions" style="flex-wrap:wrap"><span class="stats">Did you find a ${n}-move cross?</span><span class="row"><button class="btn good sm" data-pr="1">Yes</button><button class="btn alt sm" data-pr="0">Longer</button></span></div>`}` : ''}
     <div class="ractions"><button class="linkbtn" ${r.kind==='cross' ? 'data-pv3="1">Watch it in 3D' : 'data-pauto="1">Compare with the auto solver'}</button><button class="linkbtn ghost" data-pdel="1">Delete</button></div>`; }
