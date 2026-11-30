@@ -442,7 +442,8 @@ def main():
                 visible(pg, '#mPrevView [data-pv="net"]').click(); time.sleep(0.2)
                 check(pg.locator('#appM #mPrev svg.mnet').count() == 1, f'{ev}: the net is drawn')
                 visible(pg, '#mPrevView [data-pv="3d"]').click(); time.sleep(0.2)
-                check(pg.locator('#appM #mPrev svg.m3d path').count() > 10, f'{ev}: the 3D model is drawn')
+                # the 3D model needs three.js from the CDN; without internet it says so instead
+                pg.wait_for_function("!!document.querySelector('#appM #mPrev canvas.m3d') || /could not load/.test(document.querySelector('#appM #mPrev').textContent)", timeout=15000)
             # the scrambles are the right length and every one can be applied
             lens = pg.evaluate("""() => { const E = MoreEngine, n = s => s.trim().split(/\\s+/).length;
               return [n(E.cube(4).scramble()), n(E.cube(7).scramble()), n(E.megaminx().scramble()), E.sq1Scramble().split('/').length - 1, n(E.clockScramble()), n(E.fto().scramble())]; }""")

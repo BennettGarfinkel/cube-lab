@@ -6991,9 +6991,14 @@ const MoreDraw = (() => { const E = MoreEngine;
   // ---- twisty puzzles ----
   function twistyNet(P, st, label){ const N = P._net || (P._net = E.unfold(P));
     return svg2D(N.map((pts, i) => pts && {pts, fill:P.colors[st[i]]}).filter(Boolean), '', label); }
+  // round a sticker's corners: each corner becomes a short curve, like the stickers on the 2x2 and 3x3
+  const round = pts => { const n = pts.length, out = []; let r = Infinity; for (let i=0;i<n;i++) r = Math.min(r, Math.hypot(...E.sub(pts[(i+1)%n], pts[i]))); r *= .22;
+    for (let i=0;i<n;i++){ const p = pts[i], a = E.unit(E.sub(pts[(i+n-1)%n], p)), b = E.unit(E.sub(pts[(i+1)%n], p)), s0 = E.add(p, E.mul(a, r)), s1 = E.add(p, E.mul(b, r));
+      for (let t=0;t<=4;t++){ const u = t/4, w0 = (1-u)*(1-u), w1 = 2*u*(1-u), w2 = u*u; out.push(E.add(E.add(E.mul(s0, w0), E.mul(p, w1)), E.mul(s1, w2))); } }
+    return out; };
   const shrink = (pts, k) => { const c = pts.reduce((a,p)=>E.add(a,p),[0,0,0]).map(v=>v/pts.length); return pts.map(p => E.add(c, E.mul(E.sub(p,c), k))); };
   function twisty3D(P, st){ const out = P.faces.map(f => ({pts:f.poly, n:f.n, fill:'var(--s-edge)', k:0}));
-    P.stickers.forEach((s, i) => out.push({pts: shrink(s.pts, .9).map(p => E.add(p, E.mul(s.n, .004))), n:s.n, fill:P.colors[st[i]], k:1, ns:true}));
+    P.stickers.forEach((s, i) => out.push({pts: round(shrink(s.pts, .86)).map(p => E.add(p, E.mul(s.n, .003))), n:s.n, fill:P.colors[st[i]], k:1}));
     return out; }
 
   // ---- Square-1 ----
@@ -7039,7 +7044,8 @@ const MoreDraw = (() => { const E = MoreEngine;
         out.push({pts:[[ma[0],y0,ma[1]],[mb[0],y0,mb[1]],[mb[0],y1,mb[1]],[ma[0],y1,ma[1]]], n, fill: onEdge ? C[faceCol(mid)] : dark}); } };
     // the left half never moves; the right half's outer faces keep their colors when it flips
     ring(half(-1), false); ring(half(1), s.mid);
-    return out; }
+    // colored faces become rounded stickers on the dark body, like the other puzzles
+    return out.flatMap(p => p.fill===dark ? [p] : [{...p, fill:dark}, {pts: round(shrink(p.pts, .88)).map(q => E.add(q, E.mul(p.n, .006))), n:p.n, fill:p.fill, k:1}]); }
 
   // ---- Clock ----
   const POS = i => [(i%3) - 1, 1 - Math.floor(i/3)];
@@ -7066,24 +7072,44 @@ const MoreDraw = (() => { const E = MoreEngine;
     return out; }
 
   // ---- a 3D view you can drag: SVG polygons, back faces dropped, the rest drawn back to front ----
-  function mount3D(el, polys, start){ const E3 = E;
-    let R = start || E3.mm(E3.rotM([1,0,0], .45), E3.rotM([0,1,0], -.55));
-    let rad = 0; for (const p of polys) for (const q of p.pts) rad = Math.max(rad, Math.hypot(...q)); rad *= 1.08;
-    el.innerHTML = `<svg class="m3d" viewBox="${f2(-rad)} ${f2(-rad)} ${f2(2*rad)} ${f2(2*rad)}" role="img" aria-label="Scrambled puzzle in 3D. Drag to turn it."></svg>`;
-    const sv = el.firstChild;
-    function draw(){ const vis = [];
-      for (const p of polys){ const n = E3.mv(R, p.n); if (n[2] < .015) continue; const q = p.pts.map(x => E3.mv(R, x));
-        vis.push({z: q.reduce((s,x)=>s+x[2],0)/q.length, k:p.k||0, d: pathOf(q.map(x=>[x[0], -x[1]])), fill:p.fill, ns:p.ns}); }
-      vis.sort((a,b) => (a.k - b.k) || (a.z - b.z));
-      sv.innerHTML = vis.map(v => `<path d="${v.d}" fill="${v.fill}"${v.ns ? '' : ' stroke="var(--s-edge)" stroke-width="1" stroke-linejoin="round" vector-effect="non-scaling-stroke"'}/>`).join(''); }
-    let drag = null, queued = false;
-    sv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; try { sv.setPointerCapture(e.pointerId); } catch(_){} e.preventDefault(); });
-    sv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; drag = [e.clientX, e.clientY];
-      const k = 2.6 / Math.max(120, sv.getBoundingClientRect().width);
-      R = E3.mm(E3.rotM([1,0,0], dy*k), E3.mm(E3.rotM([0,1,0], dx*k), R));
-      if (!queued){ queued = true; requestAnimationFrame(() => { queued = false; draw(); }); } });
-    const end = () => { drag = null; }; sv.addEventListener('pointerup', end); sv.addEventListener('pointercancel', end);
-    draw(); }
+  // ---- a 3D view you can drag, drawn the same way as the 2x2 and 3x3 cubes (three.js): rounded stickers on a dark body,
+  // drag sideways to spin it and up or down to tilt it ----
+  const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+  let threeP = null, threeFailed = false;
+  const loadThree = () => { if (window.THREE) return Promise.resolve(); if (threeP) return threeP;
+    threeP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = THREE_URL;
+      sc.onload = () => window.THREE ? res() : (threeFailed = true, rej()); sc.onerror = () => { threeFailed = true; threeP = null; rej(); }; document.head.appendChild(sc); });
+    return threeP; };
+  const DARK = 0x16181e;
+  let R3 = null, scene, cam, group = null, theta = .62, phi = .5, raf = 0;
+  function init(){ R3 = new THREE.WebGLRenderer({antialias:true, alpha:true}); R3.setPixelRatio(Math.min(window.devicePixelRatio||1, 2));
+    scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(30, 1, .1, 100);
+    const el = R3.domElement; el.className = 'm3d'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Scrambled puzzle in 3D. Drag to turn it.'); let drag = null;
+    el.addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY}; try { el.setPointerCapture(e.pointerId); } catch(_){} e.preventDefault(); });
+    el.addEventListener('pointermove', e => { if (!drag) return; theta -= (e.clientX-drag.x)*.01; phi = Math.max(-1.45, Math.min(1.45, phi + (e.clientY-drag.y)*.01)); drag = {x:e.clientX, y:e.clientY}; });
+    const end = () => { drag = null; }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); }
+  // one mesh per color and layer: the body sits slightly back and stickers slightly forward, so faces never flicker
+  function build(polys){
+    if (group){ scene.remove(group); group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    group = new THREE.Group(); let rad = 0; for (const p of polys) for (const q of p.pts) rad = Math.max(rad, Math.hypot(q[0], q[1], q[2]));
+    const sc = 1/rad, byKey = new Map();
+    for (const p of polys){ const k = p.k || 0, col = /^#/.test(p.fill) ? parseInt(p.fill.slice(1), 16) : DARK, key = col + ':' + k;
+      let a = byKey.get(key); if (!a){ a = {col, k, pos:[]}; byKey.set(key, a); }
+      const q = p.pts; for (let i=1; i<q.length-1; i++) for (const v of [q[0], q[i], q[i+1]]) a.pos.push(v[0]*sc, v[1]*sc, v[2]*sc); }
+    for (const a of byKey.values()){ const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(a.pos, 3));
+      const m = new THREE.MeshBasicMaterial({color:a.col, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:a.k > 0 ? -a.k : 1, polygonOffsetUnits:a.k > 0 ? -4*a.k : 4});
+      group.add(new THREE.Mesh(g, m)); }
+    scene.add(group); }
+  function loop(){ const el = R3.domElement; if (!el.isConnected){ raf = 0; return; } const w = el.parentNode.clientWidth;
+    if (w && el.width !== Math.round(w*R3.getPixelRatio())) R3.setSize(w, w, false);
+    const d = 4.7; cam.position.set(d*Math.cos(phi)*Math.sin(theta), d*Math.sin(phi), d*Math.cos(phi)*Math.cos(theta)); cam.lookAt(0,0,0); cam.aspect = 1; cam.updateProjectionMatrix();
+    R3.render(scene, cam); raf = requestAnimationFrame(loop); }
+  // view: {theta, phi} to start from, or nothing for front-right from above
+  function mount3D(el, polys, view){
+    const fail = () => { if (el.isConnected) el.innerHTML = '<p class="rec">The 3D view could not load on this device. Use the net instead.</p>'; };
+    if (!window.THREE){ if (threeFailed) return fail(); el.innerHTML = '<p class="rec">Loading 3D…</p>'; loadThree().then(() => { if (el.isConnected) mount3D(el, polys, view); }, fail); return; }
+    if (!R3) init(); build(polys); theta = view ? view.theta : .62; phi = view ? view.phi : .5;
+    el.innerHTML = ''; el.appendChild(R3.domElement); cancelAnimationFrame(raf); loop(); }
 
   return {twistyNet, twisty3D, sq1Net, sq1Polys, clockNet, clockPolys, mount3D};
 })();
@@ -7157,7 +7183,7 @@ function renderPrev(){ const box = $('#mPrev'); renderPrevSeg(); $('#mHold').tex
   if (prevView==='net'){ box.innerHTML = D.ev==='sq1' ? Dr.sq1Net(st) : D.ev==='clock' ? Dr.clockNet(st) : Dr.twistyNet(model(D.ev), st, 'Scrambled ' + EV[D.ev].name); return; }
   box.innerHTML = '<div class="mprev"><div class="m3dwrap"></div><p class="stats" style="text-align:center">Drag to turn it.</p></div>';
   const polys = D.ev==='sq1' ? Dr.sq1Polys(st) : D.ev==='clock' ? Dr.clockPolys(st) : Dr.twisty3D(model(D.ev), st);
-  const start = D.ev==='clock' ? E.mm(E.rotM([1,0,0], .3), E.rotM([0,1,0], -.45)) : D.ev==='pyram' ? E.mm(E.rotM([1,0,0], .2), E.rotM([0,1,0], -.5)) : null;
+  const start = D.ev==='clock' ? {theta:.35, phi:.25} : D.ev==='pyram' ? {theta:.5, phi:.25} : null;
   Dr.mount3D(box.querySelector('.m3dwrap'), polys, start); }
 $('#mPrevView').addEventListener('click', e=>{ const b = e.target.closest('[data-pv]'); if (!b) return; prevView = b.dataset.pv; D.prefs.prevView = prevView; save(); renderPrev(); });
 $('#mPrevWrap').addEventListener('toggle', ()=>renderPrev());
