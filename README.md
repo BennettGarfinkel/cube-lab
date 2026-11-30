@@ -1,6 +1,6 @@
 # Cube Lab
 
-Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube. A switch at the top changes the puzzle.
+Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and timer for other puzzles. A switch at the top changes between 2x2, 3x3, and More.
 
 ## Features
 
@@ -33,6 +33,13 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube. A switch at the top chan
 - Import from and export to csTimer.
 - Dark mode.
 
+### More
+
+- Scrambles and a timer for 4x4, 5x5, 6x6, 7x7, Pyraminx, Skewb, Megaminx, Square-1, Clock, and FTO.
+- Scrambles are random-move, in WCA notation and at csTimer lengths (40 moves on 4x4 up to 100 on 7x7, Pochmann-style Megaminx, Pyraminx with tips). They're built on the device, so they work offline.
+- Show the scrambled puzzle as a flat net or as a 3D model you can drag.
+- Each puzzle keeps its own practice and competition sessions, with WCA inspection, penalties, ao5 through ao100, and best times. The solves are included in backups and in the csTimer export.
+
 ## Install and offline use
 
 Cube Lab is an installable web app. Open it once with internet, then add it to your home screen. After that it opens and works with no connection, and your progress stays on the device. On iPhone, tap Share in Safari and then Add to Home Screen. On Android, open the Chrome menu and tap Install app (or Add to Home screen).
@@ -41,7 +48,7 @@ Each time Cube Lab opens or comes back to the front with internet, it downloads 
 
 ## Tests
 
-`tests/test_site.py` opens the site in headless Chromium and checks loading, backups and short codes, updates, drills, notes, the progress charts and pull to refresh. GitHub runs it on every push and pull request, and the deploy only happens if every test passes. To run it yourself: `pip install playwright`, `python -m playwright install chromium`, then `python tests/test_site.py`.
+`tests/test_site.py` opens the site in headless Chromium and checks loading, backups and short codes, updates, drills, notes, the progress charts and pull to refresh. GitHub runs it on every push and pull request, and the deploy only happens if every test passes. To run it yourself: `pip install playwright`, `python -m playwright install chromium`, then `python tests/test_site.py`. Set `ONLY` to part of a test's name to run just that test.
 
 ## Short backup codes
 

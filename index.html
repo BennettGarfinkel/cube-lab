@@ -790,6 +790,25 @@ body.focus{background:radial-gradient(90% 70% at 50% 62%,var(--bg) 0%,color-mix(
 #celebrate{position:fixed;inset:0;pointer-events:none;z-index:80}
 @media (prefers-reduced-motion:reduce){section.view:not([hidden]),.chartwrap path.draw,.chartwrap circle.pop,.timer .t.pb{animation:none!important}.chartwrap path.draw{stroke-dasharray:none}.chartwrap circle.pop{opacity:1}}
 body.noanim .chartwrap path.draw{stroke-dasharray:none;stroke-dashoffset:0}body.noanim .chartwrap circle.pop{opacity:1}
+/* More: a third place in the puzzle switch, and the other events */
+.pz{display:inline-grid;grid-template-columns:repeat(3,1fr)}
+.pz::before{width:calc((100% - 10px)/3)}
+.pz[data-on="3"]::before{transform:translateX(calc(100% + 2px))}
+.pz[data-on="m"]::before{transform:translateX(calc(200% + 4px))}
+.mevents{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px}
+.mevents::-webkit-scrollbar{display:none}
+.mevents .chip{flex:none;cursor:pointer}
+.mscr.long{font-size:17px;word-spacing:3px}
+.mscr.xlong{font-size:14.5px;line-height:1.55;word-spacing:2px}
+.mscr.lines,.sdet code.lines{white-space:pre-line}
+.mprev{display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px}
+.mnet{width:100%;max-width:440px;height:auto;max-height:340px}
+.m3dwrap{width:min(280px,78vw);aspect-ratio:1}
+.m3d{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.m3d:active{cursor:grabbing}
+.mscr .mv{white-space:nowrap}
+.mscr.lines{font-size:15px;word-spacing:2px}
+@media (max-width:400px){header.top .brand h1{font-size:19px;white-space:nowrap}header.top .brand .mark{width:22px;height:22px}header.top .brand{gap:8px}.pz button{padding:5px 8px;font-size:12.5px}}
 </style>
 <script>
 // Cube Lab runs as a plain web page. Anything the page needs from the place it's hosted goes through here.
@@ -820,7 +839,7 @@ window.CubeLabHost = {
       <svg class="mark" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="13" height="13" rx="3" fill="var(--s-U)"/><rect x="16" y="1" width="13" height="13" rx="3" fill="var(--s-L)"/><rect x="1" y="16" width="13" height="13" rx="3" fill="var(--s-F)"/><rect x="16" y="16" width="13" height="13" rx="3" fill="var(--s-U)"/></svg>
       <h1>Cube Lab</h1>
     </div>
-    <div class="hdr-r"><div class="seg sm pz" role="group" aria-label="Puzzle"><button data-pz="2" aria-pressed="false">2x2</button><button data-pz="3" aria-pressed="false">3x3</button></div><div class="overall" id="overall"></div><a href="#prefs" class="gear" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>
+    <div class="hdr-r"><div class="seg sm pz" role="group" aria-label="Puzzle"><button data-pz="2" aria-pressed="false">2x2</button><button data-pz="3" aria-pressed="false">3x3</button><button data-pz="m" aria-pressed="false">More</button></div><div class="overall" id="overall"></div><a href="#prefs" class="gear" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>
   </header>
   <nav class="tabs" aria-label="Sections">
     <a href="#learn">Learn</a><a href="#cards">Cards</a><a href="#timer">Drill</a><a href="#solve">Solve</a><a href="#onelook">One-look</a>
@@ -1060,7 +1079,7 @@ window.CubeLabHost = {
       <svg class="mark" viewBox="0 0 30 30" aria-hidden="true"><rect x="1.00" y="1.00" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="10.67" y="1.00" width="8.6" height="8.6" rx="2" fill="var(--s-L)"/><rect x="20.34" y="1.00" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="1.00" y="10.67" width="8.6" height="8.6" rx="2" fill="var(--s-F)"/><rect x="10.67" y="10.67" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="20.34" y="10.67" width="8.6" height="8.6" rx="2" fill="var(--s-R)"/><rect x="1.00" y="20.34" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="10.67" y="20.34" width="8.6" height="8.6" rx="2" fill="var(--s-B)"/><rect x="20.34" y="20.34" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/></svg>
       <h1>Cube Lab</h1>
     </div>
-    <div class="hdr-r"><div class="seg sm pz" role="group" aria-label="Puzzle"><button data-pz="2" aria-pressed="false">2x2</button><button data-pz="3" aria-pressed="false">3x3</button></div><div class="overall" id="overall"></div><a href="#prefs" class="gear" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>
+    <div class="hdr-r"><div class="seg sm pz" role="group" aria-label="Puzzle"><button data-pz="2" aria-pressed="false">2x2</button><button data-pz="3" aria-pressed="false">3x3</button><button data-pz="m" aria-pressed="false">More</button></div><div class="overall" id="overall"></div><a href="#prefs" class="gear" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>
   </header>
   <nav class="tabs" aria-label="Sections">
     <a href="#learn">Learn</a><a href="#cards">Cards</a><a href="#timer">Drill</a><a href="#solve">Solve</a><a href="#onelook">One-look</a>
@@ -1306,8 +1325,44 @@ window.CubeLabHost = {
   </div>
 </div>
 </div>
+<div id="appM" hidden>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="8.25" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-L)"/><rect x="15.5" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="22.75" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-F)"/><rect x="1" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-F)"/><rect x="8.25" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="15.5" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-B)"/><rect x="22.75" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="1" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="8.25" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-R)"/><rect x="15.5" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="22.75" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-L)"/><rect x="1" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-L)"/><rect x="8.25" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="15.5" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-F)"/><rect x="22.75" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/></svg>
+      <h1>Cube Lab</h1>
+    </div>
+    <div class="hdr-r"><div class="seg sm pz" role="group" aria-label="Puzzle"><button data-pz="2" aria-pressed="false">2x2</button><button data-pz="3" aria-pressed="false">3x3</button><button data-pz="m" aria-pressed="false">More</button></div></div>
+  </header>
+
+  <section class="view" id="v-more">
+    <div class="chips mevents" id="mEv" role="group" aria-label="Event"></div>
+    <div class="vhead"><div class="ttl"><h2 id="mTitle">4x4</h2></div><select id="mSess" aria-label="Session"></select></div>
+    <details class="drawer" id="mSettings"><summary><span class="dlabel">Session</span><span class="dsum" id="mSummary"></span></summary>
+      <div class="dbody">
+        <div class="dgroup"><span class="label">New session</span><div class="row"><button class="btn alt sm" id="mNew">Practice</button><button class="btn alt sm" id="mNewComp">Competition</button></div><span class="stats" id="mTypeNote"></span></div>
+        <div class="dgroup"><label class="row" style="gap:10px"><input type="checkbox" id="mInsp"> WCA inspection (15 seconds)</label></div>
+        <div class="dgroup"><div class="row"><button class="btn alt sm" id="mDel">Delete this session</button></div><span class="stats" id="mDelNote"></span></div>
+      </div>
+    </details>
+    <div class="stage">
+      <div class="scrbox">
+        <div class="scrhead"><span class="label">Scramble</span><button class="linkbtn" id="mNext">New scramble</button></div>
+        <div class="scramble mscr" id="mScr"><span class="loading sk" role="status">Building a scramble…</span></div>
+        <p class="stats" id="mAgain" style="text-align:center;max-width:none" hidden>Repeating an old scramble. Tap New scramble for a fresh one.</p>
+        <details id="mPrevWrap"><summary class="rec" style="cursor:pointer">Show the scrambled puzzle</summary><div class="mprev"><div class="seg sm" id="mPrevView" role="group" aria-label="Show the puzzle as"></div><div class="netwrap" id="mPrev" style="width:100%"></div><p class="stats" id="mHold" style="text-align:center"></p></div></details>
+      </div>
+      <div class="timer" id="mBox" role="button" tabindex="0" aria-label="Solve timer"><div class="t" id="mTime">0.00</div><div class="hint" id="mHint"></div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
+      <div class="stagefoot" id="mCancelRow" hidden><button class="linkbtn" id="mCancel">Cancel inspection</button></div>
+    </div>
+    <div class="card" id="mLast" hidden></div>
+    <div class="panel"><span class="label">Stats</span><div class="sgrid" id="mStats"></div></div>
+    <div class="panel"><div class="row" style="justify-content:space-between"><span class="label">Solves</span><span class="stats" id="mCount"></span></div><div class="hist" id="mList"></div></div>
+  </section>
+</div>
+</div>
 <script>
-// Cube Lab: the 2x2 and 3x3 trainers share one page. Each runs in its own container with its own data;
+// Cube Lab: the 2x2 and 3x3 trainers and More (the other events) share one page. Each runs in its own container with its own data;
 // only the puzzle on screen gets keyboard, click and link events.
 // progress bars are redrawn on every update; this lets them grow from their old width to the new one
 const barsOf = el => el ? [...el.querySelectorAll('.bar i,.bar b,.bar em')].map(x=>x.style.width) : [];
@@ -1350,9 +1405,9 @@ const SepRule = (() => {
   return {scan};
 })();
 const CubeLab = (() => {
-  const apps = {}, roots = { '2': document.getElementById('app2'), '3': document.getElementById('app3') };
+  const apps = {}, roots = { '2': document.getElementById('app2'), '3': document.getElementById('app3'), 'm': document.getElementById('appM') };
   const KEY = 'cube-lab-puzzle';
-  let cur = '2'; try { const v = localStorage.getItem(KEY); if (v === '2' || v === '3') cur = v; } catch (e) {}
+  let cur = '2'; try { const v = localStorage.getItem(KEY); if (v === '2' || v === '3' || v === 'm') cur = v; } catch (e) {}
   const show = pz => { for (const [k, r] of Object.entries(roots)) r.hidden = k !== pz;
     document.querySelectorAll('[data-pz]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pz === pz))); document.querySelectorAll('.pz').forEach(g => { g.dataset.on = pz; }); };
   show(cur);
@@ -1410,7 +1465,7 @@ const CubeLab = (() => {
     if (r.top < top || r.bottom > bottom) window.scrollBy(0, r.top + r.height/2 - innerHeight/2); }
   // the tab underline glides to the active tab; the view fades up
   function tabs(nav, quiet){ if (!nav) return; nav.classList.add('ind'); let ind = nav.querySelector('.tabind'); if (!ind){ ind = document.createElement('i'); ind.className = 'tabind'; nav.appendChild(ind); }
-    const a = nav.querySelector('a[aria-current="page"]'), root = nav.closest('#app2,#app3');
+    const a = nav.querySelector('a[aria-current="page"]'), root = nav.closest('#app2,#app3,#appM');
     const place = () => { if (!a){ ind.style.width = '0px'; return; } ind.style.width = Math.max(0, a.offsetWidth - 20) + 'px'; ind.style.transform = `translateX(${a.offsetLeft + 10}px)`; ind.style.backgroundColor = getComputedStyle(a).getPropertyValue('--tc') || ''; };
     if (!ind.dataset.placed){ ind.style.transition = 'none'; place(); ind.offsetWidth; ind.style.transition = ''; ind.dataset.placed = '1'; } else place();
     if (!quiet && !vtNow && root && !root.hidden && animOn()){ const v = root.querySelector('section.view:not([hidden])'); if (v){ v.classList.remove('vin'); void v.offsetWidth; v.classList.add('vin'); } } }
@@ -1453,7 +1508,7 @@ const CubeLab = (() => {
     apps[pz].show(); window.scrollTo(0, 0); }
   document.addEventListener('click', e => { const b = e.target.closest('[data-pz]'); if (b) switchTo(b.dataset.pz); });
   function ready(){ syncShared(); applyAnim(); watch(); const a = apps[cur]; if (a){ a.applyTheme(); a.show(); } }
-  // one backup code and one csTimer file cover both puzzles
+  // one backup code and one csTimer file cover every puzzle
   const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))), dec = t => JSON.parse(decodeURIComponent(escape(atob(t))));
   // CUBELAB2 codes are the same data compressed (deflate), in URL-safe base64: usually 4-5 times shorter than CUBELAB1
   const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
@@ -1548,7 +1603,9 @@ const CubeLab = (() => {
   async function parseBackup(raw){ bkErr = '';
     const sid = shortOf(raw); if (sid) { const full = await fetchShort(sid); if (!full) return null; raw = full; }
     raw = String(raw || '').replace(/\s+/g, '').replace(/^(cubelab[123]|2x2lab1|3x3lab1):/i, m => m.toUpperCase()); const ok = d => !!d && typeof d === 'object' && !!d.status && typeof d.status === 'object';
-    const both = o => { const out = {}; for (const pz of ['2', '3']) if (o && ok(o['p' + pz])) out[pz] = o['p' + pz]; return Object.keys(out).length ? out : null; };
+    const both = o => { const out = {}; for (const pz of ['2', '3']) if (o && ok(o['p' + pz])) out[pz] = o['p' + pz];
+      if (o && o.pm && typeof o.pm === 'object' && o.pm.events && typeof o.pm.events === 'object') out.m = o.pm;   // More (other events)
+      return Object.keys(out).length ? out : null; };
     try {
       if (raw.startsWith('CUBELAB3:')) return both(unpack3(fromBin(await squeeze(unb64u(raw.slice(9)), new DecompressionStream('deflate-raw')))));
       if (raw.startsWith('CUBELAB2:')) return both(JSON.parse(new TextDecoder().decode(await squeeze(unb64u(raw.slice(9)), new DecompressionStream('deflate-raw')))));
@@ -1559,7 +1616,7 @@ const CubeLab = (() => {
     return null; }
   function restoreBackup(parts){ for (const [pz, d] of Object.entries(parts)) if (apps[pz]) apps[pz].importData(d); }
   function cstFile(){ const o = {}, meta = {}; let k = 0;
-    for (const pz of ['2', '3']){ const a = apps[pz]; if (!a) continue; for (const x of a.cstSessions()){ k++; o['session' + k] = x.solves; meta[k] = {name: pz + 'x' + pz + ' ' + x.name, opt: {scrType: x.type}, rank: k}; } }
+    for (const pz of ['2', '3', 'm']){ const a = apps[pz]; if (!a) continue; for (const x of a.cstSessions()){ k++; o['session' + k] = x.solves; meta[k] = {name: (pz === 'm' ? '' : pz + 'x' + pz + ' ') + x.name, opt: {scrType: x.type}, rank: k}; } }
     o.properties = {sessionN: k, sessionData: JSON.stringify(meta)}; return JSON.stringify(o); }
   // days in a row with any practice, on either puzzle (today can still be coming)
   function streak(){ const set = new Set(); for (const a of Object.values(apps)) try { for (const d of a.days()) set.add(d); } catch (e) {}
@@ -6646,6 +6703,572 @@ CubeLab.register('3', {exportData:()=>JSON.parse(JSON.stringify(D)), importData:
 })();
 
 
+})();
+</script>
+<script>
+// ---------- More puzzles: scrambles and the scrambled state for 4x4-7x7, Pyraminx, Skewb, Megaminx, Square-1, Clock, FTO ----------
+// Twisty puzzles share one model: the puzzle's faces are cut into stickers by its turning planes, and each turn is the
+// rotation of every sticker beyond a plane. Square-1 and Clock have small models of their own.
+const MoreEngine = (() => {
+  const add = (a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub = (a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], mul = (a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+  const dot = (a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], cross = (a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const unit = a => mul(a, 1/Math.hypot(a[0],a[1],a[2]));
+  // rotation matrix about the unit vector u by th radians (right hand rule)
+  function rotM(u, th){ const [x,y,z] = u, c = Math.cos(th), s = Math.sin(th), C = 1-c;
+    return [[c+x*x*C, x*y*C-z*s, x*z*C+y*s],[y*x*C+z*s, c+y*y*C, y*z*C-x*s],[z*x*C-y*s, z*y*C+x*s, c+z*z*C]]; }
+  const mv = (M,p)=>[M[0][0]*p[0]+M[0][1]*p[1]+M[0][2]*p[2], M[1][0]*p[0]+M[1][1]*p[1]+M[1][2]*p[2], M[2][0]*p[0]+M[2][1]*p[1]+M[2][2]*p[2]];
+  const mm = (A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
+  const EPS = 1e-9;
+  const rnd = n => { if (window.crypto && crypto.getRandomValues){ const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; } return Math.floor(Math.random()*n); };
+  const pick = a => a[rnd(a.length)];
+
+  // keep the part of a convex polygon where dot(p,n) <= d
+  function clip(poly, n, d){ const out = [];
+    for (let i=0;i<poly.length;i++){ const a = poly[i], b = poly[(i+1)%poly.length], da = dot(a,n)-d, db = dot(b,n)-d;
+      if (da <= EPS) out.push(a);
+      if ((da < -EPS && db > EPS) || (da > EPS && db < -EPS)){ const t = da/(da-db); out.push(add(a, mul(sub(b,a), t))); } }
+    return out; }
+  const area = poly => { let s = [0,0,0]; for (let i=0;i<poly.length;i++) s = add(s, cross(poly[i], poly[(i+1)%poly.length])); return Math.hypot(...s)/2; };
+  const centroid = poly => mul(poly.reduce(add, [0,0,0]), 1/poly.length);
+  // the faces of the convex solid {p : dot(p, n_i) <= d_i}
+  function solid(normals, d){
+    return normals.map((n, i) => { const a = Math.abs(n[0]) < .9 ? [1,0,0] : [0,1,0], e1 = unit(cross(n,a)), e2 = cross(n,e1), c = mul(n, d);
+      let poly = [add(c, add(mul(e1,9), mul(e2,9))), add(c, add(mul(e1,-9), mul(e2,9))), add(c, add(mul(e1,-9), mul(e2,-9))), add(c, add(mul(e1,9), mul(e2,-9)))];
+      normals.forEach((m, j) => { if (j!==i) poly = clip(poly, m, d); });
+      return {n, poly}; }); }
+
+  // A twisty puzzle from its faces (normals, distance), cuts [normal, distance] and turns.
+  // turns: name -> [axis, d, angle in turns of the full circle, side]; side 1 turns stickers with dot(c, axis) > d, -1 those with < d.
+  function twisty({normals, d, cuts, turns, colors, netTree, netBasis}){
+    const faces = solid(normals, d), stickers = [];
+    faces.forEach((f, fi) => { let parts = [f.poly];
+      for (const [n, cd] of cuts){ const next = [];
+        for (const p of parts){ const s = p.map(q => dot(q,n)-cd);
+          if (s.every(x=>x <= 1e-7) || s.every(x=>x >= -1e-7)){ next.push(p); continue; }
+          const a = clip(p, n, cd), b = clip(p, mul(n,-1), -cd); if (a.length>2 && area(a)>1e-7) next.push(a); if (b.length>2 && area(b)>1e-7) next.push(b); }
+        parts = next; }
+      for (const p of parts) stickers.push({pts:p, n:f.n, f:fi, c:centroid(p)}); });
+    const key = p => p.map(x => Math.round(x*1e4)).join(',');
+    const at = new Map(stickers.map((s,i)=>[key(s.c), i]));
+    const perms = {};
+    for (const [name, [axis, cd, frac, side]] of Object.entries(turns)){ const M = rotM(axis, -2*Math.PI*frac), p = stickers.map((_, i)=>i);
+      stickers.forEach((s, i) => { if ((dot(s.c, axis) - cd)*side <= 1e-7) return; const j = at.get(key(mv(M, s.c))); if (j === undefined) throw new Error('turn ' + name + ' does not map stickers'); p[i] = j; });
+      perms[name] = p; }
+    const solved = () => stickers.map(s => s.f);
+    // apply one named turn: the sticker at i moves to p[i]
+    const turn = (st, name) => { const p = perms[name]; if (!p) throw new Error('unknown move ' + name); const o = st.slice(); for (let i=0;i<p.length;i++) o[p[i]] = st[i]; return o; };
+    return {faces, stickers, perms, colors, solved, turn, netTree, netBasis};
+  }
+
+  // ---- unfolding a solid into a flat net: each face is folded flat onto its parent across their shared edge ----
+  function unfold(P){
+    const F = P.faces, T = F.map(()=>null), close = (a,b)=>Math.hypot(...sub(a,b)) < 1e-6;
+    const [root, right, up] = [P.netTree.root, P.netBasis[0], P.netBasis[1]];
+    T[root] = {M:[[1,0,0],[0,1,0],[0,0,1]], t:[0,0,0]};
+    for (const [pa, ch] of P.netTree.edges){
+      const shared = F[ch].poly.filter(q => F[pa].poly.some(r => close(q,r)));
+      if (shared.length < 2) throw new Error('faces ' + pa + ' and ' + ch + ' do not share an edge');
+      const a = shared[0], u = unit(sub(shared[1], shared[0])), ang = Math.acos(Math.max(-1, Math.min(1, dot(F[pa].n, F[ch].n))));
+      let R = rotM(u, ang); if (Math.hypot(...sub(mv(R, F[ch].n), F[pa].n)) > 1e-6) R = rotM(u, -ang);
+      // p -> a + R (p - a), then the parent's transform
+      const tp = T[pa], M = mm(tp.M, R), t = add(mv(tp.M, sub(a, mv(R, a))), tp.t);
+      T[ch] = {M, t}; }
+    const c0 = mul(F[root].n, dot(F[root].poly[0], F[root].n));
+    return P.stickers.map(s => { const tr = T[s.f]; if (!tr) return null; return s.pts.map(p => { const q = sub(add(mv(tr.M, p), tr.t), c0); return [dot(q, right), dot(q, up)]; }); });
+  }
+
+  // ---------- NxN cubes ----------
+  const AX = {R:[1,0,0], L:[-1,0,0], U:[0,1,0], D:[0,-1,0], F:[0,0,1], B:[0,0,-1]};
+  const CUBE_FACES = ['U','R','F','D','L','B'];
+  const CUBE_COLORS = ['#FFFFFF','#D6322E','#1FA34A','#F5D80F','#F2851D','#2463D6'];   // white top, green front, red right
+  const CUBE_NET = {root:2, edges:[[2,0],[2,3],[2,4],[2,1],[1,5]]};
+  function cube(n){ const cuts = [], turns = {}, names = [];
+    for (const e of [[1,0,0],[0,1,0],[0,0,1]]) for (let k=1;k<n;k++) cuts.push([e, -1 + 2*k/n]);
+    const maxD = Math.floor(n/2);
+    for (const f of 'RUFLDB') for (let k=1;k<=maxD;k++){ if (n%2===0 && k===n/2 && 'LDB'.includes(f)) continue;
+      const nm = k===1 ? f : (k===2 ? '' : k) + f + 'w'; names.push({nm, f, k}); turns[nm] = [AX[f], 1 - 2*k/n - 1e-6, .25, 1]; }
+    const P = twisty({normals: CUBE_FACES.map(f=>AX[f]), d:1, cuts, turns, colors: CUBE_COLORS, netTree: CUBE_NET, netBasis: [[1,0,0],[0,1,0]]});
+    const AXIS = {R:0,L:0,U:1,D:1,F:2,B:2}, LEN = {4:40, 5:60, 6:80, 7:100}[n];
+    P.scramble = () => { const out = []; let axis = -1, used = new Set();
+      while (out.length < LEN){ const m = pick(names); if (AXIS[m.f]===axis && used.has(m.nm)) continue;
+        if (AXIS[m.f]!==axis){ axis = AXIS[m.f]; used = new Set(); } used.add(m.nm); out.push(m.nm + pick(['', "'", '2'])); }
+      return out.join(' '); };
+    P.parse = tok => { const m = /^(\d*)([RUFLDB])(w?)(2|'|2')?$/.exec(tok); if (!m) return null; const k = m[3] ? (+m[1] || 2) : 1; if (m[1] && !m[3]) return null;
+      const nm = k===1 ? m[2] : (k===2 ? '' : k) + m[2] + 'w'; if (!turns[nm]) return null; return [nm, m[4]==='2' || m[4]==="2'" ? 2 : m[4]==="'" ? 3 : 1]; };
+    return P; }
+
+  // ---------- Pyraminx: held with a face toward you and a corner on top (green front, yellow bottom) ----------
+  function pyraminx(){ const r = Math.sqrt(8/9);
+    const V = {U:[0,1,0], L:[-r*Math.sqrt(3)/2, -1/3, r/2], R:[r*Math.sqrt(3)/2, -1/3, r/2], B:[0, -1/3, -r]};
+    // each face is opposite one corner: F opposite B, L opposite R, R opposite L, D opposite U
+    const normals = [mul(V.B,-1), mul(V.R,-1), mul(V.L,-1), mul(V.U,-1)].map(unit);
+    const cuts = [], turns = {};
+    for (const k of 'ULRB'){ const v = unit(V[k]); cuts.push([v, 5/9], [v, 1/9]); turns[k] = [v, 1/9, 1/3, 1]; turns[k.toLowerCase()] = [v, 5/9, 1/3, 1]; }
+    const up = unit(sub([0,1,0], mul(normals[0], dot([0,1,0], normals[0]))));
+    const P = twisty({normals, d:1/3, cuts, turns, colors:['#1FA34A','#D6322E','#2463D6','#F5D80F'], netTree:{root:0, edges:[[0,1],[0,2],[0,3]]}, netBasis:[[1,0,0], up]});
+    P.scramble = () => { const out = []; let last = '';
+      while (out.length < 11){ const m = pick(['U','L','R','B']); if (m===last) continue; last = m; out.push(m + pick(['', "'"])); }
+      for (const t of 'ulrb'){ const s = rnd(3); if (s) out.push(t + (s===2 ? "'" : '')); }
+      return out.join(' '); };
+    P.parse = tok => { const m = /^([ULRBulrb])('?)$/.exec(tok); return m ? [m[1], m[2] ? 2 : 1] : null; };
+    return P; }
+
+  // ---------- Skewb: WCA notation turns the corners R (down-right-back), U (up-left-back), L (down-left-front), B (down-left-back) ----------
+  function skewb(){ const C = {R:[1,-1,-1], U:[-1,1,-1], L:[-1,-1,1], B:[-1,-1,-1]}, cuts = [], turns = {};
+    for (const k of 'RULB'){ const v = unit(C[k]); cuts.push([v, 0]); turns[k] = [v, 0, 1/3, 1]; }
+    const P = twisty({normals: CUBE_FACES.map(f=>AX[f]), d:1, cuts, turns, colors: CUBE_COLORS, netTree: CUBE_NET, netBasis: [[1,0,0],[0,1,0]]});
+    P.scramble = () => { const out = []; let last = '';
+      while (out.length < 11){ const m = pick(['R','U','L','B']); if (m===last) continue; last = m; out.push(m + pick(['', "'"])); }
+      return out.join(' '); };
+    P.parse = tok => { const m = /^([RULB])('?)$/.exec(tok); return m ? [m[1], m[2] ? 2 : 1] : null; };
+    return P; }
+
+  // the 12 face directions of a dodecahedron or the 8 of an octahedron, turned so the first one points up and the
+  // chosen neighbour points to the front
+  function orient(dirs, up, front){
+    const u = unit(up), ax = cross(u, [0,1,0]), s = Math.hypot(...ax);
+    let M = s < 1e-9 ? (u[1] > 0 ? [[1,0,0],[0,1,0],[0,0,1]] : rotM([1,0,0], Math.PI)) : rotM(unit(ax), Math.asin(Math.min(1, s)) * (dot(u,[0,1,0]) < 0 ? -1 : 1));
+    if (Math.hypot(...sub(mv(M,u),[0,1,0])) > 1e-6) M = rotM(unit(ax), Math.PI - Math.asin(Math.min(1,s)));
+    const f = mv(M, unit(front)), yaw = Math.atan2(f[0], f[2]);
+    M = mm(rotM([0,1,0], -yaw), M);
+    return dirs.map(d => mv(M, unit(d))); }
+  const azimuth = v => { let a = Math.atan2(v[0], v[2]) * 180/Math.PI; return (a + 360) % 360; };   // 0 front, 90 right
+
+  // ---------- Megaminx: white top, green front. Pochmann notation: R and D turn everything but the left face or the top
+  // face two fifths of a turn (++ clockwise, -- counterclockwise, seen from the right or from below); U turns the top face ----------
+  function megaminx(){ const g = (1+Math.sqrt(5))/2, raw = [];
+    for (const s1 of [1,-1]) for (const s2 of [1,-1]) raw.push([0,s1,s2*g],[s1,s2*g,0],[s2*g,0,s1]);
+    const top = raw[0], nb = raw.filter(v => Math.abs(dot(unit(v), unit(top)) - 1/Math.sqrt(5)) < 1e-6);
+    const N = orient(raw, top, nb[0]);
+    const iU = N.findIndex(v=>v[1] > .99), iD = N.findIndex(v=>v[1] < -.99);
+    const ring = (sign) => N.map((v,i)=>[v,i]).filter(([v])=>Math.abs(v[1] - sign/Math.sqrt(5)) < 1e-6).sort((a,b)=>azimuth(a[0])-azimuth(b[0])).map(x=>x[1]);
+    const upper = ring(1), lower = ring(-1);   // upper: F (0), R (72), BR (144), BL (216), L (288); lower: 36, 108, 180, 252, 324
+    const [iF, iR, iBR, iBL, iL] = upper;
+    const order = [iU, iF, iR, iBR, iBL, iL, ...lower, iD];
+    const normals = order.map(i=>N[i]);
+    const DC = .72, cuts = normals.map(n => [n, DC]);
+    const nU = normals[0], nL = normals[5];
+    const turns = {U:[nU, DC, 1/5, 1], R:[mul(nL,-1), -DC, 1/5, 1], D:[mul(nU,-1), -DC, 1/5, 1]};
+    // colors: U white, F green, R red, BR blue, BL yellow, L purple; lower ring and D in lighter shades
+    const colors = ['#FFFFFF','#1FA34A','#D6322E','#2463D6','#F5D80F','#8E44C9','#F2851D','#9BE36A','#F59BC6','#7FC8F0','#F7EFA0','#9AA1AD'];
+    // lower faces are listed by azimuth: 36 (between F and R), 108, 180, 252, 324
+    const net = {root:0, edges:[[0,1],[0,2],[0,3],[0,4],[0,5],[2,7],[7,11],[11,6],[11,8],[11,9],[11,10]]};
+    const P = twisty({normals, d:1, cuts, turns, colors, netTree:net, netBasis:[[1,0,0],[0,0,-1]]});
+    P.scramble = () => { const lines = [];
+      for (let l=0;l<7;l++){ const mvs = []; for (let i=0;i<10;i++) mvs.push((i%2 ? 'D' : 'R') + pick(['++','--'])); mvs.push(pick(['U', "U'"])); lines.push(mvs.join(' ')); }
+      return lines.join('\n'); };
+    P.parse = tok => { let m = /^([RD])(\+\+|--)$/.exec(tok); if (m) return [m[1], m[2]==='++' ? 2 : 3];
+      m = /^U('?)$/.exec(tok); return m ? ['U', m[1] ? 4 : 1] : null; };
+    return P; }
+
+  // ---------- FTO (face-turning octahedron): white U on top, green F in front; U F BR BL on top, R L B D below ----------
+  function fto(){ const raw = []; for (const a of [1,-1]) for (const b of [1,-1]) for (const c of [1,-1]) raw.push([a,b,c]);
+    const N = orient(raw, [1,1,1], [1,-1,1]);
+    const find = (y, az) => N.findIndex(v => Math.abs(v[1]-y) < 1e-6 && Math.abs(((azimuth(v) - az + 540) % 360) - 180) < 1);
+    const t = 1/3, idx = {U:find(1,0) < 0 ? N.findIndex(v=>v[1]>.99) : N.findIndex(v=>v[1]>.99), D:N.findIndex(v=>v[1]<-.99),
+      F:find(t,0), BR:find(t,120), BL:find(t,240), R:find(-t,60), L:find(-t,300), B:find(-t,180)};
+    const names = ['U','F','R','L','B','BR','BL','D'];
+    if (names.some(k => idx[k] < 0)) throw new Error('FTO faces');
+    const normals = names.map(k => N[idx[k]]), c = 1/(3*Math.sqrt(3)), cuts = normals.map(n=>[n, c]), turns = {};
+    names.forEach((k, i) => { turns[k] = [normals[i], c, 1/3, 1]; });
+    const colors = ['#FFFFFF','#1FA34A','#D6322E','#8E44C9','#2463D6','#F2851D','#9AA1AD','#F5D80F'];
+    // net: U with F, BR, BL around it; D with R, L, B around it, joined at F and R
+    const P = twisty({normals, d:1/Math.sqrt(3), cuts, turns, colors, netTree:{root:0, edges:[[0,1],[0,5],[0,6],[1,2],[2,7],[7,3],[7,4]]}, netBasis:[[1,0,0],[0,0,-1]]});
+    const opp = {U:'D',D:'U',F:'B',B:'F',R:'BL',BL:'R',L:'BR',BR:'L'};
+    P.scramble = () => { const out = []; let last = '', prev = '';
+      while (out.length < 30){ const m = pick(names); if (m===last || (m===prev && opp[m]===last)) continue; prev = last; last = m; out.push(m + pick(['', "'"])); }
+      return out.join(' '); };
+    P.parse = tok => { const m = /^(U|F|R|L|B|BR|BL|D)('?)$/.exec(tok); return m ? [m[1], m[2] ? 2 : 1] : null; };
+    return P; }
+
+  // apply a whole scramble to a twisty puzzle
+  function applyTwisty(P, scr){ let st = P.solved();
+    for (const tok of scr.trim().split(/\s+/).filter(Boolean)){ const r = P.parse(tok); if (!r) throw new Error('bad move ' + tok); for (let i=0;i<r[1];i++) st = P.turn(st, r[0]); }
+    return st; }
+
+  // ---------- Square-1 ----------
+  // Pieces are wedges in the top or bottom layer. Angles are measured counterclockwise seen from above, 0 = right,
+  // 90 = back, 270 = front. The slash runs from 255 (front, just left of the front edge) to 75 (back) and turns the right half.
+  const SQ_COL = {R:'#D6322E', B:'#2463D6', L:'#F2851D', F:'#1FA34A', U:'#FFFFFF', D:'#F5D80F'};
+  const side = a => { a = ((a % 360) + 360) % 360; return a < 45 || a >= 315 ? 'R' : a < 135 ? 'B' : a < 225 ? 'L' : 'F'; };
+  function sq1Solved(){ const lay = col => { const p = [];
+      for (const e of [0,90,180,270]){ p.push({a:e-15, w:30, sides:[side(e)], c:col}); p.push({a:e+15, w:60, sides:[side(e+30), side(e+60)], c:col}); }
+      p.forEach(x => { x.a = ((x.a % 360) + 360) % 360; }); return p; };
+    return {top: lay('U'), bot: lay('D'), mid: false}; }
+  const CUT = 75, norm = a => ((a % 360) + 360) % 360;
+  const inside = (a, lo, w) => { const d = norm(a - lo); return d > 1e-6 && d < w - 1e-6; };
+  const blocks = (layer) => layer.some(p => inside(CUT, p.a, p.w) || inside(CUT + 180, p.a, p.w));
+  const rightHalf = p => norm(p.a - (CUT + 180)) < 180 - 1e-6;   // from 285 round to 105
+  function sqTurn(s, x, y){ return {top: s.top.map(p => ({...p, a:norm(p.a - 30*x)})), bot: s.bot.map(p => ({...p, a:norm(p.a + 30*y)})), mid: s.mid}; }
+  function sqSlash(s){ if (blocks(s.top) || blocks(s.bot)) return null;
+    const flip = p => ({...p, a:norm(2*(CUT + 90) - p.a - p.w), sides:p.sides.slice().reverse()});
+    const top = s.top.filter(p => !rightHalf(p)).concat(s.bot.filter(rightHalf).map(flip));
+    const bot = s.bot.filter(p => !rightHalf(p)).concat(s.top.filter(rightHalf).map(flip));
+    return {top, bot, mid: !s.mid}; }
+  function sq1Scramble(){ let s = sq1Solved(); const out = [];
+    while (out.length < 13){
+      const tx = [], by = []; for (let x=-5;x<=6;x++){ if (!blocks(sqTurn(s, x, 0).top)) tx.push(x); if (!blocks(sqTurn(s, 0, x).bot)) by.push(x); }
+      const pairs = []; for (const x of tx) for (const y of by) if (x || y || !out.length) pairs.push([x,y]);
+      const [x,y] = pick(pairs); s = sqSlash(sqTurn(s, x, y)); out.push(`(${x},${y})`); }
+    return out.join(' / ') + ' /'; }
+  function sq1Apply(scr){ let s = sq1Solved(); const t = scr.replace(/\s+/g, '');
+    const re = /\((-?\d+),(-?\d+)\)|\//g; let m, at = 0;
+    while ((m = re.exec(t))){ if (m.index !== at) throw new Error('bad square-1 scramble'); at = re.lastIndex;
+      if (m[0]==='/'){ const n = sqSlash(s); if (!n) throw new Error('slash blocked'); s = n; } else s = sqTurn(s, +m[1], +m[2]); }
+    if (at !== t.length) throw new Error('bad square-1 scramble');
+    return s; }
+
+  // ---------- Clock: dials are numbered 0-8 row by row as you look at that side; 0 = 12 o'clock ----------
+  const QUAD = {UR:[1,2,4,5], DR:[4,5,7,8], DL:[3,4,6,7], UL:[0,1,3,4]};
+  QUAD.U = [...new Set([...QUAD.UL, ...QUAD.UR])]; QUAD.R = [...new Set([...QUAD.UR, ...QUAD.DR])]; QUAD.D = [...new Set([...QUAD.DL, ...QUAD.DR])]; QUAD.L = [...new Set([...QUAD.UL, ...QUAD.DL])]; QUAD.ALL = [0,1,2,3,4,5,6,7,8];
+  const MIRROR = {0:2, 2:0, 6:8, 8:6};
+  function clockApply(scr){ const s = [new Array(9).fill(0), new Array(9).fill(0)]; let face = 0;
+    for (const tok of scr.trim().split(/\s+/).filter(Boolean)){
+      if (tok==='y2'){ face = 1 - face; continue; }
+      const m = /^(UR|DR|DL|UL|U|R|D|L|ALL)(\d)([+-])$/.exec(tok); if (!m){ if (/^(UR|DR|DL|UL)$/.test(tok)) continue; throw new Error('bad clock move ' + tok); }
+      const amt = (+m[2]) * (m[3]==='+' ? 1 : -1);
+      for (const i of QUAD[m[1]]){ s[face][i] = (s[face][i] + amt + 12) % 12; if (MIRROR[i] !== undefined){ const j = MIRROR[i]; s[1-face][j] = (s[1-face][j] - amt + 12) % 12; } } }
+    return s; }
+  function clockScramble(){ const amt = () => { const v = rnd(12) - 5; return Math.abs(v) + (v < 0 ? '-' : '+'); };
+    return ['UR','DR','DL','UL','U','R','D','L','ALL'].map(p => p + amt()).join(' ') + ' y2 ' + ['U','R','D','L','ALL'].map(p => p + amt()).join(' '); }
+
+  return {cube, pyraminx, skewb, megaminx, fto, applyTwisty, unfold, sq1Solved, sq1Scramble, sq1Apply, clockApply, clockScramble, SQ_COL, rotM, mv, mm, dot, cross, unit, sub, add, mul};
+})();
+// ---------- More puzzles: drawing the scrambled state as a flat net or a 3D model you can drag ----------
+const MoreDraw = (() => { const E = MoreEngine;
+  const f2 = x => (Math.round(x*100)/100).toString();
+  const pathOf = pts => 'M' + pts.map(p => f2(p[0]) + ' ' + f2(p[1])).join('L') + 'Z';
+  // 2D shapes [{pts, fill, stroke?, sw?}] (y up) as one SVG
+  function svg2D(shapes, extra, label){ let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const s of shapes) for (const [x,y] of s.pts){ x0 = Math.min(x0,x); x1 = Math.max(x1,x); y0 = Math.min(y0,-y); y1 = Math.max(y1,-y); }
+    const pad = (x1-x0)*.03 + .02;
+    const body = shapes.map(s => `<path d="${pathOf(s.pts.map(([x,y])=>[x,-y]))}" fill="${s.fill}" stroke="${s.stroke||'var(--s-edge)'}" stroke-width="${s.sw||1.2}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`).join('');
+    return `<svg class="mnet" viewBox="${f2(x0-pad)} ${f2(y0-pad)} ${f2(x1-x0+2*pad)} ${f2(y1-y0+2*pad)}" role="img" aria-label="${label||'Scrambled puzzle'}">${body}${extra||''}</svg>`; }
+
+  // ---- twisty puzzles ----
+  function twistyNet(P, st, label){ const N = P._net || (P._net = E.unfold(P));
+    return svg2D(N.map((pts, i) => pts && {pts, fill:P.colors[st[i]]}).filter(Boolean), '', label); }
+  const shrink = (pts, k) => { const c = pts.reduce((a,p)=>E.add(a,p),[0,0,0]).map(v=>v/pts.length); return pts.map(p => E.add(c, E.mul(E.sub(p,c), k))); };
+  function twisty3D(P, st){ const out = P.faces.map(f => ({pts:f.poly, n:f.n, fill:'var(--s-edge)', k:0}));
+    P.stickers.forEach((s, i) => out.push({pts: shrink(s.pts, .9).map(p => E.add(p, E.mul(s.n, .004))), n:s.n, fill:P.colors[st[i]], k:1, ns:true}));
+    return out; }
+
+  // ---- Square-1 ----
+  const RE = 1/Math.cos(Math.PI/12), RC = Math.SQRT2;
+  const pt = (deg, r) => [Math.cos(deg*Math.PI/180)*r, -Math.sin(deg*Math.PI/180)*r];   // x and z (front = +z)
+  const outline = p => p.w===30 ? [pt(p.a, RE), pt(p.a+30, RE)] : [pt(p.a, RE), pt(p.a+30, RC), pt(p.a+60, RE)];
+  // seen from above (front at the bottom); the bottom layer is shown turned over front to back
+  function sq1Net(s){ const C = E.SQ_COL, shapes = [];
+    const layer = (L, ox, flipZ) => { const m = ([x,z]) => [ox + x, flipZ ? z : -z];
+      for (const p of L){ const o = outline(p);
+        for (let k=0;k<o.length-1;k++){ const a = o[k], b = o[k+1]; shapes.push({pts:[a, b, E.mul([b[0],b[1],0],1.16).slice(0,2), E.mul([a[0],a[1],0],1.16).slice(0,2)].map(m), fill:C[p.sides[k]]}); }
+        shapes.push({pts:[[0,0], ...o].map(m), fill:C[p.c]}); } };
+    layer(s.top, 0, false); layer(s.bot, 3.6, true);
+    const lab = (x, t) => `<text x="${x}" y="2.1" text-anchor="middle" font-size=".34" fill="var(--muted)" font-family="var(--f-body)" font-weight="600">${t}</text>`;
+    return svg2D(shapes.concat([{pts:[[-1.7,-2.25],[5.3,-2.25],[5.3,-2.26],[-1.7,-2.26]], fill:'none', stroke:'none'}]), lab(0,'Top') + lab(3.6,'Bottom (turned over)'), 'Scrambled Square-1'); }
+  function sq1Polys(s){ const C = E.SQ_COL, out = [], dark = '#2A2D35', H = 1/3;
+    const piece = (p, y0, y1, topCol) => { const o = outline(p), up = y1 > 0;
+      const P3 = ([x,z], y) => [x, y, z];
+      const cap = [[0,0], ...o];
+      out.push({pts: (up ? cap.slice().reverse() : cap).map(q => P3(q, up ? y1 : y0)), n:[0, up ? 1 : -1, 0], fill:C[topCol]});
+      out.push({pts: (up ? cap : cap.slice().reverse()).map(q => P3(q, up ? y0 : y1)), n:[0, up ? -1 : 1, 0], fill:dark});
+      for (let k=0;k<o.length-1;k++){ const a = o[k], b = o[k+1], mid = [(a[0]+b[0])/2, (a[1]+b[1])/2], nrm = E.unit([b[1]-a[1], 0, -(b[0]-a[0])]);
+        const n = E.dot(nrm, [mid[0],0,mid[1]]) < 0 ? E.mul(nrm,-1) : nrm;
+        out.push({pts:[P3(a,y0), P3(b,y0), P3(b,y1), P3(a,y1)], n, fill:C[p.sides[k]]}); }
+      // the two cut faces of the wedge
+      for (const q of [o[0], o[o.length-1]]){ const nr = E.unit([q[1], 0, -q[0]]);
+        out.push({pts:[[0,y0,0],P3(q,y0),P3(q,y1),[0,y1,0]], n:nr, fill:dark, k:-1}); out.push({pts:[[0,y0,0],[0,y1,0],P3(q,y1),P3(q,y0)], n:E.mul(nr,-1), fill:dark, k:-1}); } };
+    s.top.forEach(p => piece(p, H, 1, p.c)); s.bot.forEach(p => piece(p, -1, -H, p.c));
+    // middle layer: the square split along the slash; the right half is mirrored when it's flipped
+    const sq = [[1,1],[1,-1],[-1,-1],[-1,1]].map(([x,z]) => [x, z]);
+    const cutDir = [Math.cos(75*Math.PI/180), -Math.sin(75*Math.PI/180)], nrmR = [cutDir[1], -cutDir[0]];   // nrmR points to the right half
+    const sideOf = ([x,z]) => x*nrmR[0] + z*nrmR[1];
+    const half = sgn => { const pts = []; for (let i=0;i<4;i++){ const a = sq[i], b = sq[(i+1)%4], da = sgn*sideOf(a), db = sgn*sideOf(b);
+        if (da >= 0) pts.push(a); if ((da < 0) !== (db < 0)){ const t = da/(da-db); pts.push([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]); } } return pts; };
+    const faceCol = ([x,z]) => Math.abs(x) > Math.abs(z) ? (x > 0 ? 'R' : 'L') : (z > 0 ? 'F' : 'B');
+    const ring = (pts, mir) => { const m = mir ? ([x,z]) => { const d = 2*(x*nrmR[0] + z*nrmR[1]); return [d*nrmR[0] - x, d*nrmR[1] - z]; } : q => q;   // flipped: turned half a turn about the axis across the cut
+      const q = pts.map(m), y0 = -H*.98, y1 = H*.98;
+      out.push({pts: q.map(([x,z]) => [x, y1, z]), n:[0,1,0], fill:dark}); out.push({pts: q.map(([x,z]) => [x, y0, z]), n:[0,-1,0], fill:dark});
+      for (let i=0;i<pts.length;i++){ const a = pts[i], b = pts[(i+1)%pts.length], ma = m(a), mb = m(b), mid = [(a[0]+b[0])/2, (a[1]+b[1])/2];
+        const onEdge = Math.abs(Math.abs(mid[0]) - 1) < 1e-6 || Math.abs(Math.abs(mid[1]) - 1) < 1e-6;
+        const mm = [(ma[0]+mb[0])/2, (ma[1]+mb[1])/2], nrm = E.unit([mb[1]-ma[1], 0, -(mb[0]-ma[0])]), c = q.reduce((s,p)=>[s[0]+p[0]/q.length, s[1]+p[1]/q.length],[0,0]);
+        const n = E.dot(nrm, [mm[0]-c[0], 0, mm[1]-c[1]]) < 0 ? E.mul(nrm,-1) : nrm;
+        out.push({pts:[[ma[0],y0,ma[1]],[mb[0],y0,mb[1]],[mb[0],y1,mb[1]],[ma[0],y1,ma[1]]], n, fill: onEdge ? C[faceCol(mid)] : dark}); } };
+    // the left half never moves; the right half's outer faces keep their colors when it flips
+    ring(half(-1), false); ring(half(1), s.mid);
+    return out; }
+
+  // ---- Clock ----
+  const POS = i => [(i%3) - 1, 1 - Math.floor(i/3)];
+  function clockNet(st){ const parts = []; const R = .4;
+    const side = (vals, ox, front) => { parts.push(`<rect x="${ox-1.62}" y="-1.62" width="3.24" height="3.24" rx=".55" fill="${front ? '#2F6FD8' : '#9DBEF0'}" stroke="var(--s-edge)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`);
+      vals.forEach((v, i) => { const [x,y] = POS(i), cx = ox + x*1.04, cy = -y*1.04, a = v*Math.PI/6, hx = cx + Math.sin(a)*R*.78, hy = cy - Math.cos(a)*R*.78;
+        parts.push(`<circle cx="${f2(cx)}" cy="${f2(cy)}" r="${R}" fill="${front ? '#FFFFFF' : '#1A1D24'}" stroke="var(--s-edge)" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+        parts.push(`<line x1="${f2(cx)}" y1="${f2(cy)}" x2="${f2(hx)}" y2="${f2(hy)}" stroke="${front ? '#1A1D24' : '#FFFFFF'}" stroke-width=".09" stroke-linecap="round"/>`);
+        parts.push(`<circle cx="${f2(cx + 0)}" cy="${f2(cy - R*.86)}" r=".035" fill="${front ? '#D6322E' : '#F2851D'}"/>`); });
+      parts.push(`<text x="${ox}" y="2.15" text-anchor="middle" font-size=".34" fill="var(--muted)" font-family="var(--f-body)" font-weight="600">${front ? 'Front' : 'Back'}</text>`); };
+    side(st[0], 0, true); side(st[1], 3.8, false);
+    return `<svg class="mnet" viewBox="-1.8 -1.8 7.4 4.2" role="img" aria-label="Scrambled Clock">${parts.join('')}</svg>`; }
+  function clockPolys(st){ const out = [], T = .14, B = 1.62, R = .4;
+    const rr = []; for (let k=0;k<24;k++){ const a = k*Math.PI/12, cx = Math.cos(a) > 0 ? B-.55 : -(B-.55), cy = Math.sin(a) > 0 ? B-.55 : -(B-.55); rr.push([cx + Math.cos(a)*.55, cy + Math.sin(a)*.55]); }
+    out.push({pts: rr.map(([x,y]) => [x,y,T]), n:[0,0,1], fill:'#2F6FD8'}); out.push({pts: rr.slice().reverse().map(([x,y]) => [x,y,-T]), n:[0,0,-1], fill:'#9DBEF0'});
+    for (let k=0;k<rr.length;k++){ const a = rr[k], b = rr[(k+1)%rr.length], n = E.unit([b[1]-a[1], -(b[0]-a[0]), 0]); out.push({pts:[[a[0],a[1],-T],[b[0],b[1],-T],[b[0],b[1],T],[a[0],a[1],T]], n, fill:'#5A86CF'}); }
+    const dial = (v, i, front) => { const [x,y] = POS(i), cx = (front ? x : -x)*1.04, cy = y*1.04, z = front ? T+.005 : -T-.005, n = [0,0,front?1:-1];
+      const c = []; for (let k=0;k<20;k++){ const a = k*Math.PI/10; c.push([cx + Math.cos(a)*R, cy + Math.sin(a)*R, z]); }
+      out.push({pts: front ? c : c.slice().reverse(), n, fill: front ? '#FFFFFF' : '#1A1D24', k:1});
+      const a = v*Math.PI/6, dx = Math.sin(a)*(front ? 1 : -1), dy = Math.cos(a), px = -dy*.05, py = dx*.05, zz = front ? z+.004 : z-.004;
+      const h = [[cx+px, cy+py, zz], [cx + dx*R*.8, cy + dy*R*.8, zz], [cx-px, cy-py, zz]];
+      out.push({pts: front ? h : h.slice().reverse(), n, fill: front ? '#1A1D24' : '#FFFFFF', k:2}); };
+    st[0].forEach((v,i) => dial(v, i, true)); st[1].forEach((v,i) => dial(v, i, false));
+    return out; }
+
+  // ---- a 3D view you can drag: SVG polygons, back faces dropped, the rest drawn back to front ----
+  function mount3D(el, polys, start){ const E3 = E;
+    let R = start || E3.mm(E3.rotM([1,0,0], .45), E3.rotM([0,1,0], -.55));
+    let rad = 0; for (const p of polys) for (const q of p.pts) rad = Math.max(rad, Math.hypot(...q)); rad *= 1.08;
+    el.innerHTML = `<svg class="m3d" viewBox="${f2(-rad)} ${f2(-rad)} ${f2(2*rad)} ${f2(2*rad)}" role="img" aria-label="Scrambled puzzle in 3D. Drag to turn it."></svg>`;
+    const sv = el.firstChild;
+    function draw(){ const vis = [];
+      for (const p of polys){ const n = E3.mv(R, p.n); if (n[2] < .015) continue; const q = p.pts.map(x => E3.mv(R, x));
+        vis.push({z: q.reduce((s,x)=>s+x[2],0)/q.length, k:p.k||0, d: pathOf(q.map(x=>[x[0], -x[1]])), fill:p.fill, ns:p.ns}); }
+      vis.sort((a,b) => (a.k - b.k) || (a.z - b.z));
+      sv.innerHTML = vis.map(v => `<path d="${v.d}" fill="${v.fill}"${v.ns ? '' : ' stroke="var(--s-edge)" stroke-width="1" stroke-linejoin="round" vector-effect="non-scaling-stroke"'}/>`).join(''); }
+    let drag = null, queued = false;
+    sv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; try { sv.setPointerCapture(e.pointerId); } catch(_){} e.preventDefault(); });
+    sv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag[0], dy = e.clientY - drag[1]; drag = [e.clientX, e.clientY];
+      const k = 2.6 / Math.max(120, sv.getBoundingClientRect().width);
+      R = E3.mm(E3.rotM([1,0,0], dy*k), E3.mm(E3.rotM([0,1,0], dx*k), R));
+      if (!queued){ queued = true; requestAnimationFrame(() => { queued = false; draw(); }); } });
+    const end = () => { drag = null; }; sv.addEventListener('pointerup', end); sv.addEventListener('pointercancel', end);
+    draw(); }
+
+  return {twistyNet, twisty3D, sq1Net, sq1Polys, clockNet, clockPolys, mount3D};
+})();
+</script>
+<script>
+(function(){ const __s = CubeLab.scope('m'), document = __s.document, window = __s.window;
+// More: scrambles and a timer for the other WCA events and FTO. Each event keeps its own sessions.
+// Nothing here is built until More is opened; each puzzle's model is built the first time it's needed.
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const E = MoreEngine, Dr = MoreDraw;
+const EVENTS = [
+  ['444','4x4','444wca', () => E.cube(4)], ['555','5x5','555wca', () => E.cube(5)], ['666','6x6','666wca', () => E.cube(6)], ['777','7x7','777wca', () => E.cube(7)],
+  ['pyram','Pyraminx','pyrso', () => E.pyraminx()], ['skewb','Skewb','skbso', () => E.skewb()], ['minx','Megaminx','mgmp', () => E.megaminx()],
+  ['sq1','Square-1','sqrs', null], ['clock','Clock','clkwca', null], ['fto','FTO','fto', () => E.fto()]];
+const EV = Object.fromEntries(EVENTS.map(([id, name, cst, make]) => [id, {id, name, cst, make}]));
+const HOLD = {'444':'White on top, green in front.', '555':'White on top, green in front.', '666':'White on top, green in front.', '777':'White on top, green in front.',
+  pyram:'Green face toward you, yellow on the bottom.', skewb:'White on top, green in front.', minx:'White on top, green in front.',
+  sq1:'White on top, green in front, with the slice on the right.', clock:'Start with 12 o\'clock on the top.', fto:'White on top, green in front.'};
+const models = {};
+const model = ev => models[ev] || (models[ev] = EV[ev].make());
+
+// ---- data ----
+const K = 'cube-lab-more-v1';
+const D = {v:1, ev:'444', events:{}, prefs:{}, act:{}};
+try { const r = localStorage.getItem(K); if (r){ try { Object.assign(D, JSON.parse(r)); } catch(e){ try { localStorage.setItem(K+'-unreadable', r); } catch(e2){} } } } catch(e){}
+const fixData = () => { if (!EV[D.ev]) D.ev = '444'; if (!D.events || typeof D.events!=='object') D.events = {}; if (!D.prefs || typeof D.prefs!=='object') D.prefs = {}; if (!D.act || typeof D.act!=='object') D.act = {}; };
+fixData();
+const save = () => { try { localStorage.setItem(K, JSON.stringify(D)); } catch(e){} };
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+function evData(ev){ let e = D.events[ev]; if (!e || !Array.isArray(e.sessions) || !e.sessions.length){ e = D.events[ev] = {sessions:[{id:'s'+Date.now(), name:'Session 1', solves:[]}]}; e.cur = e.sessions[0].id; }
+  if (!e.sessions.some(s=>s.id===e.cur)) e.cur = e.sessions[e.sessions.length-1].id; return e; }
+const cur = () => { const e = evData(D.ev); return e.sessions.find(s=>s.id===e.cur); };
+const isComp = () => !!cur().comp;
+const inspOn = () => isComp() || !!D.prefs.insp;
+
+// ---- times and averages (same rules as the 2x2 and 3x3 timers) ----
+const fmt = ms => { if (ms===null || ms===undefined) return '–'; if (!isFinite(ms)) return 'DNF'; const s = ms/1000; if (s < 60) return s.toFixed(2); const m = Math.floor(s/60); return m + ':' + (s - m*60).toFixed(2).padStart(5,'0'); };
+const val = x => x[1]===2 ? Infinity : x[0] + (x[1]===1 ? 2000 : 0);
+const showSolve = x => x[1]===2 ? (x[0] > 0 ? `DNF (${fmt(x[0])})` : 'DNF') : fmt(val(x)) + (x[1]===1 ? '+' : '');
+function avgOf(list){ const t = Math.ceil(list.length*0.05), v = list.map(val).sort((a,b)=>a-b).slice(t, list.length-t); return v.some(x=>!isFinite(x)) ? Infinity : v.reduce((a,b)=>a+b,0)/v.length; }
+function meanOf(list){ const v = list.map(val); return v.some(x=>!isFinite(x)) ? Infinity : v.reduce((a,b)=>a+b,0)/v.length; }
+const need = n => n==='mo3' ? 3 : n;
+// competition: the last n solves, WCA style. Practice: the last n solves that weren't DNFs
+function aoAt(so, i, n, comp){ if (i < 0) return null;
+  if (comp){ const k = need(n); if (i+1 < k) return null; const w = so.slice(i+1-k, i+1); return n==='mo3' ? meanOf(w) : avgOf(w); }
+  const k = need(n), w = []; for (let j=i; j>=0 && w.length<k; j--) if (so[j][1]!==2) w.unshift(so[j]); if (w.length < k) return null; return n==='mo3' ? meanOf(w) : avgOf(w); }
+const STATS = [['s','Single'],['mo3','mo3'],[5,'ao5'],[12,'ao12'],[50,'ao50'],[100,'ao100']];
+function bestOf(so, k, comp){ if (k==='s'){ let b = null; for (const x of so){ const v = val(x); if (isFinite(v) && (b===null || v<b)) b = v; } return b; }
+  const src = comp ? so : so.filter(x=>x[1]!==2); let b = null; for (let i=need(k)-1; i<src.length; i++){ const a = aoAt(src, i, k, true); if (a!==null && isFinite(a) && (b===null || a<b)) b = a; } return b; }
+// best over every session of this event and type
+function eventBest(k){ const comp = isComp(); let b = null; for (const s of evData(D.ev).sessions) if (!!s.comp===comp){ const v = bestOf(s.solves, k, comp); if (v!==null && (b===null || v<b)) b = v; } return b; }
+
+// ---- scrambles ----
+let scr = null, genId = 0;
+function makeScramble(ev){ if (ev==='sq1') return E.sq1Scramble(); if (ev==='clock') return E.clockScramble(); return model(ev).scramble(); }
+function newScramble(){ const my = ++genId; scr = null; $('#mScr').innerHTML = '<span class="loading sk" role="status">Building a scramble…</span>'; $('#mPrev').innerHTML = ''; $('#mAgain').hidden = true;
+  // building a puzzle's model takes a moment the first time, so it happens just after the page updates
+  setTimeout(() => { if (my !== genId) return; try { showScramble(makeScramble(D.ev)); } catch(e){ $('#mScr').innerHTML = '<span class="loading">Couldn\'t build a scramble. Tap New scramble.</span>'; } }, 30); }
+// each move stays whole when a line wraps (so R-- or (3,-2) never splits at the minus sign)
+const scrHTML = s => s.split('\n').map(l => '<span class="ml">' + l.trim().split(/\s+/).map(t => `<span class="mv">${esc(t)}</span>`).join(' ') + '</span>').join('<br>');
+function showScramble(s){ scr = s; const el = $('#mScr'); el.innerHTML = scrHTML(s); el.className = 'scramble mscr' + (s.length > 160 ? ' xlong' : s.length > 70 ? ' long' : '') + (D.ev==='minx' ? ' lines' : '');
+  renderPrev(true); if (state==='idle') setS('idle'); }
+// the scrambled puzzle: a flat net or a 3D model you can drag
+let prevView = D.prefs.prevView==='3d' ? '3d' : 'net';
+function stateOf(ev, s){ if (ev==='sq1') return E.sq1Apply(s); if (ev==='clock') return E.clockApply(s); return E.applyTwisty(model(ev), s.replace(/\n/g, ' ')); }
+function renderPrevSeg(){ $('#mPrevView').innerHTML = [['net','Net'],['3d','3D']].map(([v,l])=>`<button aria-pressed="${prevView===v}" data-pv="${v}">${l}</button>`).join(''); }
+function renderPrev(){ const box = $('#mPrev'); renderPrevSeg(); $('#mHold').textContent = HOLD[D.ev] || '';
+  if (!scr || !$('#mPrevWrap').open){ box.innerHTML = ''; return; }
+  let st; try { st = stateOf(D.ev, scr); } catch(e){ box.innerHTML = '<p class="rec">Couldn\'t draw this scramble.</p>'; return; }
+  if (prevView==='net'){ box.innerHTML = D.ev==='sq1' ? Dr.sq1Net(st) : D.ev==='clock' ? Dr.clockNet(st) : Dr.twistyNet(model(D.ev), st, 'Scrambled ' + EV[D.ev].name); return; }
+  box.innerHTML = '<div class="mprev"><div class="m3dwrap"></div><p class="stats" style="text-align:center">Drag to turn it.</p></div>';
+  const polys = D.ev==='sq1' ? Dr.sq1Polys(st) : D.ev==='clock' ? Dr.clockPolys(st) : Dr.twisty3D(model(D.ev), st);
+  const start = D.ev==='clock' ? E.mm(E.rotM([1,0,0], .3), E.rotM([0,1,0], -.45)) : D.ev==='pyram' ? E.mm(E.rotM([1,0,0], .2), E.rotM([0,1,0], -.5)) : null;
+  Dr.mount3D(box.querySelector('.m3dwrap'), polys, start); }
+$('#mPrevView').addEventListener('click', e=>{ const b = e.target.closest('[data-pv]'); if (!b) return; prevView = b.dataset.pv; D.prefs.prevView = prevView; save(); renderPrev(); });
+$('#mPrevWrap').addEventListener('toggle', ()=>renderPrev());
+
+// ---- timer: idle → (armed → inspecting →) holding → ready → running → stopped → idle ----
+const box = $('#mBox');
+let state = 'idle', inInsp = false, t0 = 0, raf = 0, holdT = 0, inspT0 = 0, inspRaf = 0, pbNote = '', pen = 0;
+const HINT = { armed:'Let go to start inspection', inspecting:'Hold until green, then let go', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go' };
+function setS(s){ state = s; CubeLab.focusMode(s==='running' || (inInsp && ['inspecting','holding','ready'].includes(s)), box);
+  ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k)); box.classList.toggle('insp', inInsp && s!=='running');
+  $('#mHint').textContent = s==='idle' ? (!scr ? 'Waiting for a scramble' : inspOn() ? 'Tap or press space to start inspection' : 'Hold, then let go to start') : (HINT[s]||'');
+  $('#mCancelRow').hidden = !(inInsp && s!=='running'); }
+let actx = null, call8 = false, call12 = false; const alertsOn = () => isComp() || (!!D.prefs.insp && D.prefs.alerts!==false);
+function primeAudio(){ if (!alertsOn()) return; try { actx = actx || new (window.AudioContext||window.webkitAudioContext)(); if (actx.state==='suspended') actx.resume(); } catch(e){ actx = null; } }
+function beep(n){ if (!alertsOn()) return;
+  try { if (actx){ const t = actx.currentTime; for (let i=0;i<n;i++){ const o = actx.createOscillator(), g = actx.createGain(), at = t + i*.2; o.frequency.value = 880; g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(.25, at+.01); g.gain.exponentialRampToValueAtTime(.0001, at+.13); o.connect(g); g.connect(actx.destination); o.start(at); o.stop(at+.14); } } } catch(e){}
+  try { if (navigator.vibrate) navigator.vibrate(n===1 ? 120 : [100,80,100]); } catch(e){} }
+function cancelInsp(){ if (!inInsp && state!=='armed') return; clearTimeout(holdT); cancelAnimationFrame(inspRaf); inInsp = false; $('#mTime').textContent = '0.00'; setS('idle'); }
+function inspTick(){ if (!inInsp) return; const el = (performance.now()-inspT0)/1000;
+  $('#mTime').textContent = el < 15 ? String(Math.ceil(15-el)) : el < 17 ? '+2' : 'DNF';
+  if (el >= 8 && !call8){ call8 = true; beep(1); if (state==='inspecting') $('#mHint').textContent = '8 seconds'; }
+  if (el >= 12 && !call12){ call12 = true; beep(2); if (state==='inspecting') $('#mHint').textContent = '12 seconds'; }
+  if (el >= 17){ inInsp = false; clearTimeout(holdT); add(0, 2); return; }
+  inspRaf = requestAnimationFrame(inspTick); }
+function holdBegin(){ setS('holding'); if (!inInsp) $('#mTime').textContent = '0.00'; clearTimeout(holdT); holdT = setTimeout(()=>{ if (state==='holding') setS('ready'); }, 300); }
+function press(){ if (state==='running'){ stop(); return; }
+  if (state==='idle'){ if (!scr) return; if (inspOn()) setS('armed'); else holdBegin(); return; }
+  if (state==='inspecting') holdBegin(); }
+function release(){ clearTimeout(holdT);
+  if (state==='armed'){ inInsp = true; call8 = call12 = false; primeAudio(); inspT0 = performance.now(); setS('inspecting'); $('#mLast').hidden = true; cancelAnimationFrame(inspRaf); inspTick(); }
+  else if (state==='holding') setS(inInsp ? 'inspecting' : 'idle');
+  else if (state==='ready') go();
+  else if (state==='stopped') setS('idle'); }
+function go(){ const now = performance.now(); pen = 0;
+  if (inInsp){ const el = now - inspT0; pen = el > 17000 ? 2 : el > 15000 ? 1 : 0; inInsp = false; cancelAnimationFrame(inspRaf); }
+  t0 = now; setS('running'); $('#mLast').hidden = true;
+  const tick = () => { $('#mTime').textContent = fmt(performance.now()-t0); raf = requestAnimationFrame(tick); }; tick(); }
+function stop(){ if (state!=='running') return; cancelAnimationFrame(raf); const ms = Math.floor((performance.now()-t0)/10)*10; setS('stopped'); add(ms, pen); }
+function cancelHold(){ if (state!=='holding' && state!=='ready') return false; clearTimeout(holdT); setS(inInsp ? 'inspecting' : 'idle'); return true; }
+
+// ---- solves ----
+function add(ms, p){ cancelAnimationFrame(inspRaf); const before = STATS.map(([k])=>eventBest(k)), s = cur();
+  s.solves.push([ms, p, Math.round(Date.now()/1000), scr||'']); if (s.solves.length > 1500) s.solves.shift();
+  const k = dayKey(Date.now()); D.act[k] = (D.act[k]||0) + 1;
+  const after = STATS.map(([k])=>eventBest(k)), msgs = [];
+  STATS.forEach(([,l], i) => { if (before[i]!==null && after[i]!==null && after[i] < before[i]) msgs.push(l==='Single' ? 'single' : l); });
+  pbNote = msgs.length ? 'New best ' + msgs.join(', ') + '!' : '';
+  $('#mTime').textContent = p===2 ? 'DNF' : fmt(ms + (p===1?2000:0));
+  if (state!=='stopped') setS('idle');
+  save(); render(true); newScramble();
+  if (msgs.length) celebrate($('#mLast .big'), msgs.length > 1); }
+function setPenAt(i, p){ const so = cur().solves, x = so[i]; if (!x) return; x[1] = p; pbNote = ''; save(); render(i===so.length-1 && !$('#mLast').hidden); }
+const Toast = (() => { let el = null, t = 0, undoFn = null;
+  function show(msg, undo){ if (!el){ el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role','status'); el.innerHTML = '<span></span><button type="button">Undo</button>'; document.body.appendChild(el);
+      el.querySelector('button').addEventListener('click', ()=>{ const f = undoFn; hide(); if (f) f(); }); }
+    el.querySelector('span').textContent = msg; undoFn = undo || null; el.querySelector('button').hidden = !undo; el.hidden = false; clearTimeout(t); t = setTimeout(hide, 6000); }
+  function hide(){ if (el) el.hidden = true; undoFn = null; clearTimeout(t); }
+  return { show, hide }; })();
+function del(i){ const s = cur(), x = s.solves[i]; if (!x) return; s.solves.splice(i,1); pbNote = ''; open = null; save(); render(i===s.solves.length);
+  Toast.show(`Deleted solve ${i+1}, ${showSolve(x)}`, ()=>{ s.solves.splice(Math.min(i, s.solves.length), 0, x); save(); render(false); }); }
+
+// ---- rendering ----
+let open = null, all = false, delArm = null;
+const penSeg = (x, attr) => `<div class="seg sm" role="group" aria-label="Penalty">${[0,1,2].map(p=>`<button aria-pressed="${x[1]===p}" ${attr}="${p}">${['OK','+2','DNF'][p]}</button>`).join('')}</div>`;
+function renderEvents(){ $('#mEv').innerHTML = EVENTS.map(([id, name]) => `<button class="chip" aria-pressed="${D.ev===id}" data-mev="${id}">${name}</button>`).join(''); }
+function renderSessions(){ const e = evData(D.ev), ss = e.sessions, c = isComp(), n = cur().solves.length;
+  $('#mTitle').textContent = EV[D.ev].name;
+  $('#mSummary').textContent = `${c ? 'Competition' : 'Practice'}, ${n} solve${n===1?'':'s'}`;
+  $('#mSess').innerHTML = ss.map(s=>`<option value="${s.id}">${esc(s.name)} (${s.comp?'Comp, ':''}${s.solves.length})</option>`).join(''); $('#mSess').value = e.cur;
+  $('#mTypeNote').textContent = c ? 'WCA rules: DNFs count in averages and inspection is on.' : 'DNFs are left out of averages.';
+  const d = $('#mDel'), only = ss.length < 2; d.disabled = only; if (delArm!==e.cur){ delArm = null; d.textContent = 'Delete this session'; }
+  $('#mDelNote').textContent = only ? "You need at least one session, so the only one can't be deleted." : '';
+  const ins = $('#mInsp'); ins.checked = inspOn(); ins.disabled = c; }
+function renderLast(show){ const so = cur().solves, x = so[so.length-1], el = $('#mLast');
+  if (!show || !x){ el.hidden = true; return; } el.hidden = false;
+  el.innerHTML = `<div class="row" style="justify-content:space-between"><span class="big">${showSolve(x)}</span>${pbNote?`<span class="pbmsg">${pbNote}</span>`:''}</div>
+    <div class="ractions"><div class="rgroup">${penSeg(x, 'data-mpen')}</div><button class="linkbtn ghost" data-mdel="${so.length-1}">Delete</button></div>`; }
+function renderStats(){ const so = cur().solves, n = so.length, c = isComp();
+  const cell = (v, mut) => `<span class="v${mut?' mut':''}">${fmt(v)}</span>`;
+  $('#mStats').innerHTML = `<span></span><span class="h">Current</span><span class="h">Session best</span><span class="h">All-time ${c?'comp':'practice'}</span>` + STATS.map(([k,l])=>{
+    const curV = k==='s' ? null : aoAt(so, n-1, k, c), sb = bestOf(so, k, c), ab = eventBest(k), short = k==='s' ? !n : (c ? n : so.filter(x=>x[1]!==2).length) < need(k);
+    return `<span class="h">${l}</span>${k==='s' ? (n?`<span class="v">${showSolve(so[n-1])}</span>`:cell(null,1)) : cell(curV, short)}${cell(sb, sb===null)}${cell(ab, ab===null)}`; }).join('');
+  const ok = so.filter(x=>x[1]!==2).map(val), mean = ok.length ? ok.reduce((a,b)=>a+b,0)/ok.length : null;
+  $('#mCount').textContent = n ? `${n} solve${n>1?'s':''}, mean ${fmt(mean)}${n-ok.length ? `, ${n-ok.length} DNF` : ''}` : ''; }
+function renderList(){ const so = cur().solves, c = isComp(), el = $('#mList');
+  if (!so.length){ el.innerHTML = '<p class="rec">No solves in this session yet.</p>'; return; }
+  const lim = all ? 100 : 12, rows = [];
+  for (let i=so.length-1; i>=Math.max(0, so.length-lim); i--){ const x = so[i], a5 = aoAt(so, i, 5, c), o = open===i;
+    rows.push(`<div data-mopen="${i}" role="button" tabindex="0" aria-expanded="${o}" aria-label="Solve ${i+1}: show its scramble"><span><span class="num">${i+1}.</span><span class="mono">${showSolve(x)}</span></span><span class="row" style="gap:10px"><span class="stats">${a5===null?'':'ao5 '+fmt(a5)}</span><button class="x sm" data-mdel="${i}" aria-label="Delete solve ${i+1}">×</button></span></div>`);
+    if (o) rows.push(`<section class="sdet">${penSeg(x, `data-mpi="${i}" data-p`)}<span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${x[3] ? `<code class="${D.ev==='minx'?'lines':''}">${esc(x[3])}</code><span class="row" style="gap:6px"><button class="linkbtn" data-mredo="${i}">Do it again</button><button class="linkbtn" data-mcopy="${i}">Copy</button><span class="msg smsg" aria-live="polite"></span></span>` : ''}</section>`); }
+  const more = so.length > 12 ? (all ? `<button class="linkbtn sall" data-mall="0">Show fewer</button>` : `<button class="linkbtn sall" data-mall="1">Show all ${Math.min(so.length,100)}${so.length>100?' latest':''}</button>`) : '';
+  el.innerHTML = rows.join('') + more; }
+function render(showLast){ renderEvents(); renderSessions(); renderLast(!!showLast); renderStats(); renderList(); if (state==='idle') setS('idle'); }
+
+// ---- events ----
+box.addEventListener('pointerdown', e=>{ e.preventDefault(); try{ box.setPointerCapture(e.pointerId); }catch(_){} press(); });
+box.addEventListener('pointerup', release);
+box.addEventListener('pointermove', e=>{ if (state!=='holding' && state!=='ready') return; const r = box.getBoundingClientRect(), m = 6; if (e.clientX<r.left-m || e.clientX>r.right+m || e.clientY<r.top-m || e.clientY>r.bottom+m) cancelHold(); });
+box.querySelector('.tcancel').addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); cancelHold(); });
+box.addEventListener('pointercancel', ()=>{ clearTimeout(holdT); if (state==='holding'||state==='ready') setS(inInsp?'inspecting':'idle'); else if (state==='armed'||state==='stopped') setS('idle'); });
+box.addEventListener('contextmenu', e=>e.preventDefault());
+// while the timer runs the rest of the page is hidden, so a tap anywhere stops it
+document.addEventListener('pointerdown', e=>{ if (state!=='running' || box.contains(e.target)) return; e.preventDefault(); CubeLab.eatClick(); stop(); if (state==='stopped') setS('idle'); });
+const keysOn = e => !e.target.matches('input:not([type=checkbox]), select, textarea');
+document.addEventListener('keydown', e=>{ if (!keysOn(e)) return;
+  if (e.key==='Escape' && cancelHold()){ e.preventDefault(); return; }
+  if (e.key==='Escape' && (inInsp || state==='armed') && state!=='running'){ e.preventDefault(); cancelInsp(); return; }
+  if (state==='running'){ e.preventDefault(); if (!e.repeat) stop(); return; }
+  if (e.code==='Space'){ e.preventDefault(); const a = document.activeElement; if (a && a!==document.body && a.blur) a.blur(); if (!e.repeat) press(); return; }
+  // N new scramble, 1/2/3 OK/+2/DNF on the last solve, Backspace deletes it
+  if (state!=='idle' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const k = e.key.toLowerCase(), n = cur().solves.length;
+  if (k==='n'){ e.preventDefault(); newScramble(); }
+  else if (['1','2','3'].includes(k) && n){ e.preventDefault(); setPenAt(n-1, +k-1); }
+  else if ((k==='backspace' || k==='delete') && n){ e.preventDefault(); del(n-1); } });
+document.addEventListener('keyup', e=>{ if (!keysOn(e)) return; if (e.code==='Space'){ e.preventDefault(); release(); } else if (state==='stopped') setS('idle'); });
+const idle = () => state==='idle' || state==='stopped';
+$('#mEv').addEventListener('click', e=>{ const b = e.target.closest('[data-mev]'); if (!b || !idle() || b.dataset.mev===D.ev) return; D.ev = b.dataset.mev; open = null; all = false; pbNote = ''; save(); render(false); newScramble();
+  b.scrollIntoView({block:'nearest', inline:'nearest'}); });
+$('#mNext').addEventListener('click', ()=>{ if (state==='idle') newScramble(); });
+$('#mLast').addEventListener('click', e=>{ const p = e.target.closest('[data-mpen]'); if (p){ setPenAt(cur().solves.length-1, +p.dataset.mpen); return; } const d = e.target.closest('[data-mdel]'); if (d) del(+d.dataset.mdel); });
+$('#mList').addEventListener('click', e=>{
+  const d = e.target.closest('[data-mdel]'); if (d){ del(+d.dataset.mdel); return; }
+  const a = e.target.closest('[data-mall]'); if (a){ all = a.dataset.mall==='1'; renderList(); return; }
+  const p = e.target.closest('[data-mpi]'); if (p){ setPenAt(+p.dataset.mpi, +p.dataset.p); return; }
+  const r = e.target.closest('[data-mredo]'); if (r){ const x = cur().solves[+r.dataset.mredo]; if (!x || !x[3] || state!=='idle') return; genId++; showScramble(x[3]); $('#mAgain').hidden = false; $('#mScr').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  const c = e.target.closest('[data-mcopy]'); if (c){ const x = cur().solves[+c.dataset.mcopy], m = c.parentNode.querySelector('.smsg'); if (!x) return;
+    try { navigator.clipboard.writeText(x[3]).then(()=>{ m.className='msg smsg ok'; m.textContent='Copied.'; }, ()=>{ m.className='msg smsg'; m.textContent='Select the scramble to copy it.'; }); } catch(_){ m.textContent='Select the scramble to copy it.'; } return; }
+  const o = e.target.closest('[data-mopen]'); if (o){ const i = +o.dataset.mopen; open = open===i ? null : i; renderList(); } });
+$('#mList').addEventListener('keydown', e=>{ if (e.key!=='Enter') return; const r = e.target.closest('[data-mopen]'); if (!r || e.target!==r) return; e.preventDefault(); const i = +r.dataset.mopen; open = open===i ? null : i; renderList(); });
+$('#mCancel').addEventListener('click', e=>{ e.stopPropagation(); cancelInsp(); });
+$('#mSess').addEventListener('change', ()=>{ evData(D.ev).cur = $('#mSess').value; open = null; pbNote = ''; save(); render(false); });
+const newSess = comp => { if (!idle()) return; const e = evData(D.ev), s = {id:'s'+Date.now(), name:(comp?'Comp ':'Session ')+(e.sessions.filter(z=>!!z.comp===comp).length+1), solves:[]}; if (comp) s.comp = true; e.sessions.push(s); e.cur = s.id; open = null; pbNote = ''; save(); render(false); newScramble(); };
+$('#mNew').addEventListener('click', ()=>newSess(false));
+$('#mNewComp').addEventListener('click', ()=>newSess(true));
+$('#mDel').addEventListener('click', ()=>{ const e = evData(D.ev), ss = e.sessions, s = cur(), i = ss.indexOf(s); if (ss.length < 2 || !idle()) return;
+  if (s.solves.length && delArm!==s.id){ delArm = s.id; $('#mDel').textContent = `Tap again to delete ${s.solves.length} solve${s.solves.length===1?'':'s'}`; setTimeout(()=>{ if (delArm===s.id){ delArm = null; $('#mDel').textContent = 'Delete this session'; } }, 5000); return; }
+  delArm = null; ss.splice(i, 1); e.cur = ss[Math.max(0, i-1)].id; open = null; save(); render(false);
+  Toast.show(`Deleted ${s.name}`, ()=>{ if (ss.includes(s)) return; ss.splice(Math.min(i, ss.length), 0, s); e.cur = s.id; save(); render(false); }); });
+$('#mInsp').addEventListener('change', ()=>{ D.prefs.insp = $('#mInsp').checked; (D.prefs.sharedT = D.prefs.sharedT || {}).insp = Date.now(); save(); CubeLab.syncShared(); if (state==='idle') setS('idle'); });
+
+// ---- backups and csTimer ----
+const applyTheme = () => { const t = D.prefs.theme; if (t==='light' || t==='dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
+function importData(d){ if (!d || typeof d!=='object' || !d.events || typeof d.events!=='object') return; for (const k of Object.keys(D)) delete D[k]; Object.assign(D, {v:1, ev:'444', events:{}, prefs:{}, act:{}}, JSON.parse(JSON.stringify(d))); fixData(); save(); if (started) render(false); }
+// a csTimer solve is [[penalty, ms], scramble, comment, unix seconds]; penalty 0 ok, 2000 for +2, -1 for DNF
+const cstSessions = () => { const out = [];
+  for (const [id, name, cst] of EVENTS){ const e = D.events[id]; if (!e || !Array.isArray(e.sessions)) continue;
+    for (const s of e.sessions) if (s.solves.length) out.push({name: name + ' ' + s.name, type: cst, solves: s.solves.map(x => [[x[1]===2 ? -1 : x[1]===1 ? 2000 : 0, x[0]], x[3]||'', '', x[2]])}); }
+  return out; };
+const days = () => { const set = new Set(Object.keys(D.act||{})); for (const e of Object.values(D.events||{})) for (const s of (e.sessions||[])) for (const x of (s.solves||[])) if (x[2]) set.add(dayKey(x[2]*1000)); return [...set]; };
+let started = false;
+function start(){ if (started) return; started = true; render(false); newScramble(); }
+CubeLab.register('m', {exportData:()=>JSON.parse(JSON.stringify(D)), importData, cstSessions, days, leave(){ if (state==='running') stop(); cancelInsp(); cancelHold(); }, prefs:()=>D.prefs, save,
+  afterShared(){ applyTheme(); CubeLab.applyAnim(); if (started) renderSessions(); }, show(){ start(); if (state==='idle') setS('idle'); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
 })();
 </script>
 <script>CubeLab.ready();</script>

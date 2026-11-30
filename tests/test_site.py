@@ -431,6 +431,40 @@ def main():
             check(pg.locator('#pracCat:visible').count() == 0, 'the catalog hides in Algs')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_more():
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            open_puzzle(pg, 'm')
+            check(pg.locator('#appM:visible').count() == 1, 'More opens from the puzzle switch')
+            visible(pg, '#mPrevWrap > summary').click(); time.sleep(0.3)
+            for ev in ['444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'clock', 'fto']:
+                visible(pg, f'[data-mev="{ev}"]').click(); time.sleep(0.4)
+                pg.wait_for_function("document.querySelector('#appM #mScr').textContent.trim() && !document.querySelector('#appM #mScr .loading')", timeout=10000)
+                visible(pg, '#mPrevView [data-pv="net"]').click(); time.sleep(0.2)
+                check(pg.locator('#appM #mPrev svg.mnet').count() == 1, f'{ev}: the net is drawn')
+                visible(pg, '#mPrevView [data-pv="3d"]').click(); time.sleep(0.2)
+                check(pg.locator('#appM #mPrev svg.m3d path').count() > 10, f'{ev}: the 3D model is drawn')
+            # the scrambles are the right length and every one can be applied
+            lens = pg.evaluate("""() => { const E = MoreEngine, n = s => s.trim().split(/\\s+/).length;
+              return [n(E.cube(4).scramble()), n(E.cube(7).scramble()), n(E.megaminx().scramble()), E.sq1Scramble().split('/').length - 1, n(E.clockScramble()), n(E.fto().scramble())]; }""")
+            check(lens == [40, 100, 77, 13, 15, lens[5]] and lens[5] == 30, f'scramble lengths {lens}')
+            # time a 5x5 solve with the keyboard, then give it a +2
+            visible(pg, '[data-mev="555"]').click(); time.sleep(0.6)
+            pg.keyboard.down('Space'); time.sleep(0.5); pg.keyboard.up('Space'); time.sleep(0.6); pg.keyboard.press('a'); time.sleep(0.6)
+            so = lambda: json.loads(pg.evaluate("localStorage.getItem('cube-lab-more-v1')"))['events']['555']['sessions'][0]['solves']
+            check(len(so()) == 1 and so()[0][0] > 300 and so()[0][3], f'the solve is saved with its scramble: {so()}')
+            visible(pg, '#mLast [data-mpen="1"]').click(); time.sleep(0.3)
+            check(so()[0][1] == 1, 'penalty is saved')
+            # More is in the backup and the csTimer file, and reopens after a reload
+            code = pg.evaluate('CubeLab.backupCode()')
+            check('555' in pg.evaluate('CubeLab.cstFile()'), 'csTimer file has the 5x5 session')
+            pg.reload(); time.sleep(1.5)
+            check(pg.locator('#appM:visible').count() == 1, 'More is still open after a reload')
+            c2 = r.context(); p2 = r.page(c2, site.url)
+            p2.evaluate('async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))', code); time.sleep(0.5)
+            got = json.loads(p2.evaluate("localStorage.getItem('cube-lab-more-v1')"))['events']['555']['sessions'][0]['solves']
+            check(got == so(), 'backup brings back the More solves')
+            check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
+
         for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
@@ -438,8 +472,9 @@ def main():
                          ('progress charts and learned dates', t_progress), ('pull to refresh', t_pull_refresh),
                          ('polish: short solve list, stats card, celebration, Animations off', t_polish),
                          ('skips: chips, suggestions, averages, markers, backup, csTimer', t_skips),
-                         ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog)]:
-            r.run(name, fn)
+                         ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),
+                         ('More: every event scrambles and draws, timer, backup', t_more)]:
+            if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()
     failed = [n for n, ok, _ in r.results if not ok]
