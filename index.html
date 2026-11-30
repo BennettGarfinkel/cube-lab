@@ -807,6 +807,8 @@ body.noanim .chartwrap path.draw{stroke-dasharray:none;stroke-dashoffset:0}body.
 .m3d{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .m3d:active{cursor:grabbing}
 button.gear{border:0;background:transparent;padding:0;cursor:pointer}
+/* the learned count sits left of the puzzle switch, so the switch and gear stay put on every puzzle (More has no count) */
+.hdr-r .overall{order:-1;margin-right:4px}
 button.gear:not([aria-current="page"]):not(:hover){background:transparent}
 .mscr .mv{white-space:nowrap}
 .mscr.lines{font-size:15px;word-spacing:2px}
