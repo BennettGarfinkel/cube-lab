@@ -806,6 +806,8 @@ body.noanim .chartwrap path.draw{stroke-dasharray:none;stroke-dashoffset:0}body.
 .m3dwrap{width:min(280px,78vw);aspect-ratio:1}
 .m3d{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .m3d:active{cursor:grabbing}
+button.gear{border:0;background:transparent;padding:0;cursor:pointer}
+button.gear:not([aria-current="page"]):not(:hover){background:transparent}
 .mscr .mv{white-space:nowrap}
 .mscr.lines{font-size:15px;word-spacing:2px}
 @media (max-width:400px){header.top .brand h1{font-size:19px;white-space:nowrap}header.top .brand .mark{width:22px;height:22px}header.top .brand{gap:8px}.pz button{padding:5px 8px;font-size:12.5px}}
@@ -988,7 +990,7 @@ window.CubeLabHost = {
       <span class="glabel">Your data</span>
       <p class="stats" id="syncNote" aria-live="polite"></p>
     <details class="sdrop" id="backup"><summary>Backup and restore</summary>
-      <p class="lede" style="font-size:13.5px">Moves all of your 2x2 and 3x3 progress to another device or browser.</p>
+      <p class="lede" style="font-size:13.5px">Moves all of your progress (2x2, 3x3 and More) to another device or browser.</p>
       <h3>Send from this device</h3>
       <div class="row"><button class="btn yellow bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
       <div class="bkCodeBox" hidden><span class="bkCode"></span><span class="stats bkCodeNote"></span></div>
@@ -1010,7 +1012,7 @@ window.CubeLabHost = {
       <div id="ctPick" class="pickbox"></div>
       <p class="msg" id="ctMsg" aria-live="polite"></p>
       <h3 style="padding-top:6px">Take your times to csTimer</h3>
-      <p class="lede" style="font-size:13.5px">Saves every session here, 2x2 and 3x3, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
+      <p class="lede" style="font-size:13.5px">Saves every session here, 2x2, 3x3 and More, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
       <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
       <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>
     </details>
@@ -1243,7 +1245,7 @@ window.CubeLabHost = {
       <span class="glabel">Your data</span>
       <p class="stats" id="syncNote" aria-live="polite"></p>
     <details class="sdrop" id="backup"><summary>Backup and restore</summary>
-      <p class="lede" style="font-size:13.5px">Moves all of your 2x2 and 3x3 progress to another device or browser.</p>
+      <p class="lede" style="font-size:13.5px">Moves all of your progress (2x2, 3x3 and More) to another device or browser.</p>
       <h3>Send from this device</h3>
       <div class="row"><button class="btn yellow bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
       <div class="bkCodeBox" hidden><span class="bkCode"></span><span class="stats bkCodeNote"></span></div>
@@ -1265,7 +1267,7 @@ window.CubeLabHost = {
       <div id="ctPick" class="pickbox"></div>
       <p class="msg" id="ctMsg" aria-live="polite"></p>
       <h3 style="padding-top:6px">Take your times to csTimer</h3>
-      <p class="lede" style="font-size:13.5px">Saves every session here, 2x2 and 3x3, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
+      <p class="lede" style="font-size:13.5px">Saves every session here, 2x2, 3x3 and More, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
       <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
       <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>
     </details>
@@ -1332,7 +1334,7 @@ window.CubeLabHost = {
       <svg class="mark" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="8.25" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-L)"/><rect x="15.5" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="22.75" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-F)"/><rect x="1" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-F)"/><rect x="8.25" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="15.5" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-B)"/><rect x="22.75" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="1" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="8.25" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-R)"/><rect x="15.5" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="22.75" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-L)"/><rect x="1" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-L)"/><rect x="8.25" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="15.5" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-F)"/><rect x="22.75" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/></svg>
       <h1>Cube Lab</h1>
     </div>
-    <div class="hdr-r"><div class="seg sm pz" role="group" aria-label="Puzzle"><button data-pz="2" aria-pressed="false">2x2</button><button data-pz="3" aria-pressed="false">3x3</button><button data-pz="m" aria-pressed="false">More</button></div></div>
+    <div class="hdr-r"><div class="seg sm pz" role="group" aria-label="Puzzle"><button data-pz="2" aria-pressed="false">2x2</button><button data-pz="3" aria-pressed="false">3x3</button><button data-pz="m" aria-pressed="false">More</button></div><button type="button" class="gear" id="mGear" aria-label="Settings" aria-current="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </header>
 
   <section class="view" id="v-more">
@@ -1341,7 +1343,6 @@ window.CubeLabHost = {
     <details class="drawer" id="mSettings"><summary><span class="dlabel">Session</span><span class="dsum" id="mSummary"></span></summary>
       <div class="dbody">
         <div class="dgroup"><span class="label">New session</span><div class="row"><button class="btn alt sm" id="mNew">Practice</button><button class="btn alt sm" id="mNewComp">Competition</button></div><span class="stats" id="mTypeNote"></span></div>
-        <div class="dgroup"><label class="row" style="gap:10px"><input type="checkbox" id="mInsp"> WCA inspection (15 seconds)</label></div>
         <div class="dgroup"><div class="row"><button class="btn alt sm" id="mDel">Delete this session</button></div><span class="stats" id="mDelNote"></span></div>
       </div>
     </details>
@@ -1358,6 +1359,48 @@ window.CubeLabHost = {
     <div class="card" id="mLast" hidden></div>
     <div class="panel"><span class="label">Stats</span><div class="sgrid" id="mStats"></div></div>
     <div class="panel"><div class="row" style="justify-content:space-between"><span class="label">Solves</span><span class="stats" id="mCount"></span></div><div class="hist" id="mList"></div></div>
+  </section>
+  <section class="view" id="v-mprefs" hidden>
+    <div class="vhead"><h2>Settings</h2><button class="btn alt sm" id="mSetDone">Done</button></div>
+    <div class="setgroup">
+      <span class="glabel">Practice</span><span class="stats">These settings apply to every puzzle.</span>
+      <div class="srow"><label class="check"><input type="checkbox" id="mInsp"> 15-second inspection</label><span class="stats">For practice solves. Competition sessions always use it.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="mAlerts"> Inspection calls at 8 and 12 seconds</label><span class="stats">A beep and a vibration (where your device allows it), like a judge calling the time. Needs inspection on; competition sessions always call.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="mWake"> Keep the screen on while practicing</label></div>
+    </div>
+    <div class="setgroup">
+      <span class="glabel">Appearance</span>
+      <div class="srow"><span class="slabel">Theme</span><div class="seg" id="mTheme" role="group" aria-label="Theme" style="align-self:flex-start"></div></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="mAnim"> Animations</label><span class="stats">Page and panel transitions, progress bars, and the bursts for a new best. Devices set to reduce motion never get them.</span></div>
+    </div>
+    <div class="setgroup">
+      <span class="glabel">Your data</span>
+    <details class="sdrop" id="backup"><summary>Backup and restore</summary>
+      <p class="lede" style="font-size:13.5px">Moves all of your progress (2x2, 3x3 and More) to another device or browser.</p>
+      <h3>Send from this device</h3>
+      <div class="row"><button class="btn yellow bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
+      <div class="bkCodeBox" hidden><span class="bkCode"></span><span class="stats bkCodeNote"></span></div>
+      <p class="msg bkSendMsg" aria-live="polite"></p>
+      <details class="bkFull"><summary class="rec" style="cursor:pointer">Or copy the full code (works offline)</summary><div style="display:flex;flex-direction:column;gap:8px;padding-top:8px">
+      <textarea id="bkOut" readonly rows="3" aria-label="Your backup code"></textarea>
+      <div class="row"><button class="btn alt sm" id="bkCopy">Copy code</button><span class="msg" id="bkCopyMsg" aria-live="polite"></span></div></div></details>
+      <h3 style="padding-top:6px">Restore on this device</h3>
+      <label class="label" for="bkInM">Enter a short code, or paste a full code</label>
+      <textarea id="bkInM" autocapitalize="characters" autocorrect="off" rows="2" placeholder="K7Q-M2X" autocomplete="off" spellcheck="false"></textarea>
+      <div class="row"><button class="btn" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
+      <p class="msg" id="bkMsg" aria-live="polite"></p>
+    </details>
+    <details class="sdrop" id="ctBox"><summary>csTimer export</summary>
+      <p class="lede" style="font-size:13.5px">Saves every session here, 2x2, 3x3 and More, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
+      <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
+      <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>
+    </details>
+    </div>
+    <div class="setgroup">
+      <span class="glabel">About</span>
+      <div class="srow"><span class="slabel appVer">Version</span><span class="stats">Cube Lab checks for a new version each time you open it or come back to it. When one is ready, a bar at the bottom lets you switch to it. You can also pull down from the top of any page to check and reload.</span>
+        <div class="row updRow"><button class="btn alt sm updCheck">Check for updates</button><span class="msg updMsg" aria-live="polite"></span></div></div>
+    </div>
   </section>
 </div>
 </div>
@@ -3094,7 +3137,7 @@ function restoreFrom(obj){ const keepStamp = D.stamp; for (const k of Object.key
   Object.assign(D, {v:2,status:{},lrn:{},times:{},cards:{},custom:{},cstat:{},recog:{},notes:{},atimes:{},daily:null,ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
-  const what = Object.keys(parts).map(p=>p+'x'+p).join(' and ');
+  const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'More'})[p]).join(' and ');
   if(!bkArmed){ bkArmed=true; $('#bkRestore').textContent='Tap again to replace'; m.className='msg err'; m.textContent=`This replaces all ${what} progress in this browser.`; return; }
   CubeLab.restoreBackup(parts); bkReset(); $('#bkIn').value=''; encD(); m.className='msg ok'; m.textContent=`Restored your ${what} progress.`; });
 // any diagram button opens the viewer
@@ -5604,7 +5647,7 @@ function restoreFrom(obj){ const keepStamp = D.stamp; for (const k of Object.key
   Object.assign(D, {v:1,status:{},lrn:{},times:{},cards:{},custom:{},cstat:{},recog:{},notes:{},atimes:{},daily:null,rd:{n:0,c:0},ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn3').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
-  const what = Object.keys(parts).map(p=>p+'x'+p).join(' and ');
+  const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'More'})[p]).join(' and ');
   if(!bkArmed){ bkArmed=true; $('#bkRestore').textContent='Tap again to replace'; m.className='msg err'; m.textContent=`This replaces all ${what} progress in this browser.`; return; }
   CubeLab.restoreBackup(parts); bkReset(); $('#bkIn3').value=''; encD(); m.className='msg ok'; m.textContent=`Restored your ${what} progress.`; });
 // any diagram button opens the viewer
@@ -7186,8 +7229,7 @@ function renderSessions(){ const e = evData(D.ev), ss = e.sessions, c = isComp()
   $('#mSess').innerHTML = ss.map(s=>`<option value="${s.id}">${esc(s.name)} (${s.comp?'Comp, ':''}${s.solves.length})</option>`).join(''); $('#mSess').value = e.cur;
   $('#mTypeNote').textContent = c ? 'WCA rules: DNFs count in averages and inspection is on.' : 'DNFs are left out of averages.';
   const d = $('#mDel'), only = ss.length < 2; d.disabled = only; if (delArm!==e.cur){ delArm = null; d.textContent = 'Delete this session'; }
-  $('#mDelNote').textContent = only ? "You need at least one session, so the only one can't be deleted." : '';
-  const ins = $('#mInsp'); ins.checked = inspOn(); ins.disabled = c; }
+  $('#mDelNote').textContent = only ? "You need at least one session, so the only one can't be deleted." : ''; }
 function renderLast(show){ const so = cur().solves, x = so[so.length-1], el = $('#mLast');
   if (!show || !x){ el.hidden = true; return; } el.hidden = false;
   el.innerHTML = `<div class="row" style="justify-content:space-between"><span class="big">${showSolve(x)}</span>${pbNote?`<span class="pbmsg">${pbNote}</span>`:''}</div>
@@ -7218,7 +7260,7 @@ box.addEventListener('pointercancel', ()=>{ clearTimeout(holdT); if (state==='ho
 box.addEventListener('contextmenu', e=>e.preventDefault());
 // while the timer runs the rest of the page is hidden, so a tap anywhere stops it
 document.addEventListener('pointerdown', e=>{ if (state!=='running' || box.contains(e.target)) return; e.preventDefault(); CubeLab.eatClick(); stop(); if (state==='stopped') setS('idle'); });
-const keysOn = e => !e.target.matches('input:not([type=checkbox]), select, textarea');
+const keysOn = e => view==='more' && !e.target.matches('input:not([type=checkbox]), select, textarea');
 document.addEventListener('keydown', e=>{ if (!keysOn(e)) return;
   if (e.key==='Escape' && cancelHold()){ e.preventDefault(); return; }
   if (e.key==='Escape' && (inInsp || state==='armed') && state!=='running'){ e.preventDefault(); cancelInsp(); return; }
@@ -7254,11 +7296,54 @@ $('#mDel').addEventListener('click', ()=>{ const e = evData(D.ev), ss = e.sessio
   if (s.solves.length && delArm!==s.id){ delArm = s.id; $('#mDel').textContent = `Tap again to delete ${s.solves.length} solve${s.solves.length===1?'':'s'}`; setTimeout(()=>{ if (delArm===s.id){ delArm = null; $('#mDel').textContent = 'Delete this session'; } }, 5000); return; }
   delArm = null; ss.splice(i, 1); e.cur = ss[Math.max(0, i-1)].id; open = null; save(); render(false);
   Toast.show(`Deleted ${s.name}`, ()=>{ if (ss.includes(s)) return; ss.splice(Math.min(i, ss.length), 0, s); e.cur = s.id; save(); render(false); }); });
-$('#mInsp').addEventListener('change', ()=>{ D.prefs.insp = $('#mInsp').checked; (D.prefs.sharedT = D.prefs.sharedT || {}).insp = Date.now(); save(); CubeLab.syncShared(); if (state==='idle') setS('idle'); });
+// ---- settings: the practice and appearance settings are shared with the 2x2 and 3x3 ----
+const shareSet = k => { (D.prefs.sharedT = D.prefs.sharedT || {})[k] = Date.now(); save(); CubeLab.syncShared(); };
+const Wake = (() => { let lock = null, want = false;
+  async function get(){ if (!want || lock || document.visibilityState!=='visible' || !navigator.wakeLock) return;
+    try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', ()=>{ lock = null; }); } catch(e){ lock = null; } }
+  function set(on){ want = on; if (on) get(); else if (lock){ lock.release().catch(()=>{}); lock = null; } }
+  document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') get(); });
+  document.addEventListener('pointerdown', ()=>{ if (want && !lock) get(); }, {passive:true});
+  return { set }; })();
+let view = 'more';
+function showView(v){ if (!idle()) return; view = v; $('#v-more').hidden = v!=='more'; $('#v-mprefs').hidden = v!=='prefs'; $('#mGear').setAttribute('aria-current', v==='prefs' ? 'page' : 'false');
+  document.body.classList.remove('focus'); Wake.set(v==='more' && D.prefs.wake!==false); Toast.hide();
+  if (v==='prefs') renderSettings(); else render(false);
+  window.scrollTo(0, 0); const sec = $('#v-' + (v==='prefs' ? 'mprefs' : 'more')); if (!document.body.classList.contains('noanim')){ sec.classList.remove('vin'); void sec.offsetWidth; sec.classList.add('vin'); } }
+function renderSettings(){
+  $('#mTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
+  $('#mInsp').checked = !!D.prefs.insp; $('#mAlerts').disabled = !D.prefs.insp; $('#mAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
+  $('#mWake').checked = D.prefs.wake!==false; $('#mAnim').checked = D.prefs.anim!==false; }
+$('#mGear').addEventListener('click', ()=>showView(view==='prefs' ? 'more' : 'prefs'));
+$('#mSetDone').addEventListener('click', ()=>showView('more'));
+$('#mInsp').addEventListener('change', ()=>{ D.prefs.insp = $('#mInsp').checked; shareSet('insp'); renderSettings(); });
+$('#mAlerts').addEventListener('change', ()=>{ D.prefs.alerts = $('#mAlerts').checked; shareSet('alerts'); });
+$('#mWake').addEventListener('change', ()=>{ D.prefs.wake = $('#mWake').checked; shareSet('wake'); });
+$('#mAnim').addEventListener('change', ()=>{ D.prefs.anim = $('#mAnim').checked; shareSet('anim'); CubeLab.applyAnim(); });
+$('#mTheme').addEventListener('click', e=>{ const b = e.target.closest('[data-th]'); if (!b) return; D.prefs.theme = b.dataset.th; shareSet('theme'); applyTheme(); renderSettings(); });
+// backup and restore (short codes and backup files are handled for every puzzle at the bottom of the page)
+const encD = () => { const t = $('#bkOut'); return CubeLab.backupCode().then(v=>{ t.value = v; return v; }); };
+$('#backup').addEventListener('toggle', ()=>{ if ($('#backup').open){ $('#bkOut').value = ''; encD(); } });
+$('#bkCopy').addEventListener('click', async ()=>{ const t = $('#bkOut'), m = $('#bkCopyMsg');
+  const done = s => { m.className = 'msg ok'; m.textContent = s; }, fb = () => { t.focus(); t.select(); done("Selected. Use your device's Copy to copy it."); };
+  if (!t.value) await encD();
+  try { navigator.clipboard.writeText(t.value).then(()=>{ done('Copied.'); encD(); }, fb); } catch(e){ fb(); } });
+let bkArmed = false; const bkReset = () => { bkArmed = false; $('#bkRestore').textContent = 'Restore'; };
+$('#bkInM').addEventListener('input', ()=>{ bkReset(); $('#bkMsg').textContent = ''; });
+$('#bkRestore').addEventListener('click', async ()=>{ const m = $('#bkMsg'); m.className = 'msg'; m.textContent = 'Checking...'; const parts = await CubeLab.parseBackup($('#bkInM').value);
+  if (!parts){ m.className = 'msg err'; m.textContent = CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
+  const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'More'})[p]).join(' and ');
+  if (!bkArmed){ bkArmed = true; $('#bkRestore').textContent = 'Tap again to replace'; m.className = 'msg err'; m.textContent = `This replaces all ${what} progress in this browser.`; return; }
+  CubeLab.restoreBackup(parts); bkReset(); $('#bkInM').value = ''; encD(); m.className = 'msg ok'; m.textContent = `Restored your ${what} progress.`; });
+$('#ctExport').addEventListener('click', async ()=>{ const txt = CubeLab.cstFile(), m = $('#ctExpMsg'), d = new Date(), name = `cstimer_cubelab_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.txt`;
+  const fallback = why => { const out = $('#ctOut'); out.hidden = false; out.value = txt; out.focus(); out.select(); m.className = 'msg'; m.textContent = why + ' The file text is below: copy it into a .txt file.'; };
+  let dl = null; try { dl = await CubeLabHost.use('downloads'); } catch(e){}
+  if (!dl){ fallback("Saving files isn't available here."); return; }
+  try { await dl.save({filename:name, data:txt}); m.className = 'msg ok'; m.textContent = 'Saved ' + name + '.'; } catch(e){ fallback("Couldn't save the file."); } });
 
 // ---- backups and csTimer ----
 const applyTheme = () => { const t = D.prefs.theme; if (t==='light' || t==='dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
-function importData(d){ if (!d || typeof d!=='object' || !d.events || typeof d.events!=='object') return; for (const k of Object.keys(D)) delete D[k]; Object.assign(D, {v:1, ev:'444', events:{}, prefs:{}, act:{}}, JSON.parse(JSON.stringify(d))); fixData(); save(); if (started) render(false); }
+function importData(d){ if (!d || typeof d!=='object' || !d.events || typeof d.events!=='object') return; for (const k of Object.keys(D)) delete D[k]; Object.assign(D, {v:1, ev:'444', events:{}, prefs:{}, act:{}}, JSON.parse(JSON.stringify(d))); fixData(); save(); if (started){ if (view==='prefs') renderSettings(); else render(false); } }
 // a csTimer solve is [[penalty, ms], scramble, comment, unix seconds]; penalty 0 ok, 2000 for +2, -1 for DNF
 const cstSessions = () => { const out = [];
   for (const [id, name, cst] of EVENTS){ const e = D.events[id]; if (!e || !Array.isArray(e.sessions)) continue;
@@ -7267,8 +7352,8 @@ const cstSessions = () => { const out = [];
 const days = () => { const set = new Set(Object.keys(D.act||{})); for (const e of Object.values(D.events||{})) for (const s of (e.sessions||[])) for (const x of (s.solves||[])) if (x[2]) set.add(dayKey(x[2]*1000)); return [...set]; };
 let started = false;
 function start(){ if (started) return; started = true; render(false); newScramble(); }
-CubeLab.register('m', {exportData:()=>JSON.parse(JSON.stringify(D)), importData, cstSessions, days, leave(){ if (state==='running') stop(); cancelInsp(); cancelHold(); }, prefs:()=>D.prefs, save,
-  afterShared(){ applyTheme(); CubeLab.applyAnim(); if (started) renderSessions(); }, show(){ start(); if (state==='idle') setS('idle'); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
+CubeLab.register('m', {exportData:()=>JSON.parse(JSON.stringify(D)), importData, cstSessions, days, leave(){ if (state==='running') stop(); cancelInsp(); cancelHold(); Wake.set(false); }, prefs:()=>D.prefs, save,
+  afterShared(){ applyTheme(); CubeLab.applyAnim(); if (started){ if (view==='prefs') renderSettings(); else renderSessions(); } }, show(){ start(); Wake.set(view==='more' && D.prefs.wake!==false); if (state==='idle') setS('idle'); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
 })();
 </script>
 <script>CubeLab.ready();</script>
