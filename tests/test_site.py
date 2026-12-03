@@ -522,14 +522,6 @@ def main():
             # worker code comes from the page itself
             lens = pg.evaluate("['engine2','engine3','solver3','auto2'].map(n => CubeLab.src(n).length)")
             check(all(n > 500 for n in lens), f'worker sources found in the page: {lens}')
-            # a target time shows the pace bar only while a solve runs
-            pg.goto(site.url + '#solve'); time.sleep(0.8)
-            pg.evaluate("""() => { const a = document.querySelector('#app2'); a.querySelector('#sGoalIn').value = '5.00'; a.querySelector('#sGoalSave').click(); }"""); time.sleep(0.3)
-            pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space'); time.sleep(0.4)
-            st = pg.evaluate("(() => { const t = document.querySelector('#app2 #v-solve .stage .timer'); return [t.classList.contains('running'), t.classList.contains('paced'), t.style.getPropertyValue('--goal')]; })()")
-            check(st == [True, True, '5000ms'], f'pace bar while running: {st}')
-            pg.keyboard.press('Space'); time.sleep(0.5)
-            check(not pg.evaluate("document.querySelector('#app2 #v-solve .stage .timer').classList.contains('paced')"), 'pace bar goes away when the solve stops')
             # the 3D library loads from the site, and nothing is fetched from anywhere else
             open_puzzle(pg, 'm'); visible(pg, '#mPrevWrap > summary').click(); time.sleep(0.3)
             visible(pg, '#mPrevView [data-pv="3d"]').click()
@@ -549,7 +541,7 @@ def main():
                          ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),
                          ('More: every event scrambles and draws, timer, backup', t_more),
                          ('hostile backups are repaired and cannot run code', t_hostile_backup),
-                         ('premium: sliding choices, pace bar, worker sources, no outside requests', t_premium)]:
+                         ('premium: sliding choices, worker sources, no outside requests', t_premium)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()

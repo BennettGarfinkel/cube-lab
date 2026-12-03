@@ -816,7 +816,7 @@ button.gear:not([aria-current="page"]):not(:hover){background:transparent}
 .mscr.lines{font-size:15px;word-spacing:2px}
 @media (max-width:400px){header.top .brand h1{font-size:19px;white-space:nowrap}header.top .brand .mark{width:22px;height:22px}header.top .brand{gap:8px}.pz button{padding:5px 8px;font-size:12.5px}}
 
-/* ---- premium layer: sliding choices, staggered entrances, ambient light, pace bar ---- */
+/* ---- premium layer: sliding choices, staggered entrances, ambient light ---- */
 /* a soft light from the top of the page, in the accent color */
 body::before{content:"";position:fixed;inset:0 0 auto 0;height:420px;pointer-events:none;z-index:-1;
   background:radial-gradient(90% 100% at 50% -30%,color-mix(in srgb,var(--accent) 13%,transparent) 0%,color-mix(in srgb,var(--accent) 4%,transparent) 45%,transparent 75%)}
@@ -839,11 +839,6 @@ section.view.vin .grid>.case:nth-child(7){animation-delay:150ms}section.view.vin
 /* cards give a little under a finger */
 .case{-webkit-tap-highlight-color:transparent}
 .case:active{transform:scale(.985);transition:transform .08s ease-out}
-/* the timer's pace bar: fills toward your target time while a solve runs, then turns red if you pass it */
-.timer.paced::after{content:"";position:absolute;left:18%;right:18%;bottom:14px;height:3px;border-radius:3px;background:var(--good);opacity:.85;transform-origin:left center;
-  animation:pace var(--goal,10s) linear both,paceover .35s ease var(--goal,10s) both}
-@keyframes pace{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes paceover{to{background:var(--bad)}}
 /* numbers that matter read evenly */
 .stats,.v,.big,.rbig,.num,.mono{font-variant-numeric:tabular-nums}
 /* selection in the accent color */
@@ -1967,8 +1962,6 @@ function makeSV(X){
   const HINT = { armed:'Let go to start inspection', inspecting:'Hold until green, then let go', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go' };
   function setS(s){ state = s; CubeLab.focusMode(s==='running' || (inInsp && ['inspecting','holding','ready'].includes(s)), $('#v-solve .stage .timer'));
     ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k));
-    // with a target time set, a thin bar fills toward it while the solve runs
-    const g = s==='running' ? goalOf() : null; if (g) box.style.setProperty('--goal', g + 'ms'); box.classList.toggle('paced', !!g);
     box.classList.toggle('insp', inInsp && s!=='running');
     $('#sHint').textContent = s==='idle' ? (!scr ? 'Waiting for a scramble' : inspOn() ? 'Tap or press space to start inspection' : 'Hold, then let go to start') : (HINT[s]||'');
     if (s==='running' && entry==='split' && SPLIT_STEPS) $('#sHint').textContent = splitHint();
