@@ -1,6 +1,6 @@
 """Browser tests for Cube Lab. Run: python tests/test_site.py
 
-Serves the site from a temporary copy, opens it in headless Chromium (Playwright) and checks the
+Serves the site from a temporary copy (with the same headers as the live site, see serve.py), opens it in headless Chromium (Playwright) and checks the
 features that are easy to break: loading, backups and short codes, updates, drills, notes and the
 progress charts. Firestore is simulated, so no network is needed. Exits non-zero if any test fails,
 which stops the deploy.
@@ -24,11 +24,12 @@ class Site:
         self.dir = tempfile.mkdtemp(prefix='cubelab-test-')
         for f in ['index.html', 'sw.js', 'manifest.webmanifest']:
             shutil.copy(os.path.join(ROOT, f), self.dir)
-        if os.path.isdir(os.path.join(ROOT, 'icons')):
-            shutil.copytree(os.path.join(ROOT, 'icons'), os.path.join(self.dir, 'icons'))
+        for d in ['icons', 'fonts', 'vendor']:
+            if os.path.isdir(os.path.join(ROOT, d)):
+                shutil.copytree(os.path.join(ROOT, d), os.path.join(self.dir, d))
         self.stamp('aaa1111')
         self.port = free_port()
-        self.proc = subprocess.Popen([sys.executable, '-m', 'http.server', str(self.port), '-d', self.dir],
+        self.proc = subprocess.Popen([sys.executable, os.path.join(ROOT, 'tests', 'serve.py'), str(self.port), self.dir],
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(50):
             try:
@@ -105,7 +106,9 @@ class Runner:
     def page(self, ctx, url):
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: ctx.errors.append(str(e)))
-        pg.goto(url); pg.wait_for_function('typeof CubeLab !== "undefined" && !!document.querySelector("[data-pz]")', timeout=20000)
+        # the live site's Content-Security-Policy is served in the tests too: anything it blocks is an error
+        pg.on('console', lambda m: m.type == 'error' and 'Content Security Policy' in m.text and ctx.errors.append(m.text))
+        pg.goto(url); pg.wait_for_function('() => typeof CubeLab !== "undefined" && !!document.querySelector("[data-pz]")', timeout=20000)
         time.sleep(0.8)
         return pg
 
@@ -180,14 +183,14 @@ def main():
             pg.goto(site.url + '#prefs'); time.sleep(0.8)
             det = visible(pg, '#backup'); det.locator('> summary').click(); time.sleep(0.3)
             det.locator('.bkShort').click()
-            pg.wait_for_function("[...document.querySelectorAll('.bkCode')].some(e => e.offsetParent && e.textContent)", timeout=20000)
+            pg.wait_for_function("() => [...document.querySelectorAll('.bkCode')].some(e => e.offsetParent && e.textContent)", timeout=20000)
             code = pg.evaluate("[...document.querySelectorAll('.bkCode')].find(e => e.offsetParent).textContent")
             check(re.fullmatch(r'[2-9A-HJKMNP-Z]{3}-[2-9A-HJKMNP-Z]{3}', code), f'bad short code {code!r}')
             c2 = r.context(); c2.route('https://firestore.googleapis.com/**', fs.handle); p2 = r.page(c2, site.url + '#prefs')
             d2 = visible(p2, '#backup'); d2.locator('> summary').click(); time.sleep(0.3)
             d2.locator('textarea:not([readonly])').fill(code.lower().replace('-', ''))
-            d2.locator('#bkRestore').click(); p2.wait_for_function("[...document.querySelectorAll('#bkRestore')].some(b => b.offsetParent && /again/i.test(b.textContent))", timeout=20000)
-            d2.locator('#bkRestore').click(); p2.wait_for_function("[...document.querySelectorAll('#bkMsg')].some(m => m.offsetParent && /Restored/.test(m.textContent))", timeout=20000); time.sleep(1)
+            d2.locator('#bkRestore').click(); p2.wait_for_function("() => [...document.querySelectorAll('#bkRestore')].some(b => b.offsetParent && /again/i.test(b.textContent))", timeout=20000)
+            d2.locator('#bkRestore').click(); p2.wait_for_function("() => [...document.querySelectorAll('#bkMsg')].some(m => m.offsetParent && /Restored/.test(m.textContent))", timeout=20000); time.sleep(1)
             check(p2.evaluate(SNAP) == orig, 'short code restore did not bring back the same data')
             d2.locator('textarea:not([readonly])').fill('ZZZ-ZZZ'); d2.locator('#bkRestore').click(); time.sleep(1.5)
             check('24 hours' in d2.locator('#bkMsg').text_content(), 'unknown code should explain that codes run out')
@@ -212,7 +215,7 @@ def main():
             local = Site()
             try:
                 ctx = r.context(); pg = r.page(ctx, local.url)
-                pg.wait_for_function('navigator.serviceWorker.controller', timeout=20000); time.sleep(1)
+                pg.wait_for_function('() => navigator.serviceWorker.controller', timeout=20000); time.sleep(1)
                 check(pg.locator('.upd').count() == 0 or not pg.locator('.upd').is_visible(), 'no banner before an update')
                 local.stamp('bbb2222')
                 pg.goto(local.url + '#prefs'); time.sleep(1)
@@ -229,14 +232,14 @@ def main():
         def t_drill_scramble():
             ctx = r.context(); pg = r.page(ctx, site.url)
             def solve():
-                pg.wait_for_function("(()=>{const e=[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent); return e && !e.querySelector('.loading') && e.textContent.trim().length>5})()", timeout=60000)
+                pg.wait_for_function("() => (()=>{const e=[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent); return e && !e.querySelector('.loading') && e.textContent.trim().length>5})()", timeout=60000)
                 before = pg.evaluate("[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent).textContent.trim()")
                 pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space'); time.sleep(1); pg.keyboard.down('Space'); pg.keyboard.up('Space'); time.sleep(1)
                 shown = pg.evaluate("(()=>{const e=[...document.querySelectorAll('.rscr')].find(x=>x.offsetParent); return e ? e.querySelector('.mono').textContent : null})()")
                 return before, shown
             scr = lambda: pg.evaluate("(()=>{const e=[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent); return e && !e.querySelector('.loading') ? e.textContent.trim() : ''})()")
             def n_key(label):
-                pg.wait_for_function("(()=>{const e=[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent); return e && !e.querySelector('.loading') && e.textContent.trim().length>5})()", timeout=60000)
+                pg.wait_for_function("() => (()=>{const e=[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent); return e && !e.querySelector('.loading') && e.textContent.trim().length>5})()", timeout=60000)
                 a = scr(); pg.keyboard.press('n')
                 pg.wait_for_function("a => { const e=[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent); return e && !e.querySelector('.loading') && e.textContent.trim().length>5 && e.textContent.trim() !== a; }", arg=a, timeout=60000)
             open_puzzle(pg, '2'); visible(pg, 'a[href="#timer"]').click(); time.sleep(1)
@@ -296,7 +299,7 @@ def main():
 
         def t_pull_refresh():
             ctx = r.context(has_touch=True, is_mobile=True); pg = r.page(ctx, site.url)
-            pg.wait_for_function('navigator.serviceWorker.controller', timeout=20000); time.sleep(1)
+            pg.wait_for_function('() => navigator.serviceWorker.controller', timeout=20000); time.sleep(1)
             cdp = ctx.new_cdp_session(pg)
             def pull(x, y1, y2):
                 cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y1}]})
@@ -398,7 +401,7 @@ def main():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
             pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prac = {'cross-any': [[3.21, 1795000000]]}; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
             pg.reload(); time.sleep(1.5); open_puzzle(pg, '3')
-            def ready(): pg.wait_for_function("(()=>{const e=[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent); return e && !e.querySelector('.loading') && e.textContent.trim().length>5})()", timeout=60000)
+            def ready(): pg.wait_for_function("() => (()=>{const e=[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent); return e && !e.querySelector('.loading') && e.textContent.trim().length>5})()", timeout=60000)
             scr = lambda: pg.evaluate("[...document.querySelectorAll('#tScr')].find(x=>x.offsetParent).textContent.trim()")
             def solve(secs):
                 ready(); s0 = scr(); pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space'); time.sleep(secs); pg.keyboard.down('Space'); pg.keyboard.up('Space'); time.sleep(1); return s0
@@ -438,12 +441,12 @@ def main():
             visible(pg, '#mPrevWrap > summary').click(); time.sleep(0.3)
             for ev in ['444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'clock', 'fto']:
                 visible(pg, f'[data-mev="{ev}"]').click(); time.sleep(0.4)
-                pg.wait_for_function("document.querySelector('#appM #mScr').textContent.trim() && !document.querySelector('#appM #mScr .loading')", timeout=10000)
+                pg.wait_for_function("() => document.querySelector('#appM #mScr').textContent.trim() && !document.querySelector('#appM #mScr .loading')", timeout=10000)
                 visible(pg, '#mPrevView [data-pv="net"]').click(); time.sleep(0.2)
                 check(pg.locator('#appM #mPrev svg.mnet').count() == 1, f'{ev}: the net is drawn')
                 visible(pg, '#mPrevView [data-pv="3d"]').click(); time.sleep(0.2)
-                # the 3D model needs three.js from the CDN; without internet it says so instead
-                pg.wait_for_function("!!document.querySelector('#appM #mPrev canvas.m3d') || /could not load/.test(document.querySelector('#appM #mPrev').textContent)", timeout=15000)
+                # the 3D model loads three.js from the site itself
+                pg.wait_for_function("() => !!document.querySelector('#appM #mPrev canvas.m3d')", timeout=15000)
             # the scrambles are the right length and every one can be applied
             lens = pg.evaluate("""() => { const E = MoreEngine, n = s => s.trim().split(/\\s+/).length;
               return [n(E.cube(4).scramble()), n(E.cube(7).scramble()), n(E.megaminx().scramble()), E.sq1Scramble().split('/').length - 1, n(E.clockScramble()), n(E.fto().scramble())]; }""")
@@ -479,6 +482,63 @@ def main():
             check(got == so(), 'backup brings back the More solves')
             check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
 
+        def t_hostile_backup():
+            # a restored backup is untrusted: bad shapes are repaired and nothing in it can run as code
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            evil = {'v': 1, 'pm': {'ev': '444', 'prefs': {'theme': {'x': 1}, 'insp': True}, 'act': {'2026-11-01': 'x'}, 'events': {
+                '444': {'cur': 'ok1', 'sessions': [
+                    {'id': '"><img src=x onerror="window.__x=1">', 'name': 'bad id', 'solves': [[1000, 0, 0, '']]},
+                    {'id': 'ok1', 'name': '<img src=x onerror="window.__x=2">', 'solves': [[1234, 0, 1764000000, 'R U'], ['bad'], [-5, 0, 0, ''], [2000, 7, 'x', {'a': 1}]]}]},
+                'nope': {'sessions': []}}}}
+            parts = pg.evaluate("""async o => { const t = JSON.stringify(o); const code = 'CUBELAB1:' + btoa(unescape(encodeURIComponent(t)));
+              const p = await CubeLab.parseBackup(code); CubeLab.restoreBackup(p); return Object.keys(p); }""", evil)
+            check('m' in parts, f'More part should parse: {parts}')
+            open_puzzle(pg, 'm'); time.sleep(0.6)
+            check(pg.evaluate('window.__x') is None, 'nothing from the backup ran')
+            check(pg.locator('#appM img').count() == 0, 'no markup from the backup reached the page')
+            d = json.loads(pg.evaluate("localStorage.getItem('cube-lab-more-v1')"))
+            ss = d['events']['444']['sessions']
+            check([x['id'] for x in ss] == ['ok1'], f'the session with a bad id is dropped: {[x["id"] for x in ss]}')
+            check(ss[0]['solves'] == [[1234, 0, 1764000000, 'R U'], [2000, 0, 0, '']], f'bad solves are dropped or repaired: {ss[0]["solves"]}')
+            check('nope' not in d['events'] and 'theme' not in d['prefs'] and d['act'] == {}, f'other fields are checked: {d}')
+            # a "__proto__" key in a code is dropped instead of becoming the data's prototype
+            ok = pg.evaluate("""async () => { const t = '{"v":1,"p2":{"__proto__":{"polluted":1},"status":{"CLL-Sune-1":"learned"}}}';
+              const p = await CubeLab.parseBackup('CUBELAB1:' + btoa(t)); CubeLab.restoreBackup(p); await new Promise(r => setTimeout(r, 900));
+              const d = JSON.parse(localStorage.getItem('cll-lab-v1')); return d.status['CLL-Sune-1'] === 'learned' && !('polluted' in d) && ({}).polluted === undefined; }""")
+            check(ok, 'a __proto__ key in a backup is ignored')
+            # junk and truncated codes are refused, not thrown
+            for junk in ['CUBELAB3:AAAA', 'CUBELAB2:' + 'A' * 40, 'CUBELAB1:%%%', 'hello']:
+                check(pg.evaluate('async c => (await CubeLab.parseBackup(c)) === null', junk), f'junk code {junk[:12]} should be refused')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_premium():
+            ctx = r.context(); pg = r.page(ctx, site.url + '#timer')
+            reqs = []; pg.on('request', lambda q: reqs.append(q.url))
+            # segmented controls slide and leave nothing behind
+            visible(pg, '#app2 #v-timer .seg button:has-text("Attack")').click(); time.sleep(0.6)
+            check(pg.evaluate("document.querySelectorAll('.segghost, .segin').length") == 0, 'the slide cleans up after itself')
+            check(visible(pg, '#app2 #v-timer .seg button:has-text("Attack")').get_attribute('aria-pressed') == 'true', 'the tapped choice is selected')
+            visible(pg, '#app2 #v-timer .seg button:has-text("Scramble")').click(); time.sleep(0.5)
+            # worker code comes from the page itself
+            lens = pg.evaluate("['engine2','engine3','solver3','auto2'].map(n => CubeLab.src(n).length)")
+            check(all(n > 500 for n in lens), f'worker sources found in the page: {lens}')
+            # a target time shows the pace bar only while a solve runs
+            pg.goto(site.url + '#solve'); time.sleep(0.8)
+            pg.evaluate("""() => { const a = document.querySelector('#app2'); a.querySelector('#sGoalIn').value = '5.00'; a.querySelector('#sGoalSave').click(); }"""); time.sleep(0.3)
+            pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space'); time.sleep(0.4)
+            st = pg.evaluate("(() => { const t = document.querySelector('#app2 #v-solve .stage .timer'); return [t.classList.contains('running'), t.classList.contains('paced'), t.style.getPropertyValue('--goal')]; })()")
+            check(st == [True, True, '5000ms'], f'pace bar while running: {st}')
+            pg.keyboard.press('Space'); time.sleep(0.5)
+            check(not pg.evaluate("document.querySelector('#app2 #v-solve .stage .timer').classList.contains('paced')"), 'pace bar goes away when the solve stops')
+            # the 3D library loads from the site, and nothing is fetched from anywhere else
+            open_puzzle(pg, 'm'); visible(pg, '#mPrevWrap > summary').click(); time.sleep(0.3)
+            visible(pg, '#mPrevView [data-pv="3d"]').click()
+            pg.wait_for_function("() => !!document.querySelector('#appM #mPrev canvas.m3d')", timeout=15000)
+            other = [u for u in reqs if not u.startswith(site.url) and not u.startswith('blob:') and not u.startswith('data:')]
+            check(not other, f'requests to other sites: {other}')
+            check(any('/vendor/three-r128.min.js' in u for u in reqs), 'three.js came from the site')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
@@ -487,7 +547,9 @@ def main():
                          ('polish: short solve list, stats card, celebration, Animations off', t_polish),
                          ('skips: chips, suggestions, averages, markers, backup, csTimer', t_skips),
                          ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),
-                         ('More: every event scrambles and draws, timer, backup', t_more)]:
+                         ('More: every event scrambles and draws, timer, backup', t_more),
+                         ('hostile backups are repaired and cannot run code', t_hostile_backup),
+                         ('premium: sliding choices, pace bar, worker sources, no outside requests', t_premium)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()

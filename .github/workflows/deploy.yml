@@ -42,6 +42,9 @@ jobs:
         run: |
           sed -i "0,/data-build=\"dev\" data-built=\"\"/s//data-build=\"${GITHUB_SHA::7}\" data-built=\"$(git log -1 --format=%cI)\"/" index.html
           grep -m1 -o 'data-build="[^"]*" data-built="[^"]*"' index.html
+      # Only the page's own inline scripts may run: put their hashes into the Content-Security-Policy
+      - name: Content-Security-Policy
+        run: python3 tests/csp.py --write
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}

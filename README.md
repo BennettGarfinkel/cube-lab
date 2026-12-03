@@ -48,7 +48,13 @@ Each time Cube Lab opens or comes back to the front with internet, it downloads 
 
 ## Tests
 
-`tests/test_site.py` opens the site in headless Chromium and checks loading, backups and short codes, updates, drills, notes, the progress charts and pull to refresh. GitHub runs it on every push and pull request, and the deploy only happens if every test passes. To run it yourself: `pip install playwright`, `python -m playwright install chromium`, then `python tests/test_site.py`. Set `ONLY` to part of a test's name to run just that test.
+`tests/test_site.py` opens the site in headless Chromium and checks loading, backups and short codes, updates, drills, notes, the progress charts, pull to refresh, the 3D views, and that a damaged or hostile backup can't break the page or run code. The site is served the way Firebase serves it, with the same security headers (`tests/serve.py`). GitHub runs the tests on every push and pull request, and the deploy only happens if every test passes. To run them yourself: `pip install playwright`, `python -m playwright install chromium`, then `python tests/test_site.py`. Set `ONLY` to part of a test's name to run just that test.
+
+## Security
+
+The page only runs its own code. Its Content-Security-Policy lists the SHA-256 hash of each script in `index.html`, so markup that sneaks into the page (from an imported file, say) can't run anything, and the page can only talk to this site and Firestore (for short codes). The deploy works the hashes out on every release (`python tests/csp.py --write`), so there's nothing to update by hand. Restored backups and csTimer files are checked field by field before anything from them is shown.
+
+Everything the app loads comes from this site: the fonts (Familjen Grotesk and JetBrains Mono, SIL Open Font License, in `fonts/`) and the 3D library (three.js r128, MIT, in `vendor/`). Nothing is fetched from other sites, so the app is faster to open, works fully offline, and doesn't share visits with font or code hosts.
 
 ## Short backup codes
 
