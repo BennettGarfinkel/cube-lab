@@ -519,6 +519,17 @@ def main():
             check(pg.evaluate("document.querySelectorAll('.segghost, .segin').length") == 0, 'the slide cleans up after itself')
             check(visible(pg, '#app2 #v-timer .seg button:has-text("Attack")').get_attribute('aria-pressed') == 'true', 'the tapped choice is selected')
             visible(pg, '#app2 #v-timer .seg button:has-text("Scramble")').click(); time.sleep(0.5)
+            # Learn -> Details -> back: the case page never jumps to Learn's spot, and Learn comes back where it was
+            pg.goto(site.url + '#learn'); time.sleep(0.8); pg.mouse.wheel(0, 1500); time.sleep(0.6)
+            y0 = pg.evaluate('scrollY')
+            pg.evaluate("""() => { const a = [...document.querySelectorAll('#app2 #learnSets a.morelink')].find(a => { const r = a.getBoundingClientRect(); return r.top > 100 && r.bottom < innerHeight; }); a.click(); }""")
+            pg.wait_for_function("() => !document.querySelector('#app2 #v-case').hidden"); time.sleep(0.8)
+            check(pg.evaluate('history.scrollRestoration') == 'manual' and pg.evaluate('scrollY') == 0, 'the case page opens at the top')
+            pg.evaluate("window.__ys = []; addEventListener('scroll', () => { if (!document.querySelector('#app2 #v-case').hidden) __ys.push(scrollY); })")
+            visible(pg, '#app2 #caseBack').click(); time.sleep(1.2)
+            check(pg.evaluate('__ys') == [], f'the case page did not scroll on the way back: {pg.evaluate("__ys")}')
+            check(not pg.evaluate("document.querySelector('#app2 #v-learn').hidden") and abs(pg.evaluate('scrollY') - y0) < 2, f'Learn is back at {y0}: {pg.evaluate("scrollY")}')
+            pg.goto(site.url + '#timer'); time.sleep(0.6)
             # worker code comes from the page itself
             lens = pg.evaluate("['engine2','engine3','solver3','auto2'].map(n => CubeLab.src(n).length)")
             check(all(n > 500 for n in lens), f'worker sources found in the page: {lens}')
@@ -541,7 +552,7 @@ def main():
                          ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),
                          ('More: every event scrambles and draws, timer, backup', t_more),
                          ('hostile backups are repaired and cannot run code', t_hostile_backup),
-                         ('premium: sliding choices, worker sources, no outside requests', t_premium)]:
+                         ('premium: sliding choices, Details and back, worker sources, no outside requests', t_premium)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()

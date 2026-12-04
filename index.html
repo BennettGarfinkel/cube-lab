@@ -1530,6 +1530,9 @@ const CubeLab = (() => {
   // Learn <-> a case's page: where the browser supports view transitions, the case diagram flies between its card and
   // the case page while the rest cross-fades. Elsewhere (or with animations off) the usual fade is used.
   let vtNow = false;
+  // The app sets the scroll itself (top of a case page, back to where you were on Learn). If the browser also restored it
+  // when going back, the case page would jump down to Learn's spot for a moment before Learn showed up.
+  try { history.scrollRestoration = 'manual'; } catch(e){}
   function navigate(route, root, $){ const to = location.hash.slice(1), toCase = /^case-/.test(to);
     const from = root && !root.hidden ? (root.querySelector('section.view:not([hidden])') || {}).id : null;
     const pair = (from === 'v-learn' && toCase) || (from === 'v-case' && !toCase && (to === 'learn' || to === ''));
@@ -1541,10 +1544,10 @@ const CubeLab = (() => {
     const named = []; const name = el => { if (el){ el.style.viewTransitionName = 'casepic'; named.push(el); } };
     name(toCase ? cardPic() : heroPic());
     vtNow = true; let y = null;
-    // the app puts Learn's scroll back itself; keep the browser from shifting it again while the transition plays
-    const sr = history.scrollRestoration, de = document.documentElement; try { history.scrollRestoration = 'manual'; } catch(e){} de.style.overflowAnchor = 'none';
+    // keep the browser from shifting the page while the transition plays (the app puts Learn's scroll back itself)
+    const de = document.documentElement; de.style.overflowAnchor = 'none';
     const vt = document.startViewTransition(() => { named.forEach(el => { el.style.viewTransitionName = ''; }); named.length = 0; route(); y = scrollY; if (id) name(toCase ? heroPic() : cardPic()); });
-    vt.finished.finally(() => { vtNow = false; named.forEach(el => { el.style.viewTransitionName = ''; }); try { history.scrollRestoration = sr; } catch(e){} de.style.overflowAnchor = ''; if (y !== null && Math.abs(scrollY - y) > 1) scrollTo(0, y); }); }
+    vt.finished.finally(() => { vtNow = false; named.forEach(el => { el.style.viewTransitionName = ''; }); de.style.overflowAnchor = ''; if (y !== null && Math.abs(scrollY - y) > 1) scrollTo(0, y); }); }
   // while timing or inspecting, the page can't be scrolled (touch, trackpad, mouse wheel or keys)
   const noScroll = e => { if (document.body.classList.contains('focus')) e.preventDefault(); };
   const noScrollKey = e => { if (document.body.classList.contains('focus') && ['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)) e.preventDefault(); };
