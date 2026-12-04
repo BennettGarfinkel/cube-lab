@@ -530,6 +530,19 @@ def main():
             check(pg.evaluate('__ys') == [], f'the case page did not scroll on the way back: {pg.evaluate("__ys")}')
             check(not pg.evaluate("document.querySelector('#app2 #v-learn').hidden") and abs(pg.evaluate('scrollY') - y0) < 2, f'Learn is back at {y0}: {pg.evaluate("scrollY")}')
             pg.goto(site.url + '#timer'); time.sleep(0.6)
+            # Solve timer on a keyboard: green right after the 0.3 s hold, and inspection starts as space goes down
+            pg.goto(site.url + '#solve'); time.sleep(0.8)
+            col = lambda: pg.evaluate("getComputedStyle(document.querySelector('#app2 #v-solve .stage .timer .t')).color")
+            pg.keyboard.down('Space'); time.sleep(0.36)
+            check(col() == 'rgb(30, 138, 76)', f'the time is fully green once ready: {col()}')
+            pg.keyboard.press('Escape'); pg.keyboard.up('Space'); time.sleep(0.3)
+            pg.evaluate("(() => { const c = document.querySelector('#app2 #sInsp'); if (!c.checked) c.click(); })()"); time.sleep(0.3)
+            pg.keyboard.down('Space'); time.sleep(0.15)
+            check(pg.evaluate("document.querySelector('#app2 #v-solve .stage .timer').classList.contains('insp')"), 'inspection starts while space is still down')
+            pg.keyboard.up('Space'); time.sleep(0.2)
+            check(pg.evaluate("document.querySelector('#app2 #v-solve .stage .timer').classList.contains('insp')"), 'letting go keeps inspecting')
+            pg.keyboard.press('Escape'); time.sleep(0.2)
+            pg.evaluate("(() => { const c = document.querySelector('#app2 #sInsp'); if (c.checked) c.click(); })()"); time.sleep(0.2)
             # worker code comes from the page itself
             lens = pg.evaluate("['engine2','engine3','solver3','auto2'].map(n => CubeLab.src(n).length)")
             check(all(n > 500 for n in lens), f'worker sources found in the page: {lens}')
@@ -552,7 +565,7 @@ def main():
                          ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),
                          ('More: every event scrambles and draws, timer, backup', t_more),
                          ('hostile backups are repaired and cannot run code', t_hostile_backup),
-                         ('premium: sliding choices, Details and back, worker sources, no outside requests', t_premium)]:
+                         ('premium: sliding choices, Details and back, quick timer keys, worker sources, no outside requests', t_premium)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()

@@ -839,6 +839,8 @@ section.view.vin .grid>.case:nth-child(7){animation-delay:150ms}section.view.vin
 /* cards give a little under a finger */
 .case{-webkit-tap-highlight-color:transparent}
 .case:active{transform:scale(.985);transition:transform .08s ease-out}
+/* the timer's color snaps to red and green the moment the state changes, so "green" means ready right away */
+.timer .t{transition:transform .25s var(--ease),text-shadow .3s ease}
 /* numbers that matter read evenly */
 .stats,.v,.big,.rbig,.num,.mono{font-variant-numeric:tabular-nums}
 /* selection in the accent color */
@@ -2292,7 +2294,9 @@ function makeSV(X){
     if (e.key==='Escape' && cancelHold()){ e.preventDefault(); return; }
     if (e.key==='Escape' && (inInsp || state==='armed') && state!=='running'){ e.preventDefault(); cancelInsp(); return; }
     if (state==='running'){ e.preventDefault(); if (!e.repeat) tapRun(); return; }
-    if (e.code==='Space'){ e.preventDefault(); const a = document.activeElement; if (a && a!==document.body && a.blur) a.blur(); if (!e.repeat) press(); return; }
+    if (e.code==='Space'){ e.preventDefault(); const a = document.activeElement; if (a && a!==document.body && a.blur) a.blur();
+    // on a keyboard, inspection starts the moment space goes down (a touch still starts it on lift, so a scroll that begins on the timer can't)
+    if (!e.repeat){ press(); if (state==='armed') release(); } return; }
     // shortcuts: N new scramble, 1/2/3 OK/+2/DNF on the last solve, Backspace deletes it
     if (state!=='idle' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
     const k = e.key.toLowerCase(), n = cur().solves.length;
@@ -7215,7 +7219,9 @@ document.addEventListener('keydown', e=>{ if (!keysOn(e)) return;
   if (e.key==='Escape' && cancelHold()){ e.preventDefault(); return; }
   if (e.key==='Escape' && (inInsp || state==='armed') && state!=='running'){ e.preventDefault(); cancelInsp(); return; }
   if (state==='running'){ e.preventDefault(); if (!e.repeat) stop(); return; }
-  if (e.code==='Space'){ e.preventDefault(); const a = document.activeElement; if (a && a!==document.body && a.blur) a.blur(); if (!e.repeat) press(); return; }
+  if (e.code==='Space'){ e.preventDefault(); const a = document.activeElement; if (a && a!==document.body && a.blur) a.blur();
+    // on a keyboard, inspection starts the moment space goes down (a touch still starts it on lift, so a scroll that begins on the timer can't)
+    if (!e.repeat){ press(); if (state==='armed') release(); } return; }
   // N new scramble, 1/2/3 OK/+2/DNF on the last solve, Backspace deletes it
   if (state!=='idle' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   const k = e.key.toLowerCase(), n = cur().solves.length;
