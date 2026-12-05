@@ -21,6 +21,8 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - One-look drill: predict the OLL your last pair leaves, the PLL your OLL leaves, or the ZBLL case, with full or 2-look options. Lookahead solves time F2L and how long you take to recognize each case.
 - Case timer with Algs, Cross, and F2L practice. Cross practice lets you pick how many moves the best cross takes and shows that cross after you stop. F2L practice starts each scramble with the cross already solved. Every Cross and F2L time is kept with its scramble and best cross: open one to see them, time it again, watch it in 3D, or delete it, and compare every drill in one table.
 - Roux mode (Settings, Method): CMLL for all 42 cases, numbered and read the same way as 2x2 CLL, with algs that keep both blocks (mostly Kian Mansour's). Learn, Cards and the Case timer switch to the Roux sets, and progress for each method is kept.
+- Roux LSE: EO (4a, with centers on and centers off), 4b (UL and UR) and 4c, 106 cases in all, each with the shortest M and U solution from a built-in last-six-edges solver. Diagrams add the middle slice below the top view.
+- EOLR and EOLRb drills (turn them on in Settings): a random last six edges from the EO cases you pick, timed, then the shortest EOLR or EOLRb solution to watch in 3D. Times are kept for each EO case.
 
 ### Both puzzles
 

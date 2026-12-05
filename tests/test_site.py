@@ -412,15 +412,41 @@ def main():
                 const t = a.split(' '); if (t.some((x, i) => i && x[0] === t[i - 1][0])) out.push('doubled turn: ' + a); }
               return out; }""", rows)
             check(not bad, f"CMLL algs that don't solve their case: {bad}")
+            # every LSE alg reaches its step's goal: EO (4a), UL and UR (4b), solved (4c)
+            m = re.search(r'const LSE_DATA = (\[.*?\]);\n', src); check(m, 'LSE data not found')
+            lse = json.loads(m.group(1)); check(len(lse) > 90, f'expected about 106 LSE cases, found {len(lse)}')
+            bad = pg.evaluate("""rows => { const Cube = new Function(CubeLab.src('engine3') + '; return Cube;')(), S0 = Cube.solved();
+              const SL = {UF:[7,19], UB:[1,46], UL:[3,37], UR:[5,10], DF:[28,25], DB:[34,52]}, ud = c => c === 'U' || c === 'D';
+              const xyz = Cube.ST.map(s => s.p.map((v, i) => Math.round((v - s.n[i]) / 2))), keep = xyz.map((p, i) => i).filter(i => xyz[i][0] !== 0 && xyz[i][1] !== 1);
+              const corners = xyz.map((p, i) => i).filter(i => xyz[i][1] === 1 && xyz[i][0] !== 0 && xyz[i][2] !== 0);
+              const eo = s => ud(s[4]) && Object.values(SL).every(([a]) => ud(s[a])) && keep.every(i => s[i] === S0[i]);
+              const lr = s => eo(s) && corners.every(i => s[i] === S0[i]) && SL.UL.every(i => s[i] === S0[i]) && SL.UR.every(i => s[i] === S0[i]);
+              const done = s => s.every((c, i) => c === S0[i]);
+              const out = []; for (const [k, n, alg, st] of rows) { const t = Cube.apply(st.split(''), alg), ok = k === '4c' ? done(t) : k === '4b' ? lr(t) : eo(t); if (!ok) out.push(k + ' ' + n + ': ' + alg); }
+              return out; }""", lse)
+            check(not bad, f"LSE algs that miss their goal: {bad}")
             # the Method switch: Learn shows CMLL, solves get the Roux label and Roux splits
             pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '[data-gm="roux"]').click(); time.sleep(0.6)
             pg.goto(site.url + '#learn'); time.sleep(0.8)
             groups = pg.evaluate("[...document.querySelectorAll('#groups [data-g]')].filter(b => b.offsetParent).map(b => b.dataset.g)")
-            check(groups == ['CMLL'], f'Roux Learn should show CMLL only: {groups}')
+            check(groups == ['CMLL', 'LSE'], f'Roux Learn should show CMLL and LSE only: {groups}')
             pg.goto(site.url + '#timer'); time.sleep(3)
             check(pg.evaluate("[...document.querySelectorAll('#tPrac')].some(x => x.closest('#app3') && x.hidden)"), 'Cross and F2L practice should be hidden for Roux')
-            pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.prefs.entry = 'split'; localStorage.setItem(k, JSON.stringify(d)); }", ST3)
-            pg.reload(); time.sleep(1.5); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.2)
+            # EOLR drill: its scramble leaves both blocks and the top corners solved
+            pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gEOLR').check(); time.sleep(0.4)
+            pg.goto(site.url + '#timer'); time.sleep(0.6); visible(pg, '[data-tp="eolr"]').click()
+            scr = ''
+            for _ in range(40):
+                time.sleep(0.25); scr = pg.evaluate("(() => { const e = [...document.querySelectorAll('#tScr')].find(x => x.closest('#app3')); return e.querySelector('.loading') ? '' : e.textContent; })()")
+                if scr: break
+            check(scr, 'EOLR drill should build a scramble')
+            ok = pg.evaluate("""scr => { const Cube = new Function(CubeLab.src('engine3') + '; return Cube;')(), S0 = Cube.solved(), s = Cube.apply(S0, scr);
+              const xyz = Cube.ST.map(t => t.p.map((v, i) => Math.round((v - t.n[i]) / 2))), keep = xyz.map((p, i) => i).filter(i => xyz[i][0] !== 0 && xyz[i][1] !== 1);
+              const corners = xyz.map((p, i) => i).filter(i => xyz[i][1] === 1 && xyz[i][0] !== 0 && xyz[i][2] !== 0);
+              return keep.every(i => s[i] === S0[i]) && ['', 'U', 'U2', "U'"].some(a => { const t = Cube.apply(s, a); return corners.every(i => t[i] === S0[i]); }); }""", scr)
+            check(ok, f'EOLR scramble should leave the blocks and corners solved: {scr}')
+            visible(pg, '[data-tp="algs"]').click(); time.sleep(0.3)
+            pg.goto(site.url + '#solve'); time.sleep(1.2); visible(pg, '#sEntry [data-en="split"]').click(); time.sleep(0.3)
             def press(): pg.keyboard.down('Space'); pg.keyboard.up('Space')
             def split_solve(gaps):
                 pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space')

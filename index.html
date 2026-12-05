@@ -1191,7 +1191,7 @@ window.CubeLabHost = {
   <section class="view" id="v-timer" hidden>
     <div class="vhead"><div class="ttl"><h2>Case timer</h2><button class="qbtn" data-help="timer" aria-label="How this tab works">?</button></div><div class="seg" id="tKind" role="group" aria-label="What to time"></div></div>
     <div class="seg" id="tPrac" role="group" aria-label="What to practice" style="align-self:flex-start"></div>
-    <div class="dgroup" id="pracOpts" hidden><span class="label" id="pracOptLabel">Moves in the best cross</span><div class="seg" id="crLevel" role="group" aria-label="Moves in the best cross" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="pracNote" aria-live="polite"></span></div>
+    <div class="dgroup" id="pracOpts" hidden><span class="label" id="pracOptLabel">Moves in the best cross</span><div class="seg" id="crLevel" role="group" aria-label="Moves in the best cross" style="align-self:flex-start;flex-wrap:wrap"></div><div class="chips" id="lseEO" role="group" aria-label="EO cases" hidden></div><span class="stats" id="pracNote" aria-live="polite"></span></div>
     <details class="drawer" id="tSettings"><summary><span class="dlabel">Options</span><span class="dsum" id="tSummary"></span></summary>
       <div class="dbody">
         <div class="dgroup"><span class="label">Algorithm sets</span><div class="chips" id="tGroups" role="group" aria-label="Algorithm sets to train"></div></div>
@@ -1299,6 +1299,7 @@ window.CubeLabHost = {
     <div class="setgroup">
       <span class="glabel">3x3 method</span>
       <div class="srow"><div class="seg" id="gMethod" role="group" aria-label="3x3 method" style="align-self:flex-start"></div><span class="stats" id="gMethodNote"></span></div>
+      <div class="srow" id="gEOLRRow"><label class="check"><input type="checkbox" id="gEOLR"> EOLR and EOLRb drills</label><span class="stats">Adds EOLR and EOLRb to the Drill tab: a random last six edges from the EO cases you pick, then the shortest solution. Most Roux solvers learn these by feel, so they're drills rather than case lists.</span></div>
       <div class="srow" id="gZBRow"><label class="check"><input type="checkbox" id="gZB"> Include ZBLL</label><span class="stats">472 more algs that solve the last layer in one step, for ZZ or edge control. Most cubers never need them. When this is off, ZBLL is hidden everywhere and any progress you've made on it is kept.</span></div>
     </div>
     <div class="setgroup">
@@ -4538,7 +4539,8 @@ const $ = (s, r=document) => r.querySelector(s);
 const S0 = Cube.solved();
 const ZB_SETS = ['ZBLL T','ZBLL U','ZBLL L','ZBLL H','ZBLL Pi','ZBLL S','ZBLL AS'];
 const CM_SETS = ['CMLL Sune','CMLL Anti-Sune','CMLL Pi','CMLL H','CMLL U','CMLL T','CMLL L','CMLL O'];
-const GROUPS = ['PLL','OLL','F2L','2-look','ZBLL','CMLL'];
+const LSE_SETS = ['LSE EO','LSE EOx','LSE 4b','LSE 4c'];
+const GROUPS = ['PLL','OLL','F2L','2-look','ZBLL','CMLL','LSE'];
 const GSETS = {
   'PLL':['Edges only','Corners only','Adjacent swap','Diagonal swap'],
   'OLL':['OCLL','T','Square','C','W','Corners oriented','P','I-shape','Fish','Knight move','Awkward','L-shape','Lightning','Dot'],
@@ -4546,11 +4548,12 @@ const GSETS = {
   '2-look':['Orient edges','Orient corners','Permute corners','Permute edges'],
   'ZBLL':ZB_SETS,
   'CMLL':CM_SETS,
+  'LSE':LSE_SETS,
 };
 const SETS = GROUPS.flatMap(g=>GSETS[g]);
 const SET_G = Object.fromEntries(GROUPS.flatMap(g=>GSETS[g].map(s=>[s,g])));
-const SET_NAME = {'CMLL Sune':'Sune','CMLL Anti-Sune':'Anti-Sune','CMLL Pi':'Pi','CMLL H':'H','CMLL U':'U','CMLL T':'T','CMLL L':'L','CMLL O':'Oriented','OCLL':'All edges up (OCLL)','T':'T shapes','Square':'Squares','C':'C shapes','W':'W shapes','Corners oriented':'Corners up','P':'P shapes','I-shape':'I shapes','Fish':'Fish','Knight move':'Knight move','Awkward':'Awkward','L-shape':'Small L shapes','Lightning':'Lightning','Dot':'Dot','ZBLL T':'T','ZBLL U':'U','ZBLL L':'L','ZBLL H':'H','ZBLL Pi':'Pi','ZBLL S':'Sune','ZBLL AS':'Anti-Sune'};
-const SET_SHORT = {'CMLL Sune':'Sune','CMLL Anti-Sune':'Anti-Sune','CMLL Pi':'Pi','CMLL H':'H','CMLL U':'U','CMLL T':'T','CMLL L':'L','CMLL O':'Oriented','OCLL':'OCLL','Corners oriented':'Corners up','I-shape':'I shapes','L-shape':'L shapes','Knight move':'Knight','Square':'Squares','Edges only':'Edges only','Corners only':'Corners only','Adjacent swap':'Adjacent','Diagonal swap':'Diagonal','Orient edges':'Edges up','Orient corners':'Corners up','Permute corners':'Corners','Permute edges':'Edges','ZBLL T':'T','ZBLL U':'U','ZBLL L':'L','ZBLL H':'H','ZBLL Pi':'Pi','ZBLL S':'Sune','ZBLL AS':'Anti-Sune'};
+const SET_NAME = {'LSE EO':'EO (4a)','LSE EOx':'EO, centers off','LSE 4b':'UL and UR (4b)','LSE 4c':'Last four (4c)','CMLL Sune':'Sune','CMLL Anti-Sune':'Anti-Sune','CMLL Pi':'Pi','CMLL H':'H','CMLL U':'U','CMLL T':'T','CMLL L':'L','CMLL O':'Oriented','OCLL':'All edges up (OCLL)','T':'T shapes','Square':'Squares','C':'C shapes','W':'W shapes','Corners oriented':'Corners up','P':'P shapes','I-shape':'I shapes','Fish':'Fish','Knight move':'Knight move','Awkward':'Awkward','L-shape':'Small L shapes','Lightning':'Lightning','Dot':'Dot','ZBLL T':'T','ZBLL U':'U','ZBLL L':'L','ZBLL H':'H','ZBLL Pi':'Pi','ZBLL S':'Sune','ZBLL AS':'Anti-Sune'};
+const SET_SHORT = {'LSE EO':'EO','LSE EOx':'EO centers off','LSE 4b':'4b','LSE 4c':'4c','CMLL Sune':'Sune','CMLL Anti-Sune':'Anti-Sune','CMLL Pi':'Pi','CMLL H':'H','CMLL U':'U','CMLL T':'T','CMLL L':'L','CMLL O':'Oriented','OCLL':'OCLL','Corners oriented':'Corners up','I-shape':'I shapes','L-shape':'L shapes','Knight move':'Knight','Square':'Squares','Edges only':'Edges only','Corners only':'Corners only','Adjacent swap':'Adjacent','Diagonal swap':'Diagonal','Orient edges':'Edges up','Orient corners':'Corners up','Permute corners':'Corners','Permute edges':'Edges','ZBLL T':'T','ZBLL U':'U','ZBLL L':'L','ZBLL H':'H','ZBLL Pi':'Pi','ZBLL S':'Sune','ZBLL AS':'Anti-Sune'};
 const setLabel = s => SET_NAME[s] || s;
 const SET_INFO = {
   'Edges only':{spot:'Every corner is already in place: each side shows matching corner colors (headlights everywhere). Only edges move.', hold:'A solved side goes to the back for Ua and Ub. H and Z have no solved side.'},
@@ -4590,6 +4593,11 @@ const SET_INFO = {
   'CMLL T':{spot:'Two yellow corners on top, side by side. The other two yellows face opposite ways.', hold:'Top yellows on the right. The other yellows face front and back.'},
   'CMLL L':{spot:'Two yellow corners on top, diagonal from each other.', hold:'Top yellows at the back-left and front-right. The other yellows face front and right.'},
   'CMLL O':{spot:'All four top corners are yellow on top.', hold:'Hold it as the case says.'},
+  // LSE: read with yellow on top and green in front; the middle-slice strip under each picture is the front, then the bottom, then the back
+  'LSE EO':{spot:'Count the bad edges: an edge is bad when its yellow or white sticker faces a side. Check the four on top and the two on the bottom (front and back).', hold:'Turn the top so the bad edges sit where the picture shows them.'},
+  'LSE EOx':{spot:'The top center is green or blue (the middle slice is a quarter turn off). Count bad edges the same way: yellow or white facing a side.', hold:'Turn the top to match the picture. The fix always uses an odd number of M turns.'},
+  'LSE 4b':{spot:'Every edge is oriented. Find the yellow-red edge (UL) and the yellow-orange edge (UR), and see how far the top corners are from lining up.', hold:'Match the picture. Each case says where UL and UR are and which U turn the corners need.'},
+  'LSE 4c':{spot:'UL and UR are solved. Look at the four middle-slice edges (top front, top back, bottom front, bottom back) and the centers.', hold:'No top turn first: it would undo UL and UR. Match the picture.'},
 };
 const GROUP_INFO = {
   'PLL':{spot:'The top is all yellow. Read the two sides you can see: headlights (matching corner pair), bars (a full matching row) and which edges belong between them.', then:'Every PLL leaves the cube solved after at most one final U turn.',
@@ -4604,6 +4612,8 @@ const GROUP_INFO = {
     pic:[3, ['X','U','X','U','U','U','X','U','X'], ['X','X','X','X','X','X','X','X','X'], ['X','X','X','X','X','X','X','X','X']], vs:[['OLL and PLL:','the same job in two algs instead of four, with many more to learn.']]},
   'CMLL':{spot:'Roux: both blocks are built, one on each side. Read only the four top corners. The top edges and the middle slice don\'t matter yet.', then:'One alg solves the top corners and keeps both blocks. These are the same 42 cases as 2x2 CLL, so CLL recognition carries straight over; only the algs change.',
     pic:[3, ['X','X','U','X','X','X','X','X','U'], ['U','X','F','F','X','F','F','X','F'], ['R','X','U','R','R','R','R','R','R']], vs:[['OLL and PLL:','CFOP: the whole first two layers are done, middle slice included.']]},
+  'LSE':{spot:'Roux: both blocks and the top corners are solved. What\'s left is six edges (UF, UB, UL, UR, DF, DB) and the middle-slice centers, all solved with M and U turns.', then:'Three steps: EO (4a) flips every edge so yellow and white face up or down, 4b solves UL and UR, 4c finishes the middle slice. Each alg here is the shortest M and U solution.',
+    pic:[3, ['U','F','U','U','B','U','U','X','U'], ['F','U','F','F','D','F','F','X','F'], ['R','U','R','R','R','R','R','R','R']], vs:[['CMLL:','the top corners aren\'t solved yet.']]},
 };
 // cases
 Object.assign(SET_INFO, {"ZBLL T":{spot:"Two yellow corners up side by side. The other two show yellow on opposite sides (like OLL 24, Chameleon).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."},"ZBLL U":{spot:"Two yellow corners up side by side. The other two both show yellow on the same side (like OLL 23, Headlights).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."},"ZBLL L":{spot:"Two yellow corners up, diagonal from each other. The other two show yellow on sides that meet (like OLL 25, Bowtie).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."},"ZBLL H":{spot:"No corners up. Yellow shows as headlights on two opposite sides (like OLL 21, H).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."},"ZBLL Pi":{spot:"No corners up. Yellow headlights on one side; the other two corners point opposite ways (like OLL 22, Pi).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."},"ZBLL S":{spot:"One yellow corner up. The other three twist the same way as a Sune (OLL 27).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."},"ZBLL AS":{spot:"One yellow corner up. The other three twist the same way as an Anti-Sune (OLL 26).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."}});
@@ -5091,12 +5101,109 @@ const CASES = DATA.map(c=>({...c, state:c.state.split(''), alts:c.alts||[]}));
       const mp = {}; HM.forEach((f,i)=>{ mp[st[i*9+4]] = f; }); st = st.map(v=>mp[v]);
       Object.defineProperty(c, 'state', {value:st, writable:true, enumerable:true}); return st; }});
     CASES.push(c); } }
+// LSE (Roux last six edges): UF UL UB UR DF DB, the middle-slice centers and the top-layer turn, as numbers.
+// Every position reachable with M and U turns fits in one index, so each goal gets a full distance table
+// (one byte per position) and the shortest M/U solution is read straight off it.
+const makeLSE = (Cube) => {
+  const S0 = Cube.solved();
+  const CUB = Cube.ST.map(s => s.p.map((v, i) => Math.round((v - s.n[i]) / 2)));
+  const at = xyz => CUB.map((p, i) => i).filter(i => CUB[i][0] === xyz[0] && CUB[i][1] === xyz[1] && CUB[i][2] === xyz[2]);
+  const NAMES = ['UF', 'UL', 'UB', 'UR', 'DF', 'DB'];
+  const POS = [[0, 1, 1], [-1, 1, 0], [0, 1, -1], [1, 1, 0], [0, -1, 1], [0, -1, -1]];
+  // each slot: [U/D facelet, side facelet]
+  const SLOT = POS.map(xyz => { const st = at(xyz), ud = st.find(i => Cube.ST[i].f === 'U' || Cube.ST[i].f === 'D'); return [ud, st.find(i => i !== ud)]; });
+  const TOPC = CUB.map((p, i) => i).filter(i => CUB[i][1] === 1 && CUB[i][0] !== 0 && CUB[i][2] !== 0);
+  const CEN = [4, 22, 31, 49];   // U F D B centers (the middle slice)
+  const lab = m => Cube.apply(S0.map((_, i) => i), m);
+  // what one turn does to the slots: new slot j holds the piece from slot src[j], flipped if flip[j]
+  const MOVES = ['U', 'U2', "U'", 'M', 'M2', "M'"];
+  const T = MOVES.map(m => { const p = lab(m), src = [], flip = [];
+    SLOT.forEach(([ud], j) => { const from = p[ud]; const k = SLOT.findIndex(s => s.includes(from)); src.push(k); flip.push(SLOT[k][1] === from ? 1 : 0); });
+    return { m, src, flip, dc: m[0] === 'M' ? ({ M: 1, M2: 2, "M'": 3 })[m] : 0, du: m[0] === 'U' ? ({ U: 1, U2: 2, "U'": 3 })[m] : 0 }; });
+  // the center turn and corner turn of a sticker state
+  const cenOf = s => { for (let c = 0; c < 4; c++) { const t = c ? Cube.apply(S0, ['', 'M', 'M2', "M'"][c]) : S0; if (CEN.every(i => t[i] === s[i])) return c; } return -1; };
+  const topOf = s => { for (let u = 0; u < 4; u++) { const t = u ? Cube.apply(S0, ['', 'U', 'U2', "U'"][u]) : S0; if (TOPC.every(i => t[i] === s[i])) return u; } return -1; };
+  const HOME = SLOT.map(([a, b]) => S0[a] + S0[b]);
+  // read a sticker state: piece in each slot, its flip, center turn, top turn (null if it isn't an LSE position)
+  function read(s) { const p = [], o = [];
+    for (const [a, b] of SLOT) { const k = HOME.indexOf(s[a] + s[b]), k2 = HOME.indexOf(s[b] + s[a]); if (k >= 0) { p.push(k); o.push(0); } else if (k2 >= 0) { p.push(k2); o.push(1); } else return null; }
+    const c = cenOf(s), u = topOf(s); if (c < 0 || u < 0 || new Set(p).size < 6) return null; return { p, o, c, u }; }
+  const F = [1, 1, 2, 6, 24, 120];
+  const rank = p => { let r = 0; const used = Array(6).fill(false); for (let i = 0; i < 6; i++) { let k = 0; for (let j = 0; j < p[i]; j++) if (!used[j]) k++; used[p[i]] = true; r += k * F[5 - i]; } return r; };
+  const unrank = r => { const left = [0, 1, 2, 3, 4, 5], p = []; for (let i = 0; i < 6; i++) { const f = F[5 - i], k = Math.floor(r / f); r %= f; p.push(left.splice(k, 1)[0]); } return p; };
+  const N = 720 * 64 * 16;
+  const enc = x => ((rank(x.p) * 64 + x.o.reduce((a, b, i) => a | (b << i), 0)) * 4 + x.c) * 4 + x.u;
+  const dec = i => { const u = i & 3, c = (i >> 2) & 3, ob = (i >> 4) & 63, r = i >> 10; return { p: unrank(r), o: [0, 1, 2, 3, 4, 5].map(k => (ob >> k) & 1), c, u }; };
+  const step = (x, t) => ({ p: t.src.map(k => x.p[k]), o: t.src.map((k, j) => x.o[k] ^ t.flip[j]), c: (x.c + t.dc) & 3, u: (x.u + t.du) & 3 });
+  // move table over every index (built once, on first use): permutations and flips go through small lookup tables
+  let NX = null, REACH = null;
+  function table() { if (NX) return NX;
+    const PERMS = [], RK = new Map(); for (let r = 0; r < 720; r++) { const p = unrank(r); PERMS.push(p); RK.set(p.join(''), r); }
+    const PT = new Int32Array(6 * 720), OT = new Int32Array(6 * 64);
+    T.forEach((t, m) => { for (let r = 0; r < 720; r++) PT[m * 720 + r] = RK.get(t.src.map(k => PERMS[r][k]).join(''));
+      for (let ob = 0; ob < 64; ob++) { let v = 0; for (let j = 0; j < 6; j++) v |= (((ob >> t.src[j]) & 1) ^ t.flip[j]) << j; OT[m * 64 + ob] = v; } });
+    NX = new Int32Array(N * 6); REACH = new Uint8Array(N);
+    const start = enc({ p: [0, 1, 2, 3, 4, 5], o: [0, 0, 0, 0, 0, 0], c: 0, u: 0 }); let fr = [start]; REACH[start] = 1;
+    while (fr.length) { const nx = []; for (const i of fr) { const u = i & 3, c = (i >> 2) & 3, ob = (i >> 4) & 63, r = i >> 10;
+        for (let m = 0; m < 6; m++) { const t = T[m], j = ((PT[m * 720 + r] * 64 + OT[m * 64 + ob]) * 4 + ((c + t.dc) & 3)) * 4 + ((u + t.du) & 3); NX[i * 6 + m] = j; if (!REACH[j]) { REACH[j] = 1; nx.push(j); } } }
+      fr = nx; }
+    return NX; }
+  // goals
+  const eoOK = x => (x.c & 1) === 0 && x.o.every(v => !v);
+  const lrHome = x => x.p[1] === 1 && x.p[3] === 3 && !x.o[1] && !x.o[3];
+  const GOALS = {
+    eo: eoOK,                                                             // 4a: every edge oriented, centers on (or off by M2)
+    lr: x => eoOK(x) && x.u === 0 && lrHome(x),                           // 4b, and EOLRb: UL and UR solved
+    eolr: x => eoOK(x) && [x.p[4], x.p[5]].sort().join() === '1,3',       // EOLR: oriented, UL and UR on the bottom
+    done: x => x.u === 0 && x.c === 0 && x.p.every((v, i) => v === i) && x.o.every(v => !v),
+  };
+  const DIST = {};
+  function dist(goal) { if (DIST[goal]) return DIST[goal]; const nx = table(), d = new Uint8Array(N).fill(255), g = GOALS[goal]; let fr = [];
+    for (let i = 0; i < N; i++) if (REACH[i] && g(dec(i))) { d[i] = 0; fr.push(i); }
+    let k = 0; while (fr.length) { k++; const n2 = []; for (const i of fr) for (let m = 0; m < 6; m++) { const j = nx[i * 6 + m]; if (d[j] === 255) { d[j] = k; n2.push(j); } } fr = n2; }
+    return DIST[goal] = d; }
+  // the shortest solutions from an index, best first (ring-finger M' and plain U turns read easiest), at most lim of them
+  const PREF = { "M'": 0, M: 1, U: 2, "U'": 3, M2: 4, U2: 5 };
+  function solutions(i, goal, lim = 1) { const d = dist(goal), nx = table(), out = [];
+    if (d[i] === 255) return out;
+    const go = (j, path, last) => { if (out.length >= lim) return; if (d[j] === 0) { out.push(path.join(' ')); return; }
+      const opts = []; for (let m = 0; m < 6; m++) { if (last >= 0 && (m < 3) === (last < 3)) continue; const k = nx[j * 6 + m]; if (d[k] === d[j] - 1) opts.push(m); }
+      opts.sort((a, b) => PREF[MOVES[a]] - PREF[MOVES[b]]); for (const m of opts) go(nx[j * 6 + m], path.concat(MOVES[m]), m); };
+    go(i, [], -1); return out; }
+  return { read, enc, dec, dist, solutions, GOALS, N, NAMES, SLOT, MOVES, step, T, table, reach: i => (table(), REACH[i] === 1) };
+};
+const LSEK = makeLSE(Cube);
+// names and Spot it lines for the LSE cases, read off each case's position
+const LSE_POS = {UF:'top front', UL:'top left', UB:'top back', UR:'top right', DF:'bottom front', DB:'bottom back'};
+const LSE_AUF = ['', 'U', 'U2', "U'"];
+function lseName(k, x){ const N = LSEK.NAMES;
+  if (k==='EO' || k==='EOx'){ const top = [0,1,2,3].filter(j=>x.o[j]), bot = [4,5].filter(j=>x.o[j]), t = top.length, b = bot.length;
+    if (t===4 && b===2) return '6 flip';
+    if (t===3 && b===1) return 'Arrow, bad edge ' + (bot[0]===4 ? 'bottom front' : 'bottom back');
+    const adj = t===2 && (top[1]-top[0]===1 || top[1]-top[0]===3);
+    const up = t ? t+' up'+(t===2 ? (adj ? ' side by side' : ' across') : '') : '', down = b===2 ? '2 down' : b===1 ? '1 down '+(bot[0]===4 ? 'front' : 'back') : '';
+    return [up, down].filter(Boolean).join(', ') || 'No bad edges'; }
+  if (k==='4b') return `UL at ${N[x.p.indexOf(1)]}, UR at ${N[x.p.indexOf(3)]}` + (x.u ? `, corners ${LSE_AUF[(4-x.u)&3]}` : '') + (x.c ? ', centers flipped' : '');
+  const seen = new Set(), parts = [];
+  for (const j of [0,2,4,5]){ if (seen.has(j) || x.p[j]===j) continue; const cyc = []; let k2 = j; while (!seen.has(k2)){ seen.add(k2); cyc.push(N[k2]); k2 = x.p.indexOf(k2); } parts.push(cyc.length===2 ? `swap ${cyc[0]} and ${cyc[1]}` : `cycle ${cyc.join(', ')}`); }
+  const out = [...parts, x.c ? 'centers flipped' : ''].filter(Boolean).join(', '); return out[0].toUpperCase() + out.slice(1); }
+function lseTip(k, x){ const N = LSEK.NAMES;
+  if (k==='EO' || k==='EOx'){ const top = [0,1,2,3].filter(j=>x.o[j]).length, bot = [4,5].filter(j=>x.o[j]).map(j=>j===4 ? 'bottom front' : 'bottom back');
+    return `Bad edges: ${top} on top${bot.length ? ', ' + bot.join(' and ') : ', none on the bottom'}` + (k==='EOx' ? ' · Centers off: green or blue on top' : ' · Centers on'); }
+  if (k==='4b') return `Yellow-red (UL) at the ${LSE_POS[N[x.p.indexOf(1)]]} · yellow-orange (UR) at the ${LSE_POS[N[x.p.indexOf(3)]]} · ` + (x.u ? `corners line up after ${LSE_AUF[(4-x.u)&3]}` : 'corners lined up') + (x.c ? ' · white center on top' : '');
+  return lseName(k, x) + ' · UL and UR solved'; }
 // CMLL (Roux): the 42 corner cases of 2x2 CLL, with algs that keep both blocks (Kian Mansour's sheet where it has one).
 // Each case is drawn the way the 2x2 CLL list draws it, so the numbers and Spot it lines match. [set, number, alg, source, alts, state, spot, detail]
 const CM_DATA = [["Sune",1,"R U R' U R U2 R'","Common",[["R' U2 R U R' U R","Mirror or inverse"],["L U L' U L U2 L'","Mirror or inverse"],["L' U2 L U L' U L","Mirror or inverse"]],"RUFUUUUULBBURRRRRRBFUFFFFFFDDDDDDDDDFRRLLLLLLLLUBBBBBB","Left: adjacent colors","The left sticker on the right matches the left sticker on the front"],["Sune",2,"R U R' U R' F R F' R U2 R'","Kian Mansour",[["R' U' F R' F' R U' R U R' U R","Mirror or inverse"],["L' U2 L F' L F L' U L' U L","Mirror or inverse"],["L U L' U L U' L F' L' F U' L'","Mirror or inverse"]],"RUBBUUULLBFURRRRRRFUUFFFFFFDDDDDDDDDFULLLLLLLRRUBBBBBB","Left: adjacent colors","The left sticker on the right is opposite the left sticker on the front"],["Sune",3,"F R' F' R U2 R U2 R'","Common",[["B L' B' L U2 L U2 L'","Mirror or inverse"],["U x U R' U' L U2 R U2 R'","Mirror or inverse"],["U x' U L' U' R U2 L U2 L'","Mirror or inverse"]],"FUBUUFULLBUURRRRRRRUUFFFFFFDDDDDDDDDLRFLLLLLLRBUBBBBBB","Left: adjacent colors","The left sticker on the front matches the left sticker on the back"],["Sune",4,"r U' r' F R' F' R","Mirror or inverse",[["R U' L' U R' U' L","Common"],["L F' L' F l' U' l","Mirror or inverse"],["L U' R' U L' U' R","Mirror or inverse"]],"BUFFUFULLBUURRRRRRRUUFFFFUFDRDDDDDDDRDFLLLLLLLBUBBBBBB","Left: adjacent colors","The left sticker on the front is opposite the left sticker on the back"],["Sune",5,"R U R' U R U' R D R' U' R D' R2","Mirror or inverse",[["R2 D' R U' R' D R U' R U R' U R","Mirror or inverse"],["R U R' U' R' F R F' R U R' U R U2 R'","Common"],["L2 D' L U' L' D L U' L U L' U L","Mirror or inverse"]],"BURUUUUULBBURRRRRRFRUFFFFFFDDDDDDDDDRLLLLLLLLFFUBBBBBB","Left: opposite colors","The left sticker on the right is opposite the left sticker on the front"],["Sune",6,"L' U2 L U2 L F' L' F","Common",[["R' U2 R U2 R B' R' B","Mirror or inverse"],["R' U2 R U2 L U' R' U x U","Mirror or inverse"],["L' U2 L U2 R U' L' U x' U","Mirror or inverse"]],"LUFUUFULBRUURRRRRRRUUFFFFFFDDDDDDDDDBRFLLLLLLLBUBBBBBB","Left: opposite colors","The left sticker on the right matches the left sticker on the front"],["Anti-Sune",1,"R' U' R U' R' U2 R","Kian Mansour",[["R U2 R' U' R U' R'","Common"],["L' U' L U' L' U2 L","Mirror or inverse"],["L U2 L' U' L U' L'","Mirror or inverse"]],"FUUUUURUBURLRRRRRRULLFFFFFFDDDDDDDDDUBBLLLLLLFFRBBBBBB","Back: adjacent colors","The right sticker on the right matches the right sticker on the front"],["Anti-Sune",2,"R' U' R U' R' U R' F R F' U R","Kian Mansour",[["R U2 R' F R' F' R U' R U' R'","Common"],["L' U' L U' L F' L' F L' U2 L","Mirror or inverse"],["L U F' L F L' U L' U' L U' L'","Mirror or inverse"]],"FLUUUBLUBUURRRRRRRURLFFFFFFDDDDDDDDDUFFLLLLLLBURBBBBBB","Back: adjacent colors","The right sticker on the right is opposite the right sticker on the front"],["Anti-Sune",3,"F' L F L' U2 L' U2 L","Kian Mansour",[["B' R B R' U2 R' U2 R","Mirror or inverse"],["U' x' U' R U L' U2 R' U2 R","Common"],["U' x U' L U R' U2 L' U2 L","Mirror or inverse"]],"FUUUURBFRUULRRRRRRUUBFFFFFFDDDDDDDDDUBLLLLLLLFLRBBBBBB","Back: adjacent colors","The right sticker on the right matches the right sticker on the left"],["Anti-Sune",4,"R' F R F' r U r'","Kian Mansour",[["L' U R U' L U R'","Kian Mansour"],["l' U l F' L F L'","Mirror or inverse"],["R' U L U' R U L'","Mirror or inverse"]],"BFUUURFFRUULRRRRRRUUBFFFFUFDLDDDDDDDUBRLLLLLLFDLBBBBBB","Back: adjacent colors","The right sticker on the right is opposite the right sticker on the left"],["Anti-Sune",5,"R2 D R' U R D' R' U R' U' R U' R'","Kian Mansour",[["R U2 R' U' R U' R' F R' F' R U R U' R'","Mirror or inverse"],["L2 D L' U L D' L' U L' U' L U' L'","Mirror or inverse"],["L' U' L U' L' U L' D' L U L' D L2","Mirror or inverse"]],"BUUUUULURUFFRRRRRRUBBFFFFFFDDDDDDDDDURFLLLLLLRLLBBBBBB","Back: opposite colors","The right sticker on the right is opposite the right sticker on the front"],["Anti-Sune",6,"R U2 R' U2 R' F R F'","Kian Mansour",[["L U2 L' U2 L' B L B'","Mirror or inverse"],["L U2 L' U2 R' U L U' x U'","Mirror or inverse"]],"RUUUURFFBUULRRRRRRUULFFFFFFDDDDDDDDDUBRLLLLLLFLBBBBBBB","Back: opposite colors","The right sticker on the right matches the right sticker on the front"],["Pi",1,"R U2 R2 U' R2 U' R2 U2 R","Common",[["F R U R' U' R U R' U' F'","Common"],["R' U2 R2 U R2 U R2 U2 R'","Mirror or inverse"],["F U R U' R' U R U' R' F'","Mirror or inverse"]],"FULUUUBULBRFRRRRRRRBUFFFFFFDDDDDDDDDUFULLLLLLULRBBBBBB","Right: opposite colors","Top front row: adjacent colors"],["Pi",2,"R' U' R' F R F' R U' R' U2 R","Kian Mansour",[["R' F' U' F U' R U R' U R","Common"],["R' U2 R U R' F R' F' R U R","Mirror or inverse"],["R' U' R U' R' U F' U F R","Mirror or inverse"]],"BLLUUUBRRFBFRRRRRRRUUFFFFFFDDDDDDDDDUFULLLLLLUULBBBBBB","Right: headlights","Top front row: adjacent colors"],["Pi",3,"r U' r2 D' r U r' D r2 U r'","Common",[["r' U r2 D r' U' r D' r2 U' r","Mirror or inverse"],["R U' L' U R' U L U L' U L","Common"],["L' U R U' L U' R' U' R U' R'","Mirror or inverse"]],"RULRUURDLBFFRRRRRRFFUFFFFUFDLDDDDDDDUUULLLLLLUBBBBBBBB","Right: opposite colors","Top front row: opposite colors"],["Pi",4,"R' F R U F U' R U R' U' F'","Kian Mansour",[["F R' F' R U2 F R' F' R2 U2 R'","Mirror or inverse"],["L F' L' U' F' U L' U' L U F","Mirror or inverse"],["F' L F L' U2 F' L F L2 U2 L","Mirror or inverse"]],"LURUUFRFLBUBRRRRRRFDUFFFFBFDUDDDDDDDURULLLLLLULFBBBBBB","Right: headlights","Top front row: opposite colors"],["Pi",5,"R U2 R' U2 R' F R2 U R' U' F'","Common",[["R U2 R' U' R U R' U2 R' F R F'","Common"],["R U R' U F2 R U2 R' U2 R' F2 R","Mirror or inverse"],["F' U' L' U L2 F L' U2 L' U2 L","Mirror or inverse"]],"LFBUUUBBRFLLRRRRRRRUUFFFFFFDDDDDDDDDURULLLLLLUUFBBBBBB","Right: adjacent colors","Top diagonal from back-left to front-right: opposite colors"],["Pi",6,"F R' F' R U2 R U' R' U R U2 R'","Kian Mansour",[["R' F2 R U2 R U2 R' F2 U' R U' R'","Common"],["F U R U' R2 F' R U2 R U2 R'","Mirror or inverse"],["L' U2 L U2 L F' L2 U' L U F","Mirror or inverse"]],"LFFUURBULBURRRRRRRRBUFFFFFFDDDDDDDDDULULLLLLLUUFBBBBBB","Right: adjacent colors","Top diagonal from back-left to front-right: matching colors"],["H",1,"R U2 R' U' R U R' U' R U' R'","Common",[["R U R' U R U' R' U R U2 R'","Mirror or inverse"],["R' U2 R U R' U' R U R' U R","Mirror or inverse"],["L' U2 L U L' U' L U L' U L","Mirror or inverse"]],"BUFUUUBUFLBRRRRRRRUFUFFFFFFDDDDDDDDDRLLLLLLLLURUBBBBBB","Left: opposite colors","Right: opposite colors"],["H",2,"F R U R' U' R U R' U' R U R' U' F'","Common",[["F U R U' R' U R U' R' U R U' R' F'","Mirror or inverse"],["F' L' U' L U L' U' L U L' U' L U F","Mirror or inverse"],["F' U' L' U L U' L' U L U' L' U L F","Mirror or inverse"]],"BUBUUUFUFLRLRRRRRRUFUFFFFFFDDDDDDDDDRLRLLLLLLUBUBBBBBB","Left: headlights","Right: headlights"],["H",3,"r U' r2 D' r U' r' D r2 U r'","Kian Mansour",[["r' U r2 D r' U r D' r2 U' r","Mirror or inverse"],["R' F U R U' R2 F' R2 U R' U' R","Common"],["R U R' U R U L' U R' U' L","Mirror or inverse"]],"FFBUUURRRFFLRRRRRRUUUFFFFBFDUDDDDDDDLLBLLLLLLUDUBBBBBB","Turn it so you see: Left: adjacent colors, Top front row: matching colors",null],["H",4,"R U2 R2 F R F' U2 R' F R F'","Common",[["F U R U' R' U F' U' R' F' R","Mirror or inverse"],["F' U' L' U L U' F U L F L'","Mirror or inverse"],["L' U2 L2 F' L' F U2 L F' L' F","Mirror or inverse"]],"BLLBUFBRRFUFRRRRRRUUUFFFFFFDDDDDDDDDRULLLLLLLUUUBBBBBB","Turn it so you see: Left: opposite colors, Right: headlights",null],["U",1,"F U R U' R' F'","Common",[["F R U R' U' F'","Common"],["R' U' F R' F' R U R","Common"],["F' L' U' L U F","Mirror or inverse"]],"RFUBUURUUFRBRRRRRRFLLFFFFFFDDDDDDDDDUUULLLLLLLUBBBBBBB","Front: adjacent colors","Right: opposite colors"],["U",2,"R2 F U' F U F2 R2 U' R' F R","Kian Mansour",[["F2 R U' R' U R U R2 F' R F'","Mirror or inverse"],["L2 F' U F' U' F2 L2 U L F' L'","Mirror or inverse"],["F2 L' U L U' L' U' L2 F L' F","Mirror or inverse"]],"RUUUUFLUUFDFRRRRRRBFLFFFFUFDRDDDDDDDULULLLLLLRBBBBBBBB","Front: adjacent colors","Right: headlights"],["U",3,"F R2 D R' U R D' R2 U' F'","Kian Mansour",[["F U R2 D R' U' R D' R2 F'","Mirror or inverse"],["F' L2 D' L U' L' D L2 U F","Mirror or inverse"],["F' U' L2 D' L U L' D L2 F","Mirror or inverse"]],"BFUUUUBRUFBFRRRRRRRULFFFFFFDDDDDDDDDULULLLLLLRULBBBBBB","Front: opposite colors","Right: headlights"],["U",4,"r U' r' U r' D' r U' r' D r","Kian Mansour",[["r' U r U' r D r' U r D' r'","Mirror or inverse"],["l' U l U' l D l' U l D' l'","Mirror or inverse"],["l U' l' U l' D' l U' l' D l","Mirror or inverse"]],"FFUBUUBUUFRBRRRRRRRLLFFFFFFDUDDDDDDDUUULLLLLLLDRBBBBBB","Front: opposite colors","Right: opposite colors"],["U",5,"R2 D' R U2 R' D R U2 R","Kian Mansour",[["L2 D' L U2 L' D L U2 L","Mirror or inverse"],["L U2 L' U' L2 F L' U' L' U L F' L' U'","Mirror or inverse"]],"BUUUUURUUFFRRRRRRRFLLFFFFFFDDDDDDDDDUBULLLLLLBRLBBBBBB","Front: adjacent colors","The left sticker on the front is opposite the left sticker on the back"],["U",6,"R2 D R' U2 R D' R' U2 R'","Kian Mansour",[["L2 D L' U2 L D' L' U2 L'","Mirror or inverse"],["R' U2 R U R2 F' R U R U' R' F R U","Mirror or inverse"],["L' U2 L U L2 B' L U L U' L' B L U","Mirror or inverse"]],"RUUUUUFUURBBRRRRRRLRFFFFFFFDDDDDDDDDUFULLLLLLLLBBBBBBB","Front: adjacent colors","The left sticker on the front matches the left sticker on the back"],["T",1,"R U R' U' R' F R F'","Common",[["F' U' F U L F L'","Mirror or inverse"],["L U F' U' L' U L F L'","Mirror or inverse"],["F' L' U L U' L' U' L F","Mirror or inverse"]],"FFUUUURRURBBRRRRRRUUFFFFFFFDDDDDDDDDLLBLLLLLLLUUBBBBBB","Left: adjacent colors","The left sticker on the right is opposite the left sticker on the left"],["T",2,"L' U' L U L F' L' F","Kian Mansour",[["F U F' U' R' F' R","Mirror or inverse"],["R' U' F U R U' R' F' R","Mirror or inverse"],["F R U' R' U R U R' F'","Mirror or inverse"]],"LLUUUUFFUBBLRRRRRRUURFFFFFFDDDDDDDDDBRRLLLLLLFUUBBBBBB","Left: adjacent colors","The left sticker on the right matches the left sticker on the left"],["T",3,"r2 D' r U r' D r2 U' r' U' r","Kian Mansour",[["r' U r U r2 D' r U' r' D r2","Mirror or inverse"],["r2 D r' U' r D' r2 U r U r'","Mirror or inverse"],["l2 D l' U' l D' l2 U l U l'","Mirror or inverse"]],"LUUUULRRURULRRRRRRUUFFFFFFFDDDDDDDDDBBBLLLLLLFFUBBBBBB","Left: headlights","Right: opposite colors"],["T",4,"F R' F R2 U' R' U' R U R' F2","Kian Mansour",[["R' F' R U R2 F2 U' F' U F' R2","Mirror or inverse"],["L F L' U' L2 F2 U F U' F L2","Mirror or inverse"],["F' L F' L2 U L U L' U' L F2","Mirror or inverse"]],"LFUUUBLUURURRRRRRRURFFFFFFFDDDDDDDDDBLFLLLLLLBUUBBBBBB","Left: opposite colors","Right: headlights"],["T",5,"r' D' r U r' D r U' r U r'","Kian Mansour",[["r D r' U' r D' r' U r' U' r","Mirror or inverse"],["l D l' U' l D' l' U l' U' l","Mirror or inverse"],["l' D' l U l' D l U' l U l'","Mirror or inverse"]],"BDUUUUBBURLLRRRRRRUUFFFFFUFDRDDDDDDDRFLLLLLLLFFUBBBBBB","Left: opposite colors","Right: opposite colors"],["T",6,"r' U r U2 R2 F R F' R","Kian Mansour",[["R' F R' F' R2 U2 r' U' r","Mirror or inverse"],["l U' l' U2 L2 F' L' F L'","Mirror or inverse"],["L F' L F L2 U2 l U l'","Mirror or inverse"]],"RUUUUULBUBBBRRRRRRUDRFFFFFFDDDDDDDRDFFFLLLLLLLLUBBBBUB","Left: headlights","Right: headlights"],["L",1,"R' F R U F U' F'","Common",[["R' F R U R' U' F' U R","Common"],["F R U' R' U' R U R' F'","Common"],["F' L F L' U' L' U L","Mirror or inverse"]],"UUBUUFFFUFDURRRRRRUULFFFFRFDUDDDDDDDLLRLLLLLLRBBBBBBBB","Left: opposite colors","Top diagonal from back-right to front-left: opposite colors"],["L",2,"F R' F' R U R U' R'","Common",[["L F' L' U' F' U F","Mirror or inverse"],["L F' L' U' L U F U' L'","Mirror or inverse"],["F' L' U L U L' U' L F","Mirror or inverse"]],"UUFUUFBBURUURRRRRRUUFFFFFFFDDDDDDDDDBLLLLLLLLLRRBBBBBB","Left: adjacent colors","Top diagonal from back-right to front-left: opposite colors"],["L",3,"R U2 R2 F R F' R U2 R'","Common",[["R U2 R' F R' F' R2 U2 R'","Mirror or inverse"],["L' U2 L2 F' L' F L' U2 L","Mirror or inverse"],["L' U2 L F' L F L2 U2 L","Mirror or inverse"]],"URRBUUBUUBLURRRRRRUFRFFFFFFDDDDDDDDDFULLLLLLLFULBBBBBB","Left: adjacent colors","The right sticker on the front is opposite the right sticker on the left"],["L",4,"R U2 R' U' R U R' U' R U R' U' R U' R'","Kian Mansour",[["R U R' U R U' R' U R U' R' U R U2 R'","Common"],["R' U2 R U R' U' R U R' U' R U R' U R","Mirror or inverse"],["R' U' R U' R' U R U' R' U R U' R' U2 R","Mirror or inverse"]],"UUBUUULUURLURRRRRRUBFFFFFFFDDDDDDDDDLRFLLLLLLRFBBBBBBB","Left: adjacent colors","The right sticker on the front matches the right sticker on the left"],["L",5,"R' U2 R' D' R U2 R' D R2","Kian Mansour",[["L' U2 L' D' L U2 L' D L2","Mirror or inverse"],["U L F L' U' L U L F' L2 U L U2 L'","Mirror or inverse"],["U R B R' U' R U R B' R2 U R U2 R'","Mirror or inverse"]],"UUFUUUFUULFURRRRRRULBFFFFFFDDDDDDDDDBBRLLLLLLLRRBBBBBB","Left: adjacent colors","Top diagonal from back-right to front-left: matching colors"],["L",6,"R U2 R D R' U2 R D' R2","Kian Mansour",[["L U2 L D L' U2 L D' L2","Mirror or inverse"],["U' R' F' R U R' U' R' F R2 U' R' U2 R","Common"],["U' L' B' L U L' U' L' B L2 U' L' U2 L","Mirror or inverse"]],"UUFUUUFUUBRURRRRRRUFRFFFFFFDDDDDDDDDLLRLLLLLLLBBBBBBBB","Left: opposite colors","Top diagonal from back-right to front-left: matching colors"],["O",1,"R U R' F' R U R' U' R' F R2 U' R'","Kian Mansour",[["R U2 R' U' R U2 L' U R' U' L","Common"],["R U R2 F' R U R U' R' F R U' R'","Mirror or inverse"],["R U R' U' R' F R2 U' R' U' R U R' F'","Common"]],"UUUUUUUUUBFFRRRRRRFRRFFFFFFDDDDDDDDDLLLLLLLLLRBBBBBBBB","Headlights on one side; hold it so left: headlights",null],["O",2,"F R U' R' U' R U R' F' R U R' U' R' F R F'","Common",[["F R' F' R U R U' R' F R U' R' U R U R' F'","Mirror or inverse"],["F' L' U L U L' U' L F L' U' L U L F' L' F","Mirror or inverse"],["F' L F L' U' L' U L F' L' U L U' L' U' L F","Mirror or inverse"]],"UUUUUUUUULRRRRRRRRFFBFFFFFFDDDDDDDDDRBLLLLLLLBLFBBBBBB","No headlights on any side; hold it so the left sticker on the right is opposite the left sticker on the left",null]];
 for (const [set, n, alg, src, alts, st, t1, t2] of CM_DATA){ const nm = set==='O' ? 'Oriented' : set;
   CASES.push({id:'CMLL-'+set+'-'+n, g:'CMLL', set:'CMLL '+set, name:nm+' '+n, nick:'', alg, src, alts:alts.map(([a, s2])=>({alg:a, src:s2})), goal:'cmll', state:st.split(''), cll:nm+' '+n, tip:t1 && t2 ? t1+' · '+t2 : ''}); }
-CASES.forEach(c=>{ c.full = c.g==='ZBLL' ? 'ZBLL '+c.name : c.g==='CMLL' ? 'CMLL '+c.name : c.g==='PLL' ? c.name+' perm' : c.g==='2-look' ? c.name+' ('+(SET_SHORT[c.set]||c.set).toLowerCase()+')' : c.name; });
+// LSE (Roux): EO (4a), centers-off EO, 4b and 4c, each with its shortest M and U solution (checked against the solver's distance tables).
+// [set, number, alg, state]
+const LSE_DATA = [["EO",1,"M' U M'","UUULURUFURURRRRRRRFUFFFFFDFDFDDDDDDDLULLLLLLLBBBBBBBBB"],["EO",2,"M U M'","UBULURUUURURRRRRRRFFFFFFFFFDDDDDDDBDLULLLLLLLBUBBBBBDB"],["EO",3,"M2 U M U M'","UUULUUUFURRRRRRRRRFUFFFFFDFDFDDDDDBDLULLLLLLLBBBBBBBDB"],["EO",4,"M U' M' U2 M U M'","UUULUUUFURRRRRRRRRFUFFFFFFFDDDDDDDDDLULLLLLLLBBBBBBBBB"],["EO",5,"M' U M U' M' U M'","UBUUUUUFURRRRRRRRRFUFFFFFFFDDDDDDDDDLLLLLLLLLBUBBBBBBB"],["EO",6,"M' U2 M' U2 M' U M'","UBULURUFURURRRRRRRFUFFFFFFFDDDDDDDDDLULLLLLLLBUBBBBBBB"],["EO",7,"M' U M U M' U M'","UBUUUUUUURRRRRRRRRFFFFFFFDFDFDDDDDDDLLLLLLLLLBUBBBBBBB"],["EO",8,"M' U M' U M U M'","UUUUUUUFURRRRRRRRRFUFFFFFFFDDDDDDDBDLLLLLLLLLBBBBBBBDB"],["EO",9,"M' U M' U' M U M'","UUUUUUUUURRRRRRRRRFFFFFFFDFDFDDDDDBDLLLLLLLLLBBBBBBBDB"],["EO",10,"M' U2 M' U2 M U M'","UUULURUUURURRRRRRRFFFFFFFDFDFDDDDDBDLULLLLLLLBBBBBBBDB"],["EO",11,"M' U M' U M U M' U2 M' U M'","UBULURUFURURRRRRRRFUFFFFFDFDFDDDDDBDLULLLLLLLBUBBBBBDB"],["EOx",1,"M'","UBUUBUUFUBRBRRRRRRRURFUFFDFDFDDFDDBDFLFLLLLLLLULBDBBDB"],["EOx",2,"M2 U M'","UBULBRUFUBUBRRRRRRRURFUFFFFDDDDFDDDDFUFLLLLLLLULBDBBBB"],["EOx",3,"M U M U M'","UUULBUUFUBRBRRRRRRRURFUFFFFDDDDFDDDDFUFLLLLLLLBLBDBBBB"],["EOx",4,"M U' M' U M'","UUULBUUUUBRBRRRRRRRFRFUFFDFDFDDFDDDDFUFLLLLLLLBLBDBBBB"],["EOx",5,"M' U2 M' U M'","UBULBRUUUBUBRRRRRRRFRFUFFDFDFDDFDDDDFUFLLLLLLLULBDBBBB"],["EOx",6,"M' U M U M'","UUULBUUUUBRBRRRRRRRFRFUFFFFDDDDFDDBDFUFLLLLLLLBLBDBBDB"],["EOx",7,"M' U2 M U M'","UUULBRUFUBUBRRRRRRRURFUFFFFDDDDFDDBDFUFLLLLLLLBLBDBBDB"],["EOx",8,"M2 U' M' U2 M U M'","UUULBUUFUBRBRRRRRRRURFUFFDFDFDDFDDBDFUFLLLLLLLBLBDBBDB"],["EOx",9,"M' U M' U2 M' U2 M U M'","UUUUBUUUUBRBRRRRRRRFRFUFFFFDDDDFDDDDFLFLLLLLLLBLBDBBBB"],["EOx",10,"M' U M U M' U2 M' U M'","UBUUBUUFUBRBRRRRRRRURFUFFFFDDDDFDDDDFLFLLLLLLLULBDBBBB"],["EOx",11,"M' U M' U M' U2 M U M'","UUUUBUUUUBRBRRRRRRRFRFUFFDFDFDDFDDBDFLFLLLLLLLBLBDBBDB"],["EOx",12,"M' U M' U M U' M' U M'","UBULBRUFUBUBRRRRRRRURFUFFDFDFDDFDDBDFUFLLLLLLLULBDBBDB"],["4b",1,"U","UUUUUUUUUFBFRRRRRRLLLFFFFBFDDDDDDDDDBFBLLLLLLRRRBBBBFB"],["4b",2,"U","UUUUDUUUUFBFRRRRRRLLLFBFFBFDDDDUDDDDBFBLLLLLLRRRBFBBFB"],["4b",3,"M2 U'","UDUUUDUUUBBBRRRRRRRFRFFFFLFDUDDDDDUDFBFLLLLLLLFLBBBBRB"],["4b",4,"M2 U'","UDUUDDUUUBBBRRRRRRRFRFBFFLFDUDDUDDUDFBFLLLLLLLFLBFBBRB"],["4b",5,"M2 U","UDUUUDUUUFFFRRRRRRLFLFFFFRFDUDDDDDUDBBBLLLLLLRBRBBBBLB"],["4b",6,"M2 U","UDUUDDUUUFFFRRRRRRLFLFBFFRFDUDDUDDUDBBBLLLLLLRBRBFBBLB"],["4b",7,"M2 U2 M2 U","UUUUUUUUUBBBRRRRRRRLRFFFFBFDDDDDDDDDFFFLLLLLLLRLBBBBFB"],["4b",8,"M2 U2 M2 U","UUUUDUUUUBBBRRRRRRRLRFBFFBFDDDDUDDDDFFFLLLLLLLRLBFBBFB"],["4b",9,"M2 U' M2 U","UUUUUUUUURBRRRRRRRFLFFFFFFFDDDDDDDDDLFLLLLLLLBRBBBBBBB"],["4b",10,"M2 U M2 U","UUUUUUUUULBLRRRRRRBLBFFFFFFDDDDDDDDDRFRLLLLLLFRFBBBBBB"],["4b",11,"M2 U' M2 U","UUUUDUUUURBRRRRRRRFLFFBFFFFDDDDUDDDDLFLLLLLLLBRBBFBBBB"],["4b",12,"M2 U M2 U","UUUUDUUUULBLRRRRRRBLBFBFFFFDDDDUDDDDRFRLLLLLLFRFBFBBBB"],["4b",13,"M' U2 M' U'","UUUUUDUUUFFFRRRRRRLLLFFFFBFDDDDDDDUDBFBLLLLLLRBRBBBBRB"],["4b",14,"M U2 M' U","UUUUUDUUUBFBRRRRRRRLRFFFFBFDDDDDDDUDFFFLLLLLLLBLBBBBRB"],["4b",15,"M' U2 M' U'","UUUUDDUUUFFFRRRRRRLLLFBFFBFDDDDUDDUDBFBLLLLLLRBRBFBBRB"],["4b",16,"M U2 M' U","UUUUDDUUUBFBRRRRRRRLRFBFFBFDDDDUDDUDFFFLLLLLLLBLBFBBRB"],["4b",17,"M U2 M U","UUUUUDUUUBBBRRRRRRRFRFFFFRFDUDDDDDDDFBFLLLLLLLLLBBBBFB"],["4b",18,"M' U2 M U'","UUUUUDUUUFBFRRRRRRLFLFFFFRFDUDDDDDDDBBBLLLLLLRLRBBBBFB"],["4b",19,"M U2 M U","UUUUDDUUUBBBRRRRRRRFRFBFFRFDUDDUDDDDFBFLLLLLLLLLBFBBFB"],["4b",20,"M' U2 M U'","UUUUDDUUUFBFRRRRRRLFLFBFFRFDUDDUDDDDBBBLLLLLLRLRBFBBFB"],["4b",21,"M' U2 M U","UUUUUDUUUBFBRRRRRRRFRFFFFLFDUDDDDDDDFBFLLLLLLLRLBBBBBB"],["4b",22,"M U2 M U'","UUUUUDUUUFFFRRRRRRLFLFFFFLFDUDDDDDDDBBBLLLLLLRRRBBBBBB"],["4b",23,"M' U2 M U","UUUUDDUUUBFBRRRRRRRFRFBFFLFDUDDUDDDDFBFLLLLLLLRLBFBBBB"],["4b",24,"M U2 M U'","UUUUDDUUUFFFRRRRRRLFLFBFFLFDUDDUDDDDBBBLLLLLLRRRBFBBBB"],["4b",25,"M U2 M' U'","UUUUUDUUUFBFRRRRRRLRLFFFFFFDDDDDDDUDBFBLLLLLLRBRBBBBLB"],["4b",26,"M' U2 M' U","UUUUUDUUUBBBRRRRRRRRRFFFFFFDDDDDDDUDFFFLLLLLLLBLBBBBLB"],["4b",27,"M U2 M' U'","UUUUDDUUUFBFRRRRRRLRLFBFFFFDDDDUDDUDBFBLLLLLLRBRBFBBLB"],["4b",28,"M' U2 M' U","UUUUDDUUUBBBRRRRRRRRRFBFFFFDDDDUDDUDFFFLLLLLLLBLBFBBLB"],["4b",29,"M' U2 M' U M2 U'","UUUUUDUUULFLRRRRRRBFBFFFFRFDUDDDDDDDRBRLLLLLLFLFBBBBBB"],["4b",30,"M' U2 M' U' M2 U'","UUUUUDUUURFRRRRRRRFFFFFFFRFDUDDDDDDDLBLLLLLLLBLBBBBBBB"],["4b",31,"M' U2 M' U M2 U'","UUUUDDUUULFLRRRRRRBFBFBFFRFDUDDUDDDDRBRLLLLLLFLFBFBBBB"],["4b",32,"M' U2 M' U' M2 U'","UUUUDDUUURFRRRRRRRFFFFBFFRFDUDDUDDDDLBLLLLLLLBLBBFBBBB"],["4b",33,"M' U2 M U' M2 U'","UUUUUDUUURBRRRRRRRFLFFFFFFFDDDDDDDUDLFLLLLLLLBBBBBBBRB"],["4b",34,"M' U2 M U M2 U'","UUUUUDUUULBLRRRRRRBLBFFFFFFDDDDDDDUDRFRLLLLLLFBFBBBBRB"],["4b",35,"M' U2 M U' M2 U'","UUUUDDUUURBRRRRRRRFLFFBFFFFDDDDUDDUDLFLLLLLLLBBBBFBBRB"],["4b",36,"M' U2 M U M2 U'","UUUUDDUUULBLRRRRRRBLBFBFFFFDDDDUDDUDRFRLLLLLLFBFBFBBRB"],["4b",37,"M2 U' M' U2 M U","UUUUUUUUULRLRRRRRRBFBFFFFBFDDDDDDDDDRBRLLLLLLFLFBBBBFB"],["4b",38,"M2 U' M U2 M U'","UUUUUUUUURRRRRRRRRFFFFFFFBFDDDDDDDDDLBLLLLLLLBLBBBBBFB"],["4b",39,"M2 U' M' U2 M U","UUUUDUUUULRLRRRRRRBFBFBFFBFDDDDUDDDDRBRLLLLLLFLFBFBBFB"],["4b",40,"M2 U' M U2 M U'","UUUUDUUUURRRRRRRRRFFFFBFFBFDDDDUDDDDLBLLLLLLLBLBBFBBFB"],["4b",41,"M2 U M U2 M U","UUUUUUUUURBRRRRRRRFFFFFFFBFDDDDDDDDDLLLLLLLLLBRBBBBBFB"],["4b",42,"M2 U M' U2 M U'","UUUUUUUUULBLRRRRRRBFBFFFFBFDDDDDDDDDRLRLLLLLLFRFBBBBFB"],["4b",43,"M2 U M U2 M U","UUUUDUUUURBRRRRRRRFFFFBFFBFDDDDUDDDDLLLLLLLLLBRBBFBBFB"],["4b",44,"M2 U M' U2 M U'","UUUUDUUUULBLRRRRRRBFBFBFFBFDDDDUDDDDRLRLLLLLLFRFBFBBFB"],["4b",45,"M2 U' M' U2 M U'","UUUUUUUUURLRRRRRRRFFFFFFFFFDDDDDDDDDLBLLLLLLLBRBBBBBBB"],["4b",46,"M2 U' M U2 M U","UUUUUUUUULLLRRRRRRBFBFFFFFFDDDDDDDDDRBRLLLLLLFRFBBBBBB"],["4b",47,"M2 U' M' U2 M U'","UUUUDUUUURLRRRRRRRFFFFBFFFFDDDDUDDDDLBLLLLLLLBRBBFBBBB"],["4b",48,"M2 U' M U2 M U","UUUUDUUUULLLRRRRRRBFBFBFFFFDDDDUDDDDRBRLLLLLLFRFBFBBBB"],["4b",49,"M2 U M' U2 M U","UUUUUUUUURBRRRRRRRFFFFFFFFFDDDDDDDDDLRLLLLLLLBLBBBBBBB"],["4b",50,"M2 U M U2 M U'","UUUUUUUUULBLRRRRRRBFBFFFFFFDDDDDDDDDRRRLLLLLLFLFBBBBBB"],["4b",51,"M2 U M' U2 M U","UUUUDUUUURBRRRRRRRFFFFBFFFFDDDDUDDDDLRLLLLLLLBLBBFBBBB"],["4b",52,"M2 U M U2 M U'","UUUUDUUUULBLRRRRRRBFBFBFFFFDDDDUDDDDRRRLLLLLLFLFBFBBBB"],["4b",53,"M' U2 M U' M2 U","UUUUUDUUULFLRRRRRRBRBFFFFBFDDDDDDDUDRFRLLLLLLFBFBBBBLB"],["4b",54,"M' U2 M U M2 U","UUUUUDUUURFRRRRRRRFRFFFFFBFDDDDDDDUDLFLLLLLLLBBBBBBBLB"],["4b",55,"M' U2 M U' M2 U","UUUUDDUUULFLRRRRRRBRBFBFFBFDDDDUDDUDRFRLLLLLLFBFBFBBLB"],["4b",56,"M' U2 M U M2 U","UUUUDDUUURFRRRRRRRFRFFBFFBFDDDDUDDUDLFLLLLLLLBBBBFBBLB"],["4b",57,"M' U2 M' U M2 U","UUUUUDUUURBRRRRRRRFFFFFFFLFDUDDDDDDDLBLLLLLLLBRBBBBBFB"],["4b",58,"M' U2 M' U' M2 U","UUUUUDUUULBLRRRRRRBFBFFFFLFDUDDDDDDDRBRLLLLLLFRFBBBBFB"],["4b",59,"M' U2 M' U M2 U","UUUUDDUUURBRRRRRRRFFFFBFFLFDUDDUDDDDLBLLLLLLLBRBBFBBFB"],["4b",60,"M' U2 M' U' M2 U","UUUUDDUUULBLRRRRRRBFBFBFFLFDUDDUDDDDRBRLLLLLLFRFBFBBFB"],["4c",1,"M2","UDUUDUUDURRRRRRRRRFBFFBFFBFDUDDUDDUDLLLLLLLLLBFBBFBBFB"],["4c",2,"U2 M2 U2","UDUUDUUDURRRRRRRRRFFFFBFFFFDUDDUDDUDLLLLLLLLLBBBBFBBBB"],["4c",3,"M' U2 M' U2","UDUUDUUUURRRRRRRRRFFFFBFFBFDDDDUDDUDLLLLLLLLLBFBBFBBBB"],["4c",4,"U2 M U2 M","UDUUDUUUURRRRRRRRRFFFFBFFBFDUDDUDDDDLLLLLLLLLBBBBFBBFB"],["4c",5,"M2 U2 M2 U2","UUUUUUUUURRRRRRRRRFBFFFFFBFDDDDDDDDDLLLLLLLLLBFBBBBBFB"],["4c",6,"U2 M' U2 M","UDUUUUUUURRRRRRRRRFBFFFFFFFDUDDDDDDDLLLLLLLLLBFBBBBBBB"],["4c",7,"M U2 M' U2","UDUUUUUUURRRRRRRRRFBFFFFFFFDDDDDDDUDLLLLLLLLLBBBBBBBFB"],["4c",8,"M' U2 M U2","UUUUUUUDURRRRRRRRRFFFFFFFBFDUDDDDDDDLLLLLLLLLBFBBBBBBB"],["4c",9,"U2 M' U2 M'","UUUUDUUDURRRRRRRRRFFFFBFFBFDDDDUDDUDLLLLLLLLLBBBBFBBFB"],["4c",10,"U2 M U2 M'","UUUUUUUDURRRRRRRRRFBFFFFFFFDDDDDDDUDLLLLLLLLLBFBBBBBBB"],["4c",11,"M U2 M U2","UUUUDUUDURRRRRRRRRFBFFBFFFFDUDDUDDDDLLLLLLLLLBBBBFBBFB"],["4c",12,"M U2 M U2 M2","UDUUUUUUURRRRRRRRRFFFFFFFBFDDDDDDDUDLLLLLLLLLBFBBBBBBB"],["4c",13,"M2 U2 M' U2 M'","UDUUUUUUURRRRRRRRRFFFFFFFBFDUDDDDDDDLLLLLLLLLBBBBBBBFB"],["4c",14,"M' U2 M2 U2 M","UUUUDUUUURRRRRRRRRFBFFBFFBFDDDDUDDDDLLLLLLLLLBFBBFBBFB"],["4c",15,"M2 U2 M U2 M'","UDUUDUUUURRRRRRRRRFBFFBFFFFDUDDUDDDDLLLLLLLLLBFBBFBBBB"],["4c",16,"M' U2 M U2 M2","UDUUDUUUURRRRRRRRRFBFFBFFFFDDDDUDDUDLLLLLLLLLBBBBFBBFB"],["4c",17,"M U2 M' U2 M2","UUUUDUUDURRRRRRRRRFFFFBFFBFDUDDUDDDDLLLLLLLLLBFBBFBBBB"],["4c",18,"M2 U2 M U2 M","UUUUUUUDURRRRRRRRRFFFFFFFBFDDDDDDDUDLLLLLLLLLBBBBBBBFB"],["4c",19,"M' U2 M2 U2 M'","UDUUUUUDURRRRRRRRRFFFFFFFFFDUDDDDDUDLLLLLLLLLBBBBBBBBB"],["4c",20,"M2 U2 M' U2 M","UUUUDUUDURRRRRRRRRFBFFBFFFFDDDDUDDUDLLLLLLLLLBFBBFBBBB"],["4c",21,"M' U2 M' U2 M2","UUUUUUUDURRRRRRRRRFBFFFFFFFDUDDDDDDDLLLLLLLLLBBBBBBBFB"],["4c",22,"U2 M' U2 M2 U2 M' U2","UDUUUUUDURRRRRRRRRFBFFFFFBFDUDDDDDUDLLLLLLLLLBFBBBBBFB"],["4c",23,"M' U2 M2 U2 M' U2 M2 U2","UUUUDUUUURRRRRRRRRFFFFBFFFFDDDDUDDDDLLLLLLLLLBBBBFBBBB"]];
+{ const SET = {EO:'LSE EO', EOx:'LSE EOx', '4b':'LSE 4b', '4c':'LSE 4c'}, GOALK = {EO:'leo', EOx:'leo', '4b':'llr', '4c':'ldone'};
+  for (const [k, n, alg, st] of LSE_DATA){ const x = LSEK.read(st.split(''));
+    CASES.push({id:'LSE-'+k+'-'+n, g:'LSE', set:SET[k], name:lseName(k, x), nick:'', alg, src:'Shortest M and U', alts:[], goal:GOALK[k], state:st.split(''), tip:lseTip(k, x)}); } }
+CASES.forEach(c=>{ c.full = c.g==='ZBLL' ? 'ZBLL '+c.name : c.g==='CMLL' ? 'CMLL '+c.name : c.g==='LSE' ? SET_SHORT[c.set]+': '+c.name : c.g==='PLL' ? c.name+' perm' : c.g==='2-look' ? c.name+' ('+(SET_SHORT[c.set]||c.set).toLowerCase()+')' : c.name; });
 const BYID = Object.fromEntries(CASES.map(c=>[c.id,c]));
 // geometry helpers: which cubie each sticker is on
 const CUBIE = Cube.ST.map(s=>s.p.map((v,i)=>(v-s.n[i]*1)/2).map(Math.round).join(','));
@@ -5115,9 +5222,12 @@ const XYZ = CUBIE.map(k=>k.split(',').map(Number)), INM = XYZ.map(p=>p[0]===0), 
 const BLOCKS = XYZ.map((_,i)=>i).filter(i=>!INM[i] && !INU[i]), TOPC = XYZ.map((_,i)=>i).filter(i=>INU[i] && !INM[i] && XYZ[i][2]!==0);
 const blocksDone = s => BLOCKS.every(i=>s[i]===S0[i]);
 const cmllDone = s => blocksDone(s) && AUF.some(a=>{ const t = a ? Cube.apply(s,a) : s; return TOPC.every(i=>t[i]===S0[i]); });
-const GOAL = {full:fullDone, oll:ollDone, f2l:f2lSolved, eo:eoDone, cp:cpDone, cmll:cmllDone};
+// LSE goals: both blocks untouched and the six edges read as an LSE position
+const lseAt = s => blocksDone(s) ? LSEK.read(s) : null;
+const lseGoal = g => s => { const x = lseAt(s); return !!x && LSEK.GOALS[g](x); };
+const GOAL = {full:fullDone, oll:ollDone, f2l:f2lSolved, eo:eoDone, cp:cpDone, cmll:cmllDone, leo:lseGoal('eo'), llr:lseGoal('lr'), ldone:lseGoal('done')};
 // the top turn (if any) an alg needs first to reach its goal from this state; null if it doesn't
-function preFor(state, alg, goal){ try { Cube.parse(alg); } catch(e){ return null; } for (const a of AUF){ const t = recolor(Cube.reorient(Cube.apply(Cube.apply(state,a),alg)).s); if (GOAL[goal](t)) return a; } return null; }
+function preFor(state, alg, goal){ try { Cube.parse(alg); } catch(e){ return null; } for (const a of AUF){ const t = goal[0]==='l' ? Cube.apply(Cube.apply(state,a),alg) : recolor(Cube.reorient(Cube.apply(Cube.apply(state,a),alg)).s); if (GOAL[goal](t)) return a; } return null; }
 const validAlg = (c, alg) => preFor(c.state, alg, c.goal) !== null;
 const fitAlg = (c, alg) => { const p = preFor(c.state, alg, c.goal); return p ? Cube.simplify(p+' '+alg) : alg; };
 const rnd = n => Math.floor(Math.random()*n);
@@ -5218,7 +5328,8 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
 const ALL_CASES = CASES.slice(), ALL_GROUPS = GROUPS.slice();
 const zbOn = () => !!D.prefs.zbll;
 // Method (Settings): CFOP shows PLL, OLL, F2L, 2-look (and ZBLL when it's on); Roux shows its own sets. Progress on both is kept.
-const ROUX_G = ['CMLL'];
+const ROUX_G = ['CMLL','LSE'];
+const eolrOn = () => isRoux() && !!D.prefs.eolr;
 const isRoux = () => D.prefs.method==='roux';
 const groupOn = g => isRoux() ? ROUX_G.includes(g) : !ROUX_G.includes(g) && (g!=='ZBLL' || zbOn());
 function applyZB(){
@@ -5328,7 +5439,7 @@ function topColor(c, s, mode, cmap){ const C = v => COL(cmap ? cmap[v] : v);
     if (mode==='eo') return isEdgeIdx(k) && v==='U' ? C('U') : COL('X');
     if (mode==='cp') return f===0 ? (v==='U'?C('U'):COL('X')) : (k===0||k===2 ? C(v) : COL('X'));
     return C(v); }; }
-const modeOf = c => c.g==='ZBLL' ? 'zb' : c.g==='CMLL' ? 'cmll' : c.g==='OLL' || c.set==='Orient corners' ? 'oll' : c.set==='Orient edges' ? 'eo' : c.set==='Permute corners' ? 'cp' : 'pll';
+const modeOf = c => c.g==='ZBLL' ? 'zb' : c.g==='CMLL' ? 'cmll' : c.g==='LSE' ? 'lse' : c.g==='OLL' || c.set==='Orient corners' ? 'oll' : c.set==='Orient edges' ? 'eo' : c.set==='Permute corners' ? 'cp' : 'pll';
 // arrows: where each top piece goes when the alg runs
 function arrowsOf(c, alg, s){ try {
   let lab = Cube.apply(Cube.ST.map((_,i)=>i), alg); let st = Cube.apply(s, alg);
@@ -5340,7 +5451,7 @@ function arrowsOf(c, alg, s){ try {
   return moves; } catch(e){ return []; } }
 function topSVG(c, s, opts={}){
   const mode = opts.mode || modeOf(c), f = topColor(c, s, mode, opts.cmap);
-  let g = `<svg viewBox="0 0 120 120" class="diag" role="img" aria-label="${esc(c.full)}, top view">`;
+  let g = `<svg viewBox="0 0 120 ${mode==='lse' ? 186 : 120}" class="diag" role="img" aria-label="${esc(c.full)}, top view${mode==='lse' ? ' and the middle slice' : ''}">`;
   const o = 18, cell = 27.6;
   for (let r=0;r<3;r++) for (let k=0;k<3;k++) g += rect(o+k*cell, o+r*cell, cell-2, cell-2, f(r*3+k));
   // side stickers: back row along the top, front along the bottom, left and right down the sides
@@ -5349,6 +5460,8 @@ function topSVG(c, s, opts={}){
   sideRow(2, j=>o+j*cell, ()=>o+3*cell+2, cell-2, 11, [0,1,2]);
   sideRow(4, ()=>3, j=>o+j*cell, 11, cell-2, [0,1,2]);
   sideRow(1, ()=>o+3*cell+2, j=>o+j*cell, 11, cell-2, [2,1,0]);
+  // LSE: the middle slice below the front edge: front center, bottom-front edge (front, then bottom), bottom center, bottom-back edge (bottom, then back)
+  if (mode==='lse'){ let y = o+3*cell+16; for (const [i, gap] of [[22,0],[25,0],[28,3],[31,0],[34,0],[52,3]]){ y += gap; g += rect(o+cell, y, cell-2, 9, f(i)); y += 10; } }
   if (mode==='pll' || mode==='cp'){ const mv = opts.arrows || arrowsOf(c, fitAlg(c, algOf(c)), s);
     const ctr = i => [o + (i%3)*cell + (cell-2)/2, o + Math.floor(i/3)*cell + (cell-2)/2];
     const done = new Set(); let a = '';
@@ -5836,7 +5949,15 @@ const tiltOf = new Map();   // alg -> the turn that undoes how it leaves the cub
 function undoOnto(s, a){ if (!tiltOf.has(a)){ const ro = Cube.reorient(Cube.apply(S0, a)).rot; tiltOf.set(a, ro ? Cube.invert(ro) : ''); }
   const r = tiltOf.get(a); return recolor(Cube.apply(r ? Cube.apply(s, r) : s, Cube.invert(a))); }
 const undoSteps = (s, algs) => algs.filter(Boolean).reduce(undoOnto, s);
-function variant(c, alg){ const a = alg || fitAlg(c, algOf(c));
+// a fresh LSE position: the alg undone from a random position it ends in (EO: any oriented one; 4b: any with UL and UR solved)
+const EO_KEEP = ['U','U2',"U'",'M2',"M U2 M'","M' U2 M"];
+function lseVariant(c, alg){ const a = alg || fitAlg(c, algOf(c)); if (c.goal==='ldone') return c.state.slice();
+  let g = S0; if (c.goal==='leo'){ for (let k=0; k<14; k++) g = Cube.apply(g, pickOne(EO_KEEP)); }
+  else { for (let k=0; k<8; k++) g = Cube.apply(g, pickOne(['M2','U2 M2 U2'])); if (g[4]!==Cube.apply(c.state, a)[4]) g = Cube.apply(g, 'M2'); }
+  return Cube.apply(Cube.apply(g, Cube.invert(a)), pickOne(AUF)); }
+// a position whose centers aren't home (the middle slice turned): scramble it with the centers home, then turn the whole cube
+const scrFor = st => { const ro = Cube.reorient(st); return ro.rot ? Scr.forState(ro.s).then(x => x ? x + ' ' + Cube.invert(ro.rot) : x) : Scr.forState(st); };
+function variant(c, alg){ if (c.g==='LSE') return lseVariant(c, alg); const a = alg || fitAlg(c, algOf(c));
   return Cube.apply(undoSteps(S0, [...noiseFor(c), a]), pickOne(AUF)); }
 // ---- case timer ----
 const tG = new Set((D.prefs.tG||[]).filter(g=>GROUPS.includes(g))), tSel = new Set((D.prefs.tSel||[]).filter(s=>SETS.includes(s)));
@@ -5853,7 +5974,10 @@ function keepSess(){ D.recent = tSess.slice(0,40).map(x=>({id:x.c.id, base:x.bas
 loadSess();
 let tMode = ['weak','deck','random','daily'].includes(D.prefs.tMode) ? D.prefs.tMode : 'weak', tDeck = [], tFocus = null;
 let tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr', tPair = null;
-let tPrac = !isRoux() && ['cross','f2l'].includes(D.prefs.tPrac) ? D.prefs.tPrac : 'algs', pracLast = null;
+// what the Drill tab can practice besides algs: CFOP's cross and F2L, or Roux's EOLR and EOLRb (when they're on)
+const pracOK = v => isRoux() ? eolrOn() && ['eolr','eolrb'].includes(v) : ['cross','f2l'].includes(v);
+const isL = k => k==='eolr' || k==='eolrb';
+let tPrac = pracOK(D.prefs.tPrac) ? D.prefs.tPrac : 'algs', pracLast = null;
 const saveTPrefs = () => { D.prefs.tG=[...tG, ...(D.prefs.tG||[]).filter(g=>!tG.has(g) && ALL_GROUPS.includes(g) && !GROUPS.includes(g))]; D.prefs.tSel=[...tSel]; D.prefs.tStatus=tStatus; save(); tSummary(); };
 function tSummary(){ const st=[...tSel].filter(s=>tG.has(SET_G[s])), ml={weak:'Weak first',deck:'Shuffled deck',random:'Random',daily:'Daily'}[tMode]||'';
   const el=$('#tSummary'); if(!el) return; if(tMode==='daily' && !tFocus){ const d=ensureDaily(); el.textContent=`Daily · ${d.done.length} of ${d.ids.length} done`; return; }
@@ -5916,7 +6040,7 @@ function pickCase(l){ const prev=tCase; if(l.length===1) return l[0];
   const w=l.map(c=>c===prev?0:caseWeight(c)); let r=Math.random()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<l.length;i++){ r-=w[i]; if(r<=0 && w[i]>0) return l[i]; } return l.find(c=>c!==prev)||l[0]; }
 const cap = w => w[0].toUpperCase()+w.slice(1);
-const holdNote = (c, m) => { m = m || CN_MAPS[0]; const hold = `${cap(CNAME[m.U])} on top, ${CNAME[m.F]} in front.`; return c.g==='F2L' ? `${hold} The ${CNAME[m.D]} cross and three slots end up solved; the front-right pair is the case.` : c.goal==='cmll' ? `${hold} Both blocks end up solved, one on each side, with ${CNAME[m.D]} on the bottom. The top corners are the case; the top edges and middle slice stay mixed up.` : `${hold} F2L ends up solved with the ${CNAME[m.D]} cross on the bottom; the top is the case.`; };
+const holdNote = (c, m) => { m = m || CN_MAPS[0]; const hold = `${cap(CNAME[m.U])} on top, ${CNAME[m.F]} in front.`; return c.g==='F2L' ? `${hold} The ${CNAME[m.D]} cross and three slots end up solved; the front-right pair is the case.` : c.goal==='cmll' ? `${hold} Both blocks end up solved, one on each side, with ${CNAME[m.D]} on the bottom. The top corners are the case; the top edges and middle slice stay mixed up.` : c.g==='LSE' ? `${hold} Both blocks and the top corners end up solved (the corners may need a U turn); the last six edges are the case. If the scramble ends with x or x', do that turn too.` : `${hold} F2L ends up solved with the ${CNAME[m.D]} cross on the bottom; the top is the case.`; };
 function newScramble(){
   const my = ++tGen;
   if(tPrac!=='algs') return pracSetup(my);
@@ -5928,7 +6052,7 @@ function newScramble(){
     th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · from solved, yellow on top, green in front. Then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
   const c = tCase; $('#tScr').innerHTML='<span class="loading sk" role="status">'+(Scr.ready?'Building a scramble…':'Preparing scrambles…')+'</span>'; $('#tHold').hidden=true;
   const hm = cnOn() ? pickOne(CN_MAPS) : null;
-  Scr.forState(variant(c)).then(scr=>{ if (my!==tGen) return; if (!scr){ $('#tScr').innerHTML='<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; return; }
+  scrFor(variant(c)).then(scr=>{ if (my!==tGen) return; if (!scr){ $('#tScr').innerHTML='<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; return; }
     tReady=true; $('#tScr').textContent = scr; const th=$('#tHold'); th.hidden=false; th.textContent = holdNote(c, hm); });
 }
 // ---- alg attack: every alg in the picked sets, back to back, on one clock ----
@@ -5958,7 +6082,23 @@ const PRAC_W2 = {U:'D',D:'U',R:'L',L:'R',F:'F',B:'B'}, CR_LEVELS = ['any',2,3,4,
 const CR_HOLD = {D:'x2', U:'', F:"x'", B:'x', L:'z', R:"z'"}, CR_INV = {'':'', x2:'x2', "x'":'x', x:"x'", z:"z'", "z'":'z'}, CR_ORDER = ['D','U','F','B','L','R'];
 function crossBest(st){ let best = null; for (const col of (cnOn() ? CR_ORDER : ['D'])){ const rot = CR_HOLD[col], c = AutoSolve.engine.crossSearch(rot ? Cube.apply(st, rot) : st, 8); if (c===null) continue; const n = c ? c.split(' ').length : 0; if (!best || n < best.n) best = {col, rot, sol:c, n}; } return best; }
 let crLvl = CR_LEVELS.includes(D.prefs.crLevel) ? D.prefs.crLevel : 'any', pracCur = null, pracQ = null;
-const pracKey = () => (tPrac==='cross' ? 'cross-' : 'f2l') + (cnOn() ? 'cn' + (tPrac==='cross' ? '-' : '') : '') + (tPrac==='cross' ? crLvl : '');
+// EOLR drills: which EO cases (bits 0-10: the 11 with centers on, in Learn order; bit 11: all 12 with centers off)
+const LSE_EOS = () => ALL_CASES.filter(c=>c.set==='LSE EO'), LSE_EOXS = () => ALL_CASES.filter(c=>c.set==='LSE EOx');
+const lseMask = () => Number.isInteger(D.prefs.lseMask) && D.prefs.lseMask > 0 ? D.prefs.lseMask : (1<<11)-1;
+// an EO case is the same up to a turn of the top, so its key is the smallest over the four turns
+const eoKey = x => { let best = null; for (let k=0; k<4; k++){ const v = x.o.join('') + (x.c & 1); if (best===null || v < best) best = v; x = LSEK.step(x, LSEK.T[0]); } return best; };
+let EO_BY = null;
+const eoCaseOf = x => { if (!EO_BY){ EO_BY = {}; for (const c of [...LSE_EOS(), ...LSE_EOXS()]) EO_BY[eoKey(LSEK.read(c.state))] = c.id; } return EO_BY[eoKey(x)] || null; };
+const lseOK = () => { const m = lseMask(), ok = new Set(); LSE_EOS().forEach((c,i)=>{ if (m & (1<<i)) ok.add(c.id); }); if (m & (1<<11)) LSE_EOXS().forEach(c=>ok.add(c.id)); return ok; };
+const L_NAME = {eolr:'EOLR', eolrb:'EOLRb'};
+const eoLabel = id => { const c = BYID[id]; return c ? c.name + (c.set==='LSE EOx' ? ' (centers off)' : '') : id; };
+function lseGen(kind){ return new Promise(res=>setTimeout(()=>{ const goal = kind==='eolr' ? 'eolr' : 'lr', ok = lseOK(), d = LSEK.dist(goal);
+    for (let tries=0; tries<600; tries++){ const w = []; for (let k=0; k<30; k++) w.push(pickOne(LSEK.MOVES)); const st = Cube.apply(S0, w.join(' ')), x = LSEK.read(st);
+      if (!x || x.c===2) continue; const id = eoCaseOf(x); if (!id || !ok.has(id)) continue; const i = LSEK.enc(x); if (d[i]===0) continue;
+      const sol = LSEK.solutions(i, goal, 1)[0]; return res(scrFor(st).then(scr => scr ? {scr, st, best:{sol, n:mvCount(sol)}, key:kind+'-'+id, eo:id} : null)); }
+    res(null); }, 20)); }
+const lseHold = kind => `Yellow on top, green in front. Both blocks and the top corners are solved. ${kind==='eolr' ? 'Orient every edge and put UL and UR on the bottom' : 'Orient every edge and solve UL and UR'}, then stop the timer. If the scramble ends with x or x', do that turn too.`;
+const pracKey = () => isL(tPrac) ? (pracCur && pracCur.key) || (pracLast && pracLast.kind===tPrac && pracLast.key) || tPrac+'-LSE-EO-1' : (tPrac==='cross' ? 'cross-' : 'f2l') + (cnOn() ? 'cn' + (tPrac==='cross' ? '-' : '') : '') + (tPrac==='cross' ? crLvl : '');
 const mvCount = a => a ? a.split(' ').length : 0;
 const rTurns = n => { const out = []; let last = -1; while (out.length < n){ const f = rnd(6); if (f===last) continue; last = f; out.push('URFDLB'[f] + ['','2',"'"][rnd(3)]); } return out.join(' '); };
 function pracGen(kind, lvl){ const cn = cnOn(), key = pracKey();
@@ -5976,24 +6116,38 @@ function pracGen(kind, lvl){ const cn = cnOn(), key = pracKey();
       const scr = await Scr.forState(st.map(x=>PRAC_W2[x])); return scr ? {scr, st, best:{col:b.col, rot:b.rot, sol:mv.slice(cut).join(' '), n:lvl}, col:b.col, key} : null; }
     return null; })(); }
 const pracFetch = () => (pracQ = {key: pracKey(), p: pracGen(tPrac, crLvl)});
-function pracSetup(my){ if (cnOn() && crLvl===7){ crLvl = 6; D.prefs.crLevel = 6; save(); renderPrac(); } tCase = null; tReady = false; $('#tScr').closest('.scrbox').classList.remove('keep');
+function pracSetup(my){ if (isL(tPrac)) return lsePracSetup(my); if (cnOn() && crLvl===7){ crLvl = 6; D.prefs.crLevel = 6; save(); renderPrac(); } tCase = null; tReady = false; $('#tScr').closest('.scrbox').classList.remove('keep');
   $('#tScrLabel').textContent = 'Scramble'; $('#tNext').textContent = 'New scramble';
   const th = $('#tHold'); th.hidden = false; th.textContent = cnOn() ? (tPrac==='cross' ? 'White on top, green in front. Plan a cross on any color, then time it.' : 'White on top, green in front. One cross is already solved: hold it on the bottom, then time all four pairs.') : 'White on top, green in front, then turn it over (x2). ' + (tPrac==='cross' ? 'Plan the white cross, then time it.' : 'The white cross is solved: time all four pairs.');
   $('#tScr').innerHTML = '<span class="loading sk" role="status">' + (Scr.ready ? 'Building a scramble…' : 'Preparing scrambles…') + '</span>'; if (tState==='idle') $('#tHint').textContent = HINTS.idle;
   const q = pracQ && pracQ.key===pracKey() ? pracQ : pracFetch(); pracQ = null;
   q.p.then(r=>{ if (my!==tGen) return; if (!r){ $('#tScr').innerHTML = '<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; return; }
     pracCur = r; tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; if (tPrac==='f2l' && cnOn()) th.textContent = `White on top, green in front. The ${CNAME[r.col]} cross is solved: hold it on the bottom (${CR_HOLD[r.col] || 'no turn needed'}), then time all four pairs.`; if (tState==='idle') setTState('idle'); pracFetch(); }); }
+function lsePracSetup(my){ tCase = null; tReady = false; pracCur = null; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = 'Scramble'; $('#tNext').textContent = 'New scramble';
+  const th = $('#tHold'); th.hidden = false; th.textContent = lseHold(tPrac); if (tState==='idle') $('#tHint').textContent = HINTS.idle;
+  $('#tScr').innerHTML = '<span class="loading sk" role="status">' + (Scr.ready ? 'Building a scramble…' : 'Preparing scrambles…') + '</span>';
+  lseGen(tPrac).then(r=>{ if (my!==tGen) return; if (!r){ $('#tScr').innerHTML = '<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; return; }
+    pracCur = r; tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; th.textContent = lseHold(tPrac) + ` EO case: ${eoLabel(r.eo)}.`; if (tState==='idle') setTState('idle'); pracNote(); PC.render(); }); }
 function pracStats(key){ const a = (D.prac[key]||[]).map(x=>x[0]); if (!a.length) return null;
   const ao = k => { if (a.length < k) return null; const w = a.slice(-k).sort((x,y)=>x-y).slice(1, k-1); return w.reduce((p,q)=>p+q,0)/w.length; };
   return {n:a.length, best:Math.min(...a), ao5:ao(5), ao12:ao(12)}; }
 const pracLine = st => st ? [`best ${fmtA(st.best)}`, st.ao5!==null ? `ao5 ${fmtA(st.ao5)}` : '', st.ao12!==null ? `ao12 ${fmtA(st.ao12)}` : '', `${st.n} timed`].filter(Boolean).join(' · ') : '';
-function pracStop(ms){ const r = pracCur; if (!r) return; const key = pracKey(), a = D.prac[key] || (D.prac[key] = []), t = +(ms/1000).toFixed(2), ts = Math.round(Date.now()/1000), prior = a.map(x=>x[0]);
+function pracStop(ms){ const r = pracCur; if (!r) return; const key = r.key || pracKey(), a = D.prac[key] || (D.prac[key] = []), t = +(ms/1000).toFixed(2), ts = Math.round(Date.now()/1000), prior = a.map(x=>x[0]);
   const b = r.best || {col:r.col || 'D', rot:'x2', sol:'', n:0};
+  if (isL(tPrac)){ a.push([t, ts, r.scr, r.best.sol, r.eo, '']); if (a.length > 200) a.shift(); touchDay(); save(); PC.render();
+    pracLast = {kind:tPrac, key, eo:r.eo, sol:r.best.sol, scr:r.scr, st:r.st, t, ts, pb: prior.length>0 && t < Math.min(...prior)}; if (pracLast.pb) setTimeout(()=>celebrate($('#tTime')||$('#tResult')), 60); pracCur = null; renderPracRes(); newScramble(); return; }
   a.push(tPrac==='cross' ? [t, ts, r.scr, b.sol || '', b.col, b.rot || ''] : [t, ts, r.scr, '', r.col || 'D', '']); if (a.length > 200) a.shift(); touchDay(); save(); PC.render(); pracLast = {kind:tPrac, lvl:crLvl, key, hitKey:(cnOn() ? 'cn-' : '') + crLvl, cn:cnOn(), col:b.col, rot:b.rot, sol:b.sol, scr:r.scr, st:r.st, t, ts, rated:false, pb: prior.length>0 && t < Math.min(...prior)}; if (pracLast.pb) setTimeout(()=>celebrate($('#tTime')||$('#tResult')), 60); pracCur = null; renderPracRes(); newScramble(); }
-function pracNote(withStats){ const st = withStats===false ? null : pracStats(pracKey()), m = tPrac==='cross' ? D.crs[(cnOn() ? 'cn-' : '') + crLvl] : null;
+function pracNote(withStats){ if (isL(tPrac)){ const k = pracKey(), st = withStats===false ? null : pracStats(k), n = lseOK().size;
+    $('#pracNote').textContent = [`${n} EO case${n===1?'':'s'} picked`, st ? eoLabel(k.replace(/^eolrb?-/, '')) + ': ' + pracLine(st) : ''].filter(Boolean).join(' · '); return; } const st = withStats===false ? null : pracStats(pracKey()), m = tPrac==='cross' ? D.crs[(cnOn() ? 'cn-' : '') + crLvl] : null;
   $('#pracNote').textContent = [tPrac==='cross' ? (crLvl==='any' ? 'Fully random scrambles' + (cnOn() ? ', any color' : '') : `Every best cross${cnOn() ? ', on any color,' : ''} takes exactly ${crLvl} moves`) : cnOn() ? 'A cross on a random color is already solved' : 'The white cross is already solved', pracLine(st), m && m.n ? `best cross found ${m.c} of ${m.n} times` : ''].filter(Boolean).join(' · '); }
 function renderPracRes(){ const box = $('#tResult'), r = pracLast;
   if (!r || r.kind!==tPrac || (r.kind==='cross' && r.lvl!==crLvl)){ box.hidden = true; pracNote(); return; }
+  if (isL(r.kind)){ pracNote(false); const n = mvCount(r.sol); box.hidden = false;
+    box.innerHTML = `<div class="rhead"><h3>${L_NAME[r.kind]} · ${esc(eoLabel(r.eo))}</h3>${r.pb ? '<span class="tag pb">New best</span>' : ''}</div>
+      <div class="rtime"><span class="rbig">${fmtA(r.t)}</span><span class="stats">${pracLine(pracStats(r.key))}</span></div>
+      <p class="stats rscr">Scramble you solved: <span class="mono">${esc(r.scr)}</span></p>
+      <span class="label">Shortest ${L_NAME[r.kind]} · ${n} move${n===1?'':'s'}</span><div class="alg">${esc(r.sol)}</div>
+      <div class="ractions"><button class="linkbtn" data-pv3="1">Watch it in 3D</button><button class="linkbtn ghost" data-pdel="1">Delete</button></div>`; return; }
   pracNote(false);
   const n = mvCount(r.sol); box.hidden = false;
   box.innerHTML = `<div class="rhead"><h3>${r.kind==='cross' ? 'Cross' + (r.lvl==='any' ? '' : ` · ${r.lvl} moves`) : 'F2L'}</h3>${r.pb ? '<span class="tag pb">New best</span>' : ''}</div>
@@ -6004,31 +6158,40 @@ function renderPracRes(){ const box = $('#tResult'), r = pracLast;
     <div class="ractions"><button class="linkbtn" ${r.kind==='cross' ? 'data-pv3="1">Watch it in 3D' : 'data-pauto="1">Compare with the auto solver'}</button><button class="linkbtn ghost" data-pdel="1">Delete</button></div>`; }
 $('#tResult').addEventListener('click', e=>{ const r = pracLast; if (tPrac==='algs' || !r) return;
   const h = e.target.closest('[data-pr]'); if (h && !r.rated){ r.rated = true; const m = D.crs[r.hitKey] || (D.crs[r.hitKey] = {n:0, c:0}); m.n++; if (h.dataset.pr==='1') m.c++; save(); renderPracRes(); return; }
-  if (e.target.closest('[data-pv3]')){ pracView(r, 'cross'); return; }
+  if (e.target.closest('[data-pv3]')){ pracView(r, isL(r.kind) ? r.kind : 'cross'); return; }
   const au = e.target.closest('[data-pauto]'); if (au){ pracView(r, 'f2l', au); return; }
   if (e.target.closest('[data-pdel]')){ const a = D.prac[r.key]; let gone = [r.t, r.ts]; if (a){ const i = a.findIndex(x=>x[1]===r.ts && x[0]===r.t); if (i>=0) gone = a.splice(i,1)[0]; if (!a.length) delete D.prac[r.key]; } pracLast = null; save(); renderPracRes(); PC.render();
     Toast.show(`Deleted ${fmtA(r.t)}`, ()=>{ const b = D.prac[r.key] || (D.prac[r.key] = []); b.push(gone); b.sort((x,y)=>x[1]-y[1]); pracLast = r; save(); renderPracRes(); PC.render(); }); } });
 // the 3D view and auto solver, shared by the result card and the drill catalog
-function pracView(r, kind, el){ if (kind==='cross'){ const n = mvCount(r.sol); Viewer.openSolve('Cross: ' + r.scr, `Best cross · ${n} move${n===1?'':'s'}`, r.st, [...(r.rot ? [{label:`Hold ${CNAME[r.col]} on the bottom`, moves:r.rot, kind:'rot'}] : []), {label:`Cross (${CNAME[r.col]})`, moves:r.sol, kind:'cross'}]); }
+function pracView(r, kind, el){ if (isL(kind)){ const n = mvCount(r.sol); Viewer.openSolve(L_NAME[kind] + ': ' + r.scr, `Shortest ${L_NAME[kind]} · ${n} move${n===1?'':'s'}`, r.st, [{label:L_NAME[kind], moves:r.sol, kind:'cross'}], 'Drag to look around. Yellow on top, green in front; blocks and top corners are solved.'); return; }
+  if (kind==='cross'){ const n = mvCount(r.sol); Viewer.openSolve('Cross: ' + r.scr, `Best cross · ${n} move${n===1?'':'s'}`, r.st, [...(r.rot ? [{label:`Hold ${CNAME[r.col]} on the bottom`, moves:r.rot, kind:'rot'}] : []), {label:`Cross (${CNAME[r.col]})`, moves:r.sol, kind:'cross'}]); }
   else AutoSolve.run(Cube.apply(S0, r.scr).map(c=>PRAC_W2[c]), 'F2L: ' + r.scr, el); }
-const pracRec = rec => ({scr:rec[2], st:Cube.apply(S0, rec[2]).map(c=>PRAC_W2[c]), sol:rec[3] || '', col:rec[4] || 'D', rot:rec[5] || ''});
+const pracRec = (rec, key) => key && /^eolrb?-/.test(key) ? {scr:rec[2], st:Cube.apply(S0, rec[2]), sol:rec[3] || '', eo:rec[4]} : ({scr:rec[2], st:Cube.apply(S0, rec[2]).map(c=>PRAC_W2[c]), sol:rec[3] || '', col:rec[4] || 'D', rot:rec[5] || ''});
+const lseDrillName = k => { const m = /^(eolrb?)-(LSE-EOx?-\d+)$/.exec(k); return m ? `${L_NAME[m[1]]}: ${eoLabel(m[2])}` : null; };
 const PC = makePracCat({$, D, save, esc, fmt:fmtA, key:()=>pracKey(), toast:t=>Toast.show(t), undo:(t, fn)=>Toast.show(t, fn),
-  name:k=>{ let m = /^cross-(cn-)?(any|\d)$/.exec(k); if (m) return `Cross${m[2]==='any'?'':' ('+m[2]+' moves)'}${m[1]?' any color':''}`; return k==='f2l' ? 'F2L' : k==='f2lcn' ? 'F2L any color' : null; },
-  solLine:(r, key)=>{ if (!key.startsWith('cross')) return r[4] && key==='f2lcn' ? `<p class="rec">The ${CNAME[r[4]]} cross was already solved.</p>` : ''; const n = mvCount(r[3] || '');
+  name:k=>{ if (lseDrillName(k)) return lseDrillName(k); let m = /^cross-(cn-)?(any|\d)$/.exec(k); if (m) return `Cross${m[2]==='any'?'':' ('+m[2]+' moves)'}${m[1]?' any color':''}`; return k==='f2l' ? 'F2L' : k==='f2lcn' ? 'F2L any color' : null; },
+  solLine:(r, key)=>{ if (/^eolrb?-/.test(key)){ const n = mvCount(r[3] || ''); return `<span class="label">Shortest ${L_NAME[key.split('-')[0]]} · ${n} move${n===1?'':'s'}</span><div class="alg">${esc(r[3] || '')}</div>`; }
+    if (!key.startsWith('cross')) return r[4] && key==='f2lcn' ? `<p class="rec">The ${CNAME[r[4]]} cross was already solved.</p>` : ''; const n = mvCount(r[3] || '');
     return `<span class="label">Best cross · ${n} move${n===1?'':'s'} · ${CNAME[r[4]] || 'white'}</span><div class="alg">${esc(r[3] || 'Already solved')}</div>${r[5] ? `<p class="rec">Turn the cube ${r[5]} first.</p>` : ''}`; },
-  canView:()=>true, viewLabel:key=>key.startsWith('cross') ? 'Watch it in 3D' : 'Compare with the auto solver',
-  view:(rec, key, el)=>pracView(pracRec(rec), key.startsWith('cross') ? 'cross' : 'f2l', el),
-  again:rec=>{ const my = ++tGen, r = pracRec(rec), cross = tPrac==='cross'; pracCur = {scr:r.scr, st:r.st, col:r.col, best: cross ? {col:r.col, rot:r.rot, sol:r.sol, n:mvCount(r.sol)} : null, key:pracKey()};
+  canView:()=>true, viewLabel:key=>key.startsWith('cross') || /^eolrb?-/.test(key) ? 'Watch it in 3D' : 'Compare with the auto solver',
+  view:(rec, key, el)=>pracView(pracRec(rec, key), /^eolrb?-/.test(key) ? key.split('-')[0] : key.startsWith('cross') ? 'cross' : 'f2l', el),
+  again:rec=>{ if (isL(tPrac)){ ++tGen; const r = pracRec(rec, 'eolr-'); pracCur = {scr:r.scr, st:r.st, best:{sol:r.sol, n:mvCount(r.sol)}, key:tPrac+'-'+r.eo, eo:r.eo};
+      tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; $('#tHold').textContent = lseHold(tPrac) + ` EO case: ${eoLabel(r.eo)}.`; if (tState==='idle') setTState('idle'); return; }
+    const my = ++tGen, r = pracRec(rec), cross = tPrac==='cross'; pracCur = {scr:r.scr, st:r.st, col:r.col, best: cross ? {col:r.col, rot:r.rot, sol:r.sol, n:mvCount(r.sol)} : null, key:pracKey()};
     tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; if (!cross && cnOn()) $('#tHold').textContent = `White on top, green in front. The ${CNAME[r.col]} cross is solved: hold it on the bottom (${CR_HOLD[r.col] || 'no turn needed'}), then time all four pairs.`; if (tState==='idle') setTState('idle'); },
   changed:gone=>{ if (gone && pracLast && pracLast.ts===gone[1] && pracLast.t===gone[0]){ pracLast = null; renderPracRes(); } else pracNote(); } });
-function renderPrac(){ $('#tPrac').hidden = isRoux(); $('#tPrac').innerHTML = [['algs','Algs'],['cross','Cross'],['f2l','F2L']].map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join('');
+function renderPrac(){ const kinds = isRoux() ? [['algs','Algs'], ...(eolrOn() ? [['eolr','EOLR'],['eolrb','EOLRb']] : [])] : [['algs','Algs'],['cross','Cross'],['f2l','F2L']];
+  $('#tPrac').hidden = kinds.length < 2; $('#tPrac').innerHTML = kinds.map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join('');
   const on = tPrac!=='algs'; $('#tKind').hidden = on; $('#tSettings').hidden = on; $('#tRecent').hidden = on; $('#csPanel').hidden = on; $('#tFocusRow').hidden = on || !tFocus;
   $('#pracCat').hidden = !on; if (on){ PC.reset(); PC.render(); }
-  $('#pracOpts').hidden = !on; $('#crLevel').hidden = $('#pracOptLabel').hidden = tPrac!=='cross';
+  $('#pracOpts').hidden = !on; $('#crLevel').hidden = tPrac!=='cross'; $('#pracOptLabel').hidden = tPrac!=='cross' && !isL(tPrac); $('#lseEO').hidden = !isL(tPrac);
+  $('#pracOptLabel').textContent = isL(tPrac) ? 'EO cases' : 'Moves in the best cross';
+  if (isL(tPrac)) $('#lseEO').innerHTML = LSE_EOS().map((c,i)=>`<button class="chip" aria-pressed="${!!(lseMask() & (1<<i))}" data-leo="${i}">${esc(c.name)}</button>`).join('') + `<button class="chip" aria-pressed="${!!(lseMask() & (1<<11))}" data-leo="11">Centers off (all 12)</button>`;
   if (tPrac==='cross') $('#crLevel').innerHTML = CR_LEVELS.filter(v=>!(v===7 && cnOn())).map(v=>`<button aria-pressed="${crLvl===v}" data-cl="${v}">${v==='any'?'Any':v}</button>`).join('');
   if (on) pracNote(); }
 function setPrac(v){ tPrac = v; D.prefs.tPrac = v; save(); pracLast = null; tCase = null; renderPrac(); renderTRes(); newScramble(); }
 $('#tPrac').addEventListener('click', e=>{ const b = e.target.closest('[data-tp]'); if (!b || b.dataset.tp===tPrac || (tState!=='idle' && tState!=='stopped')) return; setPrac(b.dataset.tp); });
+$('#lseEO').addEventListener('click', e=>{ const b = e.target.closest('[data-leo]'); if (!b || (tState!=='idle' && tState!=='stopped')) return; const m = lseMask() ^ (1 << +b.dataset.leo); if (!m) return; D.prefs.lseMask = m; save(); renderPrac(); newScramble(); });
 $('#crLevel').addEventListener('click', e=>{ const b = e.target.closest('[data-cl]'); if (!b || (tState!=='idle' && tState!=='stopped')) return; crLvl = b.dataset.cl==='any' ? 'any' : +b.dataset.cl; D.prefs.crLevel = crLvl; save(); renderPrac(); renderPracRes(); newScramble(); });
 renderPrac();
 const fmtT = ms => (ms/1000).toFixed(2);
@@ -6603,7 +6766,7 @@ const Viewer = (() => {
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
     if (curCase){ const o=opts[curIdx], me = o.li===mi && (o.li>=0 || !!D.custom[curCase.id]); $('#vMine').hidden = me; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
   function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.li===mineIdx(c) && (o.li>=0 || D.custom[c.id]))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
-  function openSolve(title, group, st, steps){ curCase=null; nextHint = 'Drag to look around. The cube starts scrambled, white on top, green in front.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
+  function openSolve(title, group, st, steps, hint){ curCase=null; nextHint = hint || 'Drag to look around. The cube starts scrambled, white on top, green in front.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
     const ss = steps.map(x=>{ const t = x.moves ? Cube.fmt(Cube.parse(x.moves)).split(' ').filter(Boolean) : []; return {...x, n:t.length, cnt:t.filter(m=>!'xyz'.includes(m[0])).length}; });
     show(title, group, [{src:'Auto solve', alg: ss.map(x=>x.moves).filter(Boolean).join(' '), state: st.slice(), li:0, setup:'', steps:ss}], 0); }
   function openRaw(o){ curCase=null; nextHint = 'Drag to look around.'; $('#vNotes').innerHTML=''; $('#vSpot').hidden=true; show(o.title, o.group, [{src:'', alg:o.alg||'', state:o.state, setup:o.setup||'', li:0}], 0); }
@@ -6661,7 +6824,7 @@ const SV = makeSV({pz:'3', sfx:'3', document, window, $, D, save, esc, Cube, S0,
   methods:{cur:()=>isRoux() ? 'roux' : 'cfop', steps:{
     cfop:{STEPS:SPLIT_STEPS, SAY:SPLIT_SAY, SKIPS:[{name:'OLL skip', steps:[2]}, {name:'PLL skip', steps:[3]}, {name:'LL skip', steps:[2,3]}], SKIP_HINT:{2:1000, 3:1000}},
     roux:{STEPS:['FB','SB','CMLL','LSE'], SAY:['first block','second block','CMLL','LSE'], SKIPS:[{name:'CMLL skip', steps:[2]}], SKIP_HINT:{2:900}}}},
-  drillName:k=>{ let m = /^cross-(cn-)?(any|\d)$/.exec(k); if (m) return `Cross${m[2]==='any'?'':' ('+m[2]+' moves)'}${m[1]?' any color':''}`; return k==='f2l' ? 'F2L' : k==='f2lcn' ? 'F2L any color' : null; },
+  drillName:k=>{ if (lseDrillName(k)) return lseDrillName(k); let m = /^cross-(cn-)?(any|\d)$/.exec(k); if (m) return `Cross${m[2]==='any'?'':' ('+m[2]+' moves)'}${m[1]?' any color':''}`; return k==='f2l' ? 'F2L' : k==='f2lcn' ? 'F2L any color' : null; },
   get AutoSolve(){ return AutoSolve; }, get netSVG(){ return netSVG; }, get shareSet(){ return shareSet; }, get touchDay(){ return touchDay; }, get GROUPS(){ return GROUPS; }, get CASES(){ return CASES; }, get Toast(){ return Toast; }, get status(){ return status; }, get Scr(){ return Scr; }, get Viewer(){ return Viewer; }});
 
 function leaveRun(keep){ if(keep!=='timer'){ if(tState==='running'){ stopTimer(); if(tState==='stopped') setTState('idle'); } else if(tState!=='idle'){ clearTimeout(tHoldT); setTState('idle'); } } if(keep!=='solve') SV.leave(); }
@@ -6688,9 +6851,9 @@ const applyTheme = () => { const t = D.prefs.theme; if (t==='light' || t==='dark
 applyTheme();
 function renderSettings(){
   $('#gTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
-  $('#gCN').checked = cnOn(); $('#gZB').checked = zbOn(); $('#gZBRow').hidden = isRoux();
+  $('#gCN').checked = cnOn(); $('#gZB').checked = zbOn(); $('#gZBRow').hidden = isRoux(); $('#gEOLRRow').hidden = !isRoux(); $('#gEOLR').checked = !!D.prefs.eolr;
   $('#gMethod').innerHTML = [['cfop','CFOP'],['roux','Roux']].map(([v,l])=>`<button aria-pressed="${(isRoux()?'roux':'cfop')===v}" data-gm="${v}">${l}</button>`).join('');
-  $('#gMethodNote').textContent = isRoux() ? 'Learn, Cards and Drill show CMLL. New solves are labeled Roux and split into first block, second block, CMLL and LSE. Your CFOP progress is kept.' : 'Learn, Cards and Drill show PLL, OLL and F2L. Switch to Roux for CMLL and Roux splits. Progress for each method is kept.'; $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
+  $('#gMethodNote').textContent = isRoux() ? 'Learn, Cards and Drill show CMLL and LSE. New solves are labeled Roux and split into first block, second block, CMLL and LSE. Your CFOP progress is kept.' : 'Learn, Cards and Drill show PLL, OLL and F2L. Switch to Roux for CMLL and Roux splits. Progress for each method is kept.'; $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
   const comp = !!((D.sessions||[]).find(x=>x.id===D.cur)||{}).comp, ib = $('#sInsp');
   ib.checked = comp || !!D.prefs.insp; ib.disabled = comp; ib.closest('label').classList.toggle('off', comp);
   $('#sInspNote').textContent = comp ? 'On for this Competition session. Switch to a Practice session to change it.' : 'For practice solves. Competition sessions always use it.'; }
@@ -6700,6 +6863,7 @@ $('#gAnim').addEventListener('change', ()=>{ D.prefs.anim=$('#gAnim').checked; s
 $('#gCN').addEventListener('change', ()=>{ D.prefs.cn=$('#gCN').checked; shareSet('cn'); tCase=null; rd=null; cardCur=null; });
 $('#gAlerts').addEventListener('change', ()=>{ D.prefs.alerts=$('#gAlerts').checked; shareSet('alerts'); });
 $('#gMethod').addEventListener('click', e=>{ const b=e.target.closest('[data-gm]'); if(!b || b.dataset.gm===(isRoux()?'roux':'cfop') || busy()) return; D.prefs.method=b.dataset.gm; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
+$('#gEOLR').addEventListener('change', ()=>{ D.prefs.eolr=$('#gEOLR').checked; save(); refreshAll(); });
 $('#gZB').addEventListener('change', ()=>{ D.prefs.zbll=$('#gZB').checked; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 $('#setDone').addEventListener('click', ()=>{ location.hash = '#' + (lastTab || 'learn'); });
 const HELP = {
@@ -6762,7 +6926,7 @@ function refreshAll(){
   tSel.clear(); (D.prefs.tSel||[]).forEach(s=>{ if(SETS.includes(s)) tSel.add(s); }); fixSets();
   tStatus=tStatusOf(); renderTStatus();
   cardLoad();
-  if(['weak','deck','random','daily'].includes(D.prefs.tMode)) tMode=D.prefs.tMode; tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr'; renderTKind(); tPrac = !isRoux() && ['cross','f2l'].includes(D.prefs.tPrac) ? D.prefs.tPrac : 'algs'; renderPrac(); cardMode = cardModeOf(D.prefs.cardMode); cardView = cardViewIs(D.prefs.cardView); renderCardMode(); renderCardOpts(); rd = null; O3.reload();
+  if(['weak','deck','random','daily'].includes(D.prefs.tMode)) tMode=D.prefs.tMode; tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr'; renderTKind(); tPrac = pracOK(D.prefs.tPrac) ? D.prefs.tPrac : 'algs'; pracLast = null; renderPrac(); cardMode = cardModeOf(D.prefs.cardMode); cardView = cardViewIs(D.prefs.cardView); renderCardMode(); renderCardOpts(); rd = null; O3.reload();
   applyTheme(); if(!$('#v-prefs').hidden) renderSettings(); if(!$('#v-case').hidden) renderCasePage();
   loadSess(); renderTSets(); renderTMode(); renderTKind(); renderTRes(); $('#tResult').hidden=true;
   if(!$('#v-cards').hidden && cardMode==='pick'){ rdNew(); rdStats(); } if(!$('#v-onelook').hidden) O3.show(); if(!$('#v-learn').hidden) renderLearn(); else renderProgress(); if(!$('#v-timer').hidden && !tCase) newScramble(); if(!$('#v-solve').hidden) SV.render();
