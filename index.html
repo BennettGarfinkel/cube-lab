@@ -816,13 +816,7 @@ button.gear:not([aria-current="page"]):not(:hover){background:transparent}
 .mscr.lines{font-size:15px;word-spacing:2px}
 @media (max-width:400px){header.top .brand h1{font-size:19px;white-space:nowrap}header.top .brand .mark{width:22px;height:22px}header.top .brand{gap:8px}.pz button{padding:5px 8px;font-size:12.5px}}
 
-/* ---- premium layer: sliding choices, staggered entrances, ambient light ---- */
-/* a soft light from the top of the page, in the accent color */
-body::before{content:"";position:fixed;inset:0 0 auto 0;height:420px;pointer-events:none;z-index:-1;
-  background:radial-gradient(90% 100% at 50% -30%,color-mix(in srgb,var(--accent) 13%,transparent) 0%,color-mix(in srgb,var(--accent) 4%,transparent) 45%,transparent 75%)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body::before{opacity:.8}}
-:root[data-theme="dark"] body::before{opacity:.8}
-body.focus::before{opacity:0;transition:opacity .3s}
+/* ---- premium layer: sliding choices, staggered entrances ---- */
 /* segmented controls: the selected background slides to the new choice (a ghost carries it, see CubeLab.segSlide) */
 .seg:not(.pz){position:relative;isolation:isolate}
 .seg:not(.pz)>button{position:relative;z-index:1}
@@ -845,6 +839,42 @@ section.view.vin .grid>.case:nth-child(7){animation-delay:150ms}section.view.vin
 .stats,.v,.big,.rbig,.num,.mono{font-variant-numeric:tabular-nums}
 /* selection in the accent color */
 ::selection{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+
+/* ---- polish: same layout, font and colors; softer depth, rounder corners, calmer type ---- */
+:root{
+  --sh-1:0 1px 1px rgba(18,20,24,.03),0 2px 4px rgba(18,20,24,.03),0 10px 28px -14px rgba(18,20,24,.14);
+  --sh-btn:0 1px 0 rgba(255,255,255,.18) inset,0 1px 2px rgba(18,20,24,.18),0 6px 14px -8px rgba(18,20,24,.35);
+  --r-card:18px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --sh-1:0 1px 0 rgba(255,255,255,.04) inset,0 12px 32px -16px rgba(0,0,0,.6);
+  --sh-btn:0 1px 0 rgba(255,255,255,.5) inset,0 6px 16px -8px rgba(0,0,0,.7);
+}}
+:root[data-theme="dark"]{
+  --sh-1:0 1px 0 rgba(255,255,255,.04) inset,0 12px 32px -16px rgba(0,0,0,.6);
+  --sh-btn:0 1px 0 rgba(255,255,255,.5) inset,0 6px 16px -8px rgba(0,0,0,.7);
+}
+/* cards sit on soft, layered shadows */
+.nextup,.stage,.sethead,.oitem{border-radius:var(--r-card);box-shadow:var(--sh-1)}
+.case{border-radius:16px;box-shadow:var(--sh-1)}
+.spotbox{border-radius:var(--r-card)}
+/* type */
+h2{letter-spacing:-.022em}
+.label{letter-spacing:.11em;font-size:10.5px}
+.gsum strong{letter-spacing:-.01em}
+/* buttons */
+.btn{border-radius:12px;box-shadow:var(--sh-btn)}
+.btn.alt{box-shadow:none}
+/* progress bars: thinner, fully rounded */
+.bar{height:5px;border-radius:99px}
+/* puzzle switch and segmented controls */
+.seg{border-radius:12px}
+.seg>.segghost{border-radius:9px;box-shadow:0 1px 2px rgba(0,0,0,.10),0 3px 10px -4px rgba(0,0,0,.18)}
+/* cube diagrams get a hint of lift */
+svg.diag{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.14))}
+/* timer digits a little lighter */
+.timer .t{font-weight:500;letter-spacing:-.035em}
+.scramble{font-weight:500}
 </style>
 <script>
 // Cube Lab runs as a plain web page. Anything the page needs from the place it's hosted goes through here.
