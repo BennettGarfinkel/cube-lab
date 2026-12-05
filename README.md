@@ -20,12 +20,14 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - Flashcards with three modes: self-check, timed, and Pick the case (name it from a list). Show each case from the top, from two sides, or on a 3D cube you turn.
 - One-look drill: predict the OLL your last pair leaves, the PLL your OLL leaves, or the ZBLL case, with full or 2-look options. Lookahead solves time F2L and how long you take to recognize each case.
 - Case timer with Algs, Cross, and F2L practice. Cross practice lets you pick how many moves the best cross takes and shows that cross after you stop. F2L practice starts each scramble with the cross already solved. Every Cross and F2L time is kept with its scramble and best cross: open one to see them, time it again, watch it in 3D, or delete it, and compare every drill in one table.
+- Roux mode (Settings, Method): CMLL for all 42 cases, numbered and read the same way as 2x2 CLL, with algs that keep both blocks (mostly Kian Mansour's). Learn, Cards and the Case timer switch to the Roux sets, and progress for each method is kept.
 
 ### Both puzzles
 
 - Full solve timer with WCA inspection, practice and competition sessions, and averages that follow WCA rules in competition sessions.
-- Splits that record each step of a solve (first side and last layer on the 2x2; cross, F2L, OLL, and PLL on the 3x3). Mark an OLL, PLL, or LL skip on a split solve and that step is left out of your split averages and best splits; the solve still counts in every normal average. A very quick step highlights the matching skip so you can confirm it with one tap. Skips go into the comment when you export to csTimer and come back when you import.
+- Splits that record each step of a solve (first side and last layer on the 2x2; cross, F2L, OLL, and PLL on the 3x3; first block, second block, CMLL, and LSE in Roux mode). Mark an OLL, PLL, LL, or CMLL skip on a split solve and that step is left out of your split averages and best splits; the solve still counts in every normal average. A very quick step highlights the matching skip so you can confirm it with one tap. Skips go into the comment when you export to csTimer and come back when you import.
 - A target time for each session, a chart for each session, and a chart of your best and average for each day.
+- On the 3x3, each solve keeps the method it was timed with (CFOP or Roux). Sessions hold both; once you use Roux, an All / CFOP / Roux switch picks which solves the stats, charts and list count, and the method goes into the csTimer comment and comes back on import.
 - An auto solver that shows a step-by-step solution for any scramble.
 - Status filters in the case timer, flashcards, and recognition drill, so you can train any mix of unlearned, learning, learned, and mastered cases.
 - Color neutral mode, which uses every color in case scrambles and practice modes.

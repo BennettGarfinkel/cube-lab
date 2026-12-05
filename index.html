@@ -782,6 +782,8 @@ body.focus{background:radial-gradient(90% 70% at 50% 62%,var(--bg) 0%,color-mix(
 .splits small.sbest{color:var(--ink);opacity:.75}
 .sktag{margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--mast);border:1px solid color-mix(in srgb,var(--mast) 45%,transparent);border-radius:999px;padding:1px 7px;white-space:nowrap}
 .dot.skip{background:transparent;box-shadow:inset 0 0 0 2px var(--mast)}
+.mtag{margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 7px;white-space:nowrap}
+#v-onelook .rxnote{display:none}#v-onelook.roux .rxnote{display:block}#v-onelook.roux>:not(.vhead):not(.rxnote){display:none!important}
 /* drill catalog */
 .pcrow{cursor:pointer}.pcrow[aria-expanded="true"]{background:var(--chip);border-radius:8px;padding-left:6px;padding-right:6px}
 .pctag{font-size:11px;font-weight:700;color:var(--good);margin-left:6px}
@@ -1244,7 +1246,7 @@ window.CubeLabHost = {
       <div class="stagefoot" id="sCancelRow" hidden><button class="linkbtn" id="sCancel">Cancel inspection</button></div>
     </div>
     <div class="card" id="sLast" hidden></div>
-    <div class="panel"><div class="row" style="justify-content:space-between"><span class="label">Stats</span><button class="linkbtn" id="sShare">Share stats</button></div><div class="sgrid" id="sStats"></div></div>
+    <div class="panel"><div class="row" style="justify-content:space-between"><span class="label">Stats</span><div class="seg sm" id="sMFilt" role="group" aria-label="Which solves the stats count" hidden></div><button class="linkbtn" id="sShare">Share stats</button></div><div class="sgrid" id="sStats"></div></div>
     <div class="panel" id="sSplitPanel" hidden><div class="row" style="justify-content:space-between"><span class="label">Where your time goes</span><span class="stats" id="sSplitNote"></span></div><div id="sSplitBars"></div></div>
     <div class="card" id="shareBox" hidden style="gap:12px;display:flex;flex-direction:column">
       <img id="shareImg" alt="Your Cube Lab 3x3 stats card" style="width:100%;max-width:420px;align-self:center;border-radius:12px;border:1px solid var(--line)">
@@ -1266,6 +1268,7 @@ window.CubeLabHost = {
 
   <section class="view" id="v-onelook" hidden>
     <div class="vhead"><div class="ttl"><h2>One-look drill</h2><button class="qbtn" data-help="onelook" aria-label="How this tab works">?</button></div></div>
+    <p class="note rxnote">The One-look drill is for CFOP for now. A Roux version (predicting your CMLL from the end of second block) is on the way. To use the CFOP drill, switch Method to CFOP in Settings.</p>
     <details class="drawer" id="o3Settings"><summary><span class="dlabel">Options</span><span class="dsum" id="o3Summary"></span></summary>
       <div class="dbody">
         <div class="dgroup"><span class="label">Round</span><div class="seg" id="o3Mode" role="group" aria-label="What each round trains" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="o3ModeNote"></span></div>
@@ -1294,8 +1297,9 @@ window.CubeLabHost = {
       <div class="srow"><label class="check"><input type="checkbox" id="gWake"> Keep the screen on while practicing</label></div>
     </div>
     <div class="setgroup">
-      <span class="glabel">3x3 algorithms</span>
-      <div class="srow"><label class="check"><input type="checkbox" id="gZB"> Include ZBLL</label><span class="stats">472 more algs that solve the last layer in one step, for ZZ or edge control. Most cubers never need them. When this is off, ZBLL is hidden everywhere and any progress you've made on it is kept.</span></div>
+      <span class="glabel">3x3 method</span>
+      <div class="srow"><div class="seg" id="gMethod" role="group" aria-label="3x3 method" style="align-self:flex-start"></div><span class="stats" id="gMethodNote"></span></div>
+      <div class="srow" id="gZBRow"><label class="check"><input type="checkbox" id="gZB"> Include ZBLL</label><span class="stats">472 more algs that solve the last layer in one step, for ZZ or edge control. Most cubers never need them. When this is off, ZBLL is hidden everywhere and any progress you've made on it is kept.</span></div>
     </div>
     <div class="setgroup">
       <span class="glabel">Appearance</span>
@@ -1864,7 +1868,25 @@ function makePracCat(X){ const {$, D, save, esc} = X; let all = false, open = -1
   $('#pcList').addEventListener('keydown', e=>{ if ((e.key==='Enter' || e.key===' ') && e.target.matches('[data-pci]')){ e.preventDefault(); act(e); } });
   return { render, reset(){ open = -1; all = false; } }; }
 function makeSV(X){
-  const {document, window, $, D, save, esc, Cube, S0, SPLIT_STEPS, SPLIT_SAY} = X, PZ = X.pz, P2 = PZ==='2', SFX = X.sfx;
+  const {document, window, $, D, save, esc, Cube, S0} = X, PZ = X.pz, P2 = PZ==='2', SFX = X.sfx;
+  // Methods (3x3 only): each solve keeps the method it was timed with. A Roux solve has 'r' at x[6] (with 0s
+  // filling x[4] and x[5] when it has no splits or skips); a solve with no label is CFOP. Splits and skips follow the solve's method.
+  const MX = X.methods || null;
+  const mOf = x => !MX ? '' : x[6]==='r' ? 'roux' : 'cfop';
+  const mNow = () => MX ? MX.cur() : '';
+  const stepSet = m => MX ? MX.steps[m] : {STEPS:X.SPLIT_STEPS, SAY:X.SPLIT_SAY, SKIPS:X.SKIPS, SKIP_HINT:X.SKIP_HINT};
+  const HAS_SPLITS = !!(MX || X.SPLIT_STEPS);
+  const stepsOf = m => stepSet(m).STEPS, sayOf = m => stepSet(m).SAY;
+  // which solves the stats count: All, CFOP or Roux. The filter shows once Roux is in use.
+  const mUsed = () => !!MX && (mNow()==='roux' || (D.sessions||[]).some(s=>s.solves.some(x=>mOf(x)==='roux')));
+  const mFilt = () => mUsed() && ['cfop','roux'].includes(D.prefs.sFilt) ? D.prefs.sFilt : 'all';
+  // the filtered lists keep the same array for each session and filter, so the cached best averages still apply
+  const fCache = new WeakMap();
+  function only(list, m){ if (!MX || m==='all') return list; let e = fCache.get(list); if (!e) fCache.set(list, e = {}); const c = e[m] || (e[m] = []);
+    c.length = 0; for (const x of list) if (mOf(x)===m) c.push(x); return c; }
+  const shown = () => only(cur().solves, mFilt());
+  // the method the split charts describe: the filter's, or the one in use
+  const aggM = () => { const f = mFilt(); return f==='all' ? mNow() : f; };
   const box = $('#sBox');
   const WCA = {U:'D',D:'U',R:'L',L:'R',F:'F',B:'B'};   // draw the model in white-top, green-front colours
   let scr = null, state = 'idle', inInsp = false, t0 = 0, raf = 0, holdT = 0, inspT0 = 0, inspRaf = 0, pbNote = '';
@@ -1918,9 +1940,9 @@ function makeSV(X){
   const STATS = [['s','Single'],['mo3','mo3'],[5,'ao5'],[12,'ao12'],[50,'ao50'],[100,'ao100']];
   function bestSingle(so){ let b = null; for (const x of so){ const v = val(x); if (isFinite(v) && (b===null || v<b)) b = v; } return b; }
   const bestOf = (so, k) => k==='s' ? bestSingle(so) : bestAo(so, k);
-  function allBest(){ const r = {};
+  function allBest(m){ const r = {}, f = m || mFilt();
     for (const [k] of STATS) r[k] = null;
-    for (const s of sessions()) if (!!s.comp===isComp()) for (const [k] of STATS){ const b = bestOf(s.solves, k); if (b!==null && (r[k]===null || b<r[k])) r[k] = b; }
+    for (const s of sessions()) if (!!s.comp===isComp()) for (const [k] of STATS){ const b = bestOf(only(s.solves, f), k); if (b!==null && (r[k]===null || b<r[k])) r[k] = b; }
     return r; }
   // scramble: a uniformly random position, at least 4 moves from solved, written as the inverse of an optimal solution
   // scramble type: any random state, or only states whose quickest route (per the auto solver) uses CLL, EG-1 or EG-2
@@ -1999,7 +2021,7 @@ function makeSV(X){
     ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k));
     box.classList.toggle('insp', inInsp && s!=='running');
     $('#sHint').textContent = s==='idle' ? (!scr ? 'Waiting for a scramble' : inspOn() ? 'Tap or press space to start inspection' : 'Hold, then let go to start') : (HINT[s]||'');
-    if (s==='running' && entry==='split' && SPLIT_STEPS) $('#sHint').textContent = splitHint();
+    if (s==='running' && entry==='split' && HAS_SPLITS) $('#sHint').textContent = splitHint();
     $('#sCancelRow').hidden = !(inInsp && s!=='running'); }
   // throw away an inspection without recording anything
   let actx = null, call8 = false, call12 = false; const alertsOn = () => isComp() || (!!D.prefs.insp && D.prefs.alerts!==false);
@@ -2033,13 +2055,13 @@ function makeSV(X){
     if (inInsp){ const el = now - inspT0; pen = el > 17000 ? 2 : el > 15000 ? 1 : 0; inInsp = false; cancelAnimationFrame(inspRaf); }
     t0 = now; setS('running'); $('#sLast').hidden = true;
     const tick = () => { $('#sTime').textContent = fmt(performance.now()-t0); raf = requestAnimationFrame(tick); }; tick(); }
-  function stop(){ cancelAnimationFrame(raf); const ms = Math.floor((performance.now()-t0)/10)*10, sp = entry==='split' && SPLIT_STEPS && splits.length===SPLIT_STEPS.length-1 ? splits.slice() : null; setS('stopped'); add(ms, pen, sp); }
+  function stop(){ cancelAnimationFrame(raf); const ms = Math.floor((performance.now()-t0)/10)*10, sp = entry==='split' && HAS_SPLITS && splits.length===stepsOf(mNow()).length-1 ? splits.slice() : null; setS('stopped'); add(ms, pen, sp); }
   // typed times, csTimer style: digits only (1234 = 12.34, 10523 = 1:05.23), or 12.34 / 1:05.23; + for a +2; DNF
-  let entry = D.prefs.entry==='type' ? 'type' : (D.prefs.entry==='split' && SPLIT_STEPS) ? 'split' : 'timer', splits = [];
-  const splitHint = () => `Tap when ${SPLIT_SAY[splits.length]} is done` + (splits.length===SPLIT_STEPS.length-1 ? ' to stop' : '');
+  let entry = D.prefs.entry==='type' ? 'type' : (D.prefs.entry==='split' && HAS_SPLITS) ? 'split' : 'timer', splits = [];
+  const splitHint = () => `Tap when ${sayOf(mNow())[splits.length]} is done` + (splits.length===stepsOf(mNow()).length-1 ? ' to stop' : '');
   // a tap or key while running: the next split, or the stop
   function tapRun(){ if (state!=='running') return; const now = performance.now();
-    if (entry==='split' && SPLIT_STEPS && splits.length < SPLIT_STEPS.length-1){ const el = Math.floor((now-t0)/10)*10; if (el - (splits.length ? splits[splits.length-1] : 0) < 250) return; splits.push(el); $('#sHint').textContent = splitHint(); return; }
+    if (entry==='split' && HAS_SPLITS && splits.length < stepsOf(mNow()).length-1){ const el = Math.floor((now-t0)/10)*10; if (el - (splits.length ? splits[splits.length-1] : 0) < 250) return; splits.push(el); $('#sHint').textContent = splitHint(); return; }
     stop(); }
   function parseTyped(raw){ let t = raw.trim().toLowerCase().replace(/\s+/g,''); if (!t) return null;
     if (/^dnf/.test(t)){ const r = t.slice(3).replace(/[()]/g,''); const v = r ? parseTyped(r) : null; return {ms: v ? v.ms : 0, pen:2}; }
@@ -2048,7 +2070,7 @@ function makeSV(X){
     if (/^\d+$/.test(t)){ const d = t.padStart(3,'0'), cs = +d.slice(-2), sec = +d.slice(-4,-2) || 0, min = +d.slice(0,-4) || 0; if (sec >= 60 && min) return null; ms = ((min*60 + sec)*100 + cs)*10; }
     else { const m = t.match(/^(?:(\d+):)?(\d+(?:\.\d{1,3})?|\.\d{1,3})$/); if (!m) return null; const sec = parseFloat(m[2]); if (m[1] && sec >= 60) return null; ms = Math.round(((+m[1]||0)*60 + sec)*1000); }
     if (!(ms > 0) || ms > 3600000) return null; return {ms, pen}; }
-  function renderEntry(){ $('#sEntry').innerHTML = [['timer','Timer'],...(SPLIT_STEPS ? [['split','Splits']] : []),['type','Type']].map(([v,l])=>`<button aria-pressed="${entry===v}" data-en="${v}">${l}</button>`).join('');
+  function renderEntry(){ $('#sEntry').innerHTML = [['timer','Timer'],...(HAS_SPLITS ? [['split','Splits']] : []),['type','Type']].map(([v,l])=>`<button aria-pressed="${entry===v}" data-en="${v}">${l}</button>`).join('');
     const typing = entry==='type'; $('#sTypeBox').hidden = !typing; box.hidden = typing; if (typing) $('#sCancelRow').hidden = true; }
   $('#sEntry').addEventListener('click', e=>{ const b = e.target.closest('[data-en]'); if (!b || (state!=='idle' && state!=='stopped')) return; entry = b.dataset.en; D.prefs.entry = entry; save(); renderEntry(); renderSplits(); if (entry==='type') $('#sTypeIn'+SFX).focus(); });
   const addTyped = () => { const m = $('#sTypeMsg'), v = parseTyped($('#sTypeIn'+SFX).value);
@@ -2058,9 +2080,10 @@ function makeSV(X){
   $('#sTypeGo').addEventListener('click', addTyped);
   $('#sTypeIn'+SFX).addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); addTyped(); } });
   function add(ms, p, sp){
-    cancelAnimationFrame(inspRaf); const before = allBest(), s = cur(), rec = [ms, p, Math.round(Date.now()/1000), scr||'']; if (sp) rec.push(sp); X.touchDay();
+    const m = mNow(); cancelAnimationFrame(inspRaf); const before = allBest(m), s = cur(), rec = [ms, p, Math.round(Date.now()/1000), scr||'']; if (sp) rec.push(sp);
+    if (m==='roux'){ while (rec.length < 6) rec.push(0); rec.push('r'); } X.touchDay();
     s.solves.push(rec); if (s.solves.length > 1500) s.solves.shift();
-    const after = allBest(); const msgs = [];
+    const after = allBest(m); const msgs = [];
     for (const [k,l] of STATS) if (before[k]!==null && after[k]!==null && after[k] < before[k]) msgs.push(l==='Single'?'single':l);
     pbNote = msgs.length ? 'New best ' + msgs.join(', ') + '!' : '';
     $('#sTime').textContent = p===2 ? 'DNF' : fmt(ms + (p===1?2000:0));
@@ -2120,8 +2143,12 @@ function makeSV(X){
       <div class="ractions"><div class="rgroup"><div class="seg sm" role="group" aria-label="Penalty">${[0,1,2].map(p=>`<button aria-pressed="${x[1]===p}" data-spen="${p}">${['OK','+2','DNF'][p]}</button>`).join('')}</div>${skipSeg(x, so.length-1, 'data-sski')}</div>
       <button class="linkbtn ghost" data-sdel="${so.length-1}">Delete</button></div>`;
   }
+  // All / CFOP / Roux above the stats
+  function renderMFilt(){ const el = $('#sMFilt'); if (!el) return; const on = mUsed(); el.hidden = !on; if (!on) return; const f = mFilt();
+    el.innerHTML = [['all','All'],['cfop','CFOP'],['roux','Roux']].map(([v,l])=>`<button aria-pressed="${f===v}" data-smf="${v}">${l}</button>`).join(''); }
+  { const el = $('#sMFilt'); if (el) el.addEventListener('click', e=>{ const b = e.target.closest('[data-smf]'); if (!b) return; D.prefs.sFilt = b.dataset.smf; save(); sOpen = null; render(false); }); }
   function renderStats(){
-    const so = cur().solves, n = so.length, ab = allBest();
+    const so = shown(), n = so.length, ab = allBest();
     const cell = (v, mut) => `<span class="v${mut?' mut':''}">${fmt(v)}</span>`;
     const ok = so.filter(x=>x[1]!==2).map(val), mean = ok.length ? ok.reduce((a,b)=>a+b,0)/ok.length : null;
     $('#sStats').innerHTML = `<span></span><span class="h">Current</span><span class="h">Session best</span><span class="h">All-time ${isComp()?'comp':'practice'}</span>` + STATS.map(([k,l])=>{
@@ -2131,19 +2158,22 @@ function makeSV(X){
   }
   $('#sList').addEventListener('click', e=>{ const b = e.target.closest('[data-sall]'); if (!b) return; e.stopPropagation(); sAll = b.dataset.sall==='1'; renderList(); });
   function renderList(){
-    const so = cur().solves;
-    if (!so.length){ $('#sList').innerHTML = '<p class="rec">No solves in this session yet.</p>'; return; }
+    const all = cur().solves, so = shown();
+    if (!so.length){ $('#sList').innerHTML = all.length ? `<p class="rec">No ${mFilt()==='roux'?'Roux':'CFOP'} solves in this session yet.</p>` : '<p class="rec">No solves in this session yet.</p>'; return; }
     const lim = sAll ? 100 : 12;
-    const rows = []; for (let i=so.length-1; i>=Math.max(0, so.length-lim); i--){ const a5 = aoAt(so,i,5);
-      const open = sOpen===i, x = so[i];
-      rows.push(`<div data-sopen="${i}" role="button" tabindex="0" aria-expanded="${open}" aria-label="Solve ${i+1}: show its scramble" title="Show this solve's scramble"><span><span class="num">${i+1}.</span><span class="mono">${showSolve(x)}</span>${skipName(x)?`<span class="sktag">${skipName(x)}</span>`:''}</span><span class="row" style="gap:10px"><span class="stats">${a5===null?'':'ao5 '+fmt(a5)}</span><button class="x sm" data-sdel="${i}" aria-label="Delete solve ${i+1}">×</button></span></div>`);
-      if (open) rows.push(`<section class="sdet"><div class="rgroup"><span class="seg sm" role="group" aria-label="Penalty for solve ${i+1}" style="align-self:flex-start">${[0,1,2].map(p=>`<button aria-pressed="${x[1]===p}" data-spi="${i}" data-p="${p}">${['OK','+2','DNF'][p]}</button>`).join('')}</span>${skipSeg(x, i, 'data-ski')}</div><span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${splitHTML(x)}${x[3] ? `<code>${esc(x[3])}</code>${scrBtns(i)}` : '<span class="stats">No scramble saved for this solve (it was timed before scrambles were saved).</span>'}</section>`); }
+    // a session with both methods tags each solve with its method (when the stats show all of them)
+    const tagM = MX && so===all && all.some(x=>mOf(x)==='roux') && all.some(x=>mOf(x)==='cfop');
+    // j counts within the solves shown; i is the solve's place in the session, which the buttons act on
+    const rows = []; for (let j=so.length-1; j>=Math.max(0, so.length-lim); j--){ const a5 = aoAt(so,j,5);
+      const x = so[j], i = so===all ? j : all.indexOf(x), open = sOpen===i;
+      rows.push(`<div data-sopen="${i}" role="button" tabindex="0" aria-expanded="${open}" aria-label="Solve ${j+1}: show its scramble" title="Show this solve's scramble"><span><span class="num">${j+1}.</span><span class="mono">${showSolve(x)}</span>${tagM?`<span class="mtag">${mOf(x)==='roux'?'Roux':'CFOP'}</span>`:''}${skipName(x)?`<span class="sktag">${skipName(x)}</span>`:''}</span><span class="row" style="gap:10px"><span class="stats">${a5===null?'':'ao5 '+fmt(a5)}</span><button class="x sm" data-sdel="${i}" aria-label="Delete solve ${j+1}">×</button></span></div>`);
+      if (open) rows.push(`<section class="sdet"><div class="rgroup"><span class="seg sm" role="group" aria-label="Penalty for solve ${j+1}" style="align-self:flex-start">${[0,1,2].map(p=>`<button aria-pressed="${x[1]===p}" data-spi="${i}" data-p="${p}">${['OK','+2','DNF'][p]}</button>`).join('')}</span>${skipSeg(x, i, 'data-ski')}</div><span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${splitHTML(x)}${x[3] ? `<code>${esc(x[3])}</code>${scrBtns(i)}` : '<span class="stats">No scramble saved for this solve (it was timed before scrambles were saved).</span>'}</section>`); }
     const more = so.length > 12 ? (sAll ? `<button class="linkbtn sall" data-sall="0">Show fewer</button>${so.length>100?'<p class="rec" style="padding-top:6px">Showing your latest 100 solves.</p>':''}` : `<button class="linkbtn sall" data-sall="1">Show all ${Math.min(so.length,100)}${so.length>100?' latest':''}</button>`) : '';
     $('#sList').innerHTML = rows.join('') + more;
   }
   let chartPts = [];
   function renderChart(){
-    const so = cur().solves, start = Math.max(0, so.length-100), W = Math.max(280, Math.round($('#sChart').clientWidth || 600)), H = 200, L = 52, R = 12, T = 12, B = 26;
+    const so = shown(), start = Math.max(0, so.length-100), W = Math.max(280, Math.round($('#sChart').clientWidth || 600)), H = 200, L = 52, R = 12, T = 12, B = 26;
     const pts = []; for (let i=start;i<so.length;i++) pts.push({i, v:val(so[i]), a:aoAt(so,i,5)});
     const fin = pts.filter(p=>isFinite(p.v)).map(p=>p.v).concat(pts.filter(p=>p.a!==null&&isFinite(p.a)).map(p=>p.a));
     if (pts.length < 2 || !fin.length){ $('#sDnfKey').hidden = true; $('#sChart').innerHTML = '<p class="rec">Your times will show here after a couple of solves.</p>'; chartPts=[]; return; }
@@ -2168,7 +2198,7 @@ function makeSV(X){
     const svg = $('#sChart svg');
     const hover = e => { const r = svg.getBoundingClientRect(), sx = (e.clientX-r.left)*W/r.width; let best = chartPts[0]; for (const p of chartPts) if (Math.abs(p.x-sx) < Math.abs(best.x-sx)) best = p;
       const cr = $('#sCross'); cr.setAttribute('x1',best.x); cr.setAttribute('x2',best.x); cr.setAttribute('visibility','visible');
-      const tip = $('#sTip'); tip.hidden = false; tip.textContent = `#${best.i+1} · ${showSolve(cur().solves[best.i])}${skipName(cur().solves[best.i])?' · '+skipName(cur().solves[best.i]):''}${best.a!==null?' · ao5 '+fmt(best.a):''}`;
+      const tip = $('#sTip'); tip.hidden = false; tip.textContent = `#${best.i+1} · ${showSolve(so[best.i])}${skipName(so[best.i])?' · '+skipName(so[best.i]):''}${best.a!==null?' · ao5 '+fmt(best.a):''}`;
       const px = best.x*r.width/W; tip.style.left = Math.min(Math.max(px, 70), r.width-70) + 'px'; tip.style.top = '28px'; };
     const leave = () => { $('#sTip').hidden = true; $('#sCross').setAttribute('visibility','hidden'); };
     svg.addEventListener('pointermove', hover); svg.addEventListener('pointerdown', hover); svg.addEventListener('pointerleave', leave);
@@ -2176,7 +2206,7 @@ function makeSV(X){
   // ---- target time for this session ----
   const goalOf = () => { const g = (D.prefs.goals||{})[D.cur]; return typeof g==='number' && g > 0 ? g : null; };
   function renderGoal(){ const g = goalOf(), inp = $('.sgoal'); if (document.activeElement!==inp) inp.value = g ? fmt(g) : ''; $('#sGoalClear').hidden = !g;
-    const last = cur().solves.filter(x=>x[1]!==2).slice(-12), hit = g ? last.filter(x=>val(x) < g).length : 0;
+    const last = shown().filter(x=>x[1]!==2).slice(-12), hit = g ? last.filter(x=>val(x) < g).length : 0;
     $('#sGoalNote').textContent = !g ? 'Set a time to aim for. It shows as a dashed line on the chart.' : last.length ? `${hit} of your last ${last.length} solves beat ${fmt(g)}.` : `Aiming for under ${fmt(g)}.`; }
   const setGoal = () => { const v = parseTyped($('.sgoal').value); if (!v || v.pen){ $('#sGoalNote').textContent = "That isn't a time. Try 15.00, or 1500."; return; }
     (D.prefs.goals = D.prefs.goals || {})[D.cur] = v.ms; save(); $('.sgoal').blur(); $('.sgoal').value = fmt(v.ms); renderGoal(); renderChart(); };
@@ -2184,34 +2214,36 @@ function makeSV(X){
   $('.sgoal').addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); setGoal(); } });
   $('#sGoalClear').addEventListener('click', ()=>{ if (D.prefs.goals) delete D.prefs.goals[D.cur]; save(); $('.sgoal').value = ''; renderGoal(); renderChart(); });
   // ---- splits: where the time goes ----
-  const hasSplits = x => !!SPLIT_STEPS && Array.isArray(x[4]) && x[4].length===SPLIT_STEPS.length-1;
+  const hasSplits = x => HAS_SPLITS && Array.isArray(x[4]) && x[4].length===stepsOf(mOf(x)).length-1;
   const splitParts = x => { const c = x[4].concat([x[0]]); return c.map((v,i)=>Math.max(0, v-(i?c[i-1]:0))); };
   // ---- skips: x[5] is a bitmask of skipped steps (bit i = SPLIT_STEPS[i]); only on solves with splits. Older solves have no x[5].
   // A skipped step is left out of split averages, best splits and the steps chart; the solve time still counts everywhere else.
-  const SKIPS = (X.SKIPS || []).map(k=>({...k, mask:k.steps.reduce((m,i)=>m|(1<<i),0)}));
+  const SKM = {}, skipsOf = m => SKM[m] || (SKM[m] = (stepSet(m).SKIPS || []).map(k=>({...k, mask:k.steps.reduce((a,i)=>a|(1<<i),0)})));
   const skipOf = x => hasSplits(x) && typeof x[5]==='number' ? x[5] : 0;
   const skipped = (x, i) => !!((skipOf(x) >> i) & 1);
-  const skipName = x => { const m = skipOf(x); const k = m && SKIPS.find(k=>k.mask===m); return k ? k.name : ''; };
+  const skipName = x => { const m = skipOf(x); const k = m && skipsOf(mOf(x)).find(k=>k.mask===m); return k ? k.name : ''; };
   // a step quicker than its threshold looks like a skip: highlight the matching chip (never marked automatically)
-  const skipHint = x => { if (!SKIPS.length || !hasSplits(x) || skipOf(x) || x[1]===2) return 0; const parts = splitParts(x), th = X.SKIP_HINT || {};
-    let m = 0; for (const i of Object.keys(th)) if (parts[+i] < th[i]) m |= 1 << +i; const k = SKIPS.find(k=>k.mask===m); return k ? k.mask : 0; };
-  const skipSeg = (x, i, attr) => SKIPS.length && hasSplits(x) ? `<div class="seg sm skipseg" role="group" aria-label="Skips">${SKIPS.map(k=>{ const on = skipOf(x)===k.mask, sug = !on && skipHint(x)===k.mask;
+  const skipHint = x => { const SK = skipsOf(mOf(x)); if (!SK.length || !hasSplits(x) || skipOf(x) || x[1]===2) return 0; const parts = splitParts(x), th = stepSet(mOf(x)).SKIP_HINT || {};
+    let m = 0; for (const i of Object.keys(th)) if (parts[+i] < th[i]) m |= 1 << +i; const k = SK.find(k=>k.mask===m); return k ? k.mask : 0; };
+  const skipSeg = (x, i, attr) => skipsOf(mOf(x)).length && hasSplits(x) ? `<div class="seg sm skipseg" role="group" aria-label="Skips">${skipsOf(mOf(x)).map(k=>{ const on = skipOf(x)===k.mask, sug = !on && skipHint(x)===k.mask;
     return `<button aria-pressed="${on}" ${attr}="${i}" data-sk="${k.mask}"${sug?' class="sug" title="This step was very quick. Tap if it was a skip."':''}>${k.name}</button>`; }).join('')}</div>` : '';
-  function setSkipAt(i, m){ const x = cur().solves[i]; if (!x || !hasSplits(x)) return; if (skipOf(x)===m) x.length = 5; else x[5] = m; save();
+  function setSkipAt(i, m){ const x = cur().solves[i]; if (!x || !hasSplits(x)) return; if (skipOf(x)===m){ if (x.length > 6) x[5] = 0; else x.length = 5; } else x[5] = m; save();
     if (i===cur().solves.length-1 && !$('#sLast').hidden) renderLast(true); renderSplits(); renderChart(); renderList(); renderTrend(); }
-  const splitHTML = x => hasSplits(x) ? `<div class="splits${SPLIT_STEPS.length===2?' two':''}">${splitParts(x).map((v,i)=>`<span${skipped(x,i)?' class="skp"':''}><i>${SPLIT_STEPS[i]}</i><b>${fmt(v)}</b>${skipped(x,i)?'<small>Skip</small>':''}</span>`).join('')}</div>` : '';
-  function renderSplits(){ const box = $('#sSplitPanel'); if (!SPLIT_STEPS){ box.hidden = true; return; }
-    const got = cur().solves.filter(x=>x[1]!==2 && hasSplits(x)).slice(-12);
-    if (!got.length){ box.hidden = entry!=='split'; $('#sSplitNote').textContent = ''; const say = SPLIT_SAY.slice(0,-1); $('#sSplitBars').innerHTML = `<p class="rec">In Splits mode, tap when you finish ${say.length>1 ? say.slice(0,-1).join(', ')+' and '+say[say.length-1] : say[0]}, then once more when the cube is solved. Your average for each step shows here.</p>`; return; }
-    box.hidden = false; const n = SPLIT_STEPS.length, sum = Array(n).fill(0), cnt = Array(n).fill(0);
+  const splitHTML = x => hasSplits(x) ? `<div class="splits${stepsOf(mOf(x)).length===2?' two':''}">${splitParts(x).map((v,i)=>`<span${skipped(x,i)?' class="skp"':''}><i>${stepsOf(mOf(x))[i]}</i><b>${fmt(v)}</b>${skipped(x,i)?'<small>Skip</small>':''}</span>`).join('')}</div>` : '';
+  function renderSplits(){ const box = $('#sSplitPanel'); if (!HAS_SPLITS){ box.hidden = true; return; }
+    // one method at a time: its own steps
+    const M = aggM(), STEPS = stepsOf(M), ofM = x => !MX || mOf(x)===M;
+    const got = cur().solves.filter(x=>x[1]!==2 && ofM(x) && hasSplits(x)).slice(-12);
+    if (!got.length){ box.hidden = entry!=='split'; $('#sSplitNote').textContent = ''; const say = sayOf(M).slice(0,-1); $('#sSplitBars').innerHTML = `<p class="rec">In Splits mode, tap when you finish ${say.length>1 ? say.slice(0,-1).join(', ')+' and '+say[say.length-1] : say[0]}, then once more when the cube is solved. Your average for each step shows here.</p>`; return; }
+    box.hidden = false; const n = STEPS.length, sum = Array(n).fill(0), cnt = Array(n).fill(0);
     for (const x of got) splitParts(x).forEach((v,i)=>{ if (!skipped(x,i)){ sum[i] += v; cnt[i]++; } });
     const mean = sum.map((v,i)=>cnt[i] ? v/cnt[i] : null), tot = mean.reduce((a,b)=>a+(b||0),0) || 1, cols = ['var(--s-F)','var(--s-B)','var(--s-R)','var(--s-L)'];
     // best time for each step across every session of this type (DNFs and skipped steps can't set a best)
     const best = Array(n).fill(null), comp = isComp();
-    for (const ss of sessions()) if (!!ss.comp===comp) for (const x of ss.solves) if (x[1]!==2 && hasSplits(x)) splitParts(x).forEach((v,i)=>{ if (!skipped(x,i) && v > 0 && (best[i]===null || v < best[i])) best[i] = v; });
+    for (const ss of sessions()) if (!!ss.comp===comp) for (const x of ss.solves) if (x[1]!==2 && ofM(x) && hasSplits(x)) splitParts(x).forEach((v,i)=>{ if (!skipped(x,i) && v > 0 && (best[i]===null || v < best[i])) best[i] = v; });
     const nsk = got.filter(x=>skipOf(x)).length;
-    $('#sSplitNote').textContent = `Average of your last ${got.length} split solve${got.length===1?'':'s'}` + (nsk ? `, leaving out skipped steps (${nsk} solve${nsk===1?'':'s'} had a skip)` : '');
-    $('#sSplitBars').innerHTML = `<div class="splitbar" aria-hidden="true">${mean.map((v,i)=>`<i style="flex:${((v||0)/tot*100).toFixed(1)} 0 0;background:${cols[i%4]}"></i>`).join('')}</div><div class="splits${SPLIT_STEPS.length===2?' two':''}">${mean.map((v,i)=>`<span><i><em style="background:${cols[i%4]}"></em>${SPLIT_STEPS[i]}</i><b>${v===null?'–':fmt(v)}</b><small>${v===null?'All skipped':Math.round(v/tot*100)+'%'}</small>${best[i]!==null?`<small class="sbest">Best ${fmt(best[i])}</small>`:''}</span>`).join('')}</div>`; }
+    $('#sSplitNote').textContent = `Average of your last ${got.length} ${MX ? (M==='roux'?'Roux ':'CFOP ') : ''}split solve${got.length===1?'':'s'}` + (nsk ? `, leaving out skipped steps (${nsk} solve${nsk===1?'':'s'} had a skip)` : '');
+    $('#sSplitBars').innerHTML = `<div class="splitbar" aria-hidden="true">${mean.map((v,i)=>`<i style="flex:${((v||0)/tot*100).toFixed(1)} 0 0;background:${cols[i%4]}"></i>`).join('')}</div><div class="splits${STEPS.length===2?' two':''}">${mean.map((v,i)=>`<span><i><em style="background:${cols[i%4]}"></em>${STEPS[i]}</i><b>${v===null?'–':fmt(v)}</b><small>${v===null?'All skipped':Math.round(v/tot*100)+'%'}</small>${best[i]!==null?`<small class="sbest">Best ${fmt(best[i])}</small>`:''}</span>`).join('')}</div>`; }
   // ---- progress over time: one point per day you practiced, across every session of this type ----
   const dayKey = d => d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate();
   const dl = d => d.toLocaleDateString(undefined, {month:'short', day:'numeric'});
@@ -2234,10 +2266,10 @@ function makeSV(X){
       if (sr.dots) sr.vals.forEach((v,k)=>{ if (v!==null && isFinite(v)) g += `<circle class="pop" style="--i:${k}" cx="${x(k).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${sr.r||4}" fill="${sr.color}" stroke="var(--surface)" stroke-width="2">${sr.tip ? `<title>${esc(sr.tip(k))}</title>` : ''}</circle>`; }); }
     el.innerHTML = g + '</svg>'; }
   function renderTrend(){ const box = $('#sTrend'); if (!box.open) return; const comp = isComp(), all = [];
-    for (const s of sessions()) if (!!s.comp===comp) for (const x of s.solves) if (x[2]) all.push(x);
+    const f = mFilt(), M = aggM(); for (const s of sessions()) if (!!s.comp===comp) for (const x of s.solves) if (x[2] && (f==='all' || mOf(x)===f)) all.push(x);
     all.sort((a,b)=>a[2]-b[2]);
     const days = new Map(); for (const x of all){ const d = new Date(x[2]*1000), k = dayKey(d); let e = days.get(k); if (!e) days.set(k, e = {d, ok:[], best:null, sp:[]});
-      const v = val(x); if (isFinite(v)){ e.ok.push(v); if (e.best===null || v < e.best) e.best = v; if (hasSplits(x)) e.sp.push(splitParts(x).map((v,i)=>skipped(x,i) ? null : v)); } }
+      const v = val(x); if (isFinite(v)){ e.ok.push(v); if (e.best===null || v < e.best) e.best = v; if (hasSplits(x) && (!MX || mOf(x)===M)) e.sp.push(splitParts(x).map((v,i)=>skipped(x,i) ? null : v)); } }
     const list = [...days.values()].filter(e=>e.ok.length).slice(-30); for (const e of list) e.mean = e.ok.reduce((a,b)=>a+b,0)/e.ok.length;
     $('#sTrendNote').textContent = `Every ${comp?'competition':'practice'} session on this puzzle. Each dot is a day's best single; the line is that day's average.`;
     let pb = null; const pbs = []; for (const x of all){ const v = val(x); if (isFinite(v) && (pb===null || v < pb)){ pbs.push({t:x[2], v, prev:pb}); pb = v; } }
@@ -2256,7 +2288,7 @@ function makeSV(X){
     const el = $(id); el.open = !!tOpen()[id.slice(1)];
     el.addEventListener('toggle', ()=>{ const o = tOpen(), k = id.slice(1); if (!!o[k] !== el.open){ if (el.open) o[k] = 1; else delete o[k]; save(); } if (el.open) fn(); }); }
   // where the time goes: each step's average per day, from solves timed in Splits mode
-  function renderBreak(list){ const sec = $('#sBreak'); const sp = SPLIT_STEPS ? list.filter(e=>e.sp.length) : [];
+  function renderBreak(list){ const sec = $('#sBreak'); const SPLIT_STEPS = HAS_SPLITS ? stepsOf(aggM()) : null; const sp = SPLIT_STEPS ? list.filter(e=>e.sp.length) : [];
     if (sp.length < 2){ sec.hidden = !SPLIT_STEPS || !sp.length; if (sp.length===1){ $('#sBreakSum').textContent = 'Needs a second day'; $('#sBreakNote').textContent = 'Time solves in Splits mode on another day to see how each step changes.'; $('#sBreakChart').innerHTML = ''; $('#sBreakKey').innerHTML = ''; } return; }
     sec.hidden = false; const cols = ['var(--s-F)','var(--s-B)','var(--s-R)','var(--s-L)'];
     const avg = sp.map(e=>SPLIT_STEPS.map((_,i)=>{ const v = e.sp.map(p=>p[i]).filter(v=>v!==null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; }));
@@ -2306,8 +2338,8 @@ function makeSV(X){
     $('#sLearnNote').textContent = `${lNow} case${lNow===1?'':'s'} learned, ${mNow} of them mastered.` + (recs.some(r=>r[2]) ? ' Dates for cases you knew before this chart existed are when their status last changed.' : ''); }
   $('#sTrend').addEventListener('toggle', renderTrend);
   function leave(){ if (state==='running'){ stop(); if (state==='stopped') setS('idle'); } else if (inInsp || state==='armed') cancelInsp(); else if (state!=='idle'){ clearTimeout(holdT); setS('idle'); } }
-  const cst = type => sessions().map(s=>({name:s.name, type, solves:s.solves.map(x=>[[x[1]===2 ? -1 : x[1]===1 ? 2000 : 0, x[0], ...(hasSplits(x) ? x[4].slice().reverse() : [])], x[3]||'', skipName(x), x[2]])}));
-  function render(showLast){ sessions(); renderEntry(); if (P2 && METHODS.some(([v])=>v===D.prefs.sMethod) && D.prefs.sMethod!==sMethod){ sMethod = D.prefs.sMethod; renderMethod(); } if (!$('#sInsp').disabled) $('#sInsp').checked = !!D.prefs.insp; renderType(); renderSessions(); renderRounds(); renderLast(!!showLast); renderStats(); renderChart(); renderGoal(); renderSplits(); renderTrend(); renderList(); if (state==='idle') setS('idle'); }
+  const cst = type => sessions().map(s=>({name:s.name, type, solves:s.solves.map(x=>[[x[1]===2 ? -1 : x[1]===1 ? 2000 : 0, x[0], ...(hasSplits(x) ? x[4].slice().reverse() : [])], x[3]||'', [skipName(x), mOf(x)==='roux' ? 'Roux' : ''].filter(Boolean).join(', '), x[2]])}));
+  function render(showLast){ sessions(); renderEntry(); if (P2 && METHODS.some(([v])=>v===D.prefs.sMethod) && D.prefs.sMethod!==sMethod){ sMethod = D.prefs.sMethod; renderMethod(); } if (!$('#sInsp').disabled) $('#sInsp').checked = !!D.prefs.insp; renderType(); renderSessions(); renderRounds(); renderLast(!!showLast); renderMFilt(); renderStats(); renderChart(); renderGoal(); renderSplits(); renderTrend(); renderList(); if (state==='idle') setS('idle'); }
   // events
   box.addEventListener('pointerdown', e=>{ e.preventDefault(); try{ box.setPointerCapture(e.pointerId); }catch(_){} press(); });
   box.addEventListener('pointerup', release);
@@ -2371,9 +2403,11 @@ function makeSV(X){
     for (const k of Object.keys(o)){ const m = /^session(\d+)$/.exec(k); if (!m) continue; let list = o[k]; if (typeof list==='string'){ try { list = JSON.parse(list); } catch(e){ continue; } } if (!Array.isArray(list)) continue;
       const md = meta[m[1]] || {};
       const solves = list.filter(x=>Array.isArray(x) && Array.isArray(x[0])).map(x=>{ const pen = +x[0][0], ms = Math.round(+x[0][1]), r = [ms, pen===-1 ? 2 : pen>0 ? 1 : 0, Math.round(+x[3]) || Math.round(Date.now()/1000), typeof x[1]==='string' ? x[1].slice(0,120) : ''];
-        const sp = x[0].slice(2).map(v=>Math.round(+v)).reverse(); if (SPLIT_STEPS && sp.length===SPLIT_STEPS.length-1 && sp.every((v,i)=>isFinite(v) && v>0 && v<ms && (!i || v>sp[i-1]))) r.push(sp);
-        // a skip written in the csTimer comment ("PLL skip", "LL skip") comes back as a skip
-        const cm = typeof x[2]==='string' ? /\b(OLL|PLL|LL) skip\b/i.exec(x[2]) : null, sk = cm && r.length===5 && SKIPS.find(k=>k.name.toLowerCase()===cm[1].toLowerCase()+' skip'); if (sk) r.push(sk.mask);
+        const note = typeof x[2]==='string' ? x[2] : '', m = MX && /\broux\b/i.test(note) ? 'roux' : MX ? 'cfop' : '';
+        const sp = x[0].slice(2).map(v=>Math.round(+v)).reverse(); if (HAS_SPLITS && sp.length===stepsOf(m).length-1 && sp.every((v,i)=>isFinite(v) && v>0 && v<ms && (!i || v>sp[i-1]))) r.push(sp);
+        // a skip written in the csTimer comment ("PLL skip", "LL skip", "CMLL skip") comes back as a skip
+        const sk = r.length===5 && skipsOf(m).find(k=>new RegExp('\\b'+k.name+'\\b', 'i').test(note)); if (sk) r.push(sk.mask);
+        if (m==='roux'){ while (r.length < 6) r.push(0); r.push('r'); }
         return r; }).filter(x=>isFinite(x[0]) && x[0]>=0);
       out.push({idx:+m[1], rank:+md.rank||+m[1], name: md.name!=null && md.name!=='' ? String(md.name) : String(m[1]), type: (md.opt && md.opt.scrType) || '', solves}); }
     if (!out.length) throw 0;
@@ -2414,8 +2448,8 @@ function makeSV(X){
     else [C.U,C.L,C.U,C.F,C.U,C.R,C.U,C.B,C.U].forEach((col,k)=>{ g.fillStyle = col; rr(P+(k%3)*21, 70+Math.floor(k/3)*21, 19, 19, 4); g.fill(); });
     text('Cube Lab', P+(P2?78:84), 117, `700 52px ${DISP}`, C.ink);
     const d = new Date(); text(d.toLocaleDateString(undefined,{month:'short', day:'numeric', year:'numeric'}), W-P, 112, `500 28px ${DISP}`, C.mut, 'right');
-    const s = cur(), so = s.solves, ab = allBest();
-    text(PZ+'X'+PZ+' · ' + s.name.toUpperCase(), P, 200, `600 24px ${DISP}`, C.mut);
+    const s = cur(), so = shown(), ab = allBest(), mf = mFilt();
+    text(PZ+'X'+PZ+' · ' + s.name.toUpperCase() + (mf==='all' ? '' : ' · ' + mf.toUpperCase()), P, 200, `600 24px ${DISP}`, C.mut);
     // stat tiles
     const tiles = (y, title, items) => { text(title, P, y, `700 34px ${DISP}`, C.ink);
       const n = items.length, gap = 18, w = (W-2*P-gap*(n-1))/n;
@@ -4503,18 +4537,20 @@ const SOLVER_SRC = () => CubeLab.src('solver3');
 const $ = (s, r=document) => r.querySelector(s);
 const S0 = Cube.solved();
 const ZB_SETS = ['ZBLL T','ZBLL U','ZBLL L','ZBLL H','ZBLL Pi','ZBLL S','ZBLL AS'];
-const GROUPS = ['PLL','OLL','F2L','2-look','ZBLL'];
+const CM_SETS = ['CMLL Sune','CMLL Anti-Sune','CMLL Pi','CMLL H','CMLL U','CMLL T','CMLL L','CMLL O'];
+const GROUPS = ['PLL','OLL','F2L','2-look','ZBLL','CMLL'];
 const GSETS = {
   'PLL':['Edges only','Corners only','Adjacent swap','Diagonal swap'],
   'OLL':['OCLL','T','Square','C','W','Corners oriented','P','I-shape','Fish','Knight move','Awkward','L-shape','Lightning','Dot'],
   'F2L':['Basic inserts','Both on top','White on top','Edge in slot','Corner in slot','Both in slot'],
   '2-look':['Orient edges','Orient corners','Permute corners','Permute edges'],
   'ZBLL':ZB_SETS,
+  'CMLL':CM_SETS,
 };
 const SETS = GROUPS.flatMap(g=>GSETS[g]);
 const SET_G = Object.fromEntries(GROUPS.flatMap(g=>GSETS[g].map(s=>[s,g])));
-const SET_NAME = {'OCLL':'All edges up (OCLL)','T':'T shapes','Square':'Squares','C':'C shapes','W':'W shapes','Corners oriented':'Corners up','P':'P shapes','I-shape':'I shapes','Fish':'Fish','Knight move':'Knight move','Awkward':'Awkward','L-shape':'Small L shapes','Lightning':'Lightning','Dot':'Dot','ZBLL T':'T','ZBLL U':'U','ZBLL L':'L','ZBLL H':'H','ZBLL Pi':'Pi','ZBLL S':'Sune','ZBLL AS':'Anti-Sune'};
-const SET_SHORT = {'OCLL':'OCLL','Corners oriented':'Corners up','I-shape':'I shapes','L-shape':'L shapes','Knight move':'Knight','Square':'Squares','Edges only':'Edges only','Corners only':'Corners only','Adjacent swap':'Adjacent','Diagonal swap':'Diagonal','Orient edges':'Edges up','Orient corners':'Corners up','Permute corners':'Corners','Permute edges':'Edges','ZBLL T':'T','ZBLL U':'U','ZBLL L':'L','ZBLL H':'H','ZBLL Pi':'Pi','ZBLL S':'Sune','ZBLL AS':'Anti-Sune'};
+const SET_NAME = {'CMLL Sune':'Sune','CMLL Anti-Sune':'Anti-Sune','CMLL Pi':'Pi','CMLL H':'H','CMLL U':'U','CMLL T':'T','CMLL L':'L','CMLL O':'Oriented','OCLL':'All edges up (OCLL)','T':'T shapes','Square':'Squares','C':'C shapes','W':'W shapes','Corners oriented':'Corners up','P':'P shapes','I-shape':'I shapes','Fish':'Fish','Knight move':'Knight move','Awkward':'Awkward','L-shape':'Small L shapes','Lightning':'Lightning','Dot':'Dot','ZBLL T':'T','ZBLL U':'U','ZBLL L':'L','ZBLL H':'H','ZBLL Pi':'Pi','ZBLL S':'Sune','ZBLL AS':'Anti-Sune'};
+const SET_SHORT = {'CMLL Sune':'Sune','CMLL Anti-Sune':'Anti-Sune','CMLL Pi':'Pi','CMLL H':'H','CMLL U':'U','CMLL T':'T','CMLL L':'L','CMLL O':'Oriented','OCLL':'OCLL','Corners oriented':'Corners up','I-shape':'I shapes','L-shape':'L shapes','Knight move':'Knight','Square':'Squares','Edges only':'Edges only','Corners only':'Corners only','Adjacent swap':'Adjacent','Diagonal swap':'Diagonal','Orient edges':'Edges up','Orient corners':'Corners up','Permute corners':'Corners','Permute edges':'Edges','ZBLL T':'T','ZBLL U':'U','ZBLL L':'L','ZBLL H':'H','ZBLL Pi':'Pi','ZBLL S':'Sune','ZBLL AS':'Anti-Sune'};
 const setLabel = s => SET_NAME[s] || s;
 const SET_INFO = {
   'Edges only':{spot:'Every corner is already in place: each side shows matching corner colors (headlights everywhere). Only edges move.', hold:'A solved side goes to the back for Ua and Ub. H and Z have no solved side.'},
@@ -4545,6 +4581,15 @@ const SET_INFO = {
   'Orient corners':{spot:'All top edges are yellow. The seven corner cases are the same as OCLL.', hold:'Same holds as OCLL.'},
   'Permute corners':{spot:'Look for headlights. One pair: adjacent swap. None: diagonal swap. Headlights on all sides: corners are done.', hold:'Adjacent: headlights on the left (that\u2019s a T perm). Diagonal: any way.'},
   'Permute edges':{spot:'Corners are done. Look for a fully solved side.', hold:'Ua / Ub: solved side at the back. H and Z: no solved side.'},
+  // CMLL: read only the top corners, the same way as 2x2 CLL
+  'CMLL Sune':{spot:'One yellow corner on top. Turn it so that yellow is at the front-left: if the front side shows a yellow (on its right sticker), it\'s Sune.', hold:'Top yellow at the front-left. The front, right and back each show one yellow.'},
+  'CMLL Anti-Sune':{spot:'One yellow corner on top. Turn it so that yellow is at the front-left: if the front side has no yellow but the left side does, it\'s Anti-Sune.', hold:'Top yellow at the back-right. The left, front and right each show one yellow.'},
+  'CMLL Pi':{spot:'No yellow corners on top. One side has a yellow bar; on the side across from it, the two yellows face away from each other.', hold:'Yellow bar on the left. The other two yellows face front and back.'},
+  'CMLL H':{spot:'No yellow corners on top. Two yellow bars on opposite sides.', hold:'Bars facing front and back unless the case says otherwise.'},
+  'CMLL U':{spot:'Two yellow corners on top, side by side. The other two yellows form a bar on one side.', hold:'Top yellows on the right, so the yellow bar faces left.'},
+  'CMLL T':{spot:'Two yellow corners on top, side by side. The other two yellows face opposite ways.', hold:'Top yellows on the right. The other yellows face front and back.'},
+  'CMLL L':{spot:'Two yellow corners on top, diagonal from each other.', hold:'Top yellows at the back-left and front-right. The other yellows face front and right.'},
+  'CMLL O':{spot:'All four top corners are yellow on top.', hold:'Hold it as the case says.'},
 };
 const GROUP_INFO = {
   'PLL':{spot:'The top is all yellow. Read the two sides you can see: headlights (matching corner pair), bars (a full matching row) and which edges belong between them.', then:'Every PLL leaves the cube solved after at most one final U turn.',
@@ -4557,6 +4602,8 @@ const GROUP_INFO = {
     pic:[3, ['U','U','X','U','U','U','X','U','U'], ['U','F','L','X','X','X','X','X','X'], ['L','R','U','X','X','X','X','X','X']], vs:[['OLL:','some top edges aren\'t yellow yet.'],['PLL:','every top corner is already yellow on top.']]},
   '2-look':{spot:'Beginner last layer in four short steps: yellow edges, yellow corners, then corners and edges into place.', then:'Ten algs total. Learn these first, then move on to the full OLL and PLL.',
     pic:[3, ['X','U','X','U','U','U','X','U','X'], ['X','X','X','X','X','X','X','X','X'], ['X','X','X','X','X','X','X','X','X']], vs:[['OLL and PLL:','the same job in two algs instead of four, with many more to learn.']]},
+  'CMLL':{spot:'Roux: both blocks are built, one on each side. Read only the four top corners. The top edges and the middle slice don\'t matter yet.', then:'One alg solves the top corners and keeps both blocks. These are the same 42 cases as 2x2 CLL, so CLL recognition carries straight over; only the algs change.',
+    pic:[3, ['X','X','U','X','X','X','X','X','U'], ['U','X','F','F','X','F','F','X','F'], ['R','X','U','R','R','R','R','R','R']], vs:[['OLL and PLL:','CFOP: the whole first two layers are done, middle slice included.']]},
 };
 // cases
 Object.assign(SET_INFO, {"ZBLL T":{spot:"Two yellow corners up side by side. The other two show yellow on opposite sides (like OLL 24, Chameleon).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."},"ZBLL U":{spot:"Two yellow corners up side by side. The other two both show yellow on the same side (like OLL 23, Headlights).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."},"ZBLL L":{spot:"Two yellow corners up, diagonal from each other. The other two show yellow on sides that meet (like OLL 25, Bowtie).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."},"ZBLL H":{spot:"No corners up. Yellow shows as headlights on two opposite sides (like OLL 21, H).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."},"ZBLL Pi":{spot:"No corners up. Yellow headlights on one side; the other two corners point opposite ways (like OLL 22, Pi).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."},"ZBLL S":{spot:"One yellow corner up. The other three twist the same way as a Sune (OLL 27).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."},"ZBLL AS":{spot:"One yellow corner up. The other three twist the same way as an Anti-Sune (OLL 26).", hold:"Turn the top until the corners match a group below, then read the side colors to find which of its cases it is."}});
@@ -5044,7 +5091,12 @@ const CASES = DATA.map(c=>({...c, state:c.state.split(''), alts:c.alts||[]}));
       const mp = {}; HM.forEach((f,i)=>{ mp[st[i*9+4]] = f; }); st = st.map(v=>mp[v]);
       Object.defineProperty(c, 'state', {value:st, writable:true, enumerable:true}); return st; }});
     CASES.push(c); } }
-CASES.forEach(c=>{ c.full = c.g==='ZBLL' ? 'ZBLL '+c.name : c.g==='PLL' ? c.name+' perm' : c.g==='2-look' ? c.name+' ('+(SET_SHORT[c.set]||c.set).toLowerCase()+')' : c.name; });
+// CMLL (Roux): the 42 corner cases of 2x2 CLL, with algs that keep both blocks (Kian Mansour's sheet where it has one).
+// Each case is drawn the way the 2x2 CLL list draws it, so the numbers and Spot it lines match. [set, number, alg, source, alts, state, spot, detail]
+const CM_DATA = [["Sune",1,"R U R' U R U2 R'","Common",[["R' U2 R U R' U R","Mirror or inverse"],["L U L' U L U2 L'","Mirror or inverse"],["L' U2 L U L' U L","Mirror or inverse"]],"RUFUUUUULBBURRRRRRBFUFFFFFFDDDDDDDDDFRRLLLLLLLLUBBBBBB","Left: adjacent colors","The left sticker on the right matches the left sticker on the front"],["Sune",2,"R U R' U R' F R F' R U2 R'","Kian Mansour",[["R' U' F R' F' R U' R U R' U R","Mirror or inverse"],["L' U2 L F' L F L' U L' U L","Mirror or inverse"],["L U L' U L U' L F' L' F U' L'","Mirror or inverse"]],"RUBBUUULLBFURRRRRRFUUFFFFFFDDDDDDDDDFULLLLLLLRRUBBBBBB","Left: adjacent colors","The left sticker on the right is opposite the left sticker on the front"],["Sune",3,"F R' F' R U2 R U2 R'","Common",[["B L' B' L U2 L U2 L'","Mirror or inverse"],["U x U R' U' L U2 R U2 R'","Mirror or inverse"],["U x' U L' U' R U2 L U2 L'","Mirror or inverse"]],"FUBUUFULLBUURRRRRRRUUFFFFFFDDDDDDDDDLRFLLLLLLRBUBBBBBB","Left: adjacent colors","The left sticker on the front matches the left sticker on the back"],["Sune",4,"r U' r' F R' F' R","Mirror or inverse",[["R U' L' U R' U' L","Common"],["L F' L' F l' U' l","Mirror or inverse"],["L U' R' U L' U' R","Mirror or inverse"]],"BUFFUFULLBUURRRRRRRUUFFFFUFDRDDDDDDDRDFLLLLLLLBUBBBBBB","Left: adjacent colors","The left sticker on the front is opposite the left sticker on the back"],["Sune",5,"R U R' U R U' R D R' U' R D' R2","Mirror or inverse",[["R2 D' R U' R' D R U' R U R' U R","Mirror or inverse"],["R U R' U' R' F R F' R U R' U R U2 R'","Common"],["L2 D' L U' L' D L U' L U L' U L","Mirror or inverse"]],"BURUUUUULBBURRRRRRFRUFFFFFFDDDDDDDDDRLLLLLLLLFFUBBBBBB","Left: opposite colors","The left sticker on the right is opposite the left sticker on the front"],["Sune",6,"L' U2 L U2 L F' L' F","Common",[["R' U2 R U2 R B' R' B","Mirror or inverse"],["R' U2 R U2 L U' R' U x U","Mirror or inverse"],["L' U2 L U2 R U' L' U x' U","Mirror or inverse"]],"LUFUUFULBRUURRRRRRRUUFFFFFFDDDDDDDDDBRFLLLLLLLBUBBBBBB","Left: opposite colors","The left sticker on the right matches the left sticker on the front"],["Anti-Sune",1,"R' U' R U' R' U2 R","Kian Mansour",[["R U2 R' U' R U' R'","Common"],["L' U' L U' L' U2 L","Mirror or inverse"],["L U2 L' U' L U' L'","Mirror or inverse"]],"FUUUUURUBURLRRRRRRULLFFFFFFDDDDDDDDDUBBLLLLLLFFRBBBBBB","Back: adjacent colors","The right sticker on the right matches the right sticker on the front"],["Anti-Sune",2,"R' U' R U' R' U R' F R F' U R","Kian Mansour",[["R U2 R' F R' F' R U' R U' R'","Common"],["L' U' L U' L F' L' F L' U2 L","Mirror or inverse"],["L U F' L F L' U L' U' L U' L'","Mirror or inverse"]],"FLUUUBLUBUURRRRRRRURLFFFFFFDDDDDDDDDUFFLLLLLLBURBBBBBB","Back: adjacent colors","The right sticker on the right is opposite the right sticker on the front"],["Anti-Sune",3,"F' L F L' U2 L' U2 L","Kian Mansour",[["B' R B R' U2 R' U2 R","Mirror or inverse"],["U' x' U' R U L' U2 R' U2 R","Common"],["U' x U' L U R' U2 L' U2 L","Mirror or inverse"]],"FUUUURBFRUULRRRRRRUUBFFFFFFDDDDDDDDDUBLLLLLLLFLRBBBBBB","Back: adjacent colors","The right sticker on the right matches the right sticker on the left"],["Anti-Sune",4,"R' F R F' r U r'","Kian Mansour",[["L' U R U' L U R'","Kian Mansour"],["l' U l F' L F L'","Mirror or inverse"],["R' U L U' R U L'","Mirror or inverse"]],"BFUUURFFRUULRRRRRRUUBFFFFUFDLDDDDDDDUBRLLLLLLFDLBBBBBB","Back: adjacent colors","The right sticker on the right is opposite the right sticker on the left"],["Anti-Sune",5,"R2 D R' U R D' R' U R' U' R U' R'","Kian Mansour",[["R U2 R' U' R U' R' F R' F' R U R U' R'","Mirror or inverse"],["L2 D L' U L D' L' U L' U' L U' L'","Mirror or inverse"],["L' U' L U' L' U L' D' L U L' D L2","Mirror or inverse"]],"BUUUUULURUFFRRRRRRUBBFFFFFFDDDDDDDDDURFLLLLLLRLLBBBBBB","Back: opposite colors","The right sticker on the right is opposite the right sticker on the front"],["Anti-Sune",6,"R U2 R' U2 R' F R F'","Kian Mansour",[["L U2 L' U2 L' B L B'","Mirror or inverse"],["L U2 L' U2 R' U L U' x U'","Mirror or inverse"]],"RUUUURFFBUULRRRRRRUULFFFFFFDDDDDDDDDUBRLLLLLLFLBBBBBBB","Back: opposite colors","The right sticker on the right matches the right sticker on the front"],["Pi",1,"R U2 R2 U' R2 U' R2 U2 R","Common",[["F R U R' U' R U R' U' F'","Common"],["R' U2 R2 U R2 U R2 U2 R'","Mirror or inverse"],["F U R U' R' U R U' R' F'","Mirror or inverse"]],"FULUUUBULBRFRRRRRRRBUFFFFFFDDDDDDDDDUFULLLLLLULRBBBBBB","Right: opposite colors","Top front row: adjacent colors"],["Pi",2,"R' U' R' F R F' R U' R' U2 R","Kian Mansour",[["R' F' U' F U' R U R' U R","Common"],["R' U2 R U R' F R' F' R U R","Mirror or inverse"],["R' U' R U' R' U F' U F R","Mirror or inverse"]],"BLLUUUBRRFBFRRRRRRRUUFFFFFFDDDDDDDDDUFULLLLLLUULBBBBBB","Right: headlights","Top front row: adjacent colors"],["Pi",3,"r U' r2 D' r U r' D r2 U r'","Common",[["r' U r2 D r' U' r D' r2 U' r","Mirror or inverse"],["R U' L' U R' U L U L' U L","Common"],["L' U R U' L U' R' U' R U' R'","Mirror or inverse"]],"RULRUURDLBFFRRRRRRFFUFFFFUFDLDDDDDDDUUULLLLLLUBBBBBBBB","Right: opposite colors","Top front row: opposite colors"],["Pi",4,"R' F R U F U' R U R' U' F'","Kian Mansour",[["F R' F' R U2 F R' F' R2 U2 R'","Mirror or inverse"],["L F' L' U' F' U L' U' L U F","Mirror or inverse"],["F' L F L' U2 F' L F L2 U2 L","Mirror or inverse"]],"LURUUFRFLBUBRRRRRRFDUFFFFBFDUDDDDDDDURULLLLLLULFBBBBBB","Right: headlights","Top front row: opposite colors"],["Pi",5,"R U2 R' U2 R' F R2 U R' U' F'","Common",[["R U2 R' U' R U R' U2 R' F R F'","Common"],["R U R' U F2 R U2 R' U2 R' F2 R","Mirror or inverse"],["F' U' L' U L2 F L' U2 L' U2 L","Mirror or inverse"]],"LFBUUUBBRFLLRRRRRRRUUFFFFFFDDDDDDDDDURULLLLLLUUFBBBBBB","Right: adjacent colors","Top diagonal from back-left to front-right: opposite colors"],["Pi",6,"F R' F' R U2 R U' R' U R U2 R'","Kian Mansour",[["R' F2 R U2 R U2 R' F2 U' R U' R'","Common"],["F U R U' R2 F' R U2 R U2 R'","Mirror or inverse"],["L' U2 L U2 L F' L2 U' L U F","Mirror or inverse"]],"LFFUURBULBURRRRRRRRBUFFFFFFDDDDDDDDDULULLLLLLUUFBBBBBB","Right: adjacent colors","Top diagonal from back-left to front-right: matching colors"],["H",1,"R U2 R' U' R U R' U' R U' R'","Common",[["R U R' U R U' R' U R U2 R'","Mirror or inverse"],["R' U2 R U R' U' R U R' U R","Mirror or inverse"],["L' U2 L U L' U' L U L' U L","Mirror or inverse"]],"BUFUUUBUFLBRRRRRRRUFUFFFFFFDDDDDDDDDRLLLLLLLLURUBBBBBB","Left: opposite colors","Right: opposite colors"],["H",2,"F R U R' U' R U R' U' R U R' U' F'","Common",[["F U R U' R' U R U' R' U R U' R' F'","Mirror or inverse"],["F' L' U' L U L' U' L U L' U' L U F","Mirror or inverse"],["F' U' L' U L U' L' U L U' L' U L F","Mirror or inverse"]],"BUBUUUFUFLRLRRRRRRUFUFFFFFFDDDDDDDDDRLRLLLLLLUBUBBBBBB","Left: headlights","Right: headlights"],["H",3,"r U' r2 D' r U' r' D r2 U r'","Kian Mansour",[["r' U r2 D r' U r D' r2 U' r","Mirror or inverse"],["R' F U R U' R2 F' R2 U R' U' R","Common"],["R U R' U R U L' U R' U' L","Mirror or inverse"]],"FFBUUURRRFFLRRRRRRUUUFFFFBFDUDDDDDDDLLBLLLLLLUDUBBBBBB","Turn it so you see: Left: adjacent colors, Top front row: matching colors",null],["H",4,"R U2 R2 F R F' U2 R' F R F'","Common",[["F U R U' R' U F' U' R' F' R","Mirror or inverse"],["F' U' L' U L U' F U L F L'","Mirror or inverse"],["L' U2 L2 F' L' F U2 L F' L' F","Mirror or inverse"]],"BLLBUFBRRFUFRRRRRRUUUFFFFFFDDDDDDDDDRULLLLLLLUUUBBBBBB","Turn it so you see: Left: opposite colors, Right: headlights",null],["U",1,"F U R U' R' F'","Common",[["F R U R' U' F'","Common"],["R' U' F R' F' R U R","Common"],["F' L' U' L U F","Mirror or inverse"]],"RFUBUURUUFRBRRRRRRFLLFFFFFFDDDDDDDDDUUULLLLLLLUBBBBBBB","Front: adjacent colors","Right: opposite colors"],["U",2,"R2 F U' F U F2 R2 U' R' F R","Kian Mansour",[["F2 R U' R' U R U R2 F' R F'","Mirror or inverse"],["L2 F' U F' U' F2 L2 U L F' L'","Mirror or inverse"],["F2 L' U L U' L' U' L2 F L' F","Mirror or inverse"]],"RUUUUFLUUFDFRRRRRRBFLFFFFUFDRDDDDDDDULULLLLLLRBBBBBBBB","Front: adjacent colors","Right: headlights"],["U",3,"F R2 D R' U R D' R2 U' F'","Kian Mansour",[["F U R2 D R' U' R D' R2 F'","Mirror or inverse"],["F' L2 D' L U' L' D L2 U F","Mirror or inverse"],["F' U' L2 D' L U L' D L2 F","Mirror or inverse"]],"BFUUUUBRUFBFRRRRRRRULFFFFFFDDDDDDDDDULULLLLLLRULBBBBBB","Front: opposite colors","Right: headlights"],["U",4,"r U' r' U r' D' r U' r' D r","Kian Mansour",[["r' U r U' r D r' U r D' r'","Mirror or inverse"],["l' U l U' l D l' U l D' l'","Mirror or inverse"],["l U' l' U l' D' l U' l' D l","Mirror or inverse"]],"FFUBUUBUUFRBRRRRRRRLLFFFFFFDUDDDDDDDUUULLLLLLLDRBBBBBB","Front: opposite colors","Right: opposite colors"],["U",5,"R2 D' R U2 R' D R U2 R","Kian Mansour",[["L2 D' L U2 L' D L U2 L","Mirror or inverse"],["L U2 L' U' L2 F L' U' L' U L F' L' U'","Mirror or inverse"]],"BUUUUURUUFFRRRRRRRFLLFFFFFFDDDDDDDDDUBULLLLLLBRLBBBBBB","Front: adjacent colors","The left sticker on the front is opposite the left sticker on the back"],["U",6,"R2 D R' U2 R D' R' U2 R'","Kian Mansour",[["L2 D L' U2 L D' L' U2 L'","Mirror or inverse"],["R' U2 R U R2 F' R U R U' R' F R U","Mirror or inverse"],["L' U2 L U L2 B' L U L U' L' B L U","Mirror or inverse"]],"RUUUUUFUURBBRRRRRRLRFFFFFFFDDDDDDDDDUFULLLLLLLLBBBBBBB","Front: adjacent colors","The left sticker on the front matches the left sticker on the back"],["T",1,"R U R' U' R' F R F'","Common",[["F' U' F U L F L'","Mirror or inverse"],["L U F' U' L' U L F L'","Mirror or inverse"],["F' L' U L U' L' U' L F","Mirror or inverse"]],"FFUUUURRURBBRRRRRRUUFFFFFFFDDDDDDDDDLLBLLLLLLLUUBBBBBB","Left: adjacent colors","The left sticker on the right is opposite the left sticker on the left"],["T",2,"L' U' L U L F' L' F","Kian Mansour",[["F U F' U' R' F' R","Mirror or inverse"],["R' U' F U R U' R' F' R","Mirror or inverse"],["F R U' R' U R U R' F'","Mirror or inverse"]],"LLUUUUFFUBBLRRRRRRUURFFFFFFDDDDDDDDDBRRLLLLLLFUUBBBBBB","Left: adjacent colors","The left sticker on the right matches the left sticker on the left"],["T",3,"r2 D' r U r' D r2 U' r' U' r","Kian Mansour",[["r' U r U r2 D' r U' r' D r2","Mirror or inverse"],["r2 D r' U' r D' r2 U r U r'","Mirror or inverse"],["l2 D l' U' l D' l2 U l U l'","Mirror or inverse"]],"LUUUULRRURULRRRRRRUUFFFFFFFDDDDDDDDDBBBLLLLLLFFUBBBBBB","Left: headlights","Right: opposite colors"],["T",4,"F R' F R2 U' R' U' R U R' F2","Kian Mansour",[["R' F' R U R2 F2 U' F' U F' R2","Mirror or inverse"],["L F L' U' L2 F2 U F U' F L2","Mirror or inverse"],["F' L F' L2 U L U L' U' L F2","Mirror or inverse"]],"LFUUUBLUURURRRRRRRURFFFFFFFDDDDDDDDDBLFLLLLLLBUUBBBBBB","Left: opposite colors","Right: headlights"],["T",5,"r' D' r U r' D r U' r U r'","Kian Mansour",[["r D r' U' r D' r' U r' U' r","Mirror or inverse"],["l D l' U' l D' l' U l' U' l","Mirror or inverse"],["l' D' l U l' D l U' l U l'","Mirror or inverse"]],"BDUUUUBBURLLRRRRRRUUFFFFFUFDRDDDDDDDRFLLLLLLLFFUBBBBBB","Left: opposite colors","Right: opposite colors"],["T",6,"r' U r U2 R2 F R F' R","Kian Mansour",[["R' F R' F' R2 U2 r' U' r","Mirror or inverse"],["l U' l' U2 L2 F' L' F L'","Mirror or inverse"],["L F' L F L2 U2 l U l'","Mirror or inverse"]],"RUUUUULBUBBBRRRRRRUDRFFFFFFDDDDDDDRDFFFLLLLLLLLUBBBBUB","Left: headlights","Right: headlights"],["L",1,"R' F R U F U' F'","Common",[["R' F R U R' U' F' U R","Common"],["F R U' R' U' R U R' F'","Common"],["F' L F L' U' L' U L","Mirror or inverse"]],"UUBUUFFFUFDURRRRRRUULFFFFRFDUDDDDDDDLLRLLLLLLRBBBBBBBB","Left: opposite colors","Top diagonal from back-right to front-left: opposite colors"],["L",2,"F R' F' R U R U' R'","Common",[["L F' L' U' F' U F","Mirror or inverse"],["L F' L' U' L U F U' L'","Mirror or inverse"],["F' L' U L U L' U' L F","Mirror or inverse"]],"UUFUUFBBURUURRRRRRUUFFFFFFFDDDDDDDDDBLLLLLLLLLRRBBBBBB","Left: adjacent colors","Top diagonal from back-right to front-left: opposite colors"],["L",3,"R U2 R2 F R F' R U2 R'","Common",[["R U2 R' F R' F' R2 U2 R'","Mirror or inverse"],["L' U2 L2 F' L' F L' U2 L","Mirror or inverse"],["L' U2 L F' L F L2 U2 L","Mirror or inverse"]],"URRBUUBUUBLURRRRRRUFRFFFFFFDDDDDDDDDFULLLLLLLFULBBBBBB","Left: adjacent colors","The right sticker on the front is opposite the right sticker on the left"],["L",4,"R U2 R' U' R U R' U' R U R' U' R U' R'","Kian Mansour",[["R U R' U R U' R' U R U' R' U R U2 R'","Common"],["R' U2 R U R' U' R U R' U' R U R' U R","Mirror or inverse"],["R' U' R U' R' U R U' R' U R U' R' U2 R","Mirror or inverse"]],"UUBUUULUURLURRRRRRUBFFFFFFFDDDDDDDDDLRFLLLLLLRFBBBBBBB","Left: adjacent colors","The right sticker on the front matches the right sticker on the left"],["L",5,"R' U2 R' D' R U2 R' D R2","Kian Mansour",[["L' U2 L' D' L U2 L' D L2","Mirror or inverse"],["U L F L' U' L U L F' L2 U L U2 L'","Mirror or inverse"],["U R B R' U' R U R B' R2 U R U2 R'","Mirror or inverse"]],"UUFUUUFUULFURRRRRRULBFFFFFFDDDDDDDDDBBRLLLLLLLRRBBBBBB","Left: adjacent colors","Top diagonal from back-right to front-left: matching colors"],["L",6,"R U2 R D R' U2 R D' R2","Kian Mansour",[["L U2 L D L' U2 L D' L2","Mirror or inverse"],["U' R' F' R U R' U' R' F R2 U' R' U2 R","Common"],["U' L' B' L U L' U' L' B L2 U' L' U2 L","Mirror or inverse"]],"UUFUUUFUUBRURRRRRRUFRFFFFFFDDDDDDDDDLLRLLLLLLLBBBBBBBB","Left: opposite colors","Top diagonal from back-right to front-left: matching colors"],["O",1,"R U R' F' R U R' U' R' F R2 U' R'","Kian Mansour",[["R U2 R' U' R U2 L' U R' U' L","Common"],["R U R2 F' R U R U' R' F R U' R'","Mirror or inverse"],["R U R' U' R' F R2 U' R' U' R U R' F'","Common"]],"UUUUUUUUUBFFRRRRRRFRRFFFFFFDDDDDDDDDLLLLLLLLLRBBBBBBBB","Headlights on one side; hold it so left: headlights",null],["O",2,"F R U' R' U' R U R' F' R U R' U' R' F R F'","Common",[["F R' F' R U R U' R' F R U' R' U R U R' F'","Mirror or inverse"],["F' L' U L U L' U' L F L' U' L U L F' L' F","Mirror or inverse"],["F' L F L' U' L' U L F' L' U L U' L' U' L F","Mirror or inverse"]],"UUUUUUUUULRRRRRRRRFFBFFFFFFDDDDDDDDDRBLLLLLLLBLFBBBBBB","No headlights on any side; hold it so the left sticker on the right is opposite the left sticker on the left",null]];
+for (const [set, n, alg, src, alts, st, t1, t2] of CM_DATA){ const nm = set==='O' ? 'Oriented' : set;
+  CASES.push({id:'CMLL-'+set+'-'+n, g:'CMLL', set:'CMLL '+set, name:nm+' '+n, nick:'', alg, src, alts:alts.map(([a, s2])=>({alg:a, src:s2})), goal:'cmll', state:st.split(''), cll:nm+' '+n, tip:t1 && t2 ? t1+' · '+t2 : ''}); }
+CASES.forEach(c=>{ c.full = c.g==='ZBLL' ? 'ZBLL '+c.name : c.g==='CMLL' ? 'CMLL '+c.name : c.g==='PLL' ? c.name+' perm' : c.g==='2-look' ? c.name+' ('+(SET_SHORT[c.set]||c.set).toLowerCase()+')' : c.name; });
 const BYID = Object.fromEntries(CASES.map(c=>[c.id,c]));
 // geometry helpers: which cubie each sticker is on
 const CUBIE = Cube.ST.map(s=>s.p.map((v,i)=>(v-s.n[i]*1)/2).map(Math.round).join(','));
@@ -5058,7 +5110,12 @@ const eoDone = s => f2lSolved(s) && [1,3,5,7].every(i=>s[i]==='U');
 const cornersHome = s => [1,2,4,5].every(f=>s[f*9]===s[f*9+4] && s[f*9+2]===s[f*9+4]);
 const cpDone = s => ollDone(s) && AUF.some(a=>cornersHome(Cube.apply(s,a)));
 const fullDone = s => AUF.some(a=>Cube.isSolved(Cube.apply(s,a)));
-const GOAL = {full:fullDone, oll:ollDone, f2l:f2lSolved, eo:eoDone, cp:cpDone};
+// Roux: the middle slice (M) and the top layer are what's left after the blocks
+const XYZ = CUBIE.map(k=>k.split(',').map(Number)), INM = XYZ.map(p=>p[0]===0), INU = XYZ.map(p=>p[1]===1);
+const BLOCKS = XYZ.map((_,i)=>i).filter(i=>!INM[i] && !INU[i]), TOPC = XYZ.map((_,i)=>i).filter(i=>INU[i] && !INM[i] && XYZ[i][2]!==0);
+const blocksDone = s => BLOCKS.every(i=>s[i]===S0[i]);
+const cmllDone = s => blocksDone(s) && AUF.some(a=>{ const t = a ? Cube.apply(s,a) : s; return TOPC.every(i=>t[i]===S0[i]); });
+const GOAL = {full:fullDone, oll:ollDone, f2l:f2lSolved, eo:eoDone, cp:cpDone, cmll:cmllDone};
 // the top turn (if any) an alg needs first to reach its goal from this state; null if it doesn't
 function preFor(state, alg, goal){ try { Cube.parse(alg); } catch(e){ return null; } for (const a of AUF){ const t = recolor(Cube.reorient(Cube.apply(Cube.apply(state,a),alg)).s); if (GOAL[goal](t)) return a; } return null; }
 const validAlg = (c, alg) => preFor(c.state, alg, c.goal) !== null;
@@ -5097,7 +5154,7 @@ function autoTip(c){ const s=c.state; if (c.g==='PLL' || c.set==='Permute edges'
   if (c.g==='ZBLL'){ const up = [0,2,6,8].filter(i=>s[i]==='U').length; return `${up} yellow corner${up===1?'':'s'} up · ` + pllTip(s); }
   return ollTip(s); }
 CASES.forEach(c=>{ if (c.g==='ZBLL') Object.defineProperty(c, 'tip', {configurable:true, get(){ const v = autoTip(c); Object.defineProperty(c, 'tip', {value:v, writable:true}); return v; }});
-  else c.tip = (c.nick ? c.nick+'. ' : '') + autoTip(c); });
+  else if (!c.tip) c.tip = (c.nick ? c.nick+'. ' : '') + autoTip(c); });
 // storage
 const K='cube-lab-333-v1';
 const D = {v:1,status:{},times:{},cards:{},custom:{},cstat:{},recog:{},notes:{},atimes:{},rd:{n:0,c:0}};
@@ -5153,16 +5210,23 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   if (o.sessions){ const seen = new Set();
     o.sessions = o.sessions.filter(x=>/^[A-Za-z0-9_-]{1,64}$/.test(x.id) && !seen.has(x.id) && seen.add(x.id)).map(x=>{ const s = {id:x.id, name:x.name.slice(0, 40), solves:x.solves.map(v=>{
         const r = [v[0], v[1]===1 || v[1]===2 ? v[1] : 0, num(v[2]) ? v[2] : 0, typeof v[3]==='string' ? v[3].slice(0, 200) : ''];
-        if (Array.isArray(v[4]) && v[4].length && v[4].length <= 6 && v[4].every(num)){ r.push(v[4]); if (Number.isInteger(v[5]) && v[5] > 0 && v[5] < 64) r.push(v[5]); } return r; })};
+        if (Array.isArray(v[4]) && v[4].length && v[4].length <= 6 && v[4].every(num)){ r.push(v[4]); if (Number.isInteger(v[5]) && v[5] > 0 && v[5] < 64) r.push(v[5]); }
+        if (v[6]==='r'){ while (r.length < 6) r.push(0); r.push('r'); } return r; })};
       if (x.comp) s.comp = true; return s; }); }
   return o; }
 // ZBLL only shows when it's turned on in Settings
 const ALL_CASES = CASES.slice(), ALL_GROUPS = GROUPS.slice();
 const zbOn = () => !!D.prefs.zbll;
-function applyZB(){ const on = zbOn();
-  CASES.length = 0; ALL_CASES.forEach(c=>{ if (on || c.g!=='ZBLL') CASES.push(c); });
-  GROUPS.length = 0; ALL_GROUPS.forEach(g=>{ if (on || g!=='ZBLL') GROUPS.push(g); });
-  if (!on && D.daily && Array.isArray(D.daily.ids)) D.daily.ids = D.daily.ids.filter(id=>!BYID[id] || BYID[id].g!=='ZBLL'); }
+// Method (Settings): CFOP shows PLL, OLL, F2L, 2-look (and ZBLL when it's on); Roux shows its own sets. Progress on both is kept.
+const ROUX_G = ['CMLL'];
+const isRoux = () => D.prefs.method==='roux';
+const groupOn = g => isRoux() ? ROUX_G.includes(g) : !ROUX_G.includes(g) && (g!=='ZBLL' || zbOn());
+function applyZB(){
+  CASES.length = 0; ALL_CASES.forEach(c=>{ if (groupOn(c.g)) CASES.push(c); });
+  GROUPS.length = 0; ALL_GROUPS.forEach(g=>{ if (groupOn(g)) GROUPS.push(g); });
+  if (D.daily && Array.isArray(D.daily.ids)) D.daily.ids = D.daily.ids.filter(id=>!BYID[id] || groupOn(BYID[id].g)); }
+// which group Learn and Cards open on is remembered for each method
+const mKey = k => isRoux() ? k+'R' : k;
 try { const r = localStorage.getItem(K); if (r){ try { Object.assign(D, JSON.parse(r)); } catch(e){ try { localStorage.setItem(K+'-unreadable', r); } catch(e2){} } } } catch(e){}
 sanitize(D); trackLearned(D, true);
 applyZB();
@@ -5259,11 +5323,12 @@ const isEdgeIdx = k => k===1||k===3||k===5||k===7;
 function topColor(c, s, mode, cmap){ const C = v => COL(cmap ? cmap[v] : v);
   return i => { const v = s[i], f = Math.floor(i/9), k = i%9;
     if (mode==='coll') return isEdgeIdx(k) && (f===0 || k===1) ? COL('X') : C(v);
+    if (mode==='cmll') return (f===0 && k===4) || (isEdgeIdx(k) && (f===0 || k===1)) ? COL('X') : C(v);
     if (mode==='oll') return v==='U' ? C('U') : COL('X');
     if (mode==='eo') return isEdgeIdx(k) && v==='U' ? C('U') : COL('X');
     if (mode==='cp') return f===0 ? (v==='U'?C('U'):COL('X')) : (k===0||k===2 ? C(v) : COL('X'));
     return C(v); }; }
-const modeOf = c => c.g==='ZBLL' ? 'zb' : c.g==='OLL' || c.set==='Orient corners' ? 'oll' : c.set==='Orient edges' ? 'eo' : c.set==='Permute corners' ? 'cp' : 'pll';
+const modeOf = c => c.g==='ZBLL' ? 'zb' : c.g==='CMLL' ? 'cmll' : c.g==='OLL' || c.set==='Orient corners' ? 'oll' : c.set==='Orient edges' ? 'eo' : c.set==='Permute corners' ? 'cp' : 'pll';
 // arrows: where each top piece goes when the alg runs
 function arrowsOf(c, alg, s){ try {
   let lab = Cube.apply(Cube.ST.map((_,i)=>i), alg); let st = Cube.apply(s, alg);
@@ -5307,7 +5372,7 @@ function isoSVG(c, s, opts={}){
   let f; const cm = opts.cmap, C = v => COL(cm ? cm[v] : v);
   if (mode==='f2l') f = i => PIECE[i].some(j=>s[j]==='U') ? COL('X') : C(s[i]);
   else if (mode==='all') f = i => C(s[i]);
-  else { const tc = topColor(c, s, mode, cm); f = i => (Math.floor(i/9)===0 || i%9<3) ? tc(i) : (mode==='oll'||mode==='eo'||mode==='cp' ? COL('X') : C(s[i])); }
+  else { const tc = topColor(c, s, mode, cm); f = i => (Math.floor(i/9)===0 || i%9<3) ? tc(i) : (mode==='oll'||mode==='eo'||mode==='cp' || (mode==='cmll' && INM[i]) ? COL('X') : C(s[i])); }
   const sc = 11.5, ox = 60, oy = 60;
   let g = `<svg viewBox="0 -10 120 140" class="diag iso" role="img" aria-label="${c?esc(c.full)+', ':''}two-side view">`;
   for (const [i,q] of Object.entries(ISO)) g += `<polygon points="${q.map(([x,y])=>(ox+x*sc).toFixed(1)+','+(oy+y*sc).toFixed(1)).join(' ')}" fill="${f(+i)}" stroke="var(--s-edge)" stroke-width="1.1" stroke-linejoin="round"/>`;
@@ -5381,7 +5446,7 @@ const learnRank=c=>c.g==='PLL' ? PLL_ORDER.indexOf(c.name) : c.g==='OLL' ? OLL_S
 const dayKeyOf = t => { const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 function touchDay(){ const k=dayKeyOf(Date.now()); D.act[k]=(D.act[k]||0)+1; const ks=Object.keys(D.act); if(ks.length>400) for(const x of ks.sort().slice(0, ks.length-400)) delete D.act[x]; }
 function actDays(){ const set=new Set(Object.keys(D.act||{})); for(const ss of (D.sessions||[])) for(const x of (ss.solves||[])) if(x[2]) set.add(dayKeyOf(x[2]*1000)); return [...set]; }
-let learnGroup = GROUPS.includes(D.prefs.learnGroup) ? D.prefs.learnGroup : 'PLL', learnFilter = D.prefs.learnFilter||'All';
+let learnGroup = GROUPS.includes(D.prefs[mKey('learnGroup')]) ? D.prefs[mKey('learnGroup')] : GROUPS[0], learnFilter = D.prefs.learnFilter||'All';
 function renderProgress(){
   const learned = CASES.filter(c=>isOn(status(c.id))).length;
   { const prev = +($('#overall b')||{}).textContent; $('#overall').innerHTML = `<b>${learned}</b> / ${CASES.length} learned`; if (prev && learned > prev){ const b = $('#overall b'); requestAnimationFrame(()=>{ b.classList.add('bump'); setTimeout(()=>b.classList.remove('bump'), 320); }); } }
@@ -5507,7 +5572,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}
       <div class="chead"><div class="ctitle"><h2>${needDot(c)}${esc(c.full)}</h2><button class="status ${st}" data-act="status" aria-label="Status for ${esc(c.full)}: ${st}">${st}</button></div>
-        <span class="gbadge">${esc(c.g)} · ${esc(setLabel(c.set))}</span>
+        <span class="gbadge">${esc(c.g)} · ${esc(setLabel(c.set))}</span>${c.cll ? `<span class="stats">Same corners as 2x2 CLL ${esc(c.cll)}.</span>` : ''}
         ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
         <div class="alg">${esc(algOf(c))}</div>
         <p class="rec setup">Setup: <code>${esc(setupOf(c))}</code></p>${suggBox(c)}</div></div>
@@ -5591,8 +5656,8 @@ function renderLearn(){
   }).join('');
   renderProgress();
 }
-$('#learnGroup').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; learnGroup=b.dataset.g; D.prefs.learnGroup=learnGroup; save(); renderLearn(); });
-$('#groups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b || b.dataset.g===learnGroup) return; learnGroup=b.dataset.g; D.prefs.learnGroup=learnGroup; nxNew=false; save(); renderLearn(); renderProgress(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
+$('#learnGroup').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; learnGroup=b.dataset.g; D.prefs[mKey('learnGroup')]=learnGroup; save(); renderLearn(); });
+$('#groups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b || b.dataset.g===learnGroup) return; learnGroup=b.dataset.g; D.prefs[mKey('learnGroup')]=learnGroup; nxNew=false; save(); renderLearn(); renderProgress(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
 $('#learnFilter').addEventListener('click', e=>{ const b=e.target.closest('[data-set]'); if(!b) return; learnFilter=b.dataset.set; D.prefs.learnFilter=learnFilter; save(); renderLearn(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
 $('#learnSets').addEventListener('click', e=>{
   const l=e.target.closest('a.morelink'); if(l){ e.preventDefault(); openCase(l.closest('.case').dataset.id); return; }
@@ -5624,9 +5689,9 @@ document.addEventListener('click', e=>{ const b=e.target.closest('[data-v3]'); i
 
 const cardSetsOf = g => GSETS[g]||[], cardSetLabel = s => SET_SHORT[s]||s, cardAllLabel = () => GROUPS.includes('ZBLL') ? 'All but ZBLL' : 'All';
 let cardG = 'PLL', cardSt = 'all'; const cardSel = new Set();
-const cardFix = () => { if (cardG!=='all' && !GROUPS.includes(cardG)) cardG = 'PLL'; if (cardG!=='all' && !cardSetsOf(cardG).some(s=>cardSel.has(s))) cardSetsOf(cardG).forEach(s=>cardSel.add(s)); };
+const cardFix = () => { if (cardG!=='all' && !GROUPS.includes(cardG)) cardG = GROUPS[0]; if (cardG!=='all' && !cardSetsOf(cardG).some(s=>cardSel.has(s))) cardSetsOf(cardG).forEach(s=>cardSel.add(s)); };
 function cardLoad(){ const p = D.prefs, old = p.cardPool || '';
-  cardG = p.cardGroup==='all' || GROUPS.includes(p.cardGroup) ? p.cardGroup : 'PLL';
+  const cg = p[mKey('cardGroup')]; cardG = cg==='all' || GROUPS.includes(cg) ? cg : GROUPS[0];
   cardSel.clear(); (p.cardSets || (old.startsWith('set:') ? [old.slice(4)] : [])).forEach(s=>{ if (SETS.includes(s)) cardSel.add(s); });
   cardSt = p.cardStatus ? stParse(p.cardStatus) : old==='learning' ? 'learning' : old==='active' ? 'learning,learned' : 'all'; cardFix(); }
 cardLoad();
@@ -5642,7 +5707,7 @@ const fillCardGroup = renderCardOpts;
 function poolCases(){ let l = cardG==='all' ? CASES.filter(c=>c.g!=='ZBLL') : CASES.filter(c=>c.g===cardG && cardSel.has(c.set));
   if (cardSt!=='all') return l.filter(c=>stPass(c.id,cardSt));
   return l; }
-const saveCardPrefs = () => { D.prefs.cardGroup = cardG; D.prefs.cardSets = [...cardSel]; D.prefs.cardStatus = cardSt; delete D.prefs.cardPool; save(); renderCardOpts(); nextCard(); if (cardMode==='pick') rdNew(); };
+const saveCardPrefs = () => { D.prefs[mKey('cardGroup')] = cardG; D.prefs.cardSets = [...cardSel]; D.prefs.cardStatus = cardSt; delete D.prefs.cardPool; save(); renderCardOpts(); nextCard(); if (cardMode==='pick') rdNew(); };
 $('#cardG').addEventListener('click', e=>{ const b=e.target.closest('[data-cgp]'); if(!b) return; cardG=b.dataset.cgp; saveCardPrefs(); });
 $('#cardSets').addEventListener('click', e=>{ const sets = cardSetsOf(cardG);
   if (e.target.closest('[data-csall]')){ sets.forEach(s=>cardSel.add(s)); saveCardPrefs(); return; }
@@ -5755,11 +5820,14 @@ const Scr = (() => {
 const byGoal = g => CASES.filter(c=>c.g===g);
 const PLLS = () => byGoal('PLL'), OLLS = () => byGoal('OLL');
 const EPS = () => CASES.filter(c=>c.set==='Permute edges'), OCLLS = () => CASES.filter(c=>c.set==='OCLL');
+// Roux: a random state of the last six edges. Each M turn is undone after its U turn, so the centers end up where they started.
+function lseNoise(){ const out = []; for (let k=0; k<16; k++){ const m = pickOne(['', '', 'M', "M'", 'M2']), u = pickOne(AUF.slice(1)); out.push(m ? m+' '+u+' '+Cube.invert(m) : u); } return out.join(' '); }
 // noise: the random last-layer algs the case sits on top of (each one gets undone, deepest first)
 function noiseFor(c){ const al = x => x ? x.alg : '', maybe = (l, p) => Math.random() < p ? pickOne(l) : null;
   if (c.goal==='full') return [pickOne(AUF)];
   if (c.goal==='oll') return [al(maybe(PLLS(), .95)), pickOne(AUF)];
   if (c.goal==='eo') return [al(maybe(PLLS(), .95)), al(maybe(OCLLS(), .9)), pickOne(AUF)];
+  if (c.goal==='cmll') return [lseNoise(), pickOne(AUF)];
   if (c.goal==='cp') return [al(maybe(EPS(), .8)), pickOne(AUF)];
   return [al(maybe(PLLS(), .95)), al(maybe(OLLS(), .95)), pickOne(AUF)]; }
 // The position alg a solves into s. Some algs end with the cube tilted (l' U R' D2 R U' R' D2 R2 ends rotated),
@@ -5772,7 +5840,7 @@ function variant(c, alg){ const a = alg || fitAlg(c, algOf(c));
   return Cube.apply(undoSteps(S0, [...noiseFor(c), a]), pickOne(AUF)); }
 // ---- case timer ----
 const tG = new Set((D.prefs.tG||[]).filter(g=>GROUPS.includes(g))), tSel = new Set((D.prefs.tSel||[]).filter(s=>SETS.includes(s)));
-if(!tG.size) tG.add('PLL');
+if(!tG.size) tG.add(GROUPS[0]);
 function fixSets(){ for (const g of GROUPS){ if (!tG.has(g)) continue; if (!GSETS[g].some(s=>tSel.has(s))) GSETS[g].forEach(s=>tSel.add(s)); } }
 fixSets();
 const tStatusOf = () => D.prefs.tStatus ? stParse(D.prefs.tStatus) : 'all';
@@ -5780,13 +5848,13 @@ let tStatus = tStatusOf();
 function renderTStatus(){ $('#tStatus').innerHTML = stChipsHTML(tStatus,'ts'); }
 renderTStatus();
 let tCase=null, tState='idle', tStart=0, tRaf=0, tHoldT=0, tGen=0, tReady=false; const tSess=[];
-function loadSess(){ tSess.length=0; (D.recent||[]).forEach(r=>{ const c=BYID[r.id]; if(c && (zbOn() || c.g!=='ZBLL')) tSess.push({c, base:r.base, pen:r.pen||'', cur:r.cur, k:r.k||'', ak:r.ak||'', mv:r.mv||0}); }); }
+function loadSess(){ tSess.length=0; (D.recent||[]).forEach(r=>{ const c=BYID[r.id]; if(c && groupOn(c.g)) tSess.push({c, base:r.base, pen:r.pen||'', cur:r.cur, k:r.k||'', ak:r.ak||'', mv:r.mv||0}); }); }
 function keepSess(){ D.recent = tSess.slice(0,40).map(x=>({id:x.c.id, base:x.base, pen:x.pen, cur:x.cur, k:x.k||'', ak:x.ak||'', mv:x.mv||0})); }
 loadSess();
 let tMode = ['weak','deck','random','daily'].includes(D.prefs.tMode) ? D.prefs.tMode : 'weak', tDeck = [], tFocus = null;
 let tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr', tPair = null;
-let tPrac = ['cross','f2l'].includes(D.prefs.tPrac) ? D.prefs.tPrac : 'algs', pracLast = null;
-const saveTPrefs = () => { D.prefs.tG=[...tG]; D.prefs.tSel=[...tSel]; D.prefs.tStatus=tStatus; save(); tSummary(); };
+let tPrac = !isRoux() && ['cross','f2l'].includes(D.prefs.tPrac) ? D.prefs.tPrac : 'algs', pracLast = null;
+const saveTPrefs = () => { D.prefs.tG=[...tG, ...(D.prefs.tG||[]).filter(g=>!tG.has(g) && ALL_GROUPS.includes(g) && !GROUPS.includes(g))]; D.prefs.tSel=[...tSel]; D.prefs.tStatus=tStatus; save(); tSummary(); };
 function tSummary(){ const st=[...tSel].filter(s=>tG.has(SET_G[s])), ml={weak:'Weak first',deck:'Shuffled deck',random:'Random',daily:'Daily'}[tMode]||'';
   const el=$('#tSummary'); if(!el) return; if(tMode==='daily' && !tFocus){ const d=ensureDaily(); el.textContent=`Daily · ${d.done.length} of ${d.ids.length} done`; return; }
   const allIn = [...tG].every(g=>GSETS[g].every(s=>tSel.has(s)));
@@ -5848,7 +5916,7 @@ function pickCase(l){ const prev=tCase; if(l.length===1) return l[0];
   const w=l.map(c=>c===prev?0:caseWeight(c)); let r=Math.random()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<l.length;i++){ r-=w[i]; if(r<=0 && w[i]>0) return l[i]; } return l.find(c=>c!==prev)||l[0]; }
 const cap = w => w[0].toUpperCase()+w.slice(1);
-const holdNote = (c, m) => { m = m || CN_MAPS[0]; const hold = `${cap(CNAME[m.U])} on top, ${CNAME[m.F]} in front.`; return c.g==='F2L' ? `${hold} The ${CNAME[m.D]} cross and three slots end up solved; the front-right pair is the case.` : `${hold} F2L ends up solved with the ${CNAME[m.D]} cross on the bottom; the top is the case.`; };
+const holdNote = (c, m) => { m = m || CN_MAPS[0]; const hold = `${cap(CNAME[m.U])} on top, ${CNAME[m.F]} in front.`; return c.g==='F2L' ? `${hold} The ${CNAME[m.D]} cross and three slots end up solved; the front-right pair is the case.` : c.goal==='cmll' ? `${hold} Both blocks end up solved, one on each side, with ${CNAME[m.D]} on the bottom. The top corners are the case; the top edges and middle slice stay mixed up.` : `${hold} F2L ends up solved with the ${CNAME[m.D]} cross on the bottom; the top is the case.`; };
 function newScramble(){
   const my = ++tGen;
   if(tPrac!=='algs') return pracSetup(my);
@@ -5953,7 +6021,7 @@ const PC = makePracCat({$, D, save, esc, fmt:fmtA, key:()=>pracKey(), toast:t=>T
   again:rec=>{ const my = ++tGen, r = pracRec(rec), cross = tPrac==='cross'; pracCur = {scr:r.scr, st:r.st, col:r.col, best: cross ? {col:r.col, rot:r.rot, sol:r.sol, n:mvCount(r.sol)} : null, key:pracKey()};
     tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; if (!cross && cnOn()) $('#tHold').textContent = `White on top, green in front. The ${CNAME[r.col]} cross is solved: hold it on the bottom (${CR_HOLD[r.col] || 'no turn needed'}), then time all four pairs.`; if (tState==='idle') setTState('idle'); },
   changed:gone=>{ if (gone && pracLast && pracLast.ts===gone[1] && pracLast.t===gone[0]){ pracLast = null; renderPracRes(); } else pracNote(); } });
-function renderPrac(){ $('#tPrac').innerHTML = [['algs','Algs'],['cross','Cross'],['f2l','F2L']].map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join('');
+function renderPrac(){ $('#tPrac').hidden = isRoux(); $('#tPrac').innerHTML = [['algs','Algs'],['cross','Cross'],['f2l','F2L']].map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join('');
   const on = tPrac!=='algs'; $('#tKind').hidden = on; $('#tSettings').hidden = on; $('#tRecent').hidden = on; $('#csPanel').hidden = on; $('#tFocusRow').hidden = on || !tFocus;
   $('#pracCat').hidden = !on; if (on){ PC.reset(); PC.render(); }
   $('#pracOpts').hidden = !on; $('#crLevel').hidden = $('#pracOptLabel').hidden = tPrac!=='cross';
@@ -6419,7 +6487,7 @@ const O3 = (() => {
       <div class="olist">${top.map(i=>`<div class="oitem">${diagBtn(BYID[i],{tag:false})}<div><b>${esc(BYID[i].full)}</b><span class="stats">Missed ${mn[i]}×${miss[i]?' · in review':''}</span></div></div>`).join('')}</div>`; }
   $('#o3Missed').addEventListener('click', e=>{ if (e.target.closest('#o3MissClear')){ const S = store(); S.miss = {}; S.missN = {}; save(); stats(); } });
 
-  function show(){ renderOpts(); render(); stats(); }
+  function show(){ const rx = isRoux(); $('#v-onelook').classList.toggle('roux', rx); if (rx) return; renderOpts(); render(); stats(); }
   function leave(){ stop(); }
   function reload(){ load(); stop(); ol = null; if (!$('#v-onelook').hidden) show(); }
   return { show, leave, reload };
@@ -6589,8 +6657,10 @@ const AutoSolve = (() => {
 
 // ---------- full solves ----------
 const SPLIT_STEPS = ['Cross','F2L','OLL','PLL'], SPLIT_SAY = ['the cross','F2L','OLL','PLL'];
-const SV = makeSV({pz:'3', sfx:'3', document, window, $, D, save, esc, Cube, S0, SPLIT_STEPS, SPLIT_SAY,
-  SKIPS:[{name:'OLL skip', steps:[2]}, {name:'PLL skip', steps:[3]}, {name:'LL skip', steps:[2,3]}], SKIP_HINT:{2:1000, 3:1000},
+const SV = makeSV({pz:'3', sfx:'3', document, window, $, D, save, esc, Cube, S0,
+  methods:{cur:()=>isRoux() ? 'roux' : 'cfop', steps:{
+    cfop:{STEPS:SPLIT_STEPS, SAY:SPLIT_SAY, SKIPS:[{name:'OLL skip', steps:[2]}, {name:'PLL skip', steps:[3]}, {name:'LL skip', steps:[2,3]}], SKIP_HINT:{2:1000, 3:1000}},
+    roux:{STEPS:['FB','SB','CMLL','LSE'], SAY:['first block','second block','CMLL','LSE'], SKIPS:[{name:'CMLL skip', steps:[2]}], SKIP_HINT:{2:900}}}},
   drillName:k=>{ let m = /^cross-(cn-)?(any|\d)$/.exec(k); if (m) return `Cross${m[2]==='any'?'':' ('+m[2]+' moves)'}${m[1]?' any color':''}`; return k==='f2l' ? 'F2L' : k==='f2lcn' ? 'F2L any color' : null; },
   get AutoSolve(){ return AutoSolve; }, get netSVG(){ return netSVG; }, get shareSet(){ return shareSet; }, get touchDay(){ return touchDay; }, get GROUPS(){ return GROUPS; }, get CASES(){ return CASES; }, get Toast(){ return Toast; }, get status(){ return status; }, get Scr(){ return Scr; }, get Viewer(){ return Viewer; }});
 
@@ -6618,7 +6688,9 @@ const applyTheme = () => { const t = D.prefs.theme; if (t==='light' || t==='dark
 applyTheme();
 function renderSettings(){
   $('#gTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
-  $('#gCN').checked = cnOn(); $('#gZB').checked = zbOn(); $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
+  $('#gCN').checked = cnOn(); $('#gZB').checked = zbOn(); $('#gZBRow').hidden = isRoux();
+  $('#gMethod').innerHTML = [['cfop','CFOP'],['roux','Roux']].map(([v,l])=>`<button aria-pressed="${(isRoux()?'roux':'cfop')===v}" data-gm="${v}">${l}</button>`).join('');
+  $('#gMethodNote').textContent = isRoux() ? 'Learn, Cards and Drill show CMLL. New solves are labeled Roux and split into first block, second block, CMLL and LSE. Your CFOP progress is kept.' : 'Learn, Cards and Drill show PLL, OLL and F2L. Switch to Roux for CMLL and Roux splits. Progress for each method is kept.'; $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
   const comp = !!((D.sessions||[]).find(x=>x.id===D.cur)||{}).comp, ib = $('#sInsp');
   ib.checked = comp || !!D.prefs.insp; ib.disabled = comp; ib.closest('label').classList.toggle('off', comp);
   $('#sInspNote').textContent = comp ? 'On for this Competition session. Switch to a Practice session to change it.' : 'For practice solves. Competition sessions always use it.'; }
@@ -6627,6 +6699,7 @@ $('#gWake').addEventListener('change', ()=>{ D.prefs.wake=$('#gWake').checked; s
 $('#gAnim').addEventListener('change', ()=>{ D.prefs.anim=$('#gAnim').checked; shareSet('anim'); CubeLab.applyAnim(); });
 $('#gCN').addEventListener('change', ()=>{ D.prefs.cn=$('#gCN').checked; shareSet('cn'); tCase=null; rd=null; cardCur=null; });
 $('#gAlerts').addEventListener('change', ()=>{ D.prefs.alerts=$('#gAlerts').checked; shareSet('alerts'); });
+$('#gMethod').addEventListener('click', e=>{ const b=e.target.closest('[data-gm]'); if(!b || b.dataset.gm===(isRoux()?'roux':'cfop') || busy()) return; D.prefs.method=b.dataset.gm; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 $('#gZB').addEventListener('change', ()=>{ D.prefs.zbll=$('#gZB').checked; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 $('#setDone').addEventListener('click', ()=>{ location.hash = '#' + (lastTab || 'learn'); });
 const HELP = {
@@ -6684,12 +6757,12 @@ const NAV=$('nav.tabs'); const navFade=()=>NAV.classList.toggle('more', NAV.scro
 NAV.addEventListener('scroll', navFade, {passive:true}); window.addEventListener('resize', navFade);
 function refreshAll(){
   applyZB(); fillCardGroup(); fillCsGroup(); if (tFocus && BYID[tFocus] && !CASES.includes(BYID[tFocus])) tFocus = null;
-  learnGroup = GROUPS.includes(D.prefs.learnGroup) ? D.prefs.learnGroup : 'PLL'; learnFilter=D.prefs.learnFilter||'All';
-  tG.clear(); (D.prefs.tG||['PLL']).forEach(g=>{ if(GROUPS.includes(g)) tG.add(g); }); if(!tG.size) tG.add('PLL');
+  learnGroup = GROUPS.includes(D.prefs[mKey('learnGroup')]) ? D.prefs[mKey('learnGroup')] : GROUPS[0]; learnFilter=D.prefs.learnFilter||'All';
+  tG.clear(); (D.prefs.tG||[]).forEach(g=>{ if(GROUPS.includes(g)) tG.add(g); }); if(!tG.size) tG.add(GROUPS[0]);
   tSel.clear(); (D.prefs.tSel||[]).forEach(s=>{ if(SETS.includes(s)) tSel.add(s); }); fixSets();
   tStatus=tStatusOf(); renderTStatus();
   cardLoad();
-  if(['weak','deck','random','daily'].includes(D.prefs.tMode)) tMode=D.prefs.tMode; tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr'; renderTKind(); tPrac = ['cross','f2l'].includes(D.prefs.tPrac) ? D.prefs.tPrac : 'algs'; renderPrac(); cardMode = cardModeOf(D.prefs.cardMode); cardView = cardViewIs(D.prefs.cardView); renderCardMode(); renderCardOpts(); rd = null; O3.reload();
+  if(['weak','deck','random','daily'].includes(D.prefs.tMode)) tMode=D.prefs.tMode; tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr'; renderTKind(); tPrac = !isRoux() && ['cross','f2l'].includes(D.prefs.tPrac) ? D.prefs.tPrac : 'algs'; renderPrac(); cardMode = cardModeOf(D.prefs.cardMode); cardView = cardViewIs(D.prefs.cardView); renderCardMode(); renderCardOpts(); rd = null; O3.reload();
   applyTheme(); if(!$('#v-prefs').hidden) renderSettings(); if(!$('#v-case').hidden) renderCasePage();
   loadSess(); renderTSets(); renderTMode(); renderTKind(); renderTRes(); $('#tResult').hidden=true;
   if(!$('#v-cards').hidden && cardMode==='pick'){ rdNew(); rdStats(); } if(!$('#v-onelook').hidden) O3.show(); if(!$('#v-learn').hidden) renderLearn(); else renderProgress(); if(!$('#v-timer').hidden && !tCase) newScramble(); if(!$('#v-solve').hidden) SV.render();

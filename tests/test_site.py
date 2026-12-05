@@ -397,6 +397,63 @@ def main():
             check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
 
 
+        def t_roux():
+            # every CMLL alg keeps both blocks and solves its corners (checked with the page's own 3x3 engine)
+            src = open(os.path.join(ROOT, 'index.html')).read()
+            m = re.search(r'const CM_DATA = (\[.*?\]);\n', src); check(m, 'CMLL data not found')
+            rows = json.loads(m.group(1)); check(len(rows) == 42, f'expected 42 CMLL cases, found {len(rows)}')
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            bad = pg.evaluate("""rows => { const Cube = new Function(CubeLab.src('engine3') + '; return Cube;')(), S0 = Cube.solved(), AUF = ['', 'U', 'U2', "U'"];
+              const xyz = Cube.ST.map(s => s.p.map((v, i) => Math.round((v - s.n[i]) / 2))), keep = xyz.map((p, i) => i).filter(i => xyz[i][0] !== 0 && xyz[i][1] !== 1);
+              const corners = xyz.map((p, i) => i).filter(i => xyz[i][1] === 1 && xyz[i][0] !== 0 && xyz[i][2] !== 0);
+              const done = s => keep.every(i => s[i] === S0[i]) && AUF.some(a => { const t = Cube.apply(s, a); return corners.every(i => t[i] === S0[i]); });
+              const out = []; for (const [set, n, alg, src, alts, st] of rows) for (const a of [alg, ...alts.map(x => x[0])]) {
+                if (!AUF.some(p => done(Cube.apply(Cube.apply(st.split(''), p), a)))) out.push(set + ' ' + n + ': ' + a);
+                const t = a.split(' '); if (t.some((x, i) => i && x[0] === t[i - 1][0])) out.push('doubled turn: ' + a); }
+              return out; }""", rows)
+            check(not bad, f"CMLL algs that don't solve their case: {bad}")
+            # the Method switch: Learn shows CMLL, solves get the Roux label and Roux splits
+            pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '[data-gm="roux"]').click(); time.sleep(0.6)
+            pg.goto(site.url + '#learn'); time.sleep(0.8)
+            groups = pg.evaluate("[...document.querySelectorAll('#groups [data-g]')].filter(b => b.offsetParent).map(b => b.dataset.g)")
+            check(groups == ['CMLL'], f'Roux Learn should show CMLL only: {groups}')
+            pg.goto(site.url + '#timer'); time.sleep(3)
+            check(pg.evaluate("[...document.querySelectorAll('#tPrac')].some(x => x.closest('#app3') && x.hidden)"), 'Cross and F2L practice should be hidden for Roux')
+            pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.prefs.entry = 'split'; localStorage.setItem(k, JSON.stringify(d)); }", ST3)
+            pg.reload(); time.sleep(1.5); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.2)
+            def press(): pg.keyboard.down('Space'); pg.keyboard.up('Space')
+            def split_solve(gaps):
+                pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space')
+                for g in gaps: time.sleep(g); press()
+                time.sleep(1.2)
+            split_solve([0.6, 0.6, 0.6, 0.6])
+            names = pg.evaluate("[...document.querySelectorAll('#sLast .splits i')].filter(x => x.offsetParent).map(x => x.textContent)")
+            check(names == ['FB', 'SB', 'CMLL', 'LSE'], f'Roux splits should be FB, SB, CMLL, LSE: {names}')
+            pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '[data-gm="cfop"]').click(); time.sleep(0.4)
+            pg.goto(site.url + '#solve'); time.sleep(1)
+            split_solve([0.6, 0.6, 0.6, 0.6])
+            solves = pg.evaluate("k => JSON.parse(localStorage.getItem(k)).sessions[0].solves", ST3)
+            check(len(solves) == 2 and solves[0][6] == 'r' and len(solves[1]) == 5, f'first solve should be labeled Roux, the second not: {solves}')
+            tags = pg.evaluate("[...document.querySelectorAll('#sList .mtag')].filter(x => x.offsetParent).map(x => x.textContent)")
+            check(tags == ['CFOP', 'Roux'], f'a mixed session should tag each solve: {tags}')
+            visible(pg, '[data-smf="roux"]').click(); time.sleep(0.5)
+            rows_shown = pg.evaluate("[...document.querySelectorAll('#sList [data-sopen]')].filter(x => x.offsetParent).length")
+            check(rows_shown == 1, f'the Roux filter should show only the Roux solve ({rows_shown} shown)')
+            orig = pg.evaluate(SNAP)
+            code = pg.evaluate('CubeLab.backupCode()')
+            c2 = r.context(); p2 = r.page(c2, site.url)
+            p2.evaluate('async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))', code); time.sleep(0.6)
+            check(p2.evaluate(SNAP) == orig, 'backup should keep the method labels exactly')
+            cst = pg.evaluate('CubeLab.cstFile()')
+            check('"Roux"' in cst, 'csTimer export should name Roux in the comment')
+            p2.goto(site.url + '#solve'); open_puzzle(p2, '3'); time.sleep(0.8)
+            p2.evaluate("t => { const e = [...document.querySelectorAll('#ctPaste')].find(x => x.closest('#app3')); e.value = t; }", cst)
+            p2.evaluate("[...document.querySelectorAll('#ctPasteGo')].find(x => x.closest('#app3')).click()"); time.sleep(0.5)
+            p2.evaluate("[...document.querySelectorAll('#ctImport')].find(x => x.closest('#app3')).click()"); time.sleep(0.8)
+            got = p2.evaluate("JSON.parse(localStorage.getItem('cube-lab-333-v1')).sessions.flatMap(s => s.solves).filter(x => x[6] === 'r' && Array.isArray(x[4]) && x[4].length === 3).length")
+            check(got >= 2, f'csTimer import should bring back Roux solves with their splits (found {got})')
+            check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
+
         def t_drill_catalog():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
             pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prac = {'cross-any': [[3.21, 1795000000]]}; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
@@ -562,6 +619,7 @@ def main():
                          ('progress charts and learned dates', t_progress), ('pull to refresh', t_pull_refresh),
                          ('polish: short solve list, stats card, celebration, Animations off', t_polish),
                          ('skips: chips, suggestions, averages, markers, backup, csTimer', t_skips),
+                         ('Roux: CMLL algs, method switch, labels, splits, filter, backup, csTimer', t_roux),
                          ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),
                          ('More: every event scrambles and draws, timer, backup', t_more),
                          ('hostile backups are repaired and cannot run code', t_hostile_backup),
