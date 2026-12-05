@@ -5166,12 +5166,14 @@ const makeLSE = (Cube) => {
     return DIST[goal] = d; }
   // the shortest solutions from an index, best first (ring-finger M' and plain U turns read easiest), at most lim of them
   const PREF = { "M'": 0, M: 1, U: 2, "U'": 3, M2: 4, U2: 5 };
-  function solutions(i, goal, lim = 1) { const d = dist(goal), nx = table(), out = [];
+  // every shortest solution is gathered (up to a cap), then the ones with the fewest plain M turns win: M' is the easier flick
+  const nM = a => a.split(' ').filter(t => t === 'M').length;
+  function solutions(i, goal, lim = 1) { const d = dist(goal), nx = table(), out = [], CAP = 4000;
     if (d[i] === 255) return out;
-    const go = (j, path, last) => { if (out.length >= lim) return; if (d[j] === 0) { out.push(path.join(' ')); return; }
+    const go = (j, path, last) => { if (out.length >= CAP) return; if (d[j] === 0) { out.push(path.join(' ')); return; }
       const opts = []; for (let m = 0; m < 6; m++) { if (last >= 0 && (m < 3) === (last < 3)) continue; const k = nx[j * 6 + m]; if (d[k] === d[j] - 1) opts.push(m); }
       opts.sort((a, b) => PREF[MOVES[a]] - PREF[MOVES[b]]); for (const m of opts) go(nx[j * 6 + m], path.concat(MOVES[m]), m); };
-    go(i, [], -1); return out; }
+    go(i, [], -1); return out.map((a, k) => [nM(a), k, a]).sort((x, y) => x[0] - y[0] || x[1] - y[1]).slice(0, lim).map(x => x[2]); }
   return { read, enc, dec, dist, solutions, GOALS, N, NAMES, SLOT, MOVES, step, T, table, reach: i => (table(), REACH[i] === 1) };
 };
 const LSEK = makeLSE(Cube);
