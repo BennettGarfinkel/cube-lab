@@ -431,7 +431,8 @@ def main():
             groups = pg.evaluate("[...document.querySelectorAll('#groups [data-g]')].filter(b => b.offsetParent).map(b => b.dataset.g)")
             check(groups == ['CMLL', 'LSE'], f'Roux Learn should show CMLL and LSE only: {groups}')
             pg.goto(site.url + '#timer'); time.sleep(3)
-            check(pg.evaluate("[...document.querySelectorAll('#tPrac')].some(x => x.closest('#app3') && x.hidden)"), 'Cross and F2L practice should be hidden for Roux')
+            kinds = pg.evaluate("[...document.querySelectorAll('#tPrac [data-tp]')].filter(x => x.closest('#app3')).map(x => x.dataset.tp)")
+            check(kinds == ['algs', 'fb', 'sb'], f'Roux Drill should offer Algs, FB and SB (not Cross and F2L): {kinds}')
             # EOLR drill: its scramble leaves both blocks and the top corners solved
             pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gEOLR').check(); time.sleep(0.4)
             pg.goto(site.url + '#timer'); time.sleep(0.6); visible(pg, '[data-tp="eolr"]').click()
@@ -445,7 +446,26 @@ def main():
               const corners = xyz.map((p, i) => i).filter(i => xyz[i][1] === 1 && xyz[i][0] !== 0 && xyz[i][2] !== 0);
               return keep.every(i => s[i] === S0[i]) && ['', 'U', 'U2', "U'"].some(a => { const t = Cube.apply(s, a); return corners.every(i => t[i] === S0[i]); }); }""", scr)
             check(ok, f'EOLR scramble should leave the blocks and corners solved: {scr}')
+            # first- and second-block drills build a scramble, and a timed solve shows the shortest block
+            for kind in ['fb', 'sb']:
+                visible(pg, f'[data-tp="{kind}"]').click(); scr = ''
+                for _ in range(60):
+                    time.sleep(0.25); scr = pg.evaluate("(() => { const e = [...document.querySelectorAll('#tScr')].find(x => x.closest('#app3')); return e.querySelector('.loading') ? '' : e.textContent; })()")
+                    if scr: break
+                check(scr, f'{kind} drill should build a scramble')
+                pg.keyboard.down('Space'); time.sleep(0.6); pg.keyboard.up('Space'); time.sleep(0.5); pg.keyboard.press('KeyA'); time.sleep(0.8)
+                res = pg.evaluate("(() => { const e = [...document.querySelectorAll('#tResult')].find(x => x.closest('#app3')); return e.hidden ? '' : e.textContent; })()")
+                check('Shortest' in res, f'{kind} drill should show the shortest block: {res[:200]!r}')
             visible(pg, '[data-tp="algs"]').click(); time.sleep(0.3)
+            # drill times (with their scrambles) survive a reload
+            pg.reload(); time.sleep(1.5); open_puzzle(pg, '3')
+            kept = pg.evaluate("k => { const p = JSON.parse(localStorage.getItem(k)).prac; return (p.fb||[]).length + (p.sb||[]).length; }", ST3)
+            check(kept >= 2, f'drill times should survive a reload (kept {kept})')
+            # One-look in Roux: Pair → CMLL
+            pg.goto(site.url + '#onelook'); time.sleep(0.6)
+            check('CMLL' in pg.evaluate("[...document.querySelectorAll('#o3Summary')].find(x => x.closest('#app3')).textContent"), 'Roux One-look should be Pair → CMLL')
+            visible(pg, '#o3Go').click(); time.sleep(3)
+            check(pg.evaluate("!![...document.querySelectorAll('#o3Arm')].find(x => x.offsetParent)"), 'a Roux One-look round should start')
             pg.goto(site.url + '#solve'); time.sleep(1.2); visible(pg, '#sEntry [data-en="split"]').click(); time.sleep(0.3)
             def press(): pg.keyboard.down('Space'); pg.keyboard.up('Space')
             def split_solve(gaps):
@@ -455,6 +475,15 @@ def main():
             split_solve([0.6, 0.6, 0.6, 0.6])
             names = pg.evaluate("[...document.querySelectorAll('#sLast .splits i')].filter(x => x.offsetParent).map(x => x.textContent)")
             check(names == ['FB', 'SB', 'CMLL', 'LSE'], f'Roux splits should be FB, SB, CMLL, LSE: {names}')
+            # Roux auto solve: blocks, CMLL and LSE steps that end solved
+            visible(pg, '#sLast [data-sauto]').click(); grp = ''
+            for _ in range(40):
+                time.sleep(0.25); grp = pg.evaluate("(() => { const e = [...document.querySelectorAll('#vGroup')].find(x => x.offsetParent); return e ? e.textContent : ''; })()")
+                if grp: break
+            check('Roux' in grp, f'auto solve in Roux mode should use Roux steps: {grp!r}')
+            labels = pg.evaluate("[...document.querySelectorAll('#sheet *')].filter(x => x.offsetParent && x.children.length === 0).map(x => x.textContent).join('|')")
+            check('First block' in labels and 'Second block' in labels and 'CMLL' in labels, 'Roux auto solve should list its steps')
+            pg.keyboard.press('Escape'); time.sleep(0.4)
             pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '[data-gm="cfop"]').click(); time.sleep(0.4)
             pg.goto(site.url + '#solve'); time.sleep(1)
             split_solve([0.6, 0.6, 0.6, 0.6])
@@ -469,7 +498,13 @@ def main():
             code = pg.evaluate('CubeLab.backupCode()')
             c2 = r.context(); p2 = r.page(c2, site.url)
             p2.evaluate('async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))', code); time.sleep(0.6)
-            check(p2.evaluate(SNAP) == orig, 'backup should keep the method labels exactly')
+            got2 = p2.evaluate(SNAP)
+            if got2 != orig:
+                a, b2 = json.loads(orig), json.loads(got2)
+                for pi in range(len(a)):
+                    for fi in range(len(a[pi])):
+                        if a[pi][fi] != b2[pi][fi]: print('   diff', pi, fi, json.dumps(a[pi][fi])[:400], '||', json.dumps(b2[pi][fi])[:400])
+            check(got2 == orig, 'backup should keep the method labels exactly')
             cst = pg.evaluate('CubeLab.cstFile()')
             check('"Roux"' in cst, 'csTimer export should name Roux in the comment')
             p2.goto(site.url + '#solve'); open_puzzle(p2, '3'); time.sleep(0.8)

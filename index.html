@@ -1268,7 +1268,6 @@ window.CubeLabHost = {
 
   <section class="view" id="v-onelook" hidden>
     <div class="vhead"><div class="ttl"><h2>One-look drill</h2><button class="qbtn" data-help="onelook" aria-label="How this tab works">?</button></div></div>
-    <p class="note rxnote">The One-look drill is for CFOP for now. A Roux version (predicting your CMLL from the end of second block) is on the way. To use the CFOP drill, switch Method to CFOP in Settings.</p>
     <details class="drawer" id="o3Settings"><summary><span class="dlabel">Options</span><span class="dsum" id="o3Summary"></span></summary>
       <div class="dbody">
         <div class="dgroup"><span class="label">Round</span><div class="seg" id="o3Mode" role="group" aria-label="What each round trains" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="o3ModeNote"></span></div>
@@ -2753,7 +2752,10 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   for (const v of Object.values(o.cards)){ const l = typeof v.l==='string' ? v.l.replace(/[^hm]/g, '').slice(-10) : ''; counts(v, ['h','m']); if (l) v.l = l; }
   for (const v of Object.values(o.crs)) counts(v, ['n','c']);
   for (const v of Object.values(o.algt)) for (const a of Object.keys(v)) v[a] = v[a].filter(num);
-  for (const f of ['prac','atk']) for (const k of Object.keys(o[f])) o[f][k] = o[f][k].filter(x=>x.every(num));
+  // drill records: [seconds, unix time] and, since scrambles were kept, [.., scramble, shortest solution, color or case, turn first]
+  const mvStr = v => typeof v==='string' && v.length <= 300 && /^[RUFLDBMESrludfbxyz2' ]*$/.test(v), tag = v => v==='' || (typeof v==='string' && /^([URFDLB]|LSE-EOx?-\d{1,2})$/.test(v));
+  for (const k of Object.keys(o.prac)) o.prac[k] = o.prac[k].filter(x=>num(x[0]) && (x.length < 2 || num(x[1])) && x.slice(2).every((v,i)=>i===2 ? tag(v) : mvStr(v)) && x.length <= 6);
+  for (const k of Object.keys(o.atk)) o.atk[k] = o.atk[k].filter(x=>x.every(num));
   for (const f of ['ol','rd']){ const v = o[f]; if (!isObj(v)) continue; for (const a of ['n','c']) if (!num(v[a])) v[a] = 0;
     if (v.miss!==undefined){ if (!isObj(v.miss)) delete v.miss; else for (const a of Object.keys(v.miss)) if (!num(v.miss[a])) delete v.miss[a]; }
     if (v.bot!==undefined){ if (!isObj(v.bot)) delete v.bot; else counts(v.bot, ['n','c']); }
@@ -5225,7 +5227,7 @@ const cmllDone = s => blocksDone(s) && AUF.some(a=>{ const t = a ? Cube.apply(s,
 // LSE goals: both blocks untouched and the six edges read as an LSE position
 const lseAt = s => blocksDone(s) ? LSEK.read(s) : null;
 const lseGoal = g => s => { const x = lseAt(s); return !!x && LSEK.GOALS[g](x); };
-const GOAL = {full:fullDone, oll:ollDone, f2l:f2lSolved, eo:eoDone, cp:cpDone, cmll:cmllDone, leo:lseGoal('eo'), llr:lseGoal('lr'), ldone:lseGoal('done')};
+const GOAL = {blk:blocksDone, full:fullDone, oll:ollDone, f2l:f2lSolved, eo:eoDone, cp:cpDone, cmll:cmllDone, leo:lseGoal('eo'), llr:lseGoal('lr'), ldone:lseGoal('done')};
 // the top turn (if any) an alg needs first to reach its goal from this state; null if it doesn't
 function preFor(state, alg, goal){ try { Cube.parse(alg); } catch(e){ return null; } for (const a of AUF){ const t = goal[0]==='l' ? Cube.apply(Cube.apply(state,a),alg) : recolor(Cube.reorient(Cube.apply(Cube.apply(state,a),alg)).s); if (GOAL[goal](t)) return a; } return null; }
 const validAlg = (c, alg) => preFor(c.state, alg, c.goal) !== null;
@@ -5304,7 +5306,10 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   for (const v of Object.values(o.cards)){ const l = typeof v.l==='string' ? v.l.replace(/[^hm]/g, '').slice(-10) : ''; counts(v, ['h','m']); if (l) v.l = l; }
   for (const v of Object.values(o.crs)) counts(v, ['n','c']);
   for (const v of Object.values(o.algt)) for (const a of Object.keys(v)) v[a] = v[a].filter(num);
-  for (const f of ['prac','atk']) for (const k of Object.keys(o[f])) o[f][k] = o[f][k].filter(x=>x.every(num));
+  // drill records: [seconds, unix time] and, since scrambles were kept, [.., scramble, shortest solution, color or case, turn first]
+  const mvStr = v => typeof v==='string' && v.length <= 300 && /^[RUFLDBMESrludfbxyz2' ]*$/.test(v), tag = v => v==='' || (typeof v==='string' && /^([URFDLB]|LSE-EOx?-\d{1,2})$/.test(v));
+  for (const k of Object.keys(o.prac)) o.prac[k] = o.prac[k].filter(x=>num(x[0]) && (x.length < 2 || num(x[1])) && x.slice(2).every((v,i)=>i===2 ? tag(v) : mvStr(v)) && x.length <= 6);
+  for (const k of Object.keys(o.atk)) o.atk[k] = o.atk[k].filter(x=>x.every(num));
   for (const f of ['ol','rd']){ const v = o[f]; if (!isObj(v)) continue; for (const a of ['n','c']) if (!num(v[a])) v[a] = 0;
     if (v.miss!==undefined){ if (!isObj(v.miss)) delete v.miss; else for (const a of Object.keys(v.miss)) if (!num(v.miss[a])) delete v.miss[a]; }
     if (v.bot!==undefined){ if (!isObj(v.bot)) delete v.bot; else counts(v.bot, ['n','c']); }
@@ -5951,6 +5956,7 @@ function undoOnto(s, a){ if (!tiltOf.has(a)){ const ro = Cube.reorient(Cube.appl
 const undoSteps = (s, algs) => algs.filter(Boolean).reduce(undoOnto, s);
 // a fresh LSE position: the alg undone from a random position it ends in (EO: any oriented one; 4b: any with UL and UR solved)
 const EO_KEEP = ['U','U2',"U'",'M2',"M U2 M'","M' U2 M"];
+const lseVariantSolved = () => { let g = S0; for (let k=0; k<16; k++) g = Cube.apply(g, pickOne(['U','U2',"U'",'M U M\'',"M' U M","M U2 M'"])); return g; };
 function lseVariant(c, alg){ const a = alg || fitAlg(c, algOf(c)); if (c.goal==='ldone') return c.state.slice();
   let g = S0; if (c.goal==='leo'){ for (let k=0; k<14; k++) g = Cube.apply(g, pickOne(EO_KEEP)); }
   else { for (let k=0; k<8; k++) g = Cube.apply(g, pickOne(['M2','U2 M2 U2'])); if (g[4]!==Cube.apply(c.state, a)[4]) g = Cube.apply(g, 'M2'); }
@@ -5975,7 +5981,9 @@ loadSess();
 let tMode = ['weak','deck','random','daily'].includes(D.prefs.tMode) ? D.prefs.tMode : 'weak', tDeck = [], tFocus = null;
 let tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr', tPair = null;
 // what the Drill tab can practice besides algs: CFOP's cross and F2L, or Roux's EOLR and EOLRb (when they're on)
-const pracOK = v => isRoux() ? eolrOn() && ['eolr','eolrb'].includes(v) : ['cross','f2l'].includes(v);
+const pracOK = v => isRoux() ? ['fb','sb'].includes(v) || (eolrOn() && ['eolr','eolrb'].includes(v)) : ['cross','f2l'].includes(v);
+const isB = k => k==='fb' || k==='sb';
+const B_NAME = {fb:'First block', sb:'Second block'};
 const isL = k => k==='eolr' || k==='eolrb';
 let tPrac = pracOK(D.prefs.tPrac) ? D.prefs.tPrac : 'algs', pracLast = null;
 const saveTPrefs = () => { D.prefs.tG=[...tG, ...(D.prefs.tG||[]).filter(g=>!tG.has(g) && ALL_GROUPS.includes(g) && !GROUPS.includes(g))]; D.prefs.tSel=[...tSel]; D.prefs.tStatus=tStatus; save(); tSummary(); };
@@ -6098,7 +6106,7 @@ function lseGen(kind){ return new Promise(res=>setTimeout(()=>{ const goal = kin
       const sol = LSEK.solutions(i, goal, 1)[0]; return res(scrFor(st).then(scr => scr ? {scr, st, best:{sol, n:mvCount(sol)}, key:kind+'-'+id, eo:id} : null)); }
     res(null); }, 20)); }
 const lseHold = kind => `Yellow on top, green in front. Both blocks and the top corners are solved. ${kind==='eolr' ? 'Orient every edge and put UL and UR on the bottom' : 'Orient every edge and solve UL and UR'}, then stop the timer. If the scramble ends with x or x', do that turn too.`;
-const pracKey = () => isL(tPrac) ? (pracCur && pracCur.key) || (pracLast && pracLast.kind===tPrac && pracLast.key) || tPrac+'-LSE-EO-1' : (tPrac==='cross' ? 'cross-' : 'f2l') + (cnOn() ? 'cn' + (tPrac==='cross' ? '-' : '') : '') + (tPrac==='cross' ? crLvl : '');
+const pracKey = () => isB(tPrac) ? (tPrac==='fb' && cnOn() ? 'fbcn' : tPrac) : isL(tPrac) ? (pracCur && pracCur.key) || (pracLast && pracLast.kind===tPrac && pracLast.key) || tPrac+'-LSE-EO-1' : (tPrac==='cross' ? 'cross-' : 'f2l') + (cnOn() ? 'cn' + (tPrac==='cross' ? '-' : '') : '') + (tPrac==='cross' ? crLvl : '');
 const mvCount = a => a ? a.split(' ').length : 0;
 const rTurns = n => { const out = []; let last = -1; while (out.length < n){ const f = rnd(6); if (f===last) continue; last = f; out.push('URFDLB'[f] + ['','2',"'"][rnd(3)]); } return out.join(' '); };
 function pracGen(kind, lvl){ const cn = cnOn(), key = pracKey();
@@ -6116,13 +6124,28 @@ function pracGen(kind, lvl){ const cn = cnOn(), key = pracKey();
       const scr = await Scr.forState(st.map(x=>PRAC_W2[x])); return scr ? {scr, st, best:{col:b.col, rot:b.rot, sol:mv.slice(cut).join(' '), n:lvl}, col:b.col, key} : null; }
     return null; })(); }
 const pracFetch = () => (pracQ = {key: pracKey(), p: pracGen(tPrac, crLvl)});
-function pracSetup(my){ if (isL(tPrac)) return lsePracSetup(my); if (cnOn() && crLvl===7){ crLvl = 6; D.prefs.crLevel = 6; save(); renderPrac(); } tCase = null; tReady = false; $('#tScr').closest('.scrbox').classList.remove('keep');
+function pracSetup(my){ if (isL(tPrac)) return lsePracSetup(my); if (isB(tPrac)) return blkPracSetup(my); if (cnOn() && crLvl===7){ crLvl = 6; D.prefs.crLevel = 6; save(); renderPrac(); } tCase = null; tReady = false; $('#tScr').closest('.scrbox').classList.remove('keep');
   $('#tScrLabel').textContent = 'Scramble'; $('#tNext').textContent = 'New scramble';
   const th = $('#tHold'); th.hidden = false; th.textContent = cnOn() ? (tPrac==='cross' ? 'White on top, green in front. Plan a cross on any color, then time it.' : 'White on top, green in front. One cross is already solved: hold it on the bottom, then time all four pairs.') : 'White on top, green in front, then turn it over (x2). ' + (tPrac==='cross' ? 'Plan the white cross, then time it.' : 'The white cross is solved: time all four pairs.');
   $('#tScr').innerHTML = '<span class="loading sk" role="status">' + (Scr.ready ? 'Building a scramble…' : 'Preparing scrambles…') + '</span>'; if (tState==='idle') $('#tHint').textContent = HINTS.idle;
   const q = pracQ && pracQ.key===pracKey() ? pracQ : pracFetch(); pracQ = null;
   q.p.then(r=>{ if (my!==tGen) return; if (!r){ $('#tScr').innerHTML = '<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; return; }
     pracCur = r; tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; if (tPrac==='f2l' && cnOn()) th.textContent = `White on top, green in front. The ${CNAME[r.col]} cross is solved: hold it on the bottom (${CR_HOLD[r.col] || 'no turn needed'}), then time all four pairs.`; if (tState==='idle') setTState('idle'); pracFetch(); }); }
+// first block: a random scramble and the shortest block over every side with white on the bottom (any color, if color neutral).
+// Second block: the first block already built, then the shortest second block with R, r, U and M.
+const rTurns25 = () => { const out = []; let last = -1; while (out.length < 25){ const f = rnd(6); if (f===last) continue; last = f; out.push('URFDLB'[f] + ['','2',"'"][rnd(3)]); } return out.join(' '); };
+function blkGen(kind){ return new Promise(res=>setTimeout(()=>{ const key = pracKey();
+  if (kind==='fb') return res(Scr.random().then(scr=>{ if (!scr) return null; const st = Cube.apply(S0, scr), b = RX.bestFB(st, cnOn()); if (!b) return null;
+    return {scr, st, best:{sol:b.sol, rot:b.rot, n:b.n, bot:b.bot, side:b.side}, key}; }));
+  const st0 = Cube.apply(S0, rTurns25()), b = RX.bestFB(st0, false); if (!b) return res(null);
+  const phys = Cube.apply(b.rot ? Cube.apply(st0, b.rot) : st0, b.sol || ''), sol = RX.sbSolve(b.sol ? Cube.apply(b.s, b.sol) : b.s); if (sol===null || !sol) return res(null);
+  res(scrFor(phys).then(scr => scr ? {scr, st:Cube.apply(S0, scr), best:{sol, rot:'', n:mvCount(sol)}, key} : null)); }, 20)); }
+const blkHold = kind => kind==='fb' ? `Yellow on top, green in front. Build a first block ${cnOn() ? 'on any color' : 'with white on the bottom, on any side'}, then stop the timer.` : 'Do the scramble, including any whole-cube turn at the end. The first block is then on the left with white on the bottom. Build the second block, then stop the timer.';
+function blkPracSetup(my){ tCase = null; tReady = false; pracCur = null; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = 'Scramble'; $('#tNext').textContent = 'New scramble';
+  const th = $('#tHold'); th.hidden = false; th.textContent = blkHold(tPrac); if (tState==='idle') $('#tHint').textContent = HINTS.idle;
+  $('#tScr').innerHTML = '<span class="loading sk" role="status">' + (Scr.ready ? 'Building a scramble…' : 'Preparing scrambles…') + '</span>';
+  blkGen(tPrac).then(r=>{ if (my!==tGen) return; if (!r){ $('#tScr').innerHTML = '<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; return; }
+    pracCur = r; tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; if (tState==='idle') setTState('idle'); pracNote(); }); }
 function lsePracSetup(my){ tCase = null; tReady = false; pracCur = null; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = 'Scramble'; $('#tNext').textContent = 'New scramble';
   const th = $('#tHold'); th.hidden = false; th.textContent = lseHold(tPrac); if (tState==='idle') $('#tHint').textContent = HINTS.idle;
   $('#tScr').innerHTML = '<span class="loading sk" role="status">' + (Scr.ready ? 'Building a scramble…' : 'Preparing scrambles…') + '</span>';
@@ -6134,14 +6157,25 @@ function pracStats(key){ const a = (D.prac[key]||[]).map(x=>x[0]); if (!a.length
 const pracLine = st => st ? [`best ${fmtA(st.best)}`, st.ao5!==null ? `ao5 ${fmtA(st.ao5)}` : '', st.ao12!==null ? `ao12 ${fmtA(st.ao12)}` : '', `${st.n} timed`].filter(Boolean).join(' · ') : '';
 function pracStop(ms){ const r = pracCur; if (!r) return; const key = r.key || pracKey(), a = D.prac[key] || (D.prac[key] = []), t = +(ms/1000).toFixed(2), ts = Math.round(Date.now()/1000), prior = a.map(x=>x[0]);
   const b = r.best || {col:r.col || 'D', rot:'x2', sol:'', n:0};
+  if (isB(tPrac)){ a.push([t, ts, r.scr, r.best.sol || '', r.best.side || '', r.best.rot || '']); if (a.length > 200) a.shift(); touchDay(); save(); PC.render();
+    pracLast = {kind:tPrac, key, sol:r.best.sol || '', rot:r.best.rot || '', side:r.best.side || '', scr:r.scr, st:r.st, t, ts, pb: prior.length>0 && t < Math.min(...prior)}; if (pracLast.pb) setTimeout(()=>celebrate($('#tTime')||$('#tResult')), 60); pracCur = null; renderPracRes(); newScramble(); return; }
   if (isL(tPrac)){ a.push([t, ts, r.scr, r.best.sol, r.eo, '']); if (a.length > 200) a.shift(); touchDay(); save(); PC.render();
     pracLast = {kind:tPrac, key, eo:r.eo, sol:r.best.sol, scr:r.scr, st:r.st, t, ts, pb: prior.length>0 && t < Math.min(...prior)}; if (pracLast.pb) setTimeout(()=>celebrate($('#tTime')||$('#tResult')), 60); pracCur = null; renderPracRes(); newScramble(); return; }
   a.push(tPrac==='cross' ? [t, ts, r.scr, b.sol || '', b.col, b.rot || ''] : [t, ts, r.scr, '', r.col || 'D', '']); if (a.length > 200) a.shift(); touchDay(); save(); PC.render(); pracLast = {kind:tPrac, lvl:crLvl, key, hitKey:(cnOn() ? 'cn-' : '') + crLvl, cn:cnOn(), col:b.col, rot:b.rot, sol:b.sol, scr:r.scr, st:r.st, t, ts, rated:false, pb: prior.length>0 && t < Math.min(...prior)}; if (pracLast.pb) setTimeout(()=>celebrate($('#tTime')||$('#tResult')), 60); pracCur = null; renderPracRes(); newScramble(); }
-function pracNote(withStats){ if (isL(tPrac)){ const k = pracKey(), st = withStats===false ? null : pracStats(k), n = lseOK().size;
+function pracNote(withStats){ if (isB(tPrac)){ const st = withStats===false ? null : pracStats(pracKey());
+    $('#pracNote').textContent = [tPrac==='fb' ? (cnOn() ? 'Any color, any side' : 'White on the bottom, any side') : 'First block already built', pracLine(st)].filter(Boolean).join(' · '); return; }
+  if (isL(tPrac)){ const k = pracKey(), st = withStats===false ? null : pracStats(k), n = lseOK().size;
     $('#pracNote').textContent = [`${n} EO case${n===1?'':'s'} picked`, st ? eoLabel(k.replace(/^eolrb?-/, '')) + ': ' + pracLine(st) : ''].filter(Boolean).join(' · '); return; } const st = withStats===false ? null : pracStats(pracKey()), m = tPrac==='cross' ? D.crs[(cnOn() ? 'cn-' : '') + crLvl] : null;
   $('#pracNote').textContent = [tPrac==='cross' ? (crLvl==='any' ? 'Fully random scrambles' + (cnOn() ? ', any color' : '') : `Every best cross${cnOn() ? ', on any color,' : ''} takes exactly ${crLvl} moves`) : cnOn() ? 'A cross on a random color is already solved' : 'The white cross is already solved', pracLine(st), m && m.n ? `best cross found ${m.c} of ${m.n} times` : ''].filter(Boolean).join(' · '); }
 function renderPracRes(){ const box = $('#tResult'), r = pracLast;
   if (!r || r.kind!==tPrac || (r.kind==='cross' && r.lvl!==crLvl)){ box.hidden = true; pracNote(); return; }
+  if (isB(r.kind)){ pracNote(false); const n = mvCount(r.sol); box.hidden = false;
+    box.innerHTML = `<div class="rhead"><h3>${B_NAME[r.kind]}</h3>${r.pb ? '<span class="tag pb">New best</span>' : ''}</div>
+      <div class="rtime"><span class="rbig">${fmtA(r.t)}</span><span class="stats">${pracLine(pracStats(r.key))}</span></div>
+      <p class="stats rscr">Scramble you solved: <span class="mono">${esc(r.scr)}</span></p>
+      <span class="label">Shortest ${B_NAME[r.kind].toLowerCase()} · ${n} move${n===1?'':'s'}</span><div class="alg">${esc(r.sol || 'Already built')}</div>
+      ${r.kind==='fb' ? `<p class="rec">${r.rot ? `Hold it ${esc(r.rot)} first, so ${CNAME[r.side] || 'that side'} is on the left.` : `No turn first: ${CNAME[r.side] || 'that side'} is already on the left.`}</p>` : '<p class="rec">Moves are R, r, U and M only, so the first block stays put.</p>'}
+      <div class="ractions"><button class="linkbtn" data-pv3="1">Watch it in 3D</button><button class="linkbtn ghost" data-pdel="1">Delete</button></div>`; return; }
   if (isL(r.kind)){ pracNote(false); const n = mvCount(r.sol); box.hidden = false;
     box.innerHTML = `<div class="rhead"><h3>${L_NAME[r.kind]} · ${esc(eoLabel(r.eo))}</h3>${r.pb ? '<span class="tag pb">New best</span>' : ''}</div>
       <div class="rtime"><span class="rbig">${fmtA(r.t)}</span><span class="stats">${pracLine(pracStats(r.key))}</span></div>
@@ -6158,29 +6192,34 @@ function renderPracRes(){ const box = $('#tResult'), r = pracLast;
     <div class="ractions"><button class="linkbtn" ${r.kind==='cross' ? 'data-pv3="1">Watch it in 3D' : 'data-pauto="1">Compare with the auto solver'}</button><button class="linkbtn ghost" data-pdel="1">Delete</button></div>`; }
 $('#tResult').addEventListener('click', e=>{ const r = pracLast; if (tPrac==='algs' || !r) return;
   const h = e.target.closest('[data-pr]'); if (h && !r.rated){ r.rated = true; const m = D.crs[r.hitKey] || (D.crs[r.hitKey] = {n:0, c:0}); m.n++; if (h.dataset.pr==='1') m.c++; save(); renderPracRes(); return; }
-  if (e.target.closest('[data-pv3]')){ pracView(r, isL(r.kind) ? r.kind : 'cross'); return; }
+  if (e.target.closest('[data-pv3]')){ pracView(r, isL(r.kind) || isB(r.kind) ? r.kind : 'cross'); return; }
   const au = e.target.closest('[data-pauto]'); if (au){ pracView(r, 'f2l', au); return; }
   if (e.target.closest('[data-pdel]')){ const a = D.prac[r.key]; let gone = [r.t, r.ts]; if (a){ const i = a.findIndex(x=>x[1]===r.ts && x[0]===r.t); if (i>=0) gone = a.splice(i,1)[0]; if (!a.length) delete D.prac[r.key]; } pracLast = null; save(); renderPracRes(); PC.render();
     Toast.show(`Deleted ${fmtA(r.t)}`, ()=>{ const b = D.prac[r.key] || (D.prac[r.key] = []); b.push(gone); b.sort((x,y)=>x[1]-y[1]); pracLast = r; save(); renderPracRes(); PC.render(); }); } });
 // the 3D view and auto solver, shared by the result card and the drill catalog
-function pracView(r, kind, el){ if (isL(kind)){ const n = mvCount(r.sol); Viewer.openSolve(L_NAME[kind] + ': ' + r.scr, `Shortest ${L_NAME[kind]} · ${n} move${n===1?'':'s'}`, r.st, [{label:L_NAME[kind], moves:r.sol, kind:'cross'}], 'Drag to look around. Yellow on top, green in front; blocks and top corners are solved.'); return; }
+function pracView(r, kind, el){ if (isB(kind)){ const n = mvCount(r.sol); Viewer.openSolve(B_NAME[kind] + ': ' + r.scr, `Shortest ${B_NAME[kind].toLowerCase()} · ${n} move${n===1?'':'s'}`, r.st, [...(r.rot ? [{label:'Hold the block side on the left', moves:r.rot, kind:'rot'}] : []), {label:B_NAME[kind], moves:r.sol, kind:kind==='fb' ? 'cross' : 'f2l'}], 'Drag to look around. The cube starts as the scramble leaves it, yellow on top, green in front.'); return; }
+  if (isL(kind)){ const n = mvCount(r.sol); Viewer.openSolve(L_NAME[kind] + ': ' + r.scr, `Shortest ${L_NAME[kind]} · ${n} move${n===1?'':'s'}`, r.st, [{label:L_NAME[kind], moves:r.sol, kind:'cross'}], 'Drag to look around. Yellow on top, green in front; blocks and top corners are solved.'); return; }
   if (kind==='cross'){ const n = mvCount(r.sol); Viewer.openSolve('Cross: ' + r.scr, `Best cross · ${n} move${n===1?'':'s'}`, r.st, [...(r.rot ? [{label:`Hold ${CNAME[r.col]} on the bottom`, moves:r.rot, kind:'rot'}] : []), {label:`Cross (${CNAME[r.col]})`, moves:r.sol, kind:'cross'}]); }
   else AutoSolve.run(Cube.apply(S0, r.scr).map(c=>PRAC_W2[c]), 'F2L: ' + r.scr, el); }
-const pracRec = (rec, key) => key && /^eolrb?-/.test(key) ? {scr:rec[2], st:Cube.apply(S0, rec[2]), sol:rec[3] || '', eo:rec[4]} : ({scr:rec[2], st:Cube.apply(S0, rec[2]).map(c=>PRAC_W2[c]), sol:rec[3] || '', col:rec[4] || 'D', rot:rec[5] || ''});
+const pracRec = (rec, key) => key && /^(fb|fbcn|sb)$/.test(key) ? {scr:rec[2], st:Cube.apply(S0, rec[2]), sol:rec[3] || '', side:rec[4] || '', rot:rec[5] || ''} : key && /^eolrb?-/.test(key) ? {scr:rec[2], st:Cube.apply(S0, rec[2]), sol:rec[3] || '', eo:rec[4]} : ({scr:rec[2], st:Cube.apply(S0, rec[2]).map(c=>PRAC_W2[c]), sol:rec[3] || '', col:rec[4] || 'D', rot:rec[5] || ''});
+const blkDrillName = k => k==='fb' ? 'First block' : k==='fbcn' ? 'First block any color' : k==='sb' ? 'Second block' : null;
 const lseDrillName = k => { const m = /^(eolrb?)-(LSE-EOx?-\d+)$/.exec(k); return m ? `${L_NAME[m[1]]}: ${eoLabel(m[2])}` : null; };
 const PC = makePracCat({$, D, save, esc, fmt:fmtA, key:()=>pracKey(), toast:t=>Toast.show(t), undo:(t, fn)=>Toast.show(t, fn),
-  name:k=>{ if (lseDrillName(k)) return lseDrillName(k); let m = /^cross-(cn-)?(any|\d)$/.exec(k); if (m) return `Cross${m[2]==='any'?'':' ('+m[2]+' moves)'}${m[1]?' any color':''}`; return k==='f2l' ? 'F2L' : k==='f2lcn' ? 'F2L any color' : null; },
-  solLine:(r, key)=>{ if (/^eolrb?-/.test(key)){ const n = mvCount(r[3] || ''); return `<span class="label">Shortest ${L_NAME[key.split('-')[0]]} · ${n} move${n===1?'':'s'}</span><div class="alg">${esc(r[3] || '')}</div>`; }
+  name:k=>{ if (blkDrillName(k)) return blkDrillName(k); if (lseDrillName(k)) return lseDrillName(k); let m = /^cross-(cn-)?(any|\d)$/.exec(k); if (m) return `Cross${m[2]==='any'?'':' ('+m[2]+' moves)'}${m[1]?' any color':''}`; return k==='f2l' ? 'F2L' : k==='f2lcn' ? 'F2L any color' : null; },
+  solLine:(r, key)=>{ if (blkDrillName(key)){ const n = mvCount(r[3] || ''); return `<span class="label">Shortest ${blkDrillName(key).replace(' any color','').toLowerCase()} · ${n} move${n===1?'':'s'}</span><div class="alg">${esc(r[3] || 'Already built')}</div>${r[5] ? `<p class="rec">Hold it ${esc(r[5])} first.</p>` : ''}`; }
+    if (/^eolrb?-/.test(key)){ const n = mvCount(r[3] || ''); return `<span class="label">Shortest ${L_NAME[key.split('-')[0]]} · ${n} move${n===1?'':'s'}</span><div class="alg">${esc(r[3] || '')}</div>`; }
     if (!key.startsWith('cross')) return r[4] && key==='f2lcn' ? `<p class="rec">The ${CNAME[r[4]]} cross was already solved.</p>` : ''; const n = mvCount(r[3] || '');
     return `<span class="label">Best cross · ${n} move${n===1?'':'s'} · ${CNAME[r[4]] || 'white'}</span><div class="alg">${esc(r[3] || 'Already solved')}</div>${r[5] ? `<p class="rec">Turn the cube ${r[5]} first.</p>` : ''}`; },
-  canView:()=>true, viewLabel:key=>key.startsWith('cross') || /^eolrb?-/.test(key) ? 'Watch it in 3D' : 'Compare with the auto solver',
-  view:(rec, key, el)=>pracView(pracRec(rec, key), /^eolrb?-/.test(key) ? key.split('-')[0] : key.startsWith('cross') ? 'cross' : 'f2l', el),
-  again:rec=>{ if (isL(tPrac)){ ++tGen; const r = pracRec(rec, 'eolr-'); pracCur = {scr:r.scr, st:r.st, best:{sol:r.sol, n:mvCount(r.sol)}, key:tPrac+'-'+r.eo, eo:r.eo};
+  canView:()=>true, viewLabel:key=>key.startsWith('cross') || /^eolrb?-/.test(key) || blkDrillName(key) ? 'Watch it in 3D' : 'Compare with the auto solver',
+  view:(rec, key, el)=>pracView(pracRec(rec, key), blkDrillName(key) ? (key==='sb' ? 'sb' : 'fb') : /^eolrb?-/.test(key) ? key.split('-')[0] : key.startsWith('cross') ? 'cross' : 'f2l', el),
+  again:rec=>{ if (isB(tPrac)){ ++tGen; const r = pracRec(rec, tPrac==='sb' ? 'sb' : 'fb'); pracCur = {scr:r.scr, st:r.st, best:{sol:r.sol, rot:r.rot, side:r.side, n:mvCount(r.sol)}, key:pracKey()};
+      tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; $('#tHold').textContent = blkHold(tPrac); if (tState==='idle') setTState('idle'); return; }
+    if (isL(tPrac)){ ++tGen; const r = pracRec(rec, 'eolr-'); pracCur = {scr:r.scr, st:r.st, best:{sol:r.sol, n:mvCount(r.sol)}, key:tPrac+'-'+r.eo, eo:r.eo};
       tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; $('#tHold').textContent = lseHold(tPrac) + ` EO case: ${eoLabel(r.eo)}.`; if (tState==='idle') setTState('idle'); return; }
     const my = ++tGen, r = pracRec(rec), cross = tPrac==='cross'; pracCur = {scr:r.scr, st:r.st, col:r.col, best: cross ? {col:r.col, rot:r.rot, sol:r.sol, n:mvCount(r.sol)} : null, key:pracKey()};
     tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; if (!cross && cnOn()) $('#tHold').textContent = `White on top, green in front. The ${CNAME[r.col]} cross is solved: hold it on the bottom (${CR_HOLD[r.col] || 'no turn needed'}), then time all four pairs.`; if (tState==='idle') setTState('idle'); },
   changed:gone=>{ if (gone && pracLast && pracLast.ts===gone[1] && pracLast.t===gone[0]){ pracLast = null; renderPracRes(); } else pracNote(); } });
-function renderPrac(){ const kinds = isRoux() ? [['algs','Algs'], ...(eolrOn() ? [['eolr','EOLR'],['eolrb','EOLRb']] : [])] : [['algs','Algs'],['cross','Cross'],['f2l','F2L']];
+function renderPrac(){ const kinds = isRoux() ? [['algs','Algs'],['fb','FB'],['sb','SB'], ...(eolrOn() ? [['eolr','EOLR'],['eolrb','EOLRb']] : [])] : [['algs','Algs'],['cross','Cross'],['f2l','F2L']];
   $('#tPrac').hidden = kinds.length < 2; $('#tPrac').innerHTML = kinds.map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join('');
   const on = tPrac!=='algs'; $('#tKind').hidden = on; $('#tSettings').hidden = on; $('#tRecent').hidden = on; $('#csPanel').hidden = on; $('#tFocusRow').hidden = on || !tFocus;
   $('#pracCat').hidden = !on; if (on){ PC.reset(); PC.render(); }
@@ -6405,12 +6444,17 @@ const Cube3D = (() => {
 const O3 = (() => {
   const TIERS = {easy:{name:'Easy', sec:10}, medium:{name:'Medium', sec:15}, hard:{name:'Hard', sec:20}};
   // Easy / Medium / Hard: how many moves your alg for the step you track takes
-  const CUT = {pair:[7,10], oll:[8,11], ocll:[7,9]};
-  const MODES = [['oll','Pair → OLL'],['pll','OLL → PLL'],['zb','Pair → ZBLL'],['solve','Lookahead']];
+  const CUT = {pair:[7,10], oll:[8,11], ocll:[7,9], sbp:[3,5]};
+  // Roux: the last second-block pair goes in with one of these (each keeps the first block), as pretend cases so the round works like Pair → OLL
+  const SB_INS = ["R U R'","R U' R'","R' U R","R' U' R","R U2 R'","R' U2 R","r U r'","r U' r'","r' U r","r' U' r","U R U' R'","U' R' U R","R U R' U' R U R'","R' U' R U R' U' R","r U2 r'","M' U R U' r'"]
+    .map((alg,i)=>({id:'sbp-'+i, g:'SB', set:'SB', name:'Last pair', full:'Last pair: '+alg, nick:'', alg, src:'', alts:[], goal:'blk', state:Cube.apply(S0, Cube.invert(alg))}));
+  const MODES_CFOP = [['oll','Pair → OLL'],['pll','OLL → PLL'],['zb','Pair → ZBLL'],['solve','Lookahead']], MODES_ROUX = [['cmll','Pair → CMLL']];
+  let MODES = isRoux() ? MODES_ROUX : MODES_CFOP;
   const NOTE = {
     oll: a => a==='2lk' ? 'F2L is done but the last pair. Plan the insert and predict the edge shape it leaves.' : 'F2L is done but the last pair. Plan the insert and predict the OLL it leaves.',
     pll: a => a==='2lk' ? 'Edges are oriented. Predict the corner swap your corner alg leaves.' : 'An OLL case on a solved F2L. Predict the PLL your OLL alg leaves.',
     zb: () => 'The last pair goes in with the edges already oriented. Predict the ZBLL case.',
+    cmll: () => 'Roux: both blocks are done but the last second-block pair. Plan the insert and predict the CMLL it leaves.',
     solve: () => 'Real solves on your own cube. Tap when F2L is done, then pick each case as you reach it. It times F2L and your recognition.'};
   const sk = (id, name, test) => ({id, name, test});
   // what each round asks you to name, and how to tell which one a position is
@@ -6420,6 +6464,7 @@ const O3 = (() => {
     pll:  {cases:()=>CASES.filter(c=>c.g==='PLL'), q:'Which PLL?'},
     pll2: {cases:()=>CASES.filter(c=>c.set==='Permute corners'), skip:sk('skip-cp','Corners already solved', cpDone), q:'Which corner swap?'},
     zb:   {cases:()=>CASES.filter(c=>c.g==='ZBLL'), q:'Which ZBLL?'},
+    cmll: {cases:()=>CASES.filter(c=>c.g==='CMLL'), skip:sk('skip-cmll','CMLL skip', s=>cmllDone(s)), q:'Which CMLL?'},
     // lookahead solves also ask for the steps 2-look skips over
     oc:   {cases:()=>CASES.filter(c=>c.set==='Orient corners'), skip:sk('skip-oc','Corners already oriented', ollDone), q:'Which corner case?'},
     ep:   {cases:()=>CASES.filter(c=>c.set==='Permute edges'), skip:sk('skip-ep','Already solved', fullDone), q:'Which edge swap?'}};
@@ -6430,24 +6475,25 @@ const O3 = (() => {
 
   let mode, algs, diff, from, stF, view, ol = null, raf = 0;
   function load(){ const p = D.prefs;
-    mode = ['oll','pll','zb','solve'].includes(p.o3Mode) ? p.o3Mode : 'oll'; if (mode==='zb' && !zbOn()) mode = 'oll';
+    MODES = isRoux() ? MODES_ROUX : MODES_CFOP;
+    mode = ['oll','pll','zb','solve'].includes(p.o3Mode) ? p.o3Mode : 'oll'; if (mode==='zb' && !zbOn()) mode = 'oll'; if (isRoux()) mode = 'cmll';
     algs = p.o3Algs==='2lk' ? '2lk' : 'full'; diff = ['easy','medium','hard','mixed'].includes(p.o3Diff) ? p.o3Diff : 'mixed';
     from = p.o3Start==='scr' ? 'scr' : 'cross'; stF = p.o3St ? stParse(p.o3St) : 'all';
     view = ['scramble','net','3d'].includes(p.o3View) ? p.o3View : 'scramble'; }
   load();
   const store = () => { if (!D.ol || typeof D.ol!=='object') D.ol = {n:0, c:0}; return D.ol; };
-  const kindOf = () => mode==='solve' ? 'solve' : mode==='zb' ? 'zb' : mode + (algs==='2lk' ? '2' : '');
-  const savePrefs = () => { Object.assign(D.prefs, {o3Mode:mode, o3Algs:algs, o3Diff:diff, o3Start:from, o3St:stF, o3View:view}); save(); };
+  const kindOf = () => mode==='cmll' ? 'cmll' : mode==='solve' ? 'solve' : mode==='zb' ? 'zb' : mode + (algs==='2lk' ? '2' : '');
+  const savePrefs = () => { Object.assign(D.prefs, {o3Mode:mode==='cmll' ? (D.prefs.o3Mode || 'oll') : mode, o3Algs:algs, o3Diff:diff, o3Start:from, o3St:stF, o3View:view}); save(); };
 
   // ---- options ----
   function renderOpts(){ const two = algs==='2lk' && mode!=='zb';
     $('#o3Mode').innerHTML = MODES.filter(([v])=>v!=='zb' || zbOn()).map(([v,l])=>`<button aria-pressed="${mode===v}" data-o3m="${v}">${l}</button>`).join('');
     $('#o3ModeNote').textContent = NOTE[mode](algs);
-    $('#o3AlgsBox').hidden = mode==='zb'; $('#o3Algs').innerHTML = [['full','Full'],['2lk','2-look']].map(([v,l])=>`<button aria-pressed="${algs===v}" data-o3a="${v}">${l}</button>`).join('');
+    $('#o3AlgsBox').hidden = mode==='zb' || mode==='cmll'; $('#o3Algs').innerHTML = [['full','Full'],['2lk','2-look']].map(([v,l])=>`<button aria-pressed="${algs===v}" data-o3a="${v}">${l}</button>`).join('');
     $('#o3DiffBox').hidden = mode==='solve'; $('#o3Diff').innerHTML = [['easy','Easy'],['medium','Medium'],['hard','Hard'],['mixed','Mixed']].map(([v,l])=>`<button aria-pressed="${diff===v}" data-o3d="${v}">${l}</button>`).join('');
-    $('#o3DiffNote').textContent = mode==='pll' ? `Goes by how many moves your ${two?'corner':'OLL'} alg takes. Easy gives 10 seconds, Medium 15, Hard 20.` : 'Goes by how many moves your F2L alg takes. Easy gives 10 seconds, Medium 15, Hard 20.';
+    $('#o3DiffNote').textContent = mode==='cmll' ? 'Goes by how many moves the last-pair insert takes. Easy gives 10 seconds, Medium 15, Hard 20.' : mode==='pll' ? `Goes by how many moves your ${two?'corner':'OLL'} alg takes. Easy gives 10 seconds, Medium 15, Hard 20.` : 'Goes by how many moves your F2L alg takes. Easy gives 10 seconds, Medium 15, Hard 20.';
     $('#o3StartBox').hidden = mode!=='solve'; $('#o3Start').innerHTML = [['cross','Cross solved'],['scr','Scramble']].map(([v,l])=>`<button aria-pressed="${from===v}" data-o3s="${v}">${l}</button>`).join('');
-    $('#o3StBox').hidden = mode==='solve' || two; $('#o3StLabel').textContent = mode==='pll' ? 'OLL cases to start from' : mode==='zb' ? 'ZBLL cases to include' : 'OLL cases to include';
+    $('#o3StBox').hidden = mode==='solve' || two; $('#o3StLabel').textContent = mode==='cmll' ? 'CMLL cases to include' : mode==='pll' ? 'OLL cases to start from' : mode==='zb' ? 'ZBLL cases to include' : 'OLL cases to include';
     $('#o3St').innerHTML = stChipsHTML(stF, 'o3st');
     $('#o3Summary').textContent = [MODES.find(x=>x[0]===mode)[1], two ? '2-look' : '', mode==='solve' ? (from==='cross' ? 'Cross solved' : 'Scramble') : {easy:'Easy',medium:'Medium',hard:'Hard',mixed:'Mixed'}[diff], mode==='solve' || two || stF==='all' ? '' : stLabel(stF)].filter(Boolean).join(' · '); }
   const changed = () => { savePrefs(); renderOpts(); stop(); ol = null; render(); stats(); };
@@ -6475,6 +6521,10 @@ const O3 = (() => {
       return {n:a.n, alg:a.alg, mine:a.alg===algOf(c), id:classify(Cube.apply(Cube.apply(st, pre), a.alg), k)}; }).filter(x=>x && x.id); }
   function newPredict(k){
     const tier = pickTier(), pair = k==='oll' || k==='oll2' || k==='zb', A = ANS[k];
+    if (k==='cmll') for (let tries=0; tries<12; tries++){ const targets = A.cases().filter(c=>stPass(c.id, stF)); if (!targets.length) return null;
+      const from_ = pickOne(byTier(SB_INS, CUT.sbp, tier)), base = Math.random() < 1/12 ? lseVariantSolved() : variant(pickMissed(targets)), st = setupFrom(base, from_); if (!st) continue;
+      const outs = outcomes(st, from_, k), mine = outs.find(o=>o.mine); if (!mine) continue;
+      return {k, tier, st, from:from_, outs, ids:[...new Set(outs.map(o=>o.id))], right:mine.id, cm: cnOn() ? pickOne(CN_MAPS) : CN_MAPS[0]}; }
     for (let tries=0; tries<12; tries++){
       let from_, base;
       if (pair){
@@ -6520,7 +6570,7 @@ const O3 = (() => {
   const preStart = () => ol && !ol.armed && !ol.done;
   const shownNow = () => preStart() ? Array(54).fill('X') : ol.st.map(v=>ol.cm[v]);
   function cubeHTML(){ const shown = shownNow(), scr = ol.scr===null ? 'Building a scramble…' : (ol.scr || 'Couldn\'t build a scramble. Use the net or 3D view.');
-    const what = ol.k==='pll' || ol.k==='pll2' ? 'F2L is solved; the top is the case.' : 'The last pair goes in the front-right slot.';
+    const what = ol.k==='cmll' ? 'Both blocks are done but the last pair on the right.' : ol.k==='pll' || ol.k==='pll2' ? 'F2L is solved; the top is the case.' : 'The last pair goes in the front-right slot.';
     if (view==='scramble') return `<div class="olscrbox"><span class="label">${holdLine(ol.cm)}</span><div class="scramble o3Scr">${esc(scr)}</div><span class="stats">${what}</span></div>${ol.done ? `<div class="netwrap">${netSVG(shown)}</div>` : ''}`;
     if (view==='net') return `<div class="netwrap"${preStart() ? ' style="opacity:.55"' : ''}>${netSVG(shown)}</div><p class="stats" style="text-align:center">${cap(CNAME[ol.cm.U])} on top, ${CNAME[ol.cm.F]} in front. ${what}</p>`;
     return `<div class="stage3d" id="o33d" aria-label="3D cube, drag to turn it"></div><p class="stats" style="text-align:center">Drag to turn it. ${what}</p>`; }
@@ -6565,7 +6615,7 @@ const O3 = (() => {
     if (!ol.done) h += picker(ol.k, ol);
     else { const ok = ol.ids.includes(ol.answer), right = ok ? ol.answer : ol.right, rc = BYID[right], f = ol.from;
       const mine = ol.outs.find(o=>o.mine), others = ol.outs.filter(o=>!o.mine && o.id!==mine.id);
-      const step = ol.k==='pll' || ol.k==='pll2' ? (ol.k==='pll' ? 'OLL' : 'corner') : 'F2L';
+      const step = ol.k==='cmll' ? 'last-pair' : ol.k==='pll' || ol.k==='pll2' ? (ol.k==='pll' ? 'OLL' : 'corner') : 'F2L';
       h += `<div class="verdict ${ok?'ok':'no'}">${ok ? 'Correct' : 'Not quite'}</div>
         <div class="result">${rc ? diagBtn(rc) : ''}<div><span class="label">${ok ? 'You called it' : 'It was'}</span><h2>${esc(nameOf(right))}</h2>${rc ? `<div class="alg">${esc(algOf(rc))}</div>` : ''}
         <span class="stats">${esc(f.full)}, your ${step} alg: <span class="mono">${esc(fitAlg(f, mine.alg))}</span> leaves ${esc(nameOf(mine.id))}.</span>
@@ -6650,7 +6700,7 @@ const O3 = (() => {
       <div class="olist">${top.map(i=>`<div class="oitem">${diagBtn(BYID[i],{tag:false})}<div><b>${esc(BYID[i].full)}</b><span class="stats">Missed ${mn[i]}×${miss[i]?' · in review':''}</span></div></div>`).join('')}</div>`; }
   $('#o3Missed').addEventListener('click', e=>{ if (e.target.closest('#o3MissClear')){ const S = store(); S.miss = {}; S.missN = {}; save(); stats(); } });
 
-  function show(){ const rx = isRoux(); $('#v-onelook').classList.toggle('roux', rx); if (rx) return; renderOpts(); render(); stats(); }
+  function show(){ renderOpts(); render(); stats(); }
   function leave(){ stop(); }
   function reload(){ load(); stop(); ol = null; if (!$('#v-onelook').hidden) show(); }
   return { show, leave, reload };
@@ -6803,16 +6853,109 @@ const Viewer = (() => {
   return { open: openCase, openRaw, openSolve, close };
 })();
 
-// ---------- auto solve: CFOP steps on the 3D cube ----------
+// Roux auto solve and block drills: first block (search), second block (a full distance table over R, r, U and M),
+// CMLL (the person's algs), then the last six edges with the LSE solver.
+const makeRoux = (Cube, LSEK, cmllCases) => {
+  const S0 = Cube.solved();
+  const ids = Cube.ST.map((_, i) => i);
+  const mp = m => { const a = Cube.apply(ids, m), to = new Array(54); a.forEach((orig, k) => { to[orig] = k; }); return to; };   // to[i]: where the sticker at i goes
+  const FBM = []; ['U', 'R', 'F', 'D', 'L', 'B', 'M'].forEach(f => [f, f + '2', f + "'"].forEach(m => FBM.push(m)));
+  const SBM = []; ['R', 'r', 'U', 'M'].forEach(f => [f, f + '2', f + "'"].forEach(m => SBM.push(m)));
+  const FBP = FBM.map(mp), SBP = SBM.map(mp);
+  const axis = m => 'UDMRLFBr'.indexOf(m[0]);
+  // the pieces of each block, one sticker each (with the solved state's letters): edges DL FL BL / DR FR BR, corners DLF DLB / DRF DRB
+  const FB_E = [30, 21, 50], FB_C = [27, 33], SB_E = [32, 23, 48], SB_C = [29, 35];
+  // which sticker of each piece to follow: the piece's sticker that sits on that home spot when solved
+  const EDGES = [[5, 10], [7, 19], [3, 37], [1, 46], [32, 16], [28, 25], [30, 43], [34, 52], [23, 12], [21, 41], [50, 39], [48, 14]];
+  const CORNERS = [[8, 9, 20], [6, 18, 38], [0, 36, 47], [2, 45, 11], [29, 26, 15], [27, 44, 24], [33, 53, 42], [35, 17, 51]];
+  const pieceOf = i => EDGES.find(e => e.includes(i)) || CORNERS.find(c => c.includes(i));
+  // where the sticker that belongs at home spot h is in s (s uses the solved letters)
+  function find(s, h) { const want = pieceOf(h).map(i => S0[i]), k = pieceOf(h).indexOf(h);
+    for (const p of (want.length === 2 ? EDGES : CORNERS)) { const cols = p.map(i => s[i]);
+      for (let r = 0; r < p.length; r++) { const rot = cols.slice(r).concat(cols.slice(0, r)); if (rot.every((c, j) => c === want[j])) return p[(k + r) % p.length]; } }
+    return -1; }
+  // pruning tables: distance of a group of followed stickers to home, over a move set
+  function prune(homes, P) { const n = homes.length, K = 54 ** n, d = new Uint8Array(K).fill(255), key = a => a.reduce((x, v) => x * 54 + v, 0);
+    let fr = [homes.slice()]; d[key(homes)] = 0; let k = 0;
+    while (fr.length) { k++; const nx = []; for (const a of fr) for (const t of P) { const b = a.map(v => t[v]), kb = key(b); if (d[kb] === 255) { d[kb] = k; nx.push(b); } } fr = nx; }
+    return { d, key }; }
+  let FBT = null;
+  const fbTables = () => FBT || (FBT = { e: prune(FB_E, FBP), c: prune(FB_C, FBP) });
+  // shortest first block (face turns and M), at most maxD moves
+  function fbSearch(s, maxD = 10) { const T = fbTables(); const e = FB_E.map(h => find(s, h)), c = FB_C.map(h => find(s, h)); if (e.includes(-1) || c.includes(-1)) return null;
+    const h = () => Math.max(T.e.d[T.e.key(e)], T.c.d[T.c.key(c)]), sol = [];
+    const dfs = (dep, last) => { const hv = h(); if (hv === 0) return true; if (hv > dep) return false;
+      for (let m = 0; m < FBM.length; m++) { const ax = axis(FBM[m]); if (ax === last) continue; const t = FBP[m], se = e.slice(), sc = c.slice();
+        for (let i = 0; i < 3; i++) e[i] = t[e[i]]; for (let i = 0; i < 2; i++) c[i] = t[c[i]]; sol.push(FBM[m]);
+        if (dfs(dep - 1, ax)) return true; sol.pop(); for (let i = 0; i < 3; i++) e[i] = se[i]; for (let i = 0; i < 2; i++) c[i] = sc[i]; }
+      return false; };
+    for (let dep = h(); dep <= maxD; dep++) { sol.length = 0; if (dfs(dep, -1)) return sol.join(' '); }
+    return null; }
+  // second block: every position of its five pieces under R, r, U and M, as one table
+  let SBT = null;
+  function sbTable() { if (SBT) return SBT;
+    const homes = [...SB_E, ...SB_C], pos = new Set(homes); let fr = [...homes];
+    while (fr.length) { const nx = []; for (const v of fr) for (const t of SBP) if (!pos.has(t[v])) { pos.add(t[v]); nx.push(t[v]); } fr = nx; }
+    const E = [...pos].filter(i => EDGES.some(e => e.includes(i))), C = [...pos].filter(i => CORNERS.some(c => c.includes(i)));
+    const ei = new Map(E.map((v, i) => [v, i])), ci = new Map(C.map((v, i) => [v, i])), nE = E.length, nC = C.length;
+    // per move: where each followed edge or corner sticker goes, as list positions
+    const ET = SBP.map(t => Int32Array.from(E, v => ei.get(t[v]))), CT = SBP.map(t => Int32Array.from(C, v => ci.get(t[v])));
+    const enc = a => (((ei.get(a[0]) * nE + ei.get(a[1])) * nE + ei.get(a[2])) * nC + ci.get(a[3])) * nC + ci.get(a[4]);
+    const N = nE * nE * nE * nC * nC, d = new Uint8Array(N).fill(255), q = new Int32Array(N); let head = 0, tail = 0;
+    const s0 = enc(homes); d[s0] = 0; q[tail++] = s0;
+    while (head < tail) { const j = q[head++], dj = d[j] + 1; let r = j; const c2 = r % nC; r = (r - c2) / nC; const c1 = r % nC; r = (r - c1) / nC; const e3 = r % nE; r = (r - e3) / nE; const e2 = r % nE, e1 = (r - e2) / nE;
+      for (let m = 0; m < ET.length; m++) { const et = ET[m], ct = CT[m], k = (((et[e1] * nE + et[e2]) * nE + et[e3]) * nC + ct[c1]) * nC + ct[c2]; if (d[k] === 255) { d[k] = dj; q[tail++] = k; } } }
+    return SBT = { d, enc }; }
+  function sbSolve(s) { const T = sbTable(); let a = [...SB_E, ...SB_C].map(h => find(s, h)); if (a.includes(-1)) return null;
+    let j = T.enc(a); if (T.d[j] === 255) return null; const sol = []; let last = -1;
+    const PREF = ["R", "R'", "U", "U'", "r", "r'", "M'", "M", "R2", "U2", "M2", "r2"];
+    while (T.d[j] > 0) { let pick = null;
+      for (const mv of PREF) { const m = SBM.indexOf(mv), ax = axis(mv); if (ax === last) continue; const b = a.map(v => SBP[m][v]), k = T.enc(b); if (T.d[k] === T.d[j] - 1) { pick = { mv, b, k, ax }; break; } }
+      if (!pick) return null; sol.push(pick.mv); a = pick.b; j = pick.k; last = pick.ax; }
+    return sol.join(' '); }
+  // CMLL: both blocks intact, top corners solved after some U turn
+  const CUB = Cube.ST.map(t => t.p.map((v, i) => Math.round((v - t.n[i]) / 2)));
+  const BLOCKS = CUB.map((p, i) => i).filter(i => CUB[i][0] !== 0 && CUB[i][1] !== 1), TOPC = CUB.map((p, i) => i).filter(i => CUB[i][1] === 1 && CUB[i][0] !== 0 && CUB[i][2] !== 0);
+  const blocksOK = s => BLOCKS.every(i => s[i] === S0[i]);
+  const AUF = ['', 'U', 'U2', "U'"];
+  function cmll(s) { if (AUF.some(a => { const t = a ? Cube.apply(s, a) : s; return TOPC.every(i => t[i] === S0[i]); })) return { name: 'CMLL skip', mv: '', t: s };
+    for (const c of cmllCases()) for (const a of AUF) { const mv = (a + ' ' + c.alg).trim(); let t; try { t = Cube.apply(s, mv); } catch (e) { continue; }
+      if (blocksOK(t) && AUF.some(b => { const u = b ? Cube.apply(t, b) : t; return TOPC.every(i => u[i] === S0[i]); })) return { name: c.name, mv, t }; }
+    return null; }
+  // the whole cube relabelled so its centers read as solved (taken before any M turn, so it's the solve's own frame)
+  const relabel = s => { const m = {}; Cube.CENTERS.forEach(i => { m[s[i]] = S0[i]; }); return s.map(c => m[c]); };
+  const ORIENT = { D: '', U: 'x2', F: 'x', B: "x'", R: "z'", L: 'z' };
+  const NAMES = { U: 'yellow', D: 'white', F: 'green', B: 'blue', R: 'orange', L: 'red' };
+  // best first block over the four (or, color neutral, 24) ways to hold the cube
+  function bestFB(start, any) { let best = null;
+    for (const [f, r0] of Object.entries(ORIENT)) { if (!any && start[Cube.CENTERS[Cube.FACES.indexOf(f)]] !== 'D') continue;
+      for (const y of ['', 'y', 'y2', "y'"]) { const rot = [r0, y].filter(Boolean).join(' '), s = relabel(rot ? Cube.apply(start, rot) : start), sol = fbSearch(s, best ? Math.min(10, best.n) : 10);
+        if (sol === null) continue; const n = sol ? sol.split(' ').length : 0; if (!best || n < best.n) best = { rot, s, sol, n, bot: start[Cube.CENTERS[Cube.FACES.indexOf(f)]], side: (rot ? Cube.apply(start, rot) : start)[40] }; } }
+    return best; }
+  function solve(start, opts) { opts = opts || {}; const steps = [], b = bestFB(start, opts.any); if (!b) return null;
+    if (b.rot) steps.push({ label: `Hold ${NAMES[b.bot]} on the bottom, ${NAMES[b.side]} on the left`, moves: b.rot, kind: 'rot' });
+    let s = b.sol ? Cube.apply(b.s, b.sol) : b.s; steps.push({ label: 'First block', moves: b.sol, kind: 'cross' });
+    const sb = sbSolve(s); if (sb === null) return null; s = sb ? Cube.apply(s, sb) : s; steps.push({ label: 'Second block', moves: sb, kind: 'f2l' });
+    const cm = cmll(s); if (!cm) return null; steps.push({ label: cm.name === 'CMLL skip' ? cm.name : 'CMLL ' + cm.name, moves: cm.mv, kind: 'oll' }); s = cm.t;
+    let x = LSEK.read(s); if (!x) return null;
+    for (const [g, label] of [['eo', 'EO (4a)'], ['lr', 'UL and UR (4b)'], ['done', 'Last four (4c)']]) { const i = LSEK.enc(x), mv = LSEK.solutions(i, g, 1)[0];
+      if (mv === undefined) return null; steps.push({ label: mv ? label : label + ' skip', moves: mv, kind: 'pll' }); s = mv ? Cube.apply(s, mv) : s; x = LSEK.read(s); if (!x) return null; }
+    if (!Cube.isSolved(s)) return null;
+    const total = steps.reduce((n, st) => n + (st.moves ? Cube.parse(st.moves).filter(([m]) => !'xyz'.includes(m)).length : 0), 0);
+    return { steps, total }; }
+  return { solve, fbSearch, sbSolve, bestFB, relabel, find, FB_E, FB_C, sbTable, fbTables };
+};
+const RX = makeRoux(Cube, LSEK, () => ALL_CASES.filter(c=>c.g==='CMLL').map(c=>({name:c.name, alg:algOf(c)})));
+// ---------- auto solve: CFOP steps (or Roux steps, in Roux mode) on the 3D cube ----------
 const AutoSolve = (() => {
   const algsFor = c => { const out = [], add = a => { if (a && !out.includes(a)) out.push(a); }; add(D.custom[c.id]); add(c.alg); c.alts.forEach(x=>add(x.alg)); return out; };
   const engine = makeAutoSolve(Cube, () => CASES.filter(c=>c.g==='F2L'||c.g==='OLL'||c.g==='PLL'||c.g==='ZBLL').map(c=>({g:c.g, name:c.g==='ZBLL'?c.full:c.name, algs: c.g==='F2L' ? algsFor(c) : [D.custom[c.id] || c.alg]})));
   function run(state, title, btn){
     const was = btn ? btn.textContent : ''; if (btn){ btn.disabled = true; btn.textContent = 'Solving…'; }
-    setTimeout(()=>{ let r = null; try { r = engine.solve(state, {any: cnOn()}); } catch(e){ r = null; }
+    const rx = isRoux(); setTimeout(()=>{ let r = null; try { r = rx ? RX.solve(state, {any: cnOn()}) : engine.solve(state, {any: cnOn()}); } catch(e){ r = null; }
       if (btn){ btn.disabled = false; btn.textContent = was; }
       if (!r){ Toast.show("Couldn't auto solve that position. Check the scramble."); return; }
-      Viewer.openSolve(title, `Auto solve · ${r.total} moves`, state, r.steps); }, 30); }
+      Viewer.openSolve(title, `Auto solve${rx ? ' (Roux)' : ''} · ${r.total} moves`, state, r.steps); }, 30); }
   return { run, engine };
 })();
 
@@ -6824,7 +6967,7 @@ const SV = makeSV({pz:'3', sfx:'3', document, window, $, D, save, esc, Cube, S0,
   methods:{cur:()=>isRoux() ? 'roux' : 'cfop', steps:{
     cfop:{STEPS:SPLIT_STEPS, SAY:SPLIT_SAY, SKIPS:[{name:'OLL skip', steps:[2]}, {name:'PLL skip', steps:[3]}, {name:'LL skip', steps:[2,3]}], SKIP_HINT:{2:1000, 3:1000}},
     roux:{STEPS:['FB','SB','CMLL','LSE'], SAY:['first block','second block','CMLL','LSE'], SKIPS:[{name:'CMLL skip', steps:[2]}], SKIP_HINT:{2:900}}}},
-  drillName:k=>{ if (lseDrillName(k)) return lseDrillName(k); let m = /^cross-(cn-)?(any|\d)$/.exec(k); if (m) return `Cross${m[2]==='any'?'':' ('+m[2]+' moves)'}${m[1]?' any color':''}`; return k==='f2l' ? 'F2L' : k==='f2lcn' ? 'F2L any color' : null; },
+  drillName:k=>{ if (blkDrillName(k)) return blkDrillName(k); if (lseDrillName(k)) return lseDrillName(k); let m = /^cross-(cn-)?(any|\d)$/.exec(k); if (m) return `Cross${m[2]==='any'?'':' ('+m[2]+' moves)'}${m[1]?' any color':''}`; return k==='f2l' ? 'F2L' : k==='f2lcn' ? 'F2L any color' : null; },
   get AutoSolve(){ return AutoSolve; }, get netSVG(){ return netSVG; }, get shareSet(){ return shareSet; }, get touchDay(){ return touchDay; }, get GROUPS(){ return GROUPS; }, get CASES(){ return CASES; }, get Toast(){ return Toast; }, get status(){ return status; }, get Scr(){ return Scr; }, get Viewer(){ return Viewer; }});
 
 function leaveRun(keep){ if(keep!=='timer'){ if(tState==='running'){ stopTimer(); if(tState==='stopped') setTState('idle'); } else if(tState!=='idle'){ clearTimeout(tHoldT); setTState('idle'); } } if(keep!=='solve') SV.leave(); }
@@ -6853,7 +6996,7 @@ function renderSettings(){
   $('#gTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
   $('#gCN').checked = cnOn(); $('#gZB').checked = zbOn(); $('#gZBRow').hidden = isRoux(); $('#gEOLRRow').hidden = !isRoux(); $('#gEOLR').checked = !!D.prefs.eolr;
   $('#gMethod').innerHTML = [['cfop','CFOP'],['roux','Roux']].map(([v,l])=>`<button aria-pressed="${(isRoux()?'roux':'cfop')===v}" data-gm="${v}">${l}</button>`).join('');
-  $('#gMethodNote').textContent = isRoux() ? 'Learn, Cards and Drill show CMLL and LSE. New solves are labeled Roux and split into first block, second block, CMLL and LSE. Your CFOP progress is kept.' : 'Learn, Cards and Drill show PLL, OLL and F2L. Switch to Roux for CMLL and Roux splits. Progress for each method is kept.'; $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
+  $('#gMethodNote').textContent = isRoux() ? 'Learn, Cards and Drill show CMLL and LSE, with first- and second-block drills; One-look predicts CMLL and Auto solve uses Roux. New solves are labeled Roux and split into first block, second block, CMLL and LSE. Your CFOP progress is kept.' : 'Learn, Cards and Drill show PLL, OLL and F2L. Switch to Roux for CMLL and Roux splits. Progress for each method is kept.'; $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
   const comp = !!((D.sessions||[]).find(x=>x.id===D.cur)||{}).comp, ib = $('#sInsp');
   ib.checked = comp || !!D.prefs.insp; ib.disabled = comp; ib.closest('label').classList.toggle('off', comp);
   $('#sInspNote').textContent = comp ? 'On for this Competition session. Switch to a Practice session to change it.' : 'For practice solves. Competition sessions always use it.'; }
