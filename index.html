@@ -877,6 +877,20 @@ svg.diag{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.14))}
 /* timer digits a little lighter */
 .timer .t{font-weight:500;letter-spacing:-.035em}
 .scramble{font-weight:500}
+
+/* dropdowns: the open list matches the app (Chrome and Edge; other browsers keep their own picker) */
+@supports (appearance: base-select){
+  select{appearance:base-select;-webkit-appearance:base-select;display:inline-flex;align-items:center}
+  select::picker-icon{display:none}
+  select:open{outline:none;border-color:var(--line)}
+  select:focus-visible{outline:none;border-color:color-mix(in srgb,var(--accent) 55%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+  select::picker(select){appearance:base-select;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:5px;margin-block:6px;box-shadow:0 18px 40px -14px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.12);min-width:anchor-size(width)}
+  select option{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);background:transparent;cursor:pointer;white-space:nowrap}
+  select option:hover,select option:focus-visible{background:var(--chip);outline:none}
+  select option:checked{background:var(--chip)}
+  select option::checkmark{order:1;margin-left:auto;padding-left:14px;content:'✓';color:var(--ink);font-weight:700}
+  select option:not(:checked)::checkmark{visibility:hidden}
+}
 </style>
 <script>
 // Cube Lab runs as a plain web page. Anything the page needs from the place it's hosted goes through here.
