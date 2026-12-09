@@ -1286,7 +1286,7 @@ window.CubeLabHost = {
       <div class="dbody">
         <div class="dgroup"><span class="label">Round</span><div class="seg" id="o3Mode" role="group" aria-label="What each round trains" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="o3ModeNote"></span></div>
         <div class="dgroup" id="o3AlgsBox"><span class="label">Last layer</span><div class="seg" id="o3Algs" role="group" aria-label="Full or 2-look last layer" style="align-self:flex-start"></div></div>
-        <div class="dgroup" id="o3DiffBox"><span class="label">Difficulty</span><div class="seg" id="o3Diff" role="group" aria-label="One-look difficulty" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="o3DiffNote"></span></div>
+        <div class="dgroup" id="o3DiffBox"><span class="label" id="o3DiffLabel">Difficulty</span><div class="seg" id="o3Diff" role="group" aria-label="One-look difficulty" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="o3DiffNote"></span></div>
         <div class="dgroup" id="o3StartBox"><span class="label">Start from</span><div class="seg" id="o3Start" role="group" aria-label="Where each solve starts" style="align-self:flex-start"></div></div>
         <div class="dgroup" id="o3StBox"><span class="label" id="o3StLabel">Cases to include</span><div class="chips" id="o3St" role="group" aria-label="Which cases to include by status"></div></div>
       </div>
@@ -3820,8 +3820,11 @@ let olSess={n:0,c:0,s:0};
 const sessHTML=S=>!S.n&&!S.s?'':`<div class="olsess"><span class="label">Session</span><b>${S.c}/${S.n} correct${S.n?` (${Math.round(S.c/S.n*100)}%)`:''}</b>${S.s?`<span class="stats">${S.s} skipped</span>`:''}</div>`;
 const olCtl=skip=>`<div class="olctl">${skip?'<button class="btn alt sm" data-olx="skip">Skip</button>':''}<button class="btn alt sm" data-olx="end">End</button></div>`;
 const olWrap=(L,R)=>`<div class="olgrid${ol&&ol.gone&&!ol.done?' gone':''}" id="olGrid"><div class="olL">${L}</div><div class="olR">${R}</div></div>`;
-function olEnd(){ cancelAnimationFrame(olRaf); ol=null; renderOl(); }
-function olSkip(){ if(!ol||ol.done) return; olSess.s++; olNew(); }
+// Skip and End show the answer (counted as skipped), then Continue or Home
+function olReveal(how){ if(!ol||ol.done) return false; ol.done=true; ol.answer=null; ol.revealed=how; ol.tEnd=performance.now(); cancelAnimationFrame(olRaf); olSess.s++; renderOl(); return true; }
+function olHome(){ cancelAnimationFrame(olRaf); ol=null; renderOl(); }
+function olEnd(){ if(!olReveal('end')) olHome(); }
+function olSkip(){ if(!ol) return; if(ol.done) return olNew(); olReveal('skip'); }
 function renderOl(){
   if(!ol){ $('#olStage').innerHTML=`${sessHTML(olSess)}<div class="row" style="justify-content:space-between"><p class="lede">Each round picks a random case from the sets chosen in Options. ${olDiff==='full'?`Full mode starts from a random scramble: find the shortest first face (${cnOn()?'any color':'white'}), predict the bottom and the case, all within 15 seconds.`:`Find the ${cnOn()?'bottom':'white'} ${olG.has('EG-1')||olG.has('EG-2')?'face':'layer'} solution first, then track where the top corners go during it.`}</p><button class="btn yellow" id="olGo">Start a round</button></div>`; return; }
   let h=`<div class="row" style="justify-content:space-between"><span class="label">Show the cube as</span><div class="seg" role="group" aria-label="How to show the cube" id="olView">${[['scramble','Scramble'],['net','Net'],['3d','3D']].map(([v,l])=>`<button aria-pressed="${olView===v}" data-olv="${v}">${l}</button>`).join('')}</div></div>`;
@@ -3847,21 +3850,21 @@ function renderOl(){
       h+=`<span class="label">Which set?</span><div class="chips">${sets.map(s=>`<button class="chip" aria-pressed="${s===ol.pickSet}" data-ps="${s}">${SET_NAME[s]||s}</button>`).join('')}</div>`;
       if(ol.pickSet) h+=`<span class="label">Which case?</span><div class="pick">${CASES.filter(c=>c.g===ol.pickG&&c.set===ol.pickSet).map(c=>`<button data-pick="${c.id}">${caseSVG(c.state)}${c.g!=='CLL'?sidesSVG(c.state):''}${c.name}</button>`).join('')}</div>`; }
   } else {
-    const ok=ol.ids.includes(ol.answer); const right=BYID[ok?ol.answer:ol.ids[0]]; const sol=ol.sols.find(x=>x.id===right.id)||ol.sols[0];
+    const shownA=!!ol.revealed, ok=!shownA&&ol.ids.includes(ol.answer); const right=BYID[ok?ol.answer:ol.ids[0]]; const sol=ol.sols.find(x=>x.id===right.id)||ol.sols[0];
     const others=ol.ids.filter(i=>i!==right.id).map(i=>BYID[i].full);
     const BOTN={'CLL':'solved','EG-1':'an adjacent swap','EG-2':'a diagonal swap'}, botOK=ol.ids.some(i=>BYID[i].g===ol.botGuess);
-    const botLine = ol.face ? `<span class="stats">Bottom: ${botOK?`right, it was ${BOTN[ol.botGuess]}.`:`you said ${BOTN[ol.botGuess]}, it was ${BOTN[right.g]}.`}</span>` : '';
-    h+=`<div class="verdict ${ok?'ok':'no'}">${ok?'Correct':'Not quite'}</div>
+    const botLine = ol.face && !shownA ? `<span class="stats">Bottom: ${botOK?`right, it was ${BOTN[ol.botGuess]}.`:`you said ${BOTN[ol.botGuess]}, it was ${BOTN[right.g]}.`}</span>` : '';
+    h+=`<div class="verdict ${shownA?'':ok?'ok':'no'}">${shownA?(ol.revealed==='end'?'Ended':'Skipped'):ok?'Correct':'Not quite'}</div>
       <div class="result">${diagBtn(right)}<div><span class="label">${ok?'You called it':'It was'}</span><h2>${right.full}</h2>${spot(right)}<div class="alg">${esc(algOf(right))}</div>
       ${botLine}<span class="stats">${ol.full?`First face (${CNAME[cm[sol.col]]})`:`${botName[0].toUpperCase()+botName.slice(1)} ${ol.face?'face':'layer'}`}: <span class="mono">${sol.path}</span>${others.length?` (another equally short solution leads to ${others.join(', ')}, which also counts)`:''}</span>
-      ${ok?'':`<span class="stats">You picked ${BYID[ol.answer].full}.</span>`}</div></div>
-      ${statusSeg(right)}<div class="row"><button class="btn yellow" id="olGo">Next round</button><button class="btn alt" data-olx="end">End</button></div>`;
+      ${ok||shownA?'':`<span class="stats">You picked ${BYID[ol.answer].full}.</span>`}</div></div>
+      ${statusSeg(right)}<div class="row">${ol.revealed==='end'?'<button class="btn yellow" data-olx="home">Home</button><button class="btn alt" id="olGo">Continue</button>':`<button class="btn yellow" id="olGo">${shownA?'Continue':'Next round'}</button><button class="btn alt" data-olx="home">Home</button>`}</div>`;
   }
-  $('#olStage').innerHTML=olWrap(L,h); const b3=$('#ol3d'); if(b3){ OL3D.mount(b3, cnShow(ol.st,ol.cm), ol.fresh3d, false, true); ol.fresh3d=false; } if(!ol.done) olCount(); else { const b=$('#olBar'); b.firstChild.style.transform='scaleX(0)'; $('#olSec').textContent='Took '+((ol.tEnd-ol.t0)/1000).toFixed(1)+'s'; }
+  $('#olStage').innerHTML=olWrap(L,h); const b3=$('#ol3d'); if(b3){ OL3D.mount(b3, cnShow(ol.st,ol.cm), ol.fresh3d, false, true); ol.fresh3d=false; } if(!ol.done) olCount(); else { const b=$('#olBar'); b.firstChild.style.transform='scaleX(0)'; $('#olSec').textContent=ol.armed?'Took '+((ol.tEnd-ol.t0)/1000).toFixed(1)+'s':''; }
 }
 $('#olStage').addEventListener('click', e=>{
   if(e.target.closest('#olGo')){ if(!ol) olSess={n:0,c:0,s:0}; olNew(); return; }
-  const x=e.target.closest('[data-olx]'); if(x){ if(x.dataset.olx==='skip') olSkip(); else olEnd(); return; }
+  const x=e.target.closest('[data-olx]'); if(x){ const a=x.dataset.olx; if(a==='skip') olSkip(); else if(a==='home') olHome(); else olEnd(); return; }
   if(e.target.closest('#olArm')){ olArm(); return; }
   const v=e.target.closest('[data-olv]'); if(v){ olView=v.dataset.olv; D.prefs.olView=olView; save(); renderOl(); return; }
   const g=e.target.closest('[data-pg]'); if(g){ ol.pickG=g.dataset.pg; ol.pickSet=null; renderOl(); return; }
@@ -6513,12 +6516,12 @@ const O3 = (() => {
     $('#o3Mode').innerHTML = MODES.filter(([v])=>v!=='zb' || zbOn()).map(([v,l])=>`<button aria-pressed="${mode===v}" data-o3m="${v}">${l}</button>`).join('');
     $('#o3ModeNote').textContent = NOTE[mode](algs);
     $('#o3AlgsBox').hidden = mode==='zb' || mode==='cmll'; $('#o3Algs').innerHTML = [['full','Full'],['2lk','2-look']].map(([v,l])=>`<button aria-pressed="${algs===v}" data-o3a="${v}">${l}</button>`).join('');
-    $('#o3DiffBox').hidden = mode==='solve'; $('#o3Diff').innerHTML = [['easy','Easy'],['medium','Medium'],['hard','Hard'],['mixed','Mixed']].map(([v,l])=>`<button aria-pressed="${diff===v}" data-o3d="${v}">${l}</button>`).join('');
-    $('#o3DiffNote').textContent = mode==='cmll' ? 'Goes by how many moves the last-pair insert takes. Easy gives 10 seconds, Medium 15, Hard 20.' : mode==='pll' ? `Goes by how many moves your ${two?'corner':'OLL'} alg takes. Easy gives 10 seconds, Medium 15, Hard 20.` : 'Goes by how many moves your F2L alg takes. Easy gives 10 seconds, Medium 15, Hard 20.';
+    $('#o3DiffBox').hidden = mode==='solve'; $('#o3DiffLabel').textContent = timeOnly() ? 'Time' : 'Difficulty'; $('#o3Diff').innerHTML = Object.entries(DIFF_LBL()).map(([v,l])=>`<button aria-pressed="${diff===v}" data-o3d="${v}">${l}</button>`).join('');
+    $('#o3DiffNote').textContent = mode==='cmll' ? 'Goes by how many moves the last-pair insert takes. Easy gives 10 seconds, Medium 15, Hard 20.' : mode==='pll' ? 'How long you get to look before the cube hides. Mixed changes it each round.' : 'Goes by how many moves your F2L alg takes. Easy gives 10 seconds, Medium 15, Hard 20.';
     $('#o3StartBox').hidden = mode!=='solve'; $('#o3Start').innerHTML = [['cross','Cross solved'],['scr','Scramble']].map(([v,l])=>`<button aria-pressed="${from===v}" data-o3s="${v}">${l}</button>`).join('');
     $('#o3StBox').hidden = mode==='solve' || two; $('#o3StLabel').textContent = mode==='cmll' ? 'CMLL cases to include' : mode==='pll' ? 'OLL cases to start from' : mode==='zb' ? 'ZBLL cases to include' : 'OLL cases to include';
     $('#o3St').innerHTML = stChipsHTML(stF, 'o3st');
-    $('#o3Summary').textContent = [MODES.find(x=>x[0]===mode)[1], two ? '2-look' : '', mode==='solve' ? (from==='cross' ? 'Cross solved' : 'Scramble') : {easy:'Easy',medium:'Medium',hard:'Hard',mixed:'Mixed'}[diff], mode==='solve' || two || stF==='all' ? '' : stLabel(stF)].filter(Boolean).join(' · '); }
+    $('#o3Summary').textContent = [MODES.find(x=>x[0]===mode)[1], two ? '2-look' : '', mode==='solve' ? (from==='cross' ? 'Cross solved' : 'Scramble') : DIFF_LBL()[diff], mode==='solve' || two || stF==='all' ? '' : stLabel(stF)].filter(Boolean).join(' · '); }
   const changed = () => { savePrefs(); renderOpts(); stop(); ol = null; render(); stats(); };
   $('#o3Mode').addEventListener('click', e=>{ const b = e.target.closest('[data-o3m]'); if (b){ mode = b.dataset.o3m; changed(); } });
   $('#o3Algs').addEventListener('click', e=>{ const b = e.target.closest('[data-o3a]'); if (b){ algs = b.dataset.o3a; changed(); } });
@@ -6529,6 +6532,9 @@ const O3 = (() => {
   // ---- building a round ----
   const tierOf = (n, cut) => n <= cut[0] ? 'easy' : n <= cut[1] ? 'medium' : 'hard';
   // Mixed deals Easy, Medium and Hard from a shuffled bag, so every 3 rounds has one of each (no long streaks of one tier)
+  // OLL → PLL has no move-based tiers: you just pick how long you get (Easy/Medium/Hard keep their 10/15/20s)
+  const timeOnly = () => mode==='pll';
+  const DIFF_LBL = () => timeOnly() ? {easy:'10s', medium:'15s', hard:'20s', mixed:'Mixed'} : {easy:'Easy', medium:'Medium', hard:'Hard', mixed:'Mixed'};
   let tierBag = [];
   const pickTier = () => { if (diff!=='mixed') return diff; if (!tierBag.length) tierBag = shuffle(['easy','medium','hard']); return tierBag.pop(); };
   const lenMine = c => moveCount(fitAlg(c, algOf(c)));
@@ -6558,9 +6564,9 @@ const O3 = (() => {
         base = k==='oll2' && Math.random() < 1/8 ? variant(pickOne(CASES.filter(c=>c.set==='Orient corners'))) : variant(pickMissed(targets));
       } else if (k==='pll'){
         const starts = CASES.filter(c=>c.g==='OLL' && stPass(c.id, stF)); if (!starts.length) return null;
-        from_ = pickOne(byTier(starts, CUT.oll, tier)); base = variant(pickMissed(A.cases()));
+        from_ = pickOne(timeOnly() ? starts : byTier(starts, CUT.oll, tier)); base = variant(pickMissed(A.cases()));
       } else { // pll2: orient the corners, then which corner swap
-        from_ = pickOne(byTier(CASES.filter(c=>c.set==='Orient corners'), CUT.ocll, tier));
+        from_ = pickOne(timeOnly() ? CASES.filter(c=>c.set==='Orient corners') : byTier(CASES.filter(c=>c.set==='Orient corners'), CUT.ocll, tier));
         base = Math.random() < 1/6 ? variant(pickOne(CASES.filter(c=>c.set==='Permute edges'))) : variant(pickMissed(A.cases()));
       }
       const st = setupFrom(base, from_); if (!st) continue;
@@ -6620,15 +6626,18 @@ const O3 = (() => {
     const title = MODES.find(x=>x[0]===mode)[1] + (algs==='2lk' && mode!=='zb' ? ' (2-look)' : '');
     const sub = k==='solve' ? (from==='cross' ? 'Starts from a solved cross' : 'Starts from a full scramble') : `${diff==='mixed' ? '10 to 20' : TIERS[diff].sec} seconds a round`;
     return `<div class="o3intro"><div class="o3pic" aria-hidden="true">${isoSVG(null, Cube.apply(S0, INTRO_PIC[pic]), {mode:'all'})}</div>
-      <h2>${esc(title)}</h2><p class="lede">${NOTE[mode](algs)}</p><span class="stats">${sub} · ${k==='solve' ? 'change it in Options' : 'set by Difficulty in Options'}</span>
+      <h2>${esc(title)}</h2><p class="lede">${NOTE[mode](algs)}</p><span class="stats">${sub} · ${k==='solve' ? 'change it in Options' : (timeOnly() ? 'set by Time in Options' : 'set by Difficulty in Options')}</span>
       <button class="btn yellow" id="o3Go">${k==='solve' ? 'Start a solve' : 'Start a round'}</button><span class="stats o3key">or press space</span></div>`; }
   // this session: rounds answered, right, skipped. Shown after End; starting again from the intro resets it
   let sess = {n:0, c:0, s:0};
   const sessHTML = () => !sess.n && !sess.s ? '' : `<div class="olsess"><span class="label">Session</span><b>${sess.c}/${sess.n} correct${sess.n ? ` (${Math.round(sess.c/sess.n*100)}%)` : ''}</b>${sess.s ? `<span class="stats">${sess.s} skipped</span>` : ''}</div>`;
   const ctl = skip => `<div class="olctl">${skip ? '<button class="btn alt sm" data-o3x="skip">Skip</button>' : ''}<button class="btn alt sm" data-o3x="end">End</button></div>`;
   function begin(){ if (!ol) sess = {n:0, c:0, s:0}; start(); }
-  function end(){ stop(); ol = null; render(); }
-  function skip(){ if (!ol || ol.done || ol.k==='solve') return; sess.s++; start(); }
+  // Skip and End show the answer (counted as skipped, not right or wrong), then Continue or Home
+  function reveal(how){ if (!ol || ol.done || ol.k==='solve') return false; ol.done = true; ol.answer = null; ol.revealed = how; ol.gone = false; ol.tEnd = performance.now(); stop(); sess.s++; render(); return true; }
+  function home(){ stop(); ol = null; render(); }
+  function end(){ if (!reveal('end')) home(); }
+  function skip(){ if (!ol || ol.k==='solve') return; if (ol.done) return start(); reveal('skip'); }
   function render(){ const box = $('#o3Stage'); if (!box) return;
     if (!ol){ box.innerHTML = sessHTML() + intro(); return; }
     if (ol.k==='solve') return renderSolve(box);
@@ -6636,19 +6645,19 @@ const O3 = (() => {
     const L = viewSeg() + `<div class="olcube">${cubeHTML()}</div>`;
     const grid = R => `<div class="olgrid${ol.gone && !ol.done ? ' gone' : ''}" id="o3Grid"><div class="olL">${L}</div><div class="olR">${R}</div></div>`;
     if (!ol.armed && !ol.done){ box.innerHTML = grid(`${view==='scramble' ? '' : '<p class="lede" style="text-align:center">The cube appears when you tap Start, and the clock starts with it.</p>'}<div class="row" style="justify-content:center"><button class="btn yellow" id="o3Arm" ${view!=='scramble' || ol.scr ? '' : 'disabled'}>${view==='scramble' ? 'Scrambled, start' : 'Start'} the ${ol.limit/1000}s</button></div><span class="stats kbhint" style="text-align:center">or press space</span>${ctl(true)}`); mount3d(); return; }
-    let h = `<div class="countbar" id="o3Bar"><i></i></div><div class="row" style="justify-content:space-between"><span class="stats"><b>${TIERS[ol.tier].name}</b> · <span id="o3Sec"></span></span>${ol.done ? '' : ctl(true)}</div>`;
+    let h = `<div class="countbar" id="o3Bar"><i></i></div><div class="row" style="justify-content:space-between"><span class="stats">${timeOnly() ? '' : `<b>${TIERS[ol.tier].name}</b> · `}<span id="o3Sec"></span></span>${ol.done ? '' : ctl(true)}</div>`;
     if (!ol.done) h += picker(ol.k, ol);
-    else { const ok = ol.ids.includes(ol.answer), right = ok ? ol.answer : ol.right, rc = BYID[right], f = ol.from;
+    else { const shown = !!ol.revealed, ok = !shown && ol.ids.includes(ol.answer), right = ok ? ol.answer : ol.right, rc = BYID[right], f = ol.from;
       const mine = ol.outs.find(o=>o.mine), others = ol.outs.filter(o=>!o.mine && o.id!==mine.id);
       const step = ol.k==='cmll' ? 'last-pair' : ol.k==='pll' || ol.k==='pll2' ? (ol.k==='pll' ? 'OLL' : 'corner') : 'F2L';
-      h += `<div class="verdict ${ok?'ok':'no'}">${ok ? 'Correct' : 'Not quite'}</div>
+      h += `<div class="verdict ${shown ? '' : ok?'ok':'no'}">${shown ? (ol.revealed==='end' ? 'Ended' : 'Skipped') : ok ? 'Correct' : 'Not quite'}</div>
         <div class="result">${rc ? diagBtn(rc) : ''}<div><span class="label">${ok ? 'You called it' : 'It was'}</span><h2>${esc(nameOf(right))}</h2>${rc ? `<div class="alg">${esc(algOf(rc))}</div>` : ''}
         <span class="stats">${esc(f.full)}, your ${step} alg: <span class="mono">${esc(fitAlg(f, mine.alg))}</span> leaves ${esc(nameOf(mine.id))}.</span>
         ${others.length ? `<span class="stats">${others.map(o=>`Alg ${o.n} (<span class="mono">${esc(o.alg)}</span>) leaves ${esc(nameOf(o.id))}`).join('; ')}, which also counts.</span>` : ''}
-        ${ok ? '' : `<span class="stats">You picked ${esc(nameOf(ol.answer))}.</span>`}</div></div>
-        ${rc ? statusSeg(rc) : ''}<div class="row"><button class="btn yellow" id="o3Go">Next round</button><button class="btn alt" data-o3x="end">End</button></div>`; }
+        ${ok || shown ? '' : `<span class="stats">You picked ${esc(nameOf(ol.answer))}.</span>`}</div></div>
+        ${rc ? statusSeg(rc) : ''}<div class="row">${ol.revealed==='end' ? '<button class="btn yellow" data-o3x="home">Home</button><button class="btn alt" id="o3Go">Continue</button>' : `<button class="btn yellow" id="o3Go">${shown ? 'Continue' : 'Next round'}</button><button class="btn alt" data-o3x="home">Home</button>`}</div>`; }
     box.innerHTML = grid(h); mount3d();
-    if (!ol.done) count(); else { const b = $('#o3Bar'); b.firstChild.style.transform = 'scaleX(0)'; $('#o3Sec').textContent = 'Took '+((ol.tEnd-ol.t0)/1000).toFixed(1)+'s'; } }
+    if (!ol.done) count(); else { const b = $('#o3Bar'); b.firstChild.style.transform = 'scaleX(0)'; $('#o3Sec').textContent = ol.armed ? 'Took '+((ol.tEnd-ol.t0)/1000).toFixed(1)+'s' : ''; } }
   function mount3d(){ const b = $('#o33d'); if (!b || !ol) return; if (preStart()){ Cube3D.mount(b, shownNow(), true, true, false); return; } Cube3D.mount(b, shownNow(), ol.fresh3d, true, true); ol.fresh3d = false; }
   function count(){ cancelAnimationFrame(raf); const f = () => { if (!ol || ol.done || !ol.armed || ol.k==='solve') return; const el = $('#o3Bar'); if (!el) return; const p = Math.min(1, (performance.now()-ol.t0)/ol.limit);
     el.firstChild.style.transform = `scaleX(${1-p})`; $('#o3Sec').textContent = p>=1 ? 'Time is up. Answer from memory.' : Math.ceil((1-p)*ol.limit/1000)+'s';
@@ -6697,7 +6706,7 @@ const O3 = (() => {
   $('#o3Stage').addEventListener('click', e=>{
     if (e.target.closest('#o3Go')){ begin(); return; }
     if (e.target.closest('#o3Arm')){ arm(); return; }
-    const x = e.target.closest('[data-o3x]'); if (x){ if (x.dataset.o3x==='skip') skip(); else end(); return; }
+    const x = e.target.closest('[data-o3x]'); if (x){ const a = x.dataset.o3x; if (a==='skip') skip(); else if (a==='home') home(); else end(); return; }
     const d = e.target.closest('[data-o3do]'); if (d){ solveStep(d.dataset.o3do); return; }
     const v = e.target.closest('[data-o3v]'); if (v){ view = v.dataset.o3v; savePrefs(); render(); return; }
     const ps = e.target.closest('[data-o3ps]'); if (ps && ol){ ol.pickSet = ps.dataset.o3ps; ol.pickSub = null; render(); return; }

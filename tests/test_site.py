@@ -600,6 +600,29 @@ def main():
             check(got == so(), 'backup brings back the More solves')
             check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
 
+        def t_onelook():
+            # Mixed deals one of each tier every 3 rounds; OLL → PLL picks a time; Skip and End show the answer
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#onelook'); time.sleep(0.6)
+            q = lambda js: pg.evaluate("() => { " + js + " }")
+            q("document.querySelector('#o3Diff [data-o3d=mixed]').click()"); time.sleep(0.2)
+            secs = []
+            for _ in range(6):
+                q("const g = document.querySelector('#o3Go'); g && g.click()"); time.sleep(0.3)
+                pg.wait_for_function("() => { const a = document.querySelector('#o3Arm'); return a && !a.disabled }", timeout=15000)
+                secs.append(q("return document.querySelector('#o3Arm').textContent.match(/(\\d+)s/)[1]"))
+                q("document.querySelector('#o3Stage [data-o3x=skip]').click()"); time.sleep(0.2)
+                check('Skipped' in q("return document.querySelector('#o3Stage .verdict').textContent"), 'Skip shows the answer')
+            check(sorted(secs[:3]) == ['10', '15', '20'] and sorted(secs[3:]) == ['10', '15', '20'], f'Mixed should give one of each time per 3 rounds: {secs}')
+            q("document.querySelector('#o3Mode [data-o3m=pll]').click()"); time.sleep(0.2)
+            check(q("return document.querySelector('#o3DiffLabel').textContent") == 'Time', 'OLL → PLL picks a time, not a difficulty')
+            q("document.querySelector('#o3Go').click()"); time.sleep(0.3)
+            pg.wait_for_function("() => { const a = document.querySelector('#o3Arm'); return a && !a.disabled }", timeout=15000)
+            q("document.querySelector('#o3Stage [data-o3x=end]').click()"); time.sleep(0.2)
+            check('Ended' in q("return document.querySelector('#o3Stage .verdict').textContent") and q("return !!document.querySelector('#o3Stage [data-o3x=home]')"), 'End shows the answer with a Home button')
+            q("document.querySelector('#o3Stage [data-o3x=home]').click()"); time.sleep(0.2)
+            check(q("return !!document.querySelector('.o3intro')"), 'Home goes back to the start screen')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_hostile_backup():
             # a restored backup is untrusted: bad shapes are repaired and nothing in it can run as code
             ctx = r.context(); pg = r.page(ctx, site.url)
@@ -683,6 +706,7 @@ def main():
                          ('Roux: CMLL algs, method switch, labels, splits, filter, backup, csTimer', t_roux),
                          ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),
                          ('More: every event scrambles and draws, timer, backup', t_more),
+                         ('One-look: Mixed tiers, OLL → PLL time, Skip and End show the answer', t_onelook),
                          ('hostile backups are repaired and cannot run code', t_hostile_backup),
                          ('premium: sliding choices, Details and back, quick timer keys, worker sources, no outside requests', t_premium)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
