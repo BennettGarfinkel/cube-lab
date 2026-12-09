@@ -3353,6 +3353,7 @@ function buildWorker(){
   } catch(e){ buildHere(); } }
 function whenReady(fn){ if(prunReady) return fn(); waiters.push(fn); startBuild(); }
 const rnd = n => Math.floor(Math.random()*n);
+const shuffle = a => { for (let i=a.length-1; i>0; i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const PBL_PRE = () => { const k = rnd(8); if (k===0) return ''; if (k<=5) return Cube.invert(PBL[k-1][1]); return 'z2 ' + Cube.invert(PBL[k-6][1]) + ' z2'; };
 function variant(c){ if (c.g==='Ortega' && c.set==='OLL'){ const base = Cube.apply(S0, (PBL_PRE()+' '+Cube.invert(c.alg)).trim()), q=[['','y','y2',"y'"][rnd(4)],['','U','U2',"U'"][rnd(4)],['','D','D2',"D'"][rnd(4)]].join(' ').trim(); return recolor(q?Cube.apply(base,q):base); }
   const q=[['','y','y2',"y'"][rnd(4)],['','U','U2',"U'"][rnd(4)],['','D','D2',"D'"][rnd(4)]].join(' ').trim(); return recolor(q?Cube.apply(c.state,q):c.state.slice()); }
@@ -3697,6 +3698,7 @@ function targetSolutions(st, maxD, ok){
 }
 const olG = new Set((D.prefs.olG||['CLL']).filter(g=>LL_GROUPS.includes(g))); if(!olG.size) olG.add('CLL'); let ol=null, olRaf=0;
 const OL_TIERS = {easy:{name:'Easy',k:[1,2],sec:10}, medium:{name:'Medium',k:[3],sec:15}, hard:{name:'Hard',k:[4,5],sec:20}, full:{name:'Full',k:[],sec:15}};
+let olBag = []; // Mixed: one of each tier every 3 rounds
 let olDiff = ['easy','medium','hard','mixed','full'].includes(D.prefs.olDiff) ? D.prefs.olDiff : 'medium';
 function renderOlDiff(){ setTimeout(olSummary); $('#olDiff').innerHTML = [['easy','Easy'],['medium','Medium'],['hard','Hard'],['mixed','Mixed'],['full','Full']].map(([v,l])=>`<button aria-pressed="${olDiff===v}" data-od="${v}">${l}</button>`).join('');
   $('#olFullNote').textContent = olDiff==='full' ? 'Full starts from a real random scramble, so any CLL or EG case can come up.' : '';
@@ -3786,7 +3788,8 @@ function olNewFull(){
 function olNewNear(){
   const pool=CASES.filter(c=>olG.has(c.g)); const c=olPickCase(pool); const base=variant(c);
   const ok = (olG.has('EG-1')||olG.has('EG-2')) ? faceOK : layerOK;
-  const tier = olDiff==='mixed' ? ['easy','medium','hard'][rnd(3)] : olDiff, T=OL_TIERS[tier];
+  if(olDiff==='mixed' && !olBag.length) olBag=shuffle(['easy','medium','hard']);
+  const tier = olDiff==='mixed' ? olBag.pop() : olDiff, T=OL_TIERS[tier];
   const k = T.k[rnd(T.k.length)];
   // look for a setup whose shortest finish is exactly k; settle for the longest found if it takes too many tries
   let st=null, best=null, bestD=0;
@@ -5249,6 +5252,7 @@ function preFor(state, alg, goal){ try { Cube.parse(alg); } catch(e){ return nul
 const validAlg = (c, alg) => preFor(c.state, alg, c.goal) !== null;
 const fitAlg = (c, alg) => { const p = preFor(c.state, alg, c.goal); return p ? Cube.simplify(p+' '+alg) : alg; };
 const rnd = n => Math.floor(Math.random()*n);
+const shuffle = a => { for (let i=a.length-1; i>0; i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const pickOne = a => a[rnd(a.length)];
 // colour neutral: the 24 ways to hold the cube, each as a map from face label to the colour you see there
 const CNAME = {U:'yellow', D:'white', F:'green', B:'blue', R:'orange', L:'red'};
@@ -6524,7 +6528,9 @@ const O3 = (() => {
 
   // ---- building a round ----
   const tierOf = (n, cut) => n <= cut[0] ? 'easy' : n <= cut[1] ? 'medium' : 'hard';
-  const pickTier = () => diff==='mixed' ? pickOne(['easy','medium','hard']) : diff;
+  // Mixed deals Easy, Medium and Hard from a shuffled bag, so every 3 rounds has one of each (no long streaks of one tier)
+  let tierBag = [];
+  const pickTier = () => { if (diff!=='mixed') return diff; if (!tierBag.length) tierBag = shuffle(['easy','medium','hard']); return tierBag.pop(); };
   const lenMine = c => moveCount(fitAlg(c, algOf(c)));
   function byTier(list, cut, tier){ const l = list.filter(c=>tierOf(lenMine(c), cut)===tier); return l.length ? l : list; }
   function pickMissed(list){ const miss = store().miss || {}, w = list.map(c=>1 + 2*(miss[c.id]||0)); let t = Math.random()*w.reduce((a,b)=>a+b,0);
