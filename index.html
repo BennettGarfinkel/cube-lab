@@ -6614,7 +6614,7 @@ const O3 = (() => {
     const title = MODES.find(x=>x[0]===mode)[1] + (algs==='2lk' && mode!=='zb' ? ' (2-look)' : '');
     const sub = k==='solve' ? (from==='cross' ? 'Starts from a solved cross' : 'Starts from a full scramble') : `${diff==='mixed' ? '10 to 20' : TIERS[diff].sec} seconds a round`;
     return `<div class="o3intro"><div class="o3pic" aria-hidden="true">${isoSVG(null, Cube.apply(S0, INTRO_PIC[pic]), {mode:'all'})}</div>
-      <h2>${esc(title)}</h2><p class="lede">${NOTE[mode](algs)}</p><span class="stats">${sub} · change it in Options</span>
+      <h2>${esc(title)}</h2><p class="lede">${NOTE[mode](algs)}</p><span class="stats">${sub} · ${k==='solve' ? 'change it in Options' : 'set by Difficulty in Options'}</span>
       <button class="btn yellow" id="o3Go">${k==='solve' ? 'Start a solve' : 'Start a round'}</button><span class="stats o3key">or press space</span></div>`; }
   // this session: rounds answered, right, skipped. Shown after End; starting again from the intro resets it
   let sess = {n:0, c:0, s:0};
