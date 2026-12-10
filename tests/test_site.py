@@ -696,6 +696,28 @@ def main():
             check(any('/vendor/three-r128.min.js' in u for u in reqs), 'three.js came from the site')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_parts():
+            # Y perm splits into OLL 37's second alg and Shoelaces; those breakdowns are hand-checked, so the parts must still be in the data
+            s = open(os.path.join(ROOT, 'index.html')).read()
+            o37 = re.search(r'\{"id":"OLL-37".*?"state"', s).group(0); o33 = re.search(r'\{"id":"OLL-33".*?"state"', s).group(0)
+            check("F R U' R' U' R U R' F'" in o37 and "R U R' U' R' F R F'" in o33, 'Mounted fish alt and Shoelaces algs are still listed')
+            ctx, pg = seeded(r, site); open_puzzle(pg, '3')
+            pg.goto(site.url + '#case-PLL-Y'); time.sleep(1)
+            visible(pg, '#caseBody [data-act="parts"]').click(); time.sleep(0.4)
+            names = pg.evaluate("[...[...document.querySelectorAll('#caseBody')].find(x => x.offsetParent).querySelector('.chero .aparts').querySelectorAll('.ap small')].map(e => e.firstChild.textContent)")
+            check(names == ['Mounted fish alt', 'Shoelaces'], f'Y perm parts: {names}')
+            pg.goto(site.url + '#case-OLL-29'); time.sleep(1)
+            sc = pg.evaluate("[...[...document.querySelectorAll('#caseBody')].find(x => x.offsetParent).querySelectorAll('.altitem .aparts')].map(e => e.textContent.replace(/\\s+/g, ' ').trim())")
+            check(any(t.startswith("S'") and 'Shoelaces' in t and t.endswith('U S') for t in sc), f"Spotted chameleon S' (Shoelaces) U S: {sc}")
+            visible(pg, '#cus3').fill(''); visible(pg, '.apb:has-text("Sexy")').click(); visible(pg, '.apb:has-text("Sledge")').click(); time.sleep(0.2)
+            check(visible(pg, '#cus3').input_value() == "R U R' U' R' F R F'", 'trigger buttons insert their moves')
+            check('Shoelaces' in visible(pg, '.apprev').text_content(), 'typed alg shows its parts')
+            check(pg.evaluate("localStorage.getItem('cube-lab-parts')") == '1', 'parts view is remembered')
+            open_puzzle(pg, '2'); pg.goto(site.url + '#learn'); time.sleep(0.8)
+            visible(pg, '#app2 .case a.morelink').click(); time.sleep(0.8)
+            check(pg.locator('#app2 .apbar .apb:visible').count() == 4, 'the 2x2 case page has the trigger buttons')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
@@ -708,7 +730,8 @@ def main():
                          ('More: every event scrambles and draws, timer, backup', t_more),
                          ('One-look: Mixed tiers, OLL → PLL time, Skip and End show the answer', t_onelook),
                          ('hostile backups are repaired and cannot run code', t_hostile_backup),
-                         ('premium: sliding choices, Details and back, quick timer keys, worker sources, no outside requests', t_premium)]:
+                         ('premium: sliding choices, Details and back, quick timer keys, worker sources, no outside requests', t_premium),
+                         ('alg parts: Y perm, Spotted chameleon, trigger buttons, both puzzles', t_parts)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()
