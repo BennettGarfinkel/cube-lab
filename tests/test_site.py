@@ -744,6 +744,11 @@ def main():
             pg.evaluate("document.querySelector('#app3 #learnGroup [data-g=\"OLL\"]').click()"); time.sleep(1)
             o22 = pg.evaluate("(() => { const c = document.querySelector('#app3 .case[data-id=\"OLL-22\"]'); return c ? (c.querySelector('.apin') || {}).textContent || '' : null; })()")
             check(o22 == '', f'OLL 22 card should not say it is the same as 2-look Pi: {o22!r}')
+            # Learn search: by nickname, and it hides cards that don't match
+            visible(pg, '#app3 #learnQ').fill('mounted'); time.sleep(0.3)
+            shown = pg.evaluate("[...document.querySelectorAll('#app3 .case')].filter(a => !a.hidden).map(a => a.dataset.id)")
+            check(shown == ['OLL-37'], f'Learn search for mounted: {shown}')
+            visible(pg, '#app3 #learnQ').fill('')
             # S moves get a fingertrick
             pg.goto(site.url + '#case-OLL-29'); time.sleep(1)
             visible(pg, '#app3 [data-mine="3"]').click(); time.sleep(0.4)

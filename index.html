@@ -166,6 +166,8 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 .aparts .ap code{color:var(--ink);word-spacing:2px;overflow-wrap:anywhere}
 .aparts .ap small{font-family:var(--f-body);font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.02em}
 .aparts .ap small i{display:block;font-style:normal;font-weight:500;font-family:var(--f-mono)}
+.aparts .ap.known{border-color:color-mix(in srgb,var(--good) 60%,var(--line));background:color-mix(in srgb,var(--good) 10%,var(--surface))}
+.aparts .apk{color:var(--good);font-weight:700}
 .aparts .apraw{padding:5px 2px;color:var(--ink);word-spacing:2px}
 .chero .aparts{background:var(--chip);border-radius:8px;padding:6px}
 .chip.apt,.chip.apt[aria-pressed="true"]{align-self:flex-start;font-size:12px;padding:4px 10px;background:transparent;border-color:var(--line);color:var(--muted)}
@@ -182,6 +184,7 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 .apprev{display:flex;flex-direction:column;gap:4px}.apprev:empty{display:none}
 .apsug{font-size:12px;color:var(--ink)}
 .apin{font-size:11.5px;font-weight:600;color:var(--good);line-height:1.3}
+.lsearch{max-width:420px;width:100%}
 .apfix{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 .fixopt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:7px 9px;border:1px solid color-mix(in srgb,var(--good) 45%,var(--line));border-radius:9px}
 .fixopt.alt{border-color:var(--line)}
@@ -962,6 +965,7 @@ window.CubeLabHost = {
     </div>
     <div class="row" style="justify-content:space-between"><div class="seg" id="learnGroup" role="group" aria-label="Algorithm set"></div></div>
     <div class="chips" id="learnFilter" role="group" aria-label="Show orientation set"></div>
+    <input id="learnQ" class="textin lsearch" type="search" placeholder="Search cases: name, number or moves" aria-label="Search cases" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div id="learnSets" style="display:flex;flex-direction:column;gap:22px"></div>
   </section>
 
@@ -1202,6 +1206,7 @@ window.CubeLabHost = {
     </div>
     <div class="row" style="justify-content:space-between"><div class="seg" id="learnGroup" role="group" aria-label="Algorithm set"></div></div>
     <div class="chips" id="learnFilter" role="group" aria-label="Show one set"></div>
+    <input id="learnQ" class="textin lsearch" type="search" placeholder="Search cases: name, number or moves" aria-label="Search cases" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div id="learnSets" style="display:flex;flex-direction:column;gap:22px"></div>
   </section>
 
@@ -1561,7 +1566,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 // Also builds the trigger buttons and Known algs picker under "Your own algorithm".
 const AlgParts = (() => {
   const TRIG = [['Sexy',"R U R' U'"],['Reverse sexy',"U R U' R'"],['Sledge',"R' F R F'"],['Hedge',"F R' F' R"]];
-  const MORE = [['Anti sexy',"R' U' R U"],['Wide sexy',"r U R' U'"],['Left sexy',"L' U' L U"],['Left anti sexy',"L U L' U'"],['Left sledge',"L F' L' F"],['Wide sledge',"r' F R F'"],['Sune',"R U R' U R U2 R'"],['Anti-Sune',"R U2 R' U' R U' R'"],['Anti-Sune',"R' U' R U' R' U2 R"]];
+  const MORE = [['Anti sexy',"R' U' R U"],['Wide sexy',"r U R' U'"],['Left sexy',"L' U' L U"],['Left anti sexy',"L U L' U'"],['Left sledge',"L F' L' F"],['Wide sledge',"r' F R F'"],['Sune',"R U R' U R U2 R'"],['Anti-Sune',"R U2 R' U' R U' R'"],['Anti-Sune (R\' start)',"R' U' R U' R' U2 R"]];
   // hand-checked breakdowns, used instead of the automatic one when an alg matches exactly
   const HAND = {};
   const toks = alg => String(alg||'').replace(/[()[\]]/g,' ').replace(/[’`´′]/g,"'").trim().split(/\s+/).filter(Boolean).map(t=>{
@@ -1592,8 +1597,8 @@ const AlgParts = (() => {
   // worth showing: a known alg inside it, or triggers covering at least 40% of its moves (Ua's lone Reverse sexy isn't)
   const has = (alg, extra, whole, self) => { try { const ps = split(alg, extra, whole, self), n = ps.reduce((a,p)=>a+p.t.length,0), hit = ps.filter(p=>p.name);
     return hit.some(p=>p.kind!=='trig') || hit.reduce((a,p)=>a+p.t.length,0)*5 >= n*2; } catch(e){ return false; } };
-  function html(alg, extra, whole, self){ const ps = split(alg, extra, whole, self);
-    return `<div class="aparts">${ps.map(p=>p.name ? `<span class="ap ${p.kind==='trig'?'trig':'blk'}"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : `<span class="apraw">${esc(p.t.join(' '))}</span>`).join('')}</div>`; }
+  function html(alg, extra, whole, self, pz){ const ps = split(alg, extra, whole, self);
+    return `<div class="aparts">${ps.map(p=>p.name ? `<span class="ap ${p.kind==='trig'?'trig':'blk'}${p.t.length>=5 && isKnown(p.t, pz) ? ' known' : ''}"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}${p.t.length>=5 && isKnown(p.t, pz) ? '<b class="apk"> ✓ you know it</b>' : ''}${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : `<span class="apraw">${esc(p.t.join(' '))}</span>`).join('')}</div>`; }
   // remembered on/off for the parts view (shared by both puzzles)
   const PK = 'cube-lab-parts'; let on = false; try { on = localStorage.getItem(PK) === '1'; } catch(e){}
   const setOn = v => { on = !!v; try { localStorage.setItem(PK, on ? '1' : '0'); } catch(e){} };
@@ -1607,8 +1612,8 @@ const AlgParts = (() => {
   const extraOf = el => { const r = el.closest('#app2,#app3'); const f = r && extraFor[r.id]; return f ? f() : []; };
   const inpOf = el => { const r = el.closest('.srow'); return r && r.querySelector('input.mono'); };
   function preview(inp){ const r = inp.closest('.srow'), box = r && r.querySelector('.apprev'); if (!box) return; const v = inp.value.trim();
-    const x = extraOf(inp), bar = r.querySelector('.apbar'), me = bar && bar.dataset.self || null;
-    box.innerHTML = v && has(v, x, true, me) ? '<span class="apl">Parts</span>' + html(v, x, true, me) : ''; }
+    const x = extraOf(inp), bar = r.querySelector('.apbar'), me = bar && bar.dataset.self || null, pz = inp.closest('#app3') ? '3' : '2';
+    box.innerHTML = v && has(v, x, true, me) ? '<span class="apl">Parts</span>' + html(v, x, true, me, pz) : ''; }
   document.addEventListener('click', e=>{ const b = e.target.closest('[data-apins]'); if (!b) return; const inp = inpOf(b); if (!inp) return;
     const v = inp.value, at = caret.has(inp) ? Math.min(caret.get(inp), v.length) : v.length, ins = b.dataset.apins;
     const left = v.slice(0, at).replace(/\s+$/,''), right = v.slice(at).replace(/^\s+/,'');
@@ -1623,12 +1628,17 @@ const AlgParts = (() => {
   const knownFor = {};
   let kc = null, kt = 0;
   document.addEventListener('click', () => { kc = null; }, true);  // a tap may change a status, so start fresh
-  const knownAll = () => { const now = performance.now(); if (kc && now - kt < 400) return kc; kt = now;
-    return kc = Object.values(knownFor).flatMap(f => { try { return f(); } catch(e){ return []; } }); };
+  const knownAll = pz => { const now = performance.now(); if (!(kc && kc.pz === pz && now - kt < 400)){ kt = now;
+      const keys = Object.keys(knownFor).sort((a,b)=>(b===pz)-(a===pz)), seen = new Set(), list = [];
+      for (const k of keys){ let l = []; try { l = knownFor[k](); } catch(e){} for (const e of l){ const key = e.t.join(' '); if (!seen.has(key)){ seen.add(key); list.push(e); } } }
+      kc = {pz, list}; } return kc.list; };
+  const isKnown = (t, pz) => knownAll(pz).some(e => e.t.length === t.length && e.t.every((m,i)=>m===t[i]));
   // one short line for a Learn card: the algs you know inside its alg, or else an alt built from them
-  function glance(c, mine, algs, moves){ const K = knownAll().filter(e=>e.id!==c.id && e.t.length >= 5), k = knownCov(mine, K);
-    if (k.names.length) return k.cov >= .99 && k.names.length === 1 ? `Same as ${k.names[0]}` : `Has ${k.names.slice(0,2).join(' and ')}${k.names.length>2?' and more':''}`;
-    const sg = suggest(algs, mine, moves, c.id); return sg ? `Alg ${sg.n} uses ${sg.names.slice(0,2).join(' and ')}` : ''; }
+  // (if your alg has none, the alternate with the most of them is named instead)
+  function glance(c, mine, algs, moves, pz){ const K = knownAll(pz).filter(e=>e.id!==c.id && e.t.length >= 5), k = knownCov(mine, K), two = n => n.slice(0,2).join(' and ') + (n.length>2?' and more':'');
+    if (k.names.length) return k.cov >= .99 && k.names.length === 1 ? `Same as ${k.names[0]}` : `Has ${two(k.names)}`;
+    let best = null; for (const x of algs){ if (x.alg === mine) continue; const a = knownCov(x.alg, K); if (a.names.length && (!best || a.cov > best.cov)) best = {...a, n:x.n}; }
+    return best ? `Alg ${best.n} has ${two(best.names)}` : ''; }
   // how much of an alg is algs you know: only your learned algs count (triggers alone never make a suggestion)
   function knownCov(alg, K){ const t = toks(alg), n = t.length; if (!n) return {cov:0, names:[]};
     const byFirst = {}; for (const e of K) if (e.t.length <= n) (byFirst[e.t[0]] = byFirst[e.t[0]] || []).push(e);
@@ -1639,12 +1649,12 @@ const AlgParts = (() => {
     const names = []; for (let i = 0; i < n;){ const e = pick[i]; if (e && f[i] === e.t.length + f[i+e.t.length]){ if (!names.includes(e.name)) names.push(e.name); i += e.t.length; } else i++; }
     return {cov: f[0]/n, names}; }
   // the listed alg that reuses the most of what you know: at least half its moves, clearly more than yours, at most 2 moves longer
-  function suggest(algs, mine, moves, selfId){ const K = knownAll().filter(e=>e.id!==selfId && e.t.length >= 5), base = knownCov(mine, K).cov, mm = moves(mine);
+  function suggest(algs, mine, moves, selfId, pz){ const K = knownAll(pz).filter(e=>e.id!==selfId && e.t.length >= 5), base = knownCov(mine, K).cov, mm = moves(mine);
     let best = null; algs.forEach(x => { if (x.alg === mine) return; const k = knownCov(x.alg, K), m = moves(x.alg);
       if (k.cov >= .5 && k.cov >= base + .25 && m <= mm + 2 && (!best || k.cov > best.cov || (k.cov === best.cov && m < best.m))) best = {n:x.n, alg:x.alg, cov:k.cov, names:k.names, m}; });
     return best; }
   const sugText = s => { const nm = s.names.slice(0,2); return s.cov >= .99 && nm.length === 1 ? `It's the same as ${nm[0]}, which you know` : `Built from ${nm.join(' and ')}${s.names.length>2?' and more':''}, which you know`; };
-  return { toks, add, hand, mk, knownCov, suggest, glance, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
+  return { toks, add, hand, mk, knownCov, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
 })();
 // Did you mean: when a typed alg doesn't solve its case, try the small typos (one move's direction, one wrong move,
 // two moves swapped, one missing or extra move, or two directions wrong) and offer the closest ones that do solve it.
@@ -3229,9 +3239,18 @@ function need(c, focus){ const B = needBase(), key = c.id + (focus||''); if (B.c
   return B.cache[key] = {score, tier, why, n, long}; }
 const TIER_NAME = {strong:'Strong for you', ok:'About your usual', weak:'Weak spot'};
 const needDot = c => { const t = need(c).tier; return t ? `<i class="nd ${t}" title="${TIER_NAME[t]}" aria-label="${TIER_NAME[t]}"></i>` : ''; };
+// what the Learn search matches: number, name, nickname, set and your alg
+const qOf = c => [c.full, c.name, c.nick, c.set, algOf(c)].filter(Boolean).join(' ').toLowerCase();
+let learnQ = '';
+// hide the cards (and whole sets) that don't match every word typed
+function applyLearnQ(){ const ws = learnQ.toLowerCase().split(/\s+/).filter(Boolean), box = $('#learnSets'); if (!box) return; let any = 0;
+  box.querySelectorAll('.case').forEach(a=>{ const ok = !ws.length || ws.every(w=>a.dataset.q.includes(w)); a.hidden = !ok; if (ok) any++; });
+  box.querySelectorAll('.setblock,.zbsub').forEach(b=>{ b.hidden = !!ws.length && !b.querySelector('.case:not([hidden])'); });
+  box.querySelectorAll('details.spotbox').forEach(b=>{ b.hidden = !!ws.length; });
+  let e = box.querySelector('.lqnone'); if (ws.length && !any){ if (!e){ e = document.createElement('p'); e.className = 'stats lqnone'; box.prepend(e); } e.textContent = `No cases match "${learnQ.trim()}".`; } else if (e) e.remove(); }
 function caseCard(c){
   const st=status(c.id), a=avg(c.id), cd=D.cards[c.id];
-  return `<article class="case" data-id="${c.id}">
+  return `<article class="case" data-id="${c.id}" data-q="${esc(qOf(c))}">
     ${diagBtn(c)}
     <div class="meta"><h3>${needDot(c)}${c.name}</h3><button class="status ${st}" data-act="status" aria-label="Status for ${c.full}: ${st}">${st}</button></div>${suggPill(c)}
     ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
@@ -3263,9 +3282,9 @@ const partsX = () => [...CASES.filter(c=>status(c.id)!=='new').map(c=>AlgParts.m
 AlgParts.setExtra('app2', partsX);
 AlgParts.setKnown('2', () => CASES.filter(c=>isOn(status(c.id))).map(c=>AlgParts.mk(c.full, algOf(c), c.id)));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
-const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, c.id);
+const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, c.id, '2');
 // Learn cards: at a glance, which algs you know are inside this one
-const knowLine = c => { const t = AlgParts.glance(c, algOf(c), algList(c), moveCount); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
+const knowLine = c => { const t = AlgParts.glance(c, algOf(c), algList(c), moveCount, '2'); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
 // shows the Did you mean fixes under the Save row (or clears them)
 const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
   if (!el){ el = document.createElement('div'); el.className = 'apfixwrap'; row.after(el); } el.innerHTML = AlgFix.html(fx); };
@@ -3277,7 +3296,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
   const stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
   const sg = algSugg(c), X = partsX(), mainP = AlgParts.has(algOf(c), X, false, c.id), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X, false, c.id));
   const togB = anyP ? `<button class="chip apt" data-act="parts" aria-pressed="${AlgParts.on}">${AlgParts.on?'Hide parts':'Show parts'}</button>` : '';
-  const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X, false, c.id) ? AlgParts.html(alg, X, false, c.id) : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
+  const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X, false, c.id) ? AlgParts.html(alg, X, false, c.id, '2') : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}
       <div class="chead"><div class="ctitle"><h2>${needDot(c)}${esc(c.full)}</h2><button class="status ${st}" data-act="status" aria-label="Status for ${c.full}: ${st}">${st}</button></div>
@@ -3353,15 +3372,17 @@ function renderLearn(){
   const sets = SETS.filter(s=>CASES.some(c=>c.g===learnGroup&&c.set===s));
   if (!sets.includes(learnFilter)) learnFilter='All';
   $('#learnFilter').innerHTML = ['All',...sets].map(s=>`<button class="chip" aria-pressed="${s===learnFilter}" data-set="${s}">${SET_NAME[s]||s}</button>`).join('');
-  const show = learnFilter==='All' ? sets : [learnFilter];
+  const show = learnFilter==='All' || learnQ.trim() ? sets : [learnFilter];
   const gi = GROUP_INFO[learnGroup];
   $('#learnSets').innerHTML = spotPanel(D, learnGroup, learnGroup, gi) + show.map(set=>{
     const oc = CASES.find(c=>c.g===learnGroup&&c.set===set), ori = oc.state;
     return `<div class="setblock"><div class="sethead">${set==='PBL'?'':caseSVG(ori,'oll')}<div><h2>${learnGroup==='Ortega'?set:learnGroup+' · '+(SET_NAME[set]||set)}</h2><p><b>Spot the set:</b> ${SET_INFO[set].spot}</p><p><b>Hold:</b> ${SET_INFO[set].hold}</p></div></div>
       <div class="grid">${CASES.filter(c=>c.g===learnGroup&&c.set===set).map(caseCard).join('')}</div></div>`;
   }).join('');
+  applyLearnQ();
   renderProgress();
 }
+$('#learnQ').addEventListener('input', e=>{ const was = learnQ.trim(); learnQ = e.target.value; if (!!was !== !!learnQ.trim() && learnFilter!=='All') renderLearn(); else applyLearnQ(); });
 $('#learnGroup').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; learnGroup=b.dataset.g; D.prefs.learnGroup=learnGroup; save(); renderLearn(); });
 $('#groups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b || b.dataset.g===learnGroup) return; learnGroup=b.dataset.g; D.prefs.learnGroup=learnGroup; nxNew=false; save(); renderLearn(); renderProgress(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
 $('#learnFilter').addEventListener('click', e=>{ const b=e.target.closest('[data-set]'); if(!b) return; learnFilter=b.dataset.set; D.prefs.learnFilter=learnFilter; save(); renderLearn(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
@@ -5876,9 +5897,18 @@ function need(c, focus){ const B = needBase(), key = c.id + (focus||''); if (B.c
   return B.cache[key] = {score, tier, why, n, long}; }
 const TIER_NAME = {strong:'Strong for you', ok:'About your usual', weak:'Weak spot'};
 const needDot = c => { const t = need(c).tier; return t ? `<i class="nd ${t}" title="${TIER_NAME[t]}" aria-label="${TIER_NAME[t]}"></i>` : ''; };
+// what the Learn search matches: number, name, nickname, set and your alg
+const qOf = c => [c.full, c.name, c.nick, c.set, algOf(c)].filter(Boolean).join(' ').toLowerCase();
+let learnQ = '';
+// hide the cards (and whole sets) that don't match every word typed
+function applyLearnQ(){ const ws = learnQ.toLowerCase().split(/\s+/).filter(Boolean), box = $('#learnSets'); if (!box) return; let any = 0;
+  box.querySelectorAll('.case').forEach(a=>{ const ok = !ws.length || ws.every(w=>a.dataset.q.includes(w)); a.hidden = !ok; if (ok) any++; });
+  box.querySelectorAll('.setblock,.zbsub').forEach(b=>{ b.hidden = !!ws.length && !b.querySelector('.case:not([hidden])'); });
+  box.querySelectorAll('details.spotbox').forEach(b=>{ b.hidden = !!ws.length; });
+  let e = box.querySelector('.lqnone'); if (ws.length && !any){ if (!e){ e = document.createElement('p'); e.className = 'stats lqnone'; box.prepend(e); } e.textContent = `No cases match "${learnQ.trim()}".`; } else if (e) e.remove(); }
 function caseCard(c){
   const st=status(c.id);
-  return `<article class="case" data-id="${c.id}">
+  return `<article class="case" data-id="${c.id}" data-q="${esc(qOf(c))}">
     ${diagBtn(c)}
     <div class="meta"><h3>${needDot(c)}${esc(c.name)}</h3><button class="status ${st}" data-act="status" aria-label="Status for ${esc(c.full)}: ${st}">${st}</button></div>${suggPill(c)}
     ${c.nick?`<span class="rec">${esc(c.nick)}</span>`:''}
@@ -5893,9 +5923,9 @@ const partsX = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!
 AlgParts.setExtra('app3', partsX);
 AlgParts.setKnown('3', () => CASES.filter(c=>isOn(status(c.id)) && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.nick||c.full, algOf(c), canon(c))));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
-const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, canon(c));
+const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, canon(c), '3');
 // Learn cards: at a glance, which algs you know are inside this one
-const knowLine = c => { const t = AlgParts.glance({id:canon(c)}, algOf(c), algList(c), moveCount); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
+const knowLine = c => { const t = AlgParts.glance({id:canon(c)}, algOf(c), algList(c), moveCount, '3'); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
 // shows the Did you mean fixes under the Save row (or clears them)
 const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
   if (!el){ el = document.createElement('div'); el.className = 'apfixwrap'; row.after(el); } el.innerHTML = AlgFix.html(fx); };
@@ -5907,7 +5937,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
   const stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
   const sg = algSugg(c), X = partsX(), mainP = AlgParts.has(algOf(c), X, false, canon(c)), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X, false, canon(c)));
   const togB = anyP ? `<button class="chip apt" data-act="parts" aria-pressed="${AlgParts.on}">${AlgParts.on?'Hide parts':'Show parts'}</button>` : '';
-  const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X, false, canon(c)) ? AlgParts.html(alg, X, false, canon(c)) : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
+  const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X, false, canon(c)) ? AlgParts.html(alg, X, false, canon(c), '3') : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
   const second = c.g==='F2L' ? '' : `<div class="setgroup cs-iso"><span class="glabel">As you'll see it mid-solve</span><div class="row" style="justify-content:center"><div style="width:min(180px,48vw)">${isoSVG(c, c.state)}</div></div></div>`;
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}
@@ -5991,15 +6021,17 @@ function renderLearn(){
   const zb = learnGroup==='ZBLL';
   if (!sets.includes(learnFilter)) learnFilter = zb ? sets[0] : 'All';
   $('#learnFilter').innerHTML = (zb ? sets : ['All',...sets]).map(s=>`<button class="chip" aria-pressed="${s===learnFilter}" data-set="${s}">${SET_SHORT[s]||s}</button>`).join('');
-  const show = learnFilter==='All' ? sets : [learnFilter];
+  const show = learnFilter==='All' || learnQ.trim() ? sets : [learnFilter];
   const gi = GROUP_INFO[learnGroup];
   $('#learnSets').innerHTML = spotPanel(D, learnGroup, learnGroup==='2-look'?'2-look cases':learnGroup, gi) + show.map(set=>{
     const si = SET_INFO[set] || {spot:'',hold:''};
     return `<div class="setblock"><div class="sethead"><div><h2>${learnGroup==='2-look'?'2-look · ':learnGroup+' · '}${esc(setLabel(set))}</h2><p><b>Spot the set:</b> ${si.spot}</p><p><b>Hold:</b> ${si.hold}</p></div></div>
       ${learnGroup==='ZBLL' ? zbGrid(set) : `<div class="grid">${CASES.filter(c=>c.set===set).map(caseCard).join('')}</div>`}</div>`;
   }).join('');
+  applyLearnQ();
   renderProgress();
 }
+$('#learnQ').addEventListener('input', e=>{ const was = learnQ.trim(); learnQ = e.target.value; if (!!was !== !!learnQ.trim() && learnFilter!=='All') renderLearn(); else applyLearnQ(); });
 $('#learnGroup').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; learnGroup=b.dataset.g; D.prefs[mKey('learnGroup')]=learnGroup; save(); renderLearn(); });
 $('#groups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b || b.dataset.g===learnGroup) return; learnGroup=b.dataset.g; D.prefs[mKey('learnGroup')]=learnGroup; nxNew=false; save(); renderLearn(); renderProgress(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
 $('#learnFilter').addEventListener('click', e=>{ const b=e.target.closest('[data-set]'); if(!b) return; learnFilter=b.dataset.set; D.prefs.learnFilter=learnFilter; save(); renderLearn(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
