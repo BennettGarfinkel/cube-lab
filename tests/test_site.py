@@ -767,6 +767,7 @@ def main():
             for _ in range(14):
                 seen.add(pg.evaluate("document.querySelector('#app3 #tScr').textContent.trim()")); pg.keyboard.press('n'); time.sleep(0.2)
             check(len(seen) == 2, f'Alg only should shuffle your two OLL 37 algs: {seen}')
+            check(seen == {"R U R' U' R' F R F'", "F R U' R' U R U R' F'"}, f'each alg set up from its own angle: {seen}')
             # S moves get a fingertrick
             pg.goto(site.url + '#case-OLL-29'); time.sleep(1)
             visible(pg, '#app3 [data-mine="3"]').click(); time.sleep(0.4)

@@ -3164,6 +3164,9 @@ const setMine = (c, i) => { if (i<=0) delete D.custom[c.id]; else D.custom[c.id]
 const alsoOf = c => D.prefs.multi ? (D.also[c.id]||[]).filter(a=>a!==algOf(c)) : [];
 const myAlgs = c => [algOf(c), ...alsoOf(c)];
 const pickMy = c => { const l = myAlgs(c); return l[Math.floor(Math.random()*l.length)]; };
+// Alg only with more than one of your algs: each is set up from its own angle (setup = the alg undone), so you start it
+// exactly as written, with no U turn first. With one alg, the case stays at its usual angle as before.
+const pracPair = c => { if (myAlgs(c).length < 2) return algPair(c); const a = pickMy(c); try { return {setup:Cube.simplify ? Cube.simplify(Cube.invert(a)) : simp(Cube.invert(a)), alg:a, ak:a}; } catch(e){ return algPair(c); } };
 // shown under an alg when it's one of your others, not Mine
 const alsoBadge = (c, a) => a && a !== algOf(c) ? '<span class="mytag">Also yours</span>' : '';
 function dropAlso(c, a){ const l = D.also[c.id]; if (!l) return; const i = l.indexOf(a); if (i>=0) l.splice(i,1); if (!l.length) delete D.also[c.id]; }
@@ -3671,7 +3674,7 @@ function newScramble(){
   if(tKind==='atk') return atkSetup();
   const l=tPool(); if(!l.length){ tCase=null; if(tState==='idle') $('#tHint').textContent='Nothing to time yet. Check Options.'; $('#tHold').hidden=true; $('#tScr').innerHTML = tMode==='daily' && !tFocus ? '<span class="loading">Today\'s 12 are done. Nice work. Switch modes in Options to keep going, or come back tomorrow for a new list.</span>' : '<span class="loading">No cases match. Pick more sets, or change Cases to include in Options.</span>'; tModeNote(); return; }
   if(tState==='idle') $('#tHint').textContent=HINTS.idle; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = tKind==='alg' ? 'Setup' : 'Scramble'; $('#tNext').textContent = tKind==='alg' ? 'New case' : 'New scramble';
-  if(tKind==='alg'){ tCase=pickCase(l); tModeNote(); tPair=algPair(tCase, pickMy(tCase)); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
+  if(tKind==='alg'){ tCase=pickCase(l); tModeNote(); tPair=pracPair(tCase); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
     th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
   if(!prunReady) $('#tScr').innerHTML='<span class="loading sk" role="status">Preparing scrambles…</span>';
   whenReady(()=>{ const l2=tPool(); if(!l2.length) return; tCase=pickCase(l2); tModeNote(); $('#tScr').textContent=caseScramble(variant(tCase));
@@ -5837,6 +5840,9 @@ const setMine = (c, i) => { if (i<=0) delete D.custom[c.id]; else D.custom[c.id]
 const alsoOf = c => D.prefs.multi ? (D.also[c.id]||[]).filter(a=>a!==algOf(c)) : [];
 const myAlgs = c => [algOf(c), ...alsoOf(c)];
 const pickMy = c => { const l = myAlgs(c); return l[Math.floor(Math.random()*l.length)]; };
+// Alg only with more than one of your algs: each is set up from its own angle (setup = the alg undone), so you start it
+// exactly as written, with no U turn first. With one alg, the case stays at its usual angle as before.
+const pracPair = c => { if (myAlgs(c).length < 2) return algPair(c); const a = pickMy(c); try { return {setup:Cube.simplify ? Cube.simplify(Cube.invert(a)) : simp(Cube.invert(a)), alg:a, ak:a}; } catch(e){ return algPair(c); } };
 // shown under an alg when it's one of your others, not Mine
 const alsoBadge = (c, a) => a && a !== algOf(c) ? '<span class="mytag">Also yours</span>' : '';
 function dropAlso(c, a){ const l = D.also[c.id]; if (!l) return; const i = l.indexOf(a); if (i>=0) l.splice(i,1); if (!l.length) delete D.also[c.id]; }
@@ -6356,7 +6362,7 @@ function newScramble(){
   const l=tPool(); if(!l.length){ tCase=null; if(tState==='idle') $('#tHint').textContent='Nothing to time yet. Check Options.'; $('#tHold').hidden=true; $('#tScr').innerHTML = tMode==='daily' && !tFocus ? '<span class="loading">Today\'s 12 are done. Nice work. Switch modes in Options to keep going, or come back tomorrow for a new list.</span>' : '<span class="loading">No cases match. Pick more sets, or change Cases to include in Options.</span>'; tModeNote(); return; }
   if(tState==='idle') $('#tHint').textContent=HINTS.idle; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = tKind==='alg' ? 'Setup' : 'Scramble'; $('#tNext').textContent = tKind==='alg' ? 'New case' : 'New scramble';
   tCase=pickCase(l); tModeNote(); tReady=false;
-  if(tKind==='alg'){ tReady=true; tPair=algPair(tCase, pickMy(tCase)); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
+  if(tKind==='alg'){ tReady=true; tPair=pracPair(tCase); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
     th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · from solved, yellow on top, green in front. Then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
   const c = tCase; $('#tScr').innerHTML='<span class="loading sk" role="status">'+(Scr.ready?'Building a scramble…':'Preparing scrambles…')+'</span>'; $('#tHold').hidden=true;
   const hm = cnOn() ? pickOne(CN_MAPS) : null;
