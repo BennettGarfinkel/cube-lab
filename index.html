@@ -180,7 +180,14 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 .aplist button:last-child{border-bottom:0}
 .aplist b{font-size:12px}.aplist .apnick{font-weight:500;color:var(--muted)}.aplist code{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
 .apprev{display:flex;flex-direction:column;gap:4px}.apprev:empty{display:none}
-.apsug{font-size:12px;color:var(--ink)}.apsug b{color:var(--good);font-weight:700;margin-right:4px}
+.apsug{font-size:12px;color:var(--ink)}
+.apin{font-size:11.5px;font-weight:600;color:var(--good);line-height:1.3}
+.apfix{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.fixopt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:7px 9px;border:1px solid color-mix(in srgb,var(--good) 45%,var(--line));border-radius:9px}
+.fixopt.alt{border-color:var(--line)}
+.fixopt code{font-family:var(--f-mono);font-size:12.5px;word-spacing:2px;flex-basis:100%;overflow-wrap:anywhere;color:var(--ink)}
+.fixopt mark{background:color-mix(in srgb,var(--good) 25%,transparent);color:var(--ink);border-radius:3px;padding:0 2px}
+.fixopt .stats{flex:1}.apsug b{color:var(--good);font-weight:700;margin-right:4px}
 
 .msg{font-size:12px}.msg.ok{color:var(--good)}.msg.err{color:var(--bad)}
 .card-stage{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 16px}
@@ -1614,7 +1621,14 @@ const AlgParts = (() => {
   const mk = (name, alg, id) => ({name, t:toks(alg), kind:'alg', id});
   // algs you've learned, from both puzzles (each registers its own), for suggesting alts built from them
   const knownFor = {};
-  const knownAll = () => Object.values(knownFor).flatMap(f => { try { return f(); } catch(e){ return []; } });
+  let kc = null, kt = 0;
+  document.addEventListener('click', () => { kc = null; }, true);  // a tap may change a status, so start fresh
+  const knownAll = () => { const now = performance.now(); if (kc && now - kt < 400) return kc; kt = now;
+    return kc = Object.values(knownFor).flatMap(f => { try { return f(); } catch(e){ return []; } }); };
+  // one short line for a Learn card: the algs you know inside its alg, or else an alt built from them
+  function glance(c, mine, algs, moves){ const K = knownAll().filter(e=>e.id!==c.id && e.t.length >= 5), k = knownCov(mine, K);
+    if (k.names.length) return k.cov >= .99 && k.names.length === 1 ? `Same as ${k.names[0]}` : `Has ${k.names.slice(0,2).join(' and ')}${k.names.length>2?' and more':''}`;
+    const sg = suggest(algs, mine, moves, c.id); return sg ? `Alg ${sg.n} uses ${sg.names.slice(0,2).join(' and ')}` : ''; }
   // how much of an alg is algs you know: only your learned algs count (triggers alone never make a suggestion)
   function knownCov(alg, K){ const t = toks(alg), n = t.length; if (!n) return {cov:0, names:[]};
     const byFirst = {}; for (const e of K) if (e.t.length <= n) (byFirst[e.t[0]] = byFirst[e.t[0]] || []).push(e);
@@ -1630,7 +1644,36 @@ const AlgParts = (() => {
       if (k.cov >= .5 && k.cov >= base + .25 && m <= mm + 2 && (!best || k.cov > best.cov || (k.cov === best.cov && m < best.m))) best = {n:x.n, alg:x.alg, cov:k.cov, names:k.names, m}; });
     return best; }
   const sugText = s => { const nm = s.names.slice(0,2); return s.cov >= .99 && nm.length === 1 ? `It's the same as ${nm[0]}, which you know` : `Built from ${nm.join(' and ')}${s.names.length>2?' and more':''}, which you know`; };
-  return { toks, add, hand, mk, knownCov, suggest, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
+  return { toks, add, hand, mk, knownCov, suggest, glance, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
+})();
+// Did you mean: when a typed alg doesn't solve its case, try the small typos (one move's direction, one wrong move,
+// two moves swapped, one missing or extra move, or two directions wrong) and offer the closest ones that do solve it.
+const AlgFix = (() => {
+  const AMT = ['', "'", '2'];
+  const split = t => { const m = t.match(/^([A-Za-z])(w?)(.*)$/); return m ? [m[1]+m[2], m[3]] : [t, '']; };
+  function find(alg, solves, faces, ms){ let t; try { t = AlgParts.toks(alg); } catch(e){ return []; } const n = t.length, out = [], seen = new Set([t.join(' ')]), stop = performance.now() + (ms||700);
+    const ok = (c, ch, what) => { if (out.length >= 3 || performance.now() > stop) return; const k = c.join(' ');
+      if (seen.has(k)) return; seen.add(k); for (let i=1;i<c.length;i++) if (split(c[i])[0] === split(c[i-1])[0]) return;  // no doubled turns (R R')
+      if (solves(k)) out.push({alg:k, ch, what}); };
+    const pass = fn => { if (!out.length) fn(); };
+    // 1: one move turned the wrong way (or 2 instead of 1)
+    pass(()=>{ for (let i=0;i<n;i++){ const [f,a] = split(t[i]); for (const b of AMT) if (b !== a) ok([...t.slice(0,i), f+b, ...t.slice(i+1)], [i], `${t[i]} → ${f+b}`); } });
+    // 2: one wrong move, two swapped, one extra
+    pass(()=>{ for (let i=0;i<n;i++){ const [f0] = split(t[i]); for (const f of faces) if (f !== f0) for (const b of AMT) ok([...t.slice(0,i), f+b, ...t.slice(i+1)], [i], `${t[i]} → ${f+b}`); }
+      for (let i=0;i<n-1;i++) ok([...t.slice(0,i), t[i+1], t[i], ...t.slice(i+2)], [i, i+1], `${t[i]} ${t[i+1]} swapped`);
+      for (let i=0;i<n;i++) ok([...t.slice(0,i), ...t.slice(i+1)], [], `${t[i]} removed`); });
+    // 3: one missing move
+    pass(()=>{ for (let i=0;i<=n;i++) for (const f of faces) for (const b of AMT) ok([...t.slice(0,i), f+b, ...t.slice(i)], [i], `${f+b} added`); });
+    // 4: two moves turned the wrong way
+    pass(()=>{ for (let i=0;i<n;i++) for (let j=i+1;j<n;j++){ const [fi,ai] = split(t[i]), [fj,aj] = split(t[j]);
+      for (const bi of AMT) if (bi !== ai) for (const bj of AMT) if (bj !== aj){ const c = t.slice(); c[i] = fi+bi; c[j] = fj+bj; ok(c, [i, j], `${t[i]} → ${fi+bi}, ${t[j]} → ${fj+bj}`); } } });
+    return out; }
+  const show = (f, i) => `<div class="fixopt${i?' alt':''}"><code>${AlgParts.toks(f.alg).map((m,j)=>f.ch.includes(j) ? `<mark>${esc(m)}</mark>` : esc(m)).join(' ')}</code><span class="stats">${esc(f.what)}</span><button type="button" class="btn alt sm" data-apfix="${esc(f.alg)}">Use it</button></div>`;
+  const html = fixes => fixes.length ? `<div class="apfix"><span class="apl">Did you mean</span>${fixes.map(show).join('')}</div>` : '';
+  // Use it: put the fix in the box and save it
+  document.addEventListener('click', e => { const b = e.target.closest('[data-apfix]'); if (!b) return; const r = b.closest('.srow'), inp = r && r.querySelector('input.mono'), sv = r && r.querySelector('[data-act="savealg"]');
+    if (!inp || !sv) return; inp.value = b.dataset.apfix; sv.click(); });
+  return { find, html };
 })();
 // one toast at a time, with an optional Undo
 const Toast = (() => { let el = null, t = 0, undoFn = null;
@@ -3128,6 +3171,7 @@ function fingerHints(alg){
       else if (l===0) f = 'Lt';
       else { rg = true; l = 0; f = 'Lt'; } }
     else if (m==='D') f = prime ? 'Rr' : 'Lr';
+    else if (m==='B') f = prime ? 'Lr' : 'Rr';
     else if ('xyz'.includes(m)){ f = 'rot'; r = 0; l = 0; }
     out.push({t, f, rg});
   }
@@ -3191,7 +3235,7 @@ function caseCard(c){
     ${diagBtn(c)}
     <div class="meta"><h3>${needDot(c)}${c.name}</h3><button class="status ${st}" data-act="status" aria-label="Status for ${c.full}: ${st}">${st}</button></div>${suggPill(c)}
     ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
-    <div class="alg">${esc(algOf(c))}</div>
+    <div class="alg">${esc(algOf(c))}</div>${knowLine(c)}
     <p class="rec setup">Setup: <code>${esc(setupOf(c))}</code></p>
     ${spot(c)}
     ${noteHTML(c)}
@@ -3220,6 +3264,11 @@ AlgParts.setExtra('app2', partsX);
 AlgParts.setKnown('2', () => CASES.filter(c=>isOn(status(c.id))).map(c=>AlgParts.mk(c.full, algOf(c), c.id)));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
 const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, c.id);
+// Learn cards: at a glance, which algs you know are inside this one
+const knowLine = c => { const t = AlgParts.glance(c, algOf(c), algList(c), moveCount); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
+// shows the Did you mean fixes under the Save row (or clears them)
+const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
+  if (!el){ el = document.createElement('div'); el.className = 'apfixwrap'; row.after(el); } el.innerHTML = AlgFix.html(fx); };
 const knownAlgs = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>({name:c.full, nick:c.nick && c.nick!==c.full ? c.nick : '', alg:algOf(c)})).filter(k=>AlgParts.toks(k.alg).length>=5);
 // ---- case page: everything about one case, on its own page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
@@ -3290,7 +3339,8 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
   if (b.dataset.act==='savealg'){ const v=$('#cus').value.trim(), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
     if(validAlg(c.state,v,c.set)){ D.custom[c.id]=v; save(); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent='Saved. It solves this case.'; }
-    else { m.className='msg err'; m.textContent="That doesn't solve this case. Check the notation (R U R' U2…)."; } }
+    else { const fx = AlgFix.find(v, a=>validAlg(c.state,a,c.set), ['R','U','F','L','D','B']);
+      m.className='msg err'; m.textContent = fx.length ? "That doesn't solve this case." : "That doesn't solve this case. Check the notation (R U R' U2…)."; fixBox(fx); } }
   if (b.dataset.act==='resetalg'){ delete D.custom[c.id]; save(); renderCasePage(); }
   if (b.dataset.act==='parts'){ AlgParts.setOn(!AlgParts.on); renderCasePage(); const t=$('#caseBody [data-act="parts"]'); if(t) t.focus({preventScroll:true}); }
   if (b.dataset.act==='savenote'){ const v=$('#cnote').value.trim().slice(0,400); if(v) D.notes[c.id]=v; else delete D.notes[c.id]; save(); const m=$('#noteMsg'); m.className='msg ok'; m.textContent=v?'Saved.':'Notes cleared.'; }
@@ -5760,6 +5810,9 @@ function fingerHints(alg){
       else { rg = true; l = 0; f = 'Lt'; } }
     else if (m==='D') f = prime ? 'Rr' : 'Lr';
     else if (m==='M') f = 'Lr';
+    else if (m==='E') f = prime ? 'Rr' : 'Lr';
+    else if (m==='S'){ f = prime ? 'Lr' : 'Rr'; if (!dbl && (r!==0 || l!==0)){ rg = true; r = 0; l = 0; } }
+    else if (m==='B') f = prime ? 'Lr' : 'Rr';
     else if ('xyz'.includes(m)){ f = 'rot'; r = 0; l = 0; }
     out.push({t, f, rg});
   }
@@ -5825,7 +5878,7 @@ function caseCard(c){
     <div class="meta"><h3>${needDot(c)}${esc(c.name)}</h3><button class="status ${st}" data-act="status" aria-label="Status for ${esc(c.full)}: ${st}">${st}</button></div>${suggPill(c)}
     ${c.nick?`<span class="rec">${esc(c.nick)}</span>`:''}
     ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
-    <div class="alg">${esc(algOf(c))}</div>
+    <div class="alg">${esc(algOf(c))}</div>${knowLine(c)}
     ${noteHTML(c)}
     <a class="morelink" href="#case-${c.id}">Details<span aria-hidden="true">›</span></a>
   </article>`;
@@ -5836,6 +5889,11 @@ AlgParts.setExtra('app3', partsX);
 AlgParts.setKnown('3', () => CASES.filter(c=>isOn(status(c.id)) && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.nick||c.full, algOf(c), c.id)));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
 const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, c.id);
+// Learn cards: at a glance, which algs you know are inside this one
+const knowLine = c => { const t = AlgParts.glance(c, algOf(c), algList(c), moveCount); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
+// shows the Did you mean fixes under the Save row (or clears them)
+const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
+  if (!el){ el = document.createElement('div'); el.className = 'apfixwrap'; row.after(el); } el.innerHTML = AlgFix.html(fx); };
 const knownAlgs = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>({name:c.full, nick:c.nick && c.nick!==c.full ? c.nick : '', alg:algOf(c)})).filter(k=>AlgParts.toks(k.alg).length>=5);
 // ---- case page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
@@ -5909,7 +5967,8 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
   if (b.dataset.act==='savealg'){ const v=$('#cus3').value.trim(), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
     if(validAlg(c,v)){ D.custom[c.id]=v; save(); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent='Saved. It solves this case.'; }
-    else { m.className='msg err'; m.textContent="That doesn't solve this case. Check the notation (R U R' U2, M, r, x…)."; } }
+    else { const fx = AlgFix.find(v, a=>validAlg(c,a), ['R','U','F','L','D','B','r','l','u','f','M','S']);
+      m.className='msg err'; m.textContent = fx.length ? "That doesn't solve this case." : "That doesn't solve this case. Check the notation (R U R' U2, M, r, x…)."; fixBox(fx); } }
   if (b.dataset.act==='resetalg'){ delete D.custom[c.id]; save(); renderCasePage(); }
   if (b.dataset.act==='parts'){ AlgParts.setOn(!AlgParts.on); renderCasePage(); const t=$('#caseBody [data-act="parts"]'); if(t) t.focus({preventScroll:true}); }
   if (b.dataset.act==='savenote'){ const v=$('#cnote3').value.trim().slice(0,400); if(v) D.notes[c.id]=v; else delete D.notes[c.id]; save(); const m=$('#noteMsg'); m.className='msg ok'; m.textContent=v?'Saved.':'Notes cleared.'; }

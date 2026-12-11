@@ -35,6 +35,8 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - On the 3x3, each solve keeps the method it was timed with (CFOP or Roux). Sessions hold both; once you use Roux, an All / CFOP / Roux switch picks which solves the stats, charts and list count, and the method goes into the csTimer comment and comes back on import.
 - An auto solver that shows a step-by-step solution for any scramble.
 - Alg parts: Show parts on a case page splits each alg into the triggers and algs inside it, like the Y perm as Mounted fish (Alg 2) followed by Shoelaces (Sexy, then Sledge), or Spotted chameleon as S' (Shoelaces) U S. When you type your own alg, buttons insert Sexy, Reverse sexy, Sledge or Hedge, and Known algs inserts any alg you've marked learning or better. On 2x2, every CLL and Ortega alg can show up as a part too.
+- Did you mean: if your own alg doesn't solve the case, Cube Lab tries the small typos (a move turned the wrong way, a wrong, missing, extra or swapped move, or two directions wrong) and offers the closest fixes that work, with the changed moves highlighted and a Use it button.
+- Learn cards show at a glance which algs you've learned are inside each case's alg (for example, Has Shoelaces), or which alternate is built from them.
 - Suggested alts: when a listed alg is mostly made of algs you've learned (in either puzzle), it gets a Suggested tag, and a weak case's tip points to it first. For example, once Shoelaces is learned, Spotted chameleon suggests S' (Shoelaces) U S.
 - Status filters in the case timer, flashcards, and recognition drill, so you can train any mix of unlearned, learning, learned, and mastered cases.
 - Color neutral mode, which uses every color in case scrambles and practice modes.
