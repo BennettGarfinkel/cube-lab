@@ -749,6 +749,17 @@ def main():
             shown = pg.evaluate("[...document.querySelectorAll('#app3 .case')].filter(a => !a.hidden).map(a => a.dataset.id)")
             check(shown == ['OLL-37'], f'Learn search for mounted: {shown}')
             visible(pg, '#app3 #learnQ').fill('')
+            # More than one alg per case: Also on OLL 37's Alg 2 makes Y perm "have" Mounted fish; a mastered case shows no hint
+            pg.evaluate("""() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prefs.multi = true; d.status['OLL-37'] = 'learned'; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }""")
+            pg.goto(site.url + '#case-OLL-37'); pg.reload(); time.sleep(1.5)
+            visible(pg, '#app3 [data-also="1"]').click(); time.sleep(0.4)
+            pg.goto(site.url + '#learn'); time.sleep(1)
+            pg.evaluate("document.querySelector('#app3 #learnGroup [data-g=\"PLL\"]').click()"); time.sleep(0.8)
+            gl = pg.evaluate("(document.querySelector('#app3 .case[data-id=\"PLL-Y\"] .apin') || {}).textContent || ''")
+            check('Mounted fish' in gl, f'Also alg counts as known: {gl}')
+            pg.evaluate("""() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.status['PLL-Y'] = 'mastered'; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }""")
+            pg.reload(); time.sleep(1.5)
+            check(pg.evaluate("!document.querySelector('#app3 .case[data-id=\"PLL-Y\"] .apin')"), 'mastered cases show no hint line')
             # S moves get a fingertrick
             pg.goto(site.url + '#case-OLL-29'); time.sleep(1)
             visible(pg, '#app3 [data-mine="3"]').click(); time.sleep(0.4)

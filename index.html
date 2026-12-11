@@ -158,6 +158,7 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 .althead .altsrc{flex:1;min-width:0;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .althead button{font-size:12px;padding:5px 9px;border-radius:7px;border:0;background:var(--chip);font-weight:600;flex:none}
 .althead button.mine{background:var(--accent);color:var(--accent-ink)}
+.althead button.also{background:color-mix(in srgb,var(--accent) 30%,var(--chip))}
 .altitem code{font-family:var(--f-mono);font-size:12.5px;color:var(--ink);overflow-wrap:anywhere;word-spacing:2px}
 .mytag{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--warn)}
 .aparts{display:flex;flex-wrap:wrap;gap:5px;align-items:flex-start;font-family:var(--f-mono);font-size:12.5px;line-height:1.4}
@@ -1093,6 +1094,7 @@ window.CubeLabHost = {
     <div class="setgroup">
       <span class="glabel">Appearance</span>
       <div class="srow"><span class="slabel">Theme</span><div class="seg" id="gTheme" role="group" aria-label="Theme" style="align-self:flex-start"></div></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gMulti"> More than one alg per case</label><span class="stats">For advanced cubers who use different algs from different angles. On a case page, tap Also on any other alg you use, or type one and tap Add as another. Mine stays the alg timers and drills use; the others count as algs you know.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gAnim"> Animations</label><span class="stats">Page and panel transitions, the card flip, progress bars, and the bursts for a new best or a mastered case. Devices set to reduce motion never get them.</span></div>
     </div>
     <div class="setgroup">
@@ -1351,6 +1353,7 @@ window.CubeLabHost = {
     <div class="setgroup">
       <span class="glabel">Appearance</span>
       <div class="srow"><span class="slabel">Theme</span><div class="seg" id="gTheme" role="group" aria-label="Theme" style="align-self:flex-start"></div></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gMulti"> More than one alg per case</label><span class="stats">For advanced cubers who use different algs from different angles. On a case page, tap Also on any other alg you use, or type one and tap Add as another. Mine stays the alg timers and drills use; the others count as algs you know.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gAnim"> Animations</label><span class="stats">Page and panel transitions, the card flip, progress bars, and the bursts for a new best or a mastered case. Devices set to reduce motion never get them.</span></div>
     </div>
     <div class="setgroup">
@@ -1812,7 +1815,7 @@ const CubeLab = (() => {
   function watch(){ for (const r of Object.values(roots)){ r.querySelectorAll('.timer').forEach(t => timerObs.observe(t, {attributes:true, attributeFilter:['class'], attributeOldValue:true})); const sl = r.querySelector('#sLast'); if (sl) lastObs.observe(sl, {childList:true, subtree:true, characterData:true}); } }
 
   // practice settings are shared: the most recently changed value wins and is copied to the other puzzle
-  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim'];
+  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim', 'multi'];
   function syncShared(){ const list = Object.entries(apps); if (list.length < 2) return; const dirty = new Set();
     for (const k of SHARED){ let best = null;
       for (const [pz, a] of list){ const p = a.prefs(), t = (p.sharedT || {})[k] || 0; if (!best || t > best.t || (t === best.t && pz === cur)) best = {t, v:p[k], pz}; }
@@ -2885,10 +2888,10 @@ const keyMap = () => { if (KEY2ID) return KEY2ID; for (; keyI<LL_CASES.length; k
 function warmKeys(){ if (KEY2ID) return; const t0=performance.now(); while (keyI<LL_CASES.length && performance.now()-t0<12){ const c=LL_CASES[keyI++]; KEYPART[caseKey(c.state)]=c.id; } if (keyI>=LL_CASES.length) KEY2ID=KEYPART; else setTimeout(warmKeys, 30); }
 // storage (+ migrate v1 ids)
 const K='cll-lab-v1';
-const D = {v:2,status:{},times:{},cards:{},custom:{},cstat:{},recog:{},notes:{},atimes:{},ol:{n:0,c:0}};
+const D = {v:2,status:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},ol:{n:0,c:0}};
 // repair anything malformed (a bad restore, an old version, a half-written save) instead of letting it break the page
 function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.isArray(x);
-  for (const f of ['status','times','cards','custom','cstat','recog','notes','atimes','algt','act','atk','crs','prac']) if (!isObj(o[f])) o[f] = {};
+  for (const f of ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac']) if (!isObj(o[f])) o[f] = {};
   // a few algs used to be stored with a doubled turn (U U, U' U'): move saved choices and per-alg times to the fixed text
   { const FIX = {"F' U' F U U F' U' F U F' U' F": "F' U' F U2 F' U' F U F' U' F", "y' R' U' R U U R' U' R U R' U' R": "y' R' U' R U2 R' U' R U R' U' R", "R U R' U' U' R U R' U' R U R'": "R U R' U2 R U R' U' R U R'"};
     for (const [id, a] of Object.entries(o.custom)) if (FIX[a]) o.custom[id] = FIX[a];
@@ -2914,6 +2917,8 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   const counts = (v, keys) => { for (const a of Object.keys(v)) if (!num(v[a])) delete v[a]; for (const a of keys) if (!num(v[a])) v[a] = 0; };
   for (const [k,v] of Object.entries(o.status)) if (!['new','learning','learned','mastered'].includes(v)) delete o.status[k];
   for (const [k,v] of Object.entries(o.custom)){ let ok = v.length <= 300; if (ok) try { Cube.parse(v); } catch(e){ ok = false; } if (!ok) delete o.custom[k]; }
+  for (const [k,v] of Object.entries(o.also)){ if (!Array.isArray(v)){ delete o.also[k]; continue; }
+    o.also[k] = [...new Set(v.filter(a=>{ if (typeof a!=='string' || a.length > 300) return false; try { Cube.parse(a); return true; } catch(e){ return false; } }))].slice(0, 6); if (!o.also[k].length) delete o.also[k]; }
   for (const [k,v] of Object.entries(o.notes)) if (v.length > 2000) o.notes[k] = v.slice(0, 2000);
   for (const v of Object.values(o.cstat)) counts(v, ['n','d']);
   if (!isObj(o.prefs)) o.prefs = {};
@@ -2950,7 +2955,7 @@ let storeWarned = false;
 const writeLocal = () => { try { localStorage.setItem(K, JSON.stringify(D)); }
   catch(e){ if (!storeWarned){ storeWarned = true; setTimeout(()=>{ try { Toast.show("This browser's storage is full, so progress isn't saving. Back up from Settings, or free up space."); } catch(e2){} }, 1500); } } };
 // Every piece of progress is a "key" with its own last-changed time (the Learn page uses these to date status changes).
-const KEYED = ['status','times','cards','custom','cstat','recog','notes','atimes','algt','act','atk','crs','prac'];
+const KEYED = ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac'];
 const SINGLE = ['prefs','ol','recent','cur','daily'];
 function keysOf(o){ const m = {};
   for (const f of KEYED) for (const id of Object.keys(o[f]||{})) m[f+':'+id] = JSON.stringify(o[f][id]);
@@ -3154,7 +3159,12 @@ const algList = c => [{n:1, alg:c.alg, src:c.src, state:c.state, setup:c.setup},
 // which one you use: an index into algList, or -1 for an alg you typed yourself
 const mineIdx = c => { const m=D.custom[c.id]; if(!m) return 0; const i=algList(c).findIndex(x=>x.alg===m); return i; };
 const mineTag = c => { const i=mineIdx(c); return !D.custom[c.id] ? '' : i>=0 ? `Your alg · Alg ${i+1}` : 'Your own alg'; };
-const setMine = (c, i) => { if (i<=0) delete D.custom[c.id]; else D.custom[c.id]=algList(c)[i].alg; save(); };
+const setMine = (c, i) => { if (i<=0) delete D.custom[c.id]; else D.custom[c.id]=algList(c)[i].alg; dropAlso(c, algOf(c)); save(); };
+// advanced (Settings, More than one alg per case): other algs you also use, often for other angles. Your main alg (Mine) is the one timers and drills use.
+const alsoOf = c => D.prefs.multi ? (D.also[c.id]||[]).filter(a=>a!==algOf(c)) : [];
+const myAlgs = c => [algOf(c), ...alsoOf(c)];
+function dropAlso(c, a){ const l = D.also[c.id]; if (!l) return; const i = l.indexOf(a); if (i>=0) l.splice(i,1); if (!l.length) delete D.also[c.id]; }
+function toggleAlso(c, a){ const l = D.also[c.id] || (D.also[c.id] = []); if (l.includes(a)) dropAlso(c, a); else if (l.length < 6) l.push(a); save(); }
 const tipOf = c => c.tip!==undefined ? c.tip : ((DATA.tips||{})[c.id]||[]).join(' · ');
 const spot = (c, center) => `<p class="spot"${center?' style="text-align:center"':''}><b>Spot it:</b> ${esc(tipOf(c))}</p>`;
 const setupOf = c => { const i=mineIdx(c), l=algList(c); if (i>=0 && l[i].setup) return l[i].setup; return setupFor(c.state, fitAlg(c.state, algOf(c))); };
@@ -3278,17 +3288,19 @@ function moreHTML(c){ const a=avg(c.id), cd=D.cards[c.id], nd=need(c), at=D.algt
       <input id="cus-${c.id}" value="${esc(D.custom[c.id]||'')}" placeholder="${c.alg}" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="row"><button data-act="savealg">Save</button>${D.custom[c.id]?'<button data-act="resetalg">Reset to default</button>':''}<span class="msg" aria-live="polite"></span></div>`; }
 // ---- alg parts (triggers and algs you know inside an alg) ----
-const partsX = () => [...CASES.filter(c=>status(c.id)!=='new').map(c=>AlgParts.mk(c.full, algOf(c), c.id)), ...CASES.filter(c=>c.g==='CLL'||c.g==='Ortega').map(c=>AlgParts.mk(c.full, c.alg, c.id))].filter(e=>e.t.length>=5);
+const partsX = () => [...CASES.filter(c=>status(c.id)!=='new').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.full, a, c.id))), ...CASES.filter(c=>c.g==='CLL'||c.g==='Ortega').map(c=>AlgParts.mk(c.full, c.alg, c.id))].filter(e=>e.t.length>=5);
 AlgParts.setExtra('app2', partsX);
-AlgParts.setKnown('2', () => CASES.filter(c=>isOn(status(c.id))).map(c=>AlgParts.mk(c.full, algOf(c), c.id)));
+AlgParts.setKnown('2', () => CASES.filter(c=>isOn(status(c.id))).flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.full, a, c.id))));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
-const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, c.id, '2');
+const algSugg = c => status(c.id)==='mastered' ? null : AlgParts.suggest(algList(c), algOf(c), moveCount, c.id, '2');
 // Learn cards: at a glance, which algs you know are inside this one
-const knowLine = c => { const t = AlgParts.glance(c, algOf(c), algList(c), moveCount, '2'); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
+// your other algs that aren't in the list (typed in with Add as another)
+const otherMine = c => { const l = alsoOf(c).filter(a=>!algList(c).some(x=>x.alg===a)); return l.length ? `<div class="altitem"><div class="althead"><b>Also yours</b></div>${l.map(a=>`<div class="altrow"><code>${esc(a)}</code><button data-alsodel="${esc(a)}" aria-label="Remove ${esc(a)}">Remove</button></div>`).join('')}</div>` : ''; };
+const knowLine = c => { if (status(c.id)==='mastered') return ''; const t = AlgParts.glance(c, algOf(c), algList(c), moveCount, '2'); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
 // shows the Did you mean fixes under the Save row (or clears them)
 const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
   if (!el){ el = document.createElement('div'); el.className = 'apfixwrap'; row.after(el); } el.innerHTML = AlgFix.html(fx); };
-const knownAlgs = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>({name:c.full, nick:c.nick && c.nick!==c.full ? c.nick : '', alg:algOf(c)})).filter(k=>AlgParts.toks(k.alg).length>=5);
+const knownAlgs = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>({name:c.full, nick:c.nick && c.nick!==c.full ? c.nick : '', alg:a}))).filter(k=>AlgParts.toks(k.alg).length>=5);
 // ---- case page: everything about one case, on its own page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
@@ -3308,12 +3320,13 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
       ${nd.tier?`<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER_NAME[nd.tier]}</b>${nd.why?' · '+esc(nd.why):''}${esc(shortHint(c, nd))}</span>`:''}
       <div class="cstats">${stat('Case avg', a?a.toFixed(2)+'s':'–')}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}</div>${ctimesHTML(c)}${rtimesHTML(c)}</div>
     <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">Tap Mine on the alg you use. It replaces the default everywhere.</span>${!mainP ? togB : ''}
-      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button></div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}</div>
+      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-also="${i}" class="${alsoOf(c).includes(x.alg)?'also':''}" aria-pressed="${alsoOf(c).includes(x.alg)}">${alsoOf(c).includes(x.alg)?'✓ Also':'Also'}</button>` : ''}</div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}</div>
+      ${otherMine(c)}
       <div class="srow"><label class="slabel" for="cus">Your own algorithm</label>
         <input id="cus" class="textin mono" value="${esc(D.custom[c.id]||'')}" placeholder="${c.alg}" autocomplete="off" autocapitalize="off" spellcheck="false">
         ${AlgParts.editorHTML(knownAlgs(), c.id)}
         ${D.custom[c.id] && mineIdx(c)<0 && at[D.custom[c.id]] ? algAvg(D.custom[c.id]) : ''}
-        <div class="row"><button class="btn alt sm" data-act="savealg">Save</button>${D.custom[c.id]?'<button class="btn alt sm" data-act="resetalg">Reset to default</button>':''}<span class="msg" id="cusMsg" aria-live="polite"></span></div></div></div>
+        <div class="row"><button class="btn alt sm" data-act="savealg">Save</button>${D.prefs.multi?'<button class="btn alt sm" data-act="savealso">Add as another</button>':''}${D.custom[c.id]?'<button class="btn alt sm" data-act="resetalg">Reset to default</button>':''}<span class="msg" id="cusMsg" aria-live="polite"></span></div></div></div>
     <div class="setgroup"><span class="glabel">Fingertricks for your alg</span>${ftHTML(algOf(c))}</div>
     <div class="setgroup"><label class="glabel" for="cnote">Your notes</label>
       <textarea id="cnote" class="textin" rows="3" maxlength="400" placeholder="Fingertricks, regrips, what to look for…">${esc(D.notes[c.id]||'')}</textarea>
@@ -3351,10 +3364,16 @@ $('#caseBody').addEventListener('toggle', e=>{ if (e.target.classList && e.targe
 $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) return;
   const al=e.target.closest('[data-alt]'); if(al){ Viewer.open(c, +al.dataset.alt); return; }
   const mn=e.target.closest('[data-mine]'); if(mn){ setMine(c, +mn.dataset.mine); renderCasePage(); return; }
+  const ao=e.target.closest('[data-also]'); if(ao){ toggleAlso(c, algList(c)[+ao.dataset.also].alg); renderCasePage(); return; }
+  const ad=e.target.closest('[data-alsodel]'); if(ad){ dropAlso(c, ad.dataset.alsodel); save(); renderCasePage(); return; }
   const rdl=e.target.closest('[data-rdel]'); if(rdl){ delRecog(c, +rdl.dataset.rdel); const nb=$(`#caseBody [data-rdel="${Math.max(0,+rdl.dataset.rdel-1)}"]`)||$('#caseBody .rtimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const td=e.target.closest('[data-tdel]'); if(td){ delCaseTime(c, +td.dataset.tdel); const nb=$(`#caseBody [data-tdel="${Math.max(0,+td.dataset.tdel-1)}"]`)||$('#caseBody .ctimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const b=e.target.closest('[data-act]'); if(!b) return;
   if (b.dataset.act==='status'){ const nx=NEXT_ST[status(c.id)]; D.status[c.id]=nx; stChanged(c.id); save(); b.className='status '+nx; b.textContent=nx; }
+  if (b.dataset.act==='savealso'){ const v=$('#cus').value.trim(), m=$('#cusMsg');
+    if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
+    if(validAlg(c.state,v,c.set)){ if (v!==algOf(c)) toggleAlso(c, v); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent='Added. It solves this case.'; }
+    else { const fx = AlgFix.find(v, a=>validAlg(c.state,a,c.set), ['R','U','F','L','D','B']); m.className='msg err'; m.textContent="That doesn't solve this case."; fixBox(fx); } }
   if (b.dataset.act==='savealg'){ const v=$('#cus').value.trim(), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
     if(validAlg(c.state,v,c.set)){ D.custom[c.id]=v; save(); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent='Saved. It solves this case.'; }
@@ -3413,7 +3432,7 @@ let bkArmed=false;
 const bkReset=()=>{ bkArmed=false; $('#bkRestore').textContent='Restore'; };
 $('#bkIn').addEventListener('input', ()=>{ bkReset(); $('#bkMsg').textContent=''; });
 function restoreFrom(obj){ const keepStamp = D.stamp; for (const k of Object.keys(D)) delete D[k];
-  Object.assign(D, {v:2,status:{},lrn:{},times:{},cards:{},custom:{},cstat:{},recog:{},notes:{},atimes:{},daily:null,ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
+  Object.assign(D, {v:2,status:{},lrn:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},daily:null,ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
   const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'More'})[p]).join(' and ');
@@ -4340,7 +4359,7 @@ const applyTheme = () => { const t = D.prefs.theme; if (t==='light' || t==='dark
 applyTheme();
 function renderSettings(){
   $('#gTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
-  $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
+  $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gMulti').checked = !!D.prefs.multi; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
   const comp = !!((D.sessions||[]).find(x=>x.id===D.cur)||{}).comp, ib = $('#sInsp');
   ib.checked = comp || !!D.prefs.insp; ib.disabled = comp; ib.closest('label').classList.toggle('off', comp);
   $('#sInspNote').textContent = comp ? 'On for this Competition session. Switch to a Practice session to change it.' : 'For practice solves. Competition sessions always use it.';
@@ -4348,6 +4367,7 @@ function renderSettings(){
 $('#gTheme').addEventListener('click', e=>{ const b=e.target.closest('[data-th]'); if(!b) return; D.prefs.theme=b.dataset.th; shareSet('theme'); applyTheme(); renderSettings(); });
 $('#gWake').addEventListener('change', ()=>{ D.prefs.wake=$('#gWake').checked; shareSet('wake'); });
 $('#gAnim').addEventListener('change', ()=>{ D.prefs.anim=$('#gAnim').checked; shareSet('anim'); CubeLab.applyAnim(); });
+$('#gMulti').addEventListener('change', ()=>{ D.prefs.multi=$('#gMulti').checked; shareSet('multi'); });
 $('#gAlerts').addEventListener('change', ()=>{ D.prefs.alerts=$('#gAlerts').checked; shareSet('alerts'); });
 $('#setDone').addEventListener('click', ()=>{ location.hash = '#' + (lastTab || 'learn'); });
 // ---------- per-tab help ----------
@@ -5491,9 +5511,9 @@ CASES.forEach(c=>{ if (c.g==='ZBLL') Object.defineProperty(c, 'tip', {configurab
   else if (!c.tip) c.tip = (c.nick ? c.nick+'. ' : '') + autoTip(c); });
 // storage
 const K='cube-lab-333-v1';
-const D = {v:1,status:{},times:{},cards:{},custom:{},cstat:{},recog:{},notes:{},atimes:{},rd:{n:0,c:0}};
+const D = {v:1,status:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},rd:{n:0,c:0}};
 function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.isArray(x);
-  for (const f of ['status','times','cards','custom','cstat','recog','notes','atimes','algt','act','atk','crs','prac']) if (!isObj(o[f])) o[f] = {};
+  for (const f of ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac']) if (!isObj(o[f])) o[f] = {};
   // a few algs used to be stored with a doubled turn (U U, U' U'): move saved choices and per-alg times to the fixed text
   { const FIX = {"F' U' F U U F' U' F U F' U' F": "F' U' F U2 F' U' F U F' U' F", "y' R' U' R U U R' U' R U R' U' R": "y' R' U' R U2 R' U' R U R' U' R", "R U R' U' U' R U R' U' R U R'": "R U R' U2 R U R' U' R U R'"};
     for (const [id, a] of Object.entries(o.custom)) if (FIX[a]) o.custom[id] = FIX[a];
@@ -5519,6 +5539,8 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   const counts = (v, keys) => { for (const a of Object.keys(v)) if (!num(v[a])) delete v[a]; for (const a of keys) if (!num(v[a])) v[a] = 0; };
   for (const [k,v] of Object.entries(o.status)) if (!['new','learning','learned','mastered'].includes(v)) delete o.status[k];
   for (const [k,v] of Object.entries(o.custom)){ let ok = v.length <= 300; if (ok) try { Cube.parse(v); } catch(e){ ok = false; } if (!ok) delete o.custom[k]; }
+  for (const [k,v] of Object.entries(o.also)){ if (!Array.isArray(v)){ delete o.also[k]; continue; }
+    o.also[k] = [...new Set(v.filter(a=>{ if (typeof a!=='string' || a.length > 300) return false; try { Cube.parse(a); return true; } catch(e){ return false; } }))].slice(0, 6); if (!o.also[k].length) delete o.also[k]; }
   for (const [k,v] of Object.entries(o.notes)) if (v.length > 2000) o.notes[k] = v.slice(0, 2000);
   for (const v of Object.values(o.cstat)) counts(v, ['n','d']);
   if (!isObj(o.prefs)) o.prefs = {};
@@ -5571,7 +5593,7 @@ applyZB();
 let storeWarned = false;
 const writeLocal = () => { try { localStorage.setItem(K, JSON.stringify(D)); }
   catch(e){ if (!storeWarned){ storeWarned = true; setTimeout(()=>{ try { Toast.show("This browser's storage is full, so progress isn't saving. Back up from Settings, or free up space."); } catch(e2){} }, 1500); } } };
-const KEYED = ['status','times','cards','custom','cstat','recog','notes','atimes','algt','act','atk','crs','prac'];
+const KEYED = ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac'];
 const SINGLE = ['prefs','rd','ol','recent','cur','daily'];
 function keysOf(o){ const m = {};
   for (const f of KEYED) for (const id of Object.keys(o[f]||{})) m[f+':'+id] = JSON.stringify(o[f][id]);
@@ -5807,7 +5829,12 @@ function renderProgress(){
 const algList = c => [{n:1, alg:c.alg, src:c.src}, ...c.alts.map((a,i)=>({n:i+2, alg:a.alg, src:a.src}))];
 const mineIdx = c => { const m=D.custom[c.id]; if(!m) return 0; return algList(c).findIndex(x=>x.alg===m); };
 const mineTag = c => { const i=mineIdx(c); return !D.custom[c.id] ? '' : i>=0 ? `Your alg · Alg ${i+1}` : 'Your own alg'; };
-const setMine = (c, i) => { if (i<=0) delete D.custom[c.id]; else D.custom[c.id]=algList(c)[i].alg; save(); };
+const setMine = (c, i) => { if (i<=0) delete D.custom[c.id]; else D.custom[c.id]=algList(c)[i].alg; dropAlso(c, algOf(c)); save(); };
+// advanced (Settings, More than one alg per case): other algs you also use, often for other angles. Your main alg (Mine) is the one timers and drills use.
+const alsoOf = c => D.prefs.multi ? (D.also[c.id]||[]).filter(a=>a!==algOf(c)) : [];
+const myAlgs = c => [algOf(c), ...alsoOf(c)];
+function dropAlso(c, a){ const l = D.also[c.id]; if (!l) return; const i = l.indexOf(a); if (i>=0) l.splice(i,1); if (!l.length) delete D.also[c.id]; }
+function toggleAlso(c, a){ const l = D.also[c.id] || (D.also[c.id] = []); if (l.includes(a)) dropAlso(c, a); else if (l.length < 6) l.push(a); save(); }
 const tipOf = c => c.tip || '';
 const spot = (c, center) => `<p class="spot"${center?' style="text-align:center"':''}><b>Spot it:</b> ${esc(tipOf(c))}</p>`;
 // setup from solved = the alg run backwards (after any top turn it needs)
@@ -5919,17 +5946,19 @@ function caseCard(c){
   </article>`;
 }
 // ---- alg parts (triggers and algs you know inside an alg) ----
-const partsX = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.nick||c.full, algOf(c), canon(c))).filter(e=>e.t.length>=5);
+const partsX = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))).filter(e=>e.t.length>=5);
 AlgParts.setExtra('app3', partsX);
-AlgParts.setKnown('3', () => CASES.filter(c=>isOn(status(c.id)) && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.nick||c.full, algOf(c), canon(c))));
+AlgParts.setKnown('3', () => CASES.filter(c=>isOn(status(c.id)) && c.g!=='F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
-const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, canon(c), '3');
+const algSugg = c => status(c.id)==='mastered' ? null : AlgParts.suggest(algList(c), algOf(c), moveCount, canon(c), '3');
 // Learn cards: at a glance, which algs you know are inside this one
-const knowLine = c => { const t = AlgParts.glance({id:canon(c)}, algOf(c), algList(c), moveCount, '3'); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
+// your other algs that aren't in the list (typed in with Add as another)
+const otherMine = c => { const l = alsoOf(c).filter(a=>!algList(c).some(x=>x.alg===a)); return l.length ? `<div class="altitem"><div class="althead"><b>Also yours</b></div>${l.map(a=>`<div class="altrow"><code>${esc(a)}</code><button data-alsodel="${esc(a)}" aria-label="Remove ${esc(a)}">Remove</button></div>`).join('')}</div>` : ''; };
+const knowLine = c => { if (status(c.id)==='mastered') return ''; const t = AlgParts.glance({id:canon(c)}, algOf(c), algList(c), moveCount, '3'); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
 // shows the Did you mean fixes under the Save row (or clears them)
 const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
   if (!el){ el = document.createElement('div'); el.className = 'apfixwrap'; row.after(el); } el.innerHTML = AlgFix.html(fx); };
-const knownAlgs = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>({name:c.full, nick:c.nick && c.nick!==c.full ? c.nick : '', alg:algOf(c)})).filter(k=>AlgParts.toks(k.alg).length>=5);
+const knownAlgs = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>({name:c.full, nick:c.nick && c.nick!==c.full ? c.nick : '', alg:a}))).filter(k=>AlgParts.toks(k.alg).length>=5);
 // ---- case page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
@@ -5952,12 +5981,13 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
       ${nd.tier?`<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER_NAME[nd.tier]}</b>${nd.why?' · '+esc(nd.why):''}${esc(shortHint(c, nd))}</span>`:''}
       <div class="cstats">${stat('Case avg', a?a.toFixed(2)+'s':'–')}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}</div>${ctimesHTML(c)}${rtimesHTML(c)}</div>
     <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">Tap Mine on the alg you use. It replaces the default everywhere.</span>${!mainP ? togB : ''}
-      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button></div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}</div>
+      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-also="${i}" class="${alsoOf(c).includes(x.alg)?'also':''}" aria-pressed="${alsoOf(c).includes(x.alg)}">${alsoOf(c).includes(x.alg)?'✓ Also':'Also'}</button>` : ''}</div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}</div>
+      ${otherMine(c)}
       <div class="srow"><label class="slabel" for="cus3">Your own algorithm</label>
         <input id="cus3" class="textin mono" value="${esc(D.custom[c.id] && mineIdx(c)<0 ? D.custom[c.id] : '')}" placeholder="${esc(c.alg)}" autocomplete="off" autocapitalize="off" spellcheck="false">
         ${AlgParts.editorHTML(knownAlgs(), canon(c))}
         ${D.custom[c.id] && mineIdx(c)<0 && at[D.custom[c.id]] ? algAvg(D.custom[c.id]) : ''}
-        <div class="row"><button class="btn alt sm" data-act="savealg">Save</button>${D.custom[c.id]?'<button class="btn alt sm" data-act="resetalg">Reset to default</button>':''}<span class="msg" id="cusMsg" aria-live="polite"></span></div></div></div>
+        <div class="row"><button class="btn alt sm" data-act="savealg">Save</button>${D.prefs.multi?'<button class="btn alt sm" data-act="savealso">Add as another</button>':''}${D.custom[c.id]?'<button class="btn alt sm" data-act="resetalg">Reset to default</button>':''}<span class="msg" id="cusMsg" aria-live="polite"></span></div></div></div>
     <div class="setgroup"><span class="glabel">Fingertricks for your alg</span>${ftHTML(algOf(c))}</div>
     <div class="setgroup"><label class="glabel" for="cnote3">Your notes</label>
       <textarea id="cnote3" class="textin" rows="3" maxlength="400" placeholder="Fingertricks, regrips, what to look for…">${esc(D.notes[c.id]||'')}</textarea>
@@ -5995,10 +6025,16 @@ $('#caseBody').addEventListener('toggle', e=>{ if (e.target.classList && e.targe
 $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) return;
   const al=e.target.closest('[data-alt]'); if(al){ Viewer.open(c, +al.dataset.alt); return; }
   const mn=e.target.closest('[data-mine]'); if(mn){ setMine(c, +mn.dataset.mine); renderCasePage(); return; }
+  const ao=e.target.closest('[data-also]'); if(ao){ toggleAlso(c, algList(c)[+ao.dataset.also].alg); renderCasePage(); return; }
+  const ad=e.target.closest('[data-alsodel]'); if(ad){ dropAlso(c, ad.dataset.alsodel); save(); renderCasePage(); return; }
   const rdl=e.target.closest('[data-rdel]'); if(rdl){ delRecog(c, +rdl.dataset.rdel); const nb=$(`#caseBody [data-rdel="${Math.max(0,+rdl.dataset.rdel-1)}"]`)||$('#caseBody .rtimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const td=e.target.closest('[data-tdel]'); if(td){ delCaseTime(c, +td.dataset.tdel); const nb=$(`#caseBody [data-tdel="${Math.max(0,+td.dataset.tdel-1)}"]`)||$('#caseBody .ctimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const b=e.target.closest('[data-act]'); if(!b) return;
   if (b.dataset.act==='status'){ const nx=NEXT_ST[status(c.id)]; D.status[c.id]=nx; stChanged(c.id); save(); b.className='status '+nx; b.textContent=nx; renderProgress(); }
+  if (b.dataset.act==='savealso'){ const v=$('#cus3').value.trim(), m=$('#cusMsg');
+    if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
+    if(validAlg(c,v)){ if (v!==algOf(c)) toggleAlso(c, v); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent='Added. It solves this case.'; }
+    else { const fx = AlgFix.find(v, a=>validAlg(c,a), ['R','U','F','L','D','B','r','l','u','f','M','S']); m.className='msg err'; m.textContent="That doesn't solve this case."; fixBox(fx); } }
   if (b.dataset.act==='savealg'){ const v=$('#cus3').value.trim(), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
     if(validAlg(c,v)){ D.custom[c.id]=v; save(); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent='Saved. It solves this case.'; }
@@ -6052,7 +6088,7 @@ let bkArmed=false;
 const bkReset=()=>{ bkArmed=false; $('#bkRestore').textContent='Restore'; };
 $('#bkIn3').addEventListener('input', ()=>{ bkReset(); $('#bkMsg').textContent=''; });
 function restoreFrom(obj){ const keepStamp = D.stamp; for (const k of Object.keys(D)) delete D[k];
-  Object.assign(D, {v:1,status:{},lrn:{},times:{},cards:{},custom:{},cstat:{},recog:{},notes:{},atimes:{},daily:null,rd:{n:0,c:0},ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
+  Object.assign(D, {v:1,status:{},lrn:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},daily:null,rd:{n:0,c:0},ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn3').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
   const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'More'})[p]).join(' and ');
@@ -7262,13 +7298,14 @@ function renderSettings(){
   $('#gTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
   $('#gCN').checked = cnOn(); $('#gZB').checked = zbOn(); $('#gZBRow').hidden = isRoux(); $('#gEOLRRow').hidden = !isRoux(); $('#gEOLR').checked = !!D.prefs.eolr;
   $('#gMethod').innerHTML = [['cfop','CFOP'],['roux','Roux']].map(([v,l])=>`<button aria-pressed="${(isRoux()?'roux':'cfop')===v}" data-gm="${v}">${l}</button>`).join('');
-  $('#gMethodNote').textContent = isRoux() ? 'Learn, Cards and Drill show CMLL and LSE, with first- and second-block drills; One-look predicts CMLL and Auto solve uses Roux. New solves are labeled Roux and split into first block, second block, CMLL and LSE. Your CFOP progress is kept.' : 'Learn, Cards and Drill show PLL, OLL and F2L. Switch to Roux for CMLL and Roux splits. Progress for each method is kept.'; $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
+  $('#gMethodNote').textContent = isRoux() ? 'Learn, Cards and Drill show CMLL and LSE, with first- and second-block drills; One-look predicts CMLL and Auto solve uses Roux. New solves are labeled Roux and split into first block, second block, CMLL and LSE. Your CFOP progress is kept.' : 'Learn, Cards and Drill show PLL, OLL and F2L. Switch to Roux for CMLL and Roux splits. Progress for each method is kept.'; $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gMulti').checked = !!D.prefs.multi; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
   const comp = !!((D.sessions||[]).find(x=>x.id===D.cur)||{}).comp, ib = $('#sInsp');
   ib.checked = comp || !!D.prefs.insp; ib.disabled = comp; ib.closest('label').classList.toggle('off', comp);
   $('#sInspNote').textContent = comp ? 'On for this Competition session. Switch to a Practice session to change it.' : 'For practice solves. Competition sessions always use it.'; }
 $('#gTheme').addEventListener('click', e=>{ const b=e.target.closest('[data-th]'); if(!b) return; D.prefs.theme=b.dataset.th; shareSet('theme'); applyTheme(); renderSettings(); });
 $('#gWake').addEventListener('change', ()=>{ D.prefs.wake=$('#gWake').checked; shareSet('wake'); });
 $('#gAnim').addEventListener('change', ()=>{ D.prefs.anim=$('#gAnim').checked; shareSet('anim'); CubeLab.applyAnim(); });
+$('#gMulti').addEventListener('change', ()=>{ D.prefs.multi=$('#gMulti').checked; shareSet('multi'); });
 $('#gCN').addEventListener('change', ()=>{ D.prefs.cn=$('#gCN').checked; shareSet('cn'); tCase=null; rd=null; cardCur=null; });
 $('#gAlerts').addEventListener('change', ()=>{ D.prefs.alerts=$('#gAlerts').checked; shareSet('alerts'); });
 $('#gMethod').addEventListener('click', e=>{ const b=e.target.closest('[data-gm]'); if(!b || b.dataset.gm===(isRoux()?'roux':'cfop') || busy()) return; D.prefs.method=b.dataset.gm; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
