@@ -799,6 +799,30 @@ def main():
             check(b.get('ORT-OLL-2') and a.get('OLL-26') == b['ORT-OLL-2'] and a.get('2LK-CO-antisune') == b['ORT-OLL-2'], f'Anti-Sune linked: {b.get("ORT-OLL-2")}, {a.get("OLL-26")}, {a.get("2LK-CO-antisune")}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_backup_new():
+            # everything added for alg parts survives a backup code: Also algs, the multi-alg and parts switches, linked statuses, custom algs
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            pg.goto(site.url + '#case-OLL-37'); time.sleep(1)
+            pg.evaluate("""() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prefs.multi = true; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }""")
+            pg.reload(); time.sleep(1.5)
+            visible(pg, '#caseBody [data-act="status"]').click(); time.sleep(0.3)
+            visible(pg, '#app3 [data-also="1"]').click(); time.sleep(0.3)
+            visible(pg, '#caseBody [data-act="parts"]').click(); time.sleep(0.3)
+            pg.goto(site.url + '#case-OLL-27'); time.sleep(1); visible(pg, '#caseBody [data-act="status"]').click(); time.sleep(0.3)
+            visible(pg, '#cus3').fill("U R U R' U R U2 R'"); visible(pg, '#app3 [data-act="savealg"]').click(); time.sleep(1.2)
+            code = pg.evaluate("CubeLab.backupCode()"); ctx.close()
+            ctx2 = r.context(); pg2 = r.page(ctx2, site.url); open_puzzle(pg2, '3'); time.sleep(0.5)
+            pg2.evaluate("async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))", code); time.sleep(1.5)
+            pg2.reload(); time.sleep(1.5)
+            d3 = pg2.evaluate("JSON.parse(localStorage.getItem('cube-lab-333-v1'))"); d2 = pg2.evaluate("JSON.parse(localStorage.getItem('cll-lab-v1'))")
+            check(d3['prefs'].get('multi') is True, 'multi-alg switch restored')
+            check(d3.get('also', {}).get('OLL-37') == ["F R U' R' U' R U R' F'"], f"Also alg restored: {d3.get('also')}")
+            check(d3['prefs'].get('parts') is True and pg2.evaluate("localStorage.getItem('cube-lab-parts')") == '1', 'Show parts switch restored')
+            check(d3['custom'].get('OLL-27') == "U R U R' U R U2 R'", f"custom alg restored: {d3['custom'].get('OLL-27')}")
+            s27 = d3['status'].get('OLL-27')
+            check(s27 and d3['status'].get('2LK-CO-sune') == s27 and d2['status'].get('ORT-OLL-1') == s27, f"linked statuses restored: {s27}, {d3['status'].get('2LK-CO-sune')}, {d2['status'].get('ORT-OLL-1')}")
+            check(not ctx2.errors, f'page errors: {ctx2.errors}'); ctx2.close()
+
         for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
@@ -813,7 +837,8 @@ def main():
                          ('hostile backups are repaired and cannot run code', t_hostile_backup),
                          ('premium: sliding choices, Details and back, quick timer keys, worker sources, no outside requests', t_premium),
                          ('alg parts: Y perm, Spotted chameleon, trigger buttons, both puzzles', t_parts),
-                         ('linked statuses: OCLL, 2-look and Ortega move together', t_linked)]:
+                         ('linked statuses: OCLL, 2-look and Ortega move together', t_linked),
+                         ('backup keeps Also algs, switches, custom algs and linked statuses', t_backup_new)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()

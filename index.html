@@ -1820,7 +1820,7 @@ const CubeLab = (() => {
   function watch(){ for (const r of Object.values(roots)){ r.querySelectorAll('.timer').forEach(t => timerObs.observe(t, {attributes:true, attributeFilter:['class'], attributeOldValue:true})); const sl = r.querySelector('#sLast'); if (sl) lastObs.observe(sl, {childList:true, subtree:true, characterData:true}); } }
 
   // practice settings are shared: the most recently changed value wins and is copied to the other puzzle
-  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim', 'multi'];
+  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim', 'multi', 'parts'];
   function syncShared(){ const list = Object.entries(apps); if (list.length < 2) return; const dirty = new Set();
     for (const k of SHARED){ let best = null;
       for (const [pz, a] of list){ const p = a.prefs(), t = (p.sharedT || {})[k] || 0; if (!best || t > best.t || (t === best.t && pz === cur)) best = {t, v:p[k], pz}; }
@@ -3405,7 +3405,7 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
     else { const fx = AlgFix.find(v, a=>validAlg(c.state,a,c.set), ['R','U','F','L','D','B']);
       m.className='msg err'; m.textContent = fx.length ? "That doesn't solve this case." : "That doesn't solve this case. Check the notation (R U R' U2…)."; fixBox(fx); } }
   if (b.dataset.act==='resetalg'){ delete D.custom[c.id]; save(); renderCasePage(); }
-  if (b.dataset.act==='parts'){ AlgParts.setOn(!AlgParts.on); renderCasePage(); const t=$('#caseBody [data-act="parts"]'); if(t) t.focus({preventScroll:true}); }
+  if (b.dataset.act==='parts'){ AlgParts.setOn(!AlgParts.on); D.prefs.parts = AlgParts.on; shareSet('parts'); renderCasePage(); const t=$('#caseBody [data-act="parts"]'); if(t) t.focus({preventScroll:true}); }
   if (b.dataset.act==='savenote'){ const v=$('#cnote').value.trim().slice(0,400); if(v) D.notes[c.id]=v; else delete D.notes[c.id]; save(); const m=$('#noteMsg'); m.className='msg ok'; m.textContent=v?'Saved.':'Notes cleared.'; }
 });
 $('#learnSets').addEventListener('click', e=>{ const l=e.target.closest('a.morelink'); if(!l) return; e.preventDefault(); openCase(l.closest('.case').dataset.id); });
@@ -3457,7 +3457,7 @@ let bkArmed=false;
 const bkReset=()=>{ bkArmed=false; $('#bkRestore').textContent='Restore'; };
 $('#bkIn').addEventListener('input', ()=>{ bkReset(); $('#bkMsg').textContent=''; });
 function restoreFrom(obj){ const keepStamp = D.stamp; for (const k of Object.keys(D)) delete D[k];
-  Object.assign(D, {v:2,status:{},lrn:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},daily:null,ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
+  Object.assign(D, {v:2,status:{},lrn:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},daily:null,ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
   const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'More'})[p]).join(' and ');
@@ -6093,7 +6093,7 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
     else { const fx = AlgFix.find(v, a=>validAlg(c,a), ['R','U','F','L','D','B','r','l','u','f','M','S']);
       m.className='msg err'; m.textContent = fx.length ? "That doesn't solve this case." : "That doesn't solve this case. Check the notation (R U R' U2, M, r, x…)."; fixBox(fx); } }
   if (b.dataset.act==='resetalg'){ delete D.custom[c.id]; save(); renderCasePage(); }
-  if (b.dataset.act==='parts'){ AlgParts.setOn(!AlgParts.on); renderCasePage(); const t=$('#caseBody [data-act="parts"]'); if(t) t.focus({preventScroll:true}); }
+  if (b.dataset.act==='parts'){ AlgParts.setOn(!AlgParts.on); D.prefs.parts = AlgParts.on; shareSet('parts'); renderCasePage(); const t=$('#caseBody [data-act="parts"]'); if(t) t.focus({preventScroll:true}); }
   if (b.dataset.act==='savenote'){ const v=$('#cnote3').value.trim().slice(0,400); if(v) D.notes[c.id]=v; else delete D.notes[c.id]; save(); const m=$('#noteMsg'); m.className='msg ok'; m.textContent=v?'Saved.':'Notes cleared.'; }
 });
 // ---- learn ----
@@ -6140,7 +6140,7 @@ let bkArmed=false;
 const bkReset=()=>{ bkArmed=false; $('#bkRestore').textContent='Restore'; };
 $('#bkIn3').addEventListener('input', ()=>{ bkReset(); $('#bkMsg').textContent=''; });
 function restoreFrom(obj){ const keepStamp = D.stamp; for (const k of Object.keys(D)) delete D[k];
-  Object.assign(D, {v:1,status:{},lrn:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},daily:null,rd:{n:0,c:0},ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
+  Object.assign(D, {v:1,status:{},lrn:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},daily:null,rd:{n:0,c:0},ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn3').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
   const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'More'})[p]).join(' and ');
