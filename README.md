@@ -34,7 +34,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - A target time for each session, a chart for each session, and a chart of your best and average for each day.
 - On the 3x3, each solve keeps the method it was timed with (CFOP or Roux). Sessions hold both; once you use Roux, an All / CFOP / Roux switch picks which solves the stats, charts and list count, and the method goes into the csTimer comment and comes back on import.
 - An auto solver that shows a step-by-step solution for any scramble.
-- Alg parts: Show parts on a case page splits each alg into the triggers and algs inside it, like the Y perm as OLL 37's second alg followed by Shoelaces (Sexy, then Sledge), or Spotted chameleon as S' (Shoelaces) U S. When you type your own alg, buttons insert Sexy, Reverse sexy, Sledge or Hedge, and Known algs inserts any alg you've marked learning or better.
+- Alg parts: Show parts on a case page splits each alg into the triggers and algs inside it, like the Y perm as Mounted fish (Alg 2) followed by Shoelaces (Sexy, then Sledge), or Spotted chameleon as S' (Shoelaces) U S. When you type your own alg, buttons insert Sexy, Reverse sexy, Sledge or Hedge, and Known algs inserts any alg you've marked learning or better.
 - Status filters in the case timer, flashcards, and recognition drill, so you can train any mix of unlearned, learning, learned, and mastered cases.
 - Color neutral mode, which uses every color in case scrambles and practice modes.
 - Backup and restore that moves all of your progress to another device: a 6-character code that lasts 24 hours, a backup file to send by AirDrop or Messages, or a full code to copy (the file and full code work offline).
