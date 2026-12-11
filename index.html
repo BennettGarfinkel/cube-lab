@@ -180,6 +180,7 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 .aplist button:last-child{border-bottom:0}
 .aplist b{font-size:12px}.aplist code{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
 .apprev{display:flex;flex-direction:column;gap:4px}.apprev:empty{display:none}
+.apsug{font-size:12px;color:var(--ink)}.apsug b{color:var(--good);font-weight:700;margin-right:4px}
 
 .msg{font-size:12px}.msg.ok{color:var(--good)}.msg.err{color:var(--bad)}
 .card-stage{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 16px}
@@ -1608,8 +1609,26 @@ const AlgParts = (() => {
   ['input','keyup','click','select'].forEach(ev=>document.addEventListener(ev, e=>{ const t = e.target; if (!t || !t.matches) return;
     if (t.matches('.srow input.mono')){ caret.set(t, t.selectionStart ?? t.value.length); if (ev==='input') preview(t); }
     if (ev==='input' && t.matches('input.apq')){ const q = t.value.trim().toLowerCase(); t.parentNode.querySelectorAll('.aplist button').forEach(b=>{ b.hidden = !!q && !b.dataset.apn.includes(q) && !b.dataset.apins.toLowerCase().includes(q); }); } }, true));
-  const mk = (name, alg) => ({name, t:toks(alg), kind:'alg'});
-  return { toks, add, hand, mk, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
+  const mk = (name, alg, id) => ({name, t:toks(alg), kind:'alg', id});
+  // algs you've learned, from both puzzles (each registers its own), for suggesting alts built from them
+  const knownFor = {};
+  const knownAll = () => Object.values(knownFor).flatMap(f => { try { return f(); } catch(e){ return []; } });
+  // how much of an alg is algs you know: only your learned algs count (triggers alone never make a suggestion)
+  function knownCov(alg, K){ const t = toks(alg), n = t.length; if (!n) return {cov:0, names:[]};
+    const byFirst = {}; for (const e of K) if (e.t.length <= n) (byFirst[e.t[0]] = byFirst[e.t[0]] || []).push(e);
+    const f = new Array(n+1).fill(0), pick = new Array(n).fill(null);
+    for (let i = n-1; i >= 0; i--){ f[i] = f[i+1];
+      for (const e of byFirst[t[i]]||[]){ const L = e.t.length; if (i+L > n) continue; let ok = true; for (let j=1;j<L;j++) if (t[i+j]!==e.t[j]){ ok=false; break; }
+        if (ok && L + f[i+L] > f[i]){ f[i] = L + f[i+L]; pick[i] = e; } } }
+    const names = []; for (let i = 0; i < n;){ const e = pick[i]; if (e && f[i] === e.t.length + f[i+e.t.length]){ if (!names.includes(e.name)) names.push(e.name); i += e.t.length; } else i++; }
+    return {cov: f[0]/n, names}; }
+  // the listed alg that reuses the most of what you know: at least half its moves, clearly more than yours, at most 2 moves longer
+  function suggest(algs, mine, moves, selfId){ const K = knownAll().filter(e=>e.id!==selfId && e.t.length >= 5), base = knownCov(mine, K).cov, mm = moves(mine);
+    let best = null; algs.forEach(x => { if (x.alg === mine) return; const k = knownCov(x.alg, K), m = moves(x.alg);
+      if (k.cov >= .5 && k.cov >= base + .25 && m <= mm + 2 && (!best || k.cov > best.cov || (k.cov === best.cov && m < best.m))) best = {n:x.n, alg:x.alg, cov:k.cov, names:k.names, m}; });
+    return best; }
+  const sugText = s => { const nm = s.names.slice(0,2); return s.cov >= .99 && nm.length === 1 ? `It's the same as ${nm[0]}, which you know` : `Built from ${nm.join(' and ')}${s.names.length>2?' and more':''}, which you know`; };
+  return { toks, add, hand, mk, knownCov, suggest, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
 })();
 // one toast at a time, with an optional Undo
 const Toast = (() => { let el = null, t = 0, undoFn = null;
@@ -3135,7 +3154,7 @@ const lenOf = c => { const m = mvOf(c), u = needBase().mv[c.g]; return m && u ? 
 // a listed alg at least 2 moves shorter than the one you use
 const shorterAlt = c => { const mine = moveCount(algOf(c)); let best = null;
   algList(c).forEach(x => { const m = moveCount(x.alg); if (m && m <= mine - 2 && (!best || m < best.m)) best = {n:x.n, m}; }); return best; };
-const shortHint = (c, nd) => { if (!nd.long) return ''; const s = shorterAlt(c); return s ? ` · Alg ${s.n} is shorter at ${s.m} moves` : ''; };
+const shortHint = (c, nd) => { if (!nd.long) return ''; const k = algSugg(c); if (k) return ` · Try Alg ${k.n}: ${AlgParts.sugText(k).replace(/^./, x=>x.toLowerCase())}`; const s = shorterAlt(c); return s ? ` · Alg ${s.n} is shorter at ${s.m} moves` : ''; };
 const trendOf = t => { if (!t || t.length < 8) return 1; const last = t.slice(-4), prev = t.slice(-12, -4); const m = a => a.reduce((x,y)=>x+y,0)/a.length; return Math.min(1.2, Math.max(.85, m(last)/m(prev))); };
 function need(c, focus){ const B = needBase(), key = c.id + (focus||''); if (B.cache[key]) return B.cache[key];
   const clamp = x => Math.min(2.5, Math.max(.5, x)), parts = [];
@@ -3194,15 +3213,18 @@ function moreHTML(c){ const a=avg(c.id), cd=D.cards[c.id], nd=need(c), at=D.algt
       <input id="cus-${c.id}" value="${esc(D.custom[c.id]||'')}" placeholder="${c.alg}" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="row"><button data-act="savealg">Save</button>${D.custom[c.id]?'<button data-act="resetalg">Reset to default</button>':''}<span class="msg" aria-live="polite"></span></div>`; }
 // ---- alg parts (triggers and algs you know inside an alg) ----
-const partsX = () => CASES.filter(c=>status(c.id)!=='new').map(c=>AlgParts.mk(c.full, algOf(c))).filter(e=>e.t.length>=5);
+const partsX = () => [...CASES.filter(c=>status(c.id)!=='new').map(c=>AlgParts.mk(c.full, algOf(c))), ...CASES.filter(c=>c.g==='CLL'||c.g==='Ortega').map(c=>AlgParts.mk(c.full, c.alg))].filter(e=>e.t.length>=5);
 AlgParts.setExtra('app2', partsX);
+AlgParts.setKnown('2', () => CASES.filter(c=>isOn(status(c.id))).map(c=>AlgParts.mk(c.full, algOf(c), c.id)));
+// the alt that reuses algs you've learned (in either puzzle), if one stands out
+const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, c.id);
 const knownAlgs = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>({name:c.full, alg:algOf(c)})).filter(k=>AlgParts.toks(k.alg).length>=5);
 // ---- case page: everything about one case, on its own page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
   const algAvg = alg => { const t=at[alg]; return t && t.length ? `<span class="altt">Your avg: <b>${(t.slice(-12).reduce((x,y)=>x+y,0)/Math.min(12,t.length)).toFixed(2)}s</b> (${t.length} ${t.length===1?'try':'tries'})</span>` : ''; };
   const stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
-  const X = partsX(), mainP = AlgParts.has(algOf(c), X), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X));
+  const sg = algSugg(c), X = partsX(), mainP = AlgParts.has(algOf(c), X), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X));
   const togB = anyP ? `<button class="chip apt" data-act="parts" aria-pressed="${AlgParts.on}">${AlgParts.on?'Hide parts':'Show parts'}</button>` : '';
   const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X) ? AlgParts.html(alg, X) : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
   $('#caseBody').innerHTML = `
@@ -3216,7 +3238,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
       ${nd.tier?`<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER_NAME[nd.tier]}</b>${nd.why?' · '+esc(nd.why):''}${esc(shortHint(c, nd))}</span>`:''}
       <div class="cstats">${stat('Case avg', a?a.toFixed(2)+'s':'–')}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}</div>${ctimesHTML(c)}${rtimesHTML(c)}</div>
     <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">Tap Mine on the alg you use. It replaces the default everywhere.</span>${!mainP ? togB : ''}
-      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button></div>${pv(x.alg)}${algAvg(x.alg)}</div>`; }).join('')}</div>
+      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button></div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}</div>
       <div class="srow"><label class="slabel" for="cus">Your own algorithm</label>
         <input id="cus" class="textin mono" value="${esc(D.custom[c.id]||'')}" placeholder="${c.alg}" autocomplete="off" autocapitalize="off" spellcheck="false">
         ${AlgParts.editorHTML(knownAlgs())}
@@ -5766,7 +5788,7 @@ const lenOf = c => { const m = mvOf(c), u = needBase().mv[c.g]; return m && u ? 
 // a listed alg at least 2 moves shorter than the one you use
 const shorterAlt = c => { const mine = moveCount(algOf(c)); let best = null;
   algList(c).forEach(x => { const m = moveCount(x.alg); if (m && m <= mine - 2 && (!best || m < best.m)) best = {n:x.n, m}; }); return best; };
-const shortHint = (c, nd) => { if (!nd.long) return ''; const s = shorterAlt(c); return s ? ` · Alg ${s.n} is shorter at ${s.m} moves` : ''; };
+const shortHint = (c, nd) => { if (!nd.long) return ''; const k = algSugg(c); if (k) return ` · Try Alg ${k.n}: ${AlgParts.sugText(k).replace(/^./, x=>x.toLowerCase())}`; const s = shorterAlt(c); return s ? ` · Alg ${s.n} is shorter at ${s.m} moves` : ''; };
 const trendOf = t => { if (!t || t.length < 8) return 1; const last = t.slice(-4), prev = t.slice(-12, -4); const m = a => a.reduce((x,y)=>x+y,0)/a.length; return Math.min(1.2, Math.max(.85, m(last)/m(prev))); };
 function need(c, focus){ const B = needBase(), key = c.id + (focus||''); if (B.cache[key]) return B.cache[key];
   const clamp = x => Math.min(2.5, Math.max(.5, x)), parts = [];
@@ -5807,15 +5829,18 @@ function caseCard(c){
   </article>`;
 }
 // ---- alg parts (triggers and algs you know inside an alg) ----
-const partsX = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.full, algOf(c))).filter(e=>e.t.length>=5);
+const partsX = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.nick||c.full, algOf(c))).filter(e=>e.t.length>=5);
 AlgParts.setExtra('app3', partsX);
+AlgParts.setKnown('3', () => CASES.filter(c=>isOn(status(c.id)) && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.nick||c.full, algOf(c), c.id)));
+// the alt that reuses algs you've learned (in either puzzle), if one stands out
+const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, c.id);
 const knownAlgs = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>({name:c.full, alg:algOf(c)})).filter(k=>AlgParts.toks(k.alg).length>=5);
 // ---- case page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
   const algAvg = alg => { const t=at[alg]; return t && t.length ? `<span class="altt">Your avg: <b>${(t.slice(-12).reduce((x,y)=>x+y,0)/Math.min(12,t.length)).toFixed(2)}s</b> (${t.length} ${t.length===1?'try':'tries'})</span>` : ''; };
   const stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
-  const X = partsX(), mainP = AlgParts.has(algOf(c), X), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X));
+  const sg = algSugg(c), X = partsX(), mainP = AlgParts.has(algOf(c), X), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X));
   const togB = anyP ? `<button class="chip apt" data-act="parts" aria-pressed="${AlgParts.on}">${AlgParts.on?'Hide parts':'Show parts'}</button>` : '';
   const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X) ? AlgParts.html(alg, X) : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
   const second = c.g==='F2L' ? '' : `<div class="setgroup cs-iso"><span class="glabel">As you'll see it mid-solve</span><div class="row" style="justify-content:center"><div style="width:min(180px,48vw)">${isoSVG(c, c.state)}</div></div></div>`;
@@ -5832,7 +5857,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
       ${nd.tier?`<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER_NAME[nd.tier]}</b>${nd.why?' · '+esc(nd.why):''}${esc(shortHint(c, nd))}</span>`:''}
       <div class="cstats">${stat('Case avg', a?a.toFixed(2)+'s':'–')}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}</div>${ctimesHTML(c)}${rtimesHTML(c)}</div>
     <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">Tap Mine on the alg you use. It replaces the default everywhere.</span>${!mainP ? togB : ''}
-      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button></div>${pv(x.alg)}${algAvg(x.alg)}</div>`; }).join('')}</div>
+      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button></div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}</div>
       <div class="srow"><label class="slabel" for="cus3">Your own algorithm</label>
         <input id="cus3" class="textin mono" value="${esc(D.custom[c.id] && mineIdx(c)<0 ? D.custom[c.id] : '')}" placeholder="${esc(c.alg)}" autocomplete="off" autocapitalize="off" spellcheck="false">
         ${AlgParts.editorHTML(knownAlgs())}

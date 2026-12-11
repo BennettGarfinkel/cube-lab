@@ -709,6 +709,11 @@ def main():
             pg.goto(site.url + '#case-OLL-29'); time.sleep(1)
             sc = pg.evaluate("[...[...document.querySelectorAll('#caseBody')].find(x => x.offsetParent).querySelectorAll('.altitem .aparts')].map(e => e.textContent.replace(/\\s+/g, ' ').trim())")
             check(any(t.startswith("S'") and 'Shoelaces' in t and t.endswith('U S') for t in sc), f"Spotted chameleon S' (Shoelaces) U S: {sc}")
+            # knowing Shoelaces makes the alt built from it the suggested one
+            pg.evaluate("""() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.status = d.status || {}; d.status['OLL-33'] = 'learned'; delete d.status['OLL-29']; delete (d.custom||{})['OLL-29']; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }""")
+            pg.reload(); time.sleep(1.5)
+            sug = pg.evaluate("[...document.querySelectorAll('#app3 #caseBody .apsug')].filter(e => e.offsetParent).map(e => e.closest('.altitem').querySelector('.althead b').textContent + ': ' + e.textContent)")
+            check(len(sug) == 1 and 'Shoelaces' in sug[0], f'suggested alt for Spotted chameleon: {sug}')
             visible(pg, '#cus3').fill(''); visible(pg, '.apb:has-text("Sexy")').click(); visible(pg, '.apb:has-text("Sledge")').click(); time.sleep(0.2)
             check(visible(pg, '#cus3').input_value() == "R U R' U' R' F R F'", 'trigger buttons insert their moves')
             check('Shoelaces' in visible(pg, '.apprev').text_content(), 'typed alg shows its parts')
