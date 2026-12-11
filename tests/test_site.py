@@ -738,6 +738,12 @@ def main():
             pg.goto(site.url + '#learn'); pg.reload(); time.sleep(1.5)
             gl = pg.evaluate("(() => { const c = document.querySelector('#app3 .case[data-id=\"PLL-Y\"] .apin'); return c ? c.textContent : null; })()")
             check(gl and 'Shoelaces' in gl, f'Learn card glance line: {gl}')
+            # 2-look Pi is the same case as OLL 22, so knowing it doesn't put "Same as Pi" on OLL 22's card
+            pg.evaluate("""() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.status['2LK-CO-pi'] = 'learned'; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }""")
+            pg.goto(site.url + '#learn'); pg.reload(); time.sleep(1.2)
+            pg.evaluate("document.querySelector('#app3 #learnGroup [data-g=\"OLL\"]').click()"); time.sleep(1)
+            o22 = pg.evaluate("(() => { const c = document.querySelector('#app3 .case[data-id=\"OLL-22\"]'); return c ? (c.querySelector('.apin') || {}).textContent || '' : null; })()")
+            check(o22 == '', f'OLL 22 card should not say it is the same as 2-look Pi: {o22!r}')
             # S moves get a fingertrick
             pg.goto(site.url + '#case-OLL-29'); time.sleep(1)
             visible(pg, '#app3 [data-mine="3"]').click(); time.sleep(0.4)

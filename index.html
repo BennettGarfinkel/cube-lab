@@ -5397,8 +5397,13 @@ const LSE_DATA = [["EO",1,"M' U M'","UUULURUFURURRRRRRRFUFFFFFDFDFDDDDDDDLULLLLL
 CASES.forEach(c=>{ c.full = c.g==='ZBLL' ? 'ZBLL '+c.name : c.g==='CMLL' ? 'CMLL '+c.name : c.g==='LSE' ? SET_SHORT[c.set]+': '+c.name : c.g==='PLL' ? c.name+' perm' : c.g==='2-look' ? c.name+' ('+(SET_SHORT[c.set]||c.set).toLowerCase()+')' : c.name; });
 const BYID = Object.fromEntries(CASES.map(c=>[c.id,c]));
 // alg parts: every OLL, PLL and 2-look alg can show up as a named chunk inside another alg (defaults first, so their names win)
+// 2-look corner orientation and edge permutation cases are the very same cases as OLL 21-27 and the U, H and Z perms,
+// so for alg parts they count as one case (OLL 22 isn't "the same as" 2-look Pi)
+const CANON = {}; { const full = CASES.filter(c=>c.g==='OLL'||c.g==='PLL'), key = a => AlgParts.toks(a).join(' ');
+  for (const c of CASES) if (c.g==='2-look' && (c.set==='Orient corners' || c.set==='Permute edges')){ const k = key(c.alg), tw = full.find(o=>[o.alg, ...o.alts.map(a=>a.alg)].some(a=>key(a)===k)); if (tw) CANON[c.id] = tw.id; } }
+const canon = c => CANON[c.id] || c.id;
 { const LL = CASES.filter(c=>c.g==='OLL'||c.g==='PLL'||c.g==='2-look'), lab = c => c.nick || (c.g==='PLL' ? c.name+' perm' : c.name);
-  LL.forEach(c=>AlgParts.add(lab(c), c.alg, 'alg', c.id)); LL.forEach(c=>c.alts.forEach((a,i)=>AlgParts.add(`${lab(c)} (Alg ${i+2})`, a.alg, 'alg', c.id)));
+  LL.forEach(c=>AlgParts.add(lab(c), c.alg, 'alg', canon(c))); LL.forEach(c=>c.alts.forEach((a,i)=>AlgParts.add(`${lab(c)} (Alg ${i+2})`, a.alg, 'alg', canon(c))));
   // hand-checked: Y perm is OLL 37's Alg 2 then Shoelaces; Spotted chameleon wraps Shoelaces in S' and U S
   AlgParts.hand([['Mounted fish (Alg 2)',"F R U' R' U' R U R' F'"],['Shoelaces',"R U R' U' R' F R F'"]]);
   AlgParts.hand([[null,"S'"],['Shoelaces',"R U R' U' R' F R F'"],[null,'U S']]); }
@@ -5884,13 +5889,13 @@ function caseCard(c){
   </article>`;
 }
 // ---- alg parts (triggers and algs you know inside an alg) ----
-const partsX = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.nick||c.full, algOf(c), c.id)).filter(e=>e.t.length>=5);
+const partsX = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.nick||c.full, algOf(c), canon(c))).filter(e=>e.t.length>=5);
 AlgParts.setExtra('app3', partsX);
-AlgParts.setKnown('3', () => CASES.filter(c=>isOn(status(c.id)) && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.nick||c.full, algOf(c), c.id)));
+AlgParts.setKnown('3', () => CASES.filter(c=>isOn(status(c.id)) && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.nick||c.full, algOf(c), canon(c))));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
-const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, c.id);
+const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, canon(c));
 // Learn cards: at a glance, which algs you know are inside this one
-const knowLine = c => { const t = AlgParts.glance(c, algOf(c), algList(c), moveCount); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
+const knowLine = c => { const t = AlgParts.glance({id:canon(c)}, algOf(c), algList(c), moveCount); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
 // shows the Did you mean fixes under the Save row (or clears them)
 const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
   if (!el){ el = document.createElement('div'); el.className = 'apfixwrap'; row.after(el); } el.innerHTML = AlgFix.html(fx); };
@@ -5900,9 +5905,9 @@ let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
   const algAvg = alg => { const t=at[alg]; return t && t.length ? `<span class="altt">Your avg: <b>${(t.slice(-12).reduce((x,y)=>x+y,0)/Math.min(12,t.length)).toFixed(2)}s</b> (${t.length} ${t.length===1?'try':'tries'})</span>` : ''; };
   const stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
-  const sg = algSugg(c), X = partsX(), mainP = AlgParts.has(algOf(c), X, false, c.id), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X, false, c.id));
+  const sg = algSugg(c), X = partsX(), mainP = AlgParts.has(algOf(c), X, false, canon(c)), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X, false, canon(c)));
   const togB = anyP ? `<button class="chip apt" data-act="parts" aria-pressed="${AlgParts.on}">${AlgParts.on?'Hide parts':'Show parts'}</button>` : '';
-  const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X, false, c.id) ? AlgParts.html(alg, X, false, c.id) : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
+  const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X, false, canon(c)) ? AlgParts.html(alg, X, false, canon(c)) : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
   const second = c.g==='F2L' ? '' : `<div class="setgroup cs-iso"><span class="glabel">As you'll see it mid-solve</span><div class="row" style="justify-content:center"><div style="width:min(180px,48vw)">${isoSVG(c, c.state)}</div></div></div>`;
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}
@@ -5920,7 +5925,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
       <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button></div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}</div>
       <div class="srow"><label class="slabel" for="cus3">Your own algorithm</label>
         <input id="cus3" class="textin mono" value="${esc(D.custom[c.id] && mineIdx(c)<0 ? D.custom[c.id] : '')}" placeholder="${esc(c.alg)}" autocomplete="off" autocapitalize="off" spellcheck="false">
-        ${AlgParts.editorHTML(knownAlgs(), c.id)}
+        ${AlgParts.editorHTML(knownAlgs(), canon(c))}
         ${D.custom[c.id] && mineIdx(c)<0 && at[D.custom[c.id]] ? algAvg(D.custom[c.id]) : ''}
         <div class="row"><button class="btn alt sm" data-act="savealg">Save</button>${D.custom[c.id]?'<button class="btn alt sm" data-act="resetalg">Reset to default</button>':''}<span class="msg" id="cusMsg" aria-live="polite"></span></div></div></div>
     <div class="setgroup"><span class="glabel">Fingertricks for your alg</span>${ftHTML(algOf(c))}</div>
