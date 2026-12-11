@@ -782,6 +782,23 @@ def main():
             check(pg.locator('#app2 .apbar .apb:visible').count() == 4, 'the 2x2 case page has the trigger buttons')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_linked():
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '2'); open_puzzle(pg, '3')
+            st3 = lambda: pg.evaluate("JSON.parse(localStorage.getItem('cube-lab-333-v1')).status || {}")
+            st2 = lambda: pg.evaluate("JSON.parse(localStorage.getItem('cll-lab-v1')).status || {}")
+            # 3x3 OLL 27 (Sune) -> 2-look Sune and the 2x2's Ortega Sune
+            pg.goto(site.url + '#case-OLL-27'); time.sleep(1); visible(pg, '#caseBody [data-act="status"]').click(); time.sleep(1.2)
+            a = st3(); b = st2()
+            check(a.get('OLL-27') and a.get('2LK-CO-sune') == a['OLL-27'] and b.get('ORT-OLL-1') == a['OLL-27'], f'Sune linked: {a.get("OLL-27")}, {a.get("2LK-CO-sune")}, {b.get("ORT-OLL-1")}')
+            # 2-look Ua -> PLL Ua
+            pg.goto(site.url + '#case-2LK-EP-ua'); time.sleep(1); visible(pg, '#caseBody [data-act="status"]').click(); time.sleep(1.2)
+            a = st3(); check(a.get('2LK-EP-ua') and a.get('PLL-Ua') == a['2LK-EP-ua'], f'Ua linked: {a.get("2LK-EP-ua")}, {a.get("PLL-Ua")}')
+            # 2x2 Ortega Anti-Sune -> 3x3 OLL 26 and 2-look Anti-Sune
+            open_puzzle(pg, '2'); pg.goto(site.url + '#case-ORT-OLL-2'); time.sleep(1); visible(pg, '#caseBody [data-act="status"]').click(); time.sleep(1.2)
+            a = st3(); b = st2()
+            check(b.get('ORT-OLL-2') and a.get('OLL-26') == b['ORT-OLL-2'] and a.get('2LK-CO-antisune') == b['ORT-OLL-2'], f'Anti-Sune linked: {b.get("ORT-OLL-2")}, {a.get("OLL-26")}, {a.get("2LK-CO-antisune")}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
@@ -795,7 +812,8 @@ def main():
                          ('One-look: Mixed tiers, OLL → PLL time, Skip and End show the answer', t_onelook),
                          ('hostile backups are repaired and cannot run code', t_hostile_backup),
                          ('premium: sliding choices, Details and back, quick timer keys, worker sources, no outside requests', t_premium),
-                         ('alg parts: Y perm, Spotted chameleon, trigger buttons, both puzzles', t_parts)]:
+                         ('alg parts: Y perm, Spotted chameleon, trigger buttons, both puzzles', t_parts),
+                         ('linked statuses: OCLL, 2-look and Ortega move together', t_linked)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()
