@@ -178,7 +178,7 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 .aplist{display:flex;flex-direction:column;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:9px}
 .aplist button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:7px 10px;border:0;border-bottom:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .aplist button:last-child{border-bottom:0}
-.aplist b{font-size:12px}.aplist code{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
+.aplist b{font-size:12px}.aplist .apnick{font-weight:500;color:var(--muted)}.aplist code{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);overflow-wrap:anywhere}
 .apprev{display:flex;flex-direction:column;gap:4px}.apprev:empty{display:none}
 .apsug{font-size:12px;color:var(--ink)}.apsug b{color:var(--good);font-weight:700;margin-right:4px}
 
@@ -1561,13 +1561,14 @@ const AlgParts = (() => {
     let m = t.match(/^([RLUDFB])w(.*)$/); if (m) t = m[1].toLowerCase()+m[2];
     return t.replace(/^(\w)1$/,'$1').replace(/^(\w)2'$/,'$1'+'2').replace(/^(\w)'2$/,'$1'+'2').replace(/^(\w)1'$/,"$1'"); });
   const lib = new Map();   // moves joined by spaces -> {name, t, kind}
-  function add(name, alg, kind){ const t = toks(alg), k = t.join(' '); if (t.length < (kind==='trig'?2:5) || lib.has(k)) return; lib.set(k, {name, t, kind}); }
+  function add(name, alg, kind, id){ const t = toks(alg), k = t.join(' '); if (t.length < (kind==='trig'?2:5) || lib.has(k)) return; lib.set(k, {name, t, kind, id}); }
   TRIG.forEach(([n,a])=>add(n,a,'trig')); MORE.forEach(([n,a])=>add(n,a,'trig'));
   function hand(parts){ HAND[toks(parts.map(p=>p[1]).join(' ')).join(' ')] = parts.map(([n,a])=>({name:n||null, t:toks(a), kind:n?'alg':null})); }
   // best split: longer matches count for more (len²), so Shoelaces beats Sexy + Sledge; a match is never the whole alg
-  function split(alg, extra, whole){ const t = toks(alg), n = t.length, key = t.join(' ');
+  // self: the case on screen; its own algs never count as parts of it (no "Reverse lightning" inside Reverse lightning)
+  function split(alg, extra, whole, self){ const t = toks(alg), n = t.length, key = t.join(' ');
     if (HAND[key]) return HAND[key].map(p=>p.name ? {...p, sub: p.kind==='alg' ? inner(p.t) : null} : p);
-    const ents = [...lib.values(), ...(extra||[])];
+    const ents = [...lib.values(), ...(extra||[])].filter(e => !self || e.id !== self);
     const byFirst = {}; for (const e of ents) if (e.t.length < n || (whole && e.t.length === n)) (byFirst[e.t[0]] = byFirst[e.t[0]] || []).push(e);
     const f = new Array(n+1).fill(0), pick = new Array(n).fill(null); f[n] = 0;
     for (let i = n-1; i >= 0; i--){ f[i] = f[i+1]; pick[i] = null;
@@ -1582,24 +1583,25 @@ const AlgParts = (() => {
     for (let i = 0; i < t.length;){ const e = tr.find(e=>i+e.t.length<=t.length && e.t.every((m,j)=>t[i+j]===m)); if (e){ out.push('('+e.name+')'); hit += e.t.length; i += e.t.length; } else { out.push(t[i]); i++; } }
     return hit*2 >= t.length ? out.join(' ') : null; }
   // worth showing: a known alg inside it, or triggers covering at least 40% of its moves (Ua's lone Reverse sexy isn't)
-  const has = (alg, extra, whole) => { try { const ps = split(alg, extra, whole), n = ps.reduce((a,p)=>a+p.t.length,0), hit = ps.filter(p=>p.name);
+  const has = (alg, extra, whole, self) => { try { const ps = split(alg, extra, whole, self), n = ps.reduce((a,p)=>a+p.t.length,0), hit = ps.filter(p=>p.name);
     return hit.some(p=>p.kind!=='trig') || hit.reduce((a,p)=>a+p.t.length,0)*5 >= n*2; } catch(e){ return false; } };
-  function html(alg, extra, whole){ const ps = split(alg, extra, whole);
+  function html(alg, extra, whole, self){ const ps = split(alg, extra, whole, self);
     return `<div class="aparts">${ps.map(p=>p.name ? `<span class="ap ${p.kind==='trig'?'trig':'blk'}"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : `<span class="apraw">${esc(p.t.join(' '))}</span>`).join('')}</div>`; }
   // remembered on/off for the parts view (shared by both puzzles)
   const PK = 'cube-lab-parts'; let on = false; try { on = localStorage.getItem(PK) === '1'; } catch(e){}
   const setOn = v => { on = !!v; try { localStorage.setItem(PK, on ? '1' : '0'); } catch(e){} };
   // the editor bar: four trigger buttons and a picker of algs you know
-  function editorHTML(known){
-    return `<div class="apbar"><span class="apl">Insert</span>${TRIG.map(([n,a])=>`<button type="button" class="apb" data-apins="${esc(a)}" title="${esc(a)}">${esc(n)}</button>`).join('')}
-      <details class="apknown"><summary>Known algs</summary>${known.length ? `${known.length > 8 ? '<input class="textin apq" type="search" placeholder="Search" aria-label="Search your algs" autocomplete="off">' : ''}<div class="aplist">${known.map(k=>`<button type="button" data-apins="${esc(k.alg)}" data-apn="${esc(k.name.toLowerCase())}"><b>${esc(k.name)}</b><code>${esc(k.alg)}</code></button>`).join('')}</div>` : '<p class="stats">Cases you mark learning, learned or mastered show up here.</p>'}</details></div>
+  function editorHTML(known, self){
+    return `<div class="apbar" data-self="${esc(self||'')}"><span class="apl">Insert</span>${TRIG.map(([n,a])=>`<button type="button" class="apb" data-apins="${esc(a)}" title="${esc(a)}">${esc(n)}</button>`).join('')}
+      <details class="apknown"><summary>Known algs</summary>${known.length ? `${known.length > 8 ? '<input class="textin apq" type="search" placeholder="Search by name, number or moves" aria-label="Search your algs" autocomplete="off">' : ''}<div class="aplist">${known.map(k=>`<button type="button" data-apins="${esc(k.alg)}" data-apn="${esc((k.name+' '+(k.nick||'')).toLowerCase())}"><b>${esc(k.name)}${k.nick?` <span class="apnick">${esc(k.nick)}</span>`:''}</b><code>${esc(k.alg)}</code></button>`).join('')}</div>` : '<p class="stats">Cases you mark learning, learned or mastered show up here.</p>'}</details></div>
       <div class="apprev" aria-live="polite"></div>`; }
   // typing or inserting shows the parts found so far under the box
   const caret = new WeakMap(), extraFor = {};
   const extraOf = el => { const r = el.closest('#app2,#app3'); const f = r && extraFor[r.id]; return f ? f() : []; };
   const inpOf = el => { const r = el.closest('.srow'); return r && r.querySelector('input.mono'); };
   function preview(inp){ const r = inp.closest('.srow'), box = r && r.querySelector('.apprev'); if (!box) return; const v = inp.value.trim();
-    const x = extraOf(inp); box.innerHTML = v && has(v, x, true) ? '<span class="apl">Parts</span>' + html(v, x, true) : ''; }
+    const x = extraOf(inp), bar = r.querySelector('.apbar'), me = bar && bar.dataset.self || null;
+    box.innerHTML = v && has(v, x, true, me) ? '<span class="apl">Parts</span>' + html(v, x, true, me) : ''; }
   document.addEventListener('click', e=>{ const b = e.target.closest('[data-apins]'); if (!b) return; const inp = inpOf(b); if (!inp) return;
     const v = inp.value, at = caret.has(inp) ? Math.min(caret.get(inp), v.length) : v.length, ins = b.dataset.apins;
     const left = v.slice(0, at).replace(/\s+$/,''), right = v.slice(at).replace(/^\s+/,'');
@@ -3213,20 +3215,20 @@ function moreHTML(c){ const a=avg(c.id), cd=D.cards[c.id], nd=need(c), at=D.algt
       <input id="cus-${c.id}" value="${esc(D.custom[c.id]||'')}" placeholder="${c.alg}" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="row"><button data-act="savealg">Save</button>${D.custom[c.id]?'<button data-act="resetalg">Reset to default</button>':''}<span class="msg" aria-live="polite"></span></div>`; }
 // ---- alg parts (triggers and algs you know inside an alg) ----
-const partsX = () => [...CASES.filter(c=>status(c.id)!=='new').map(c=>AlgParts.mk(c.full, algOf(c))), ...CASES.filter(c=>c.g==='CLL'||c.g==='Ortega').map(c=>AlgParts.mk(c.full, c.alg))].filter(e=>e.t.length>=5);
+const partsX = () => [...CASES.filter(c=>status(c.id)!=='new').map(c=>AlgParts.mk(c.full, algOf(c), c.id)), ...CASES.filter(c=>c.g==='CLL'||c.g==='Ortega').map(c=>AlgParts.mk(c.full, c.alg, c.id))].filter(e=>e.t.length>=5);
 AlgParts.setExtra('app2', partsX);
 AlgParts.setKnown('2', () => CASES.filter(c=>isOn(status(c.id))).map(c=>AlgParts.mk(c.full, algOf(c), c.id)));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
 const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, c.id);
-const knownAlgs = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>({name:c.full, alg:algOf(c)})).filter(k=>AlgParts.toks(k.alg).length>=5);
+const knownAlgs = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>({name:c.full, nick:c.nick && c.nick!==c.full ? c.nick : '', alg:algOf(c)})).filter(k=>AlgParts.toks(k.alg).length>=5);
 // ---- case page: everything about one case, on its own page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
   const algAvg = alg => { const t=at[alg]; return t && t.length ? `<span class="altt">Your avg: <b>${(t.slice(-12).reduce((x,y)=>x+y,0)/Math.min(12,t.length)).toFixed(2)}s</b> (${t.length} ${t.length===1?'try':'tries'})</span>` : ''; };
   const stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
-  const sg = algSugg(c), X = partsX(), mainP = AlgParts.has(algOf(c), X), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X));
+  const sg = algSugg(c), X = partsX(), mainP = AlgParts.has(algOf(c), X, false, c.id), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X, false, c.id));
   const togB = anyP ? `<button class="chip apt" data-act="parts" aria-pressed="${AlgParts.on}">${AlgParts.on?'Hide parts':'Show parts'}</button>` : '';
-  const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X) ? AlgParts.html(alg, X) : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
+  const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X, false, c.id) ? AlgParts.html(alg, X, false, c.id) : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}
       <div class="chead"><div class="ctitle"><h2>${needDot(c)}${esc(c.full)}</h2><button class="status ${st}" data-act="status" aria-label="Status for ${c.full}: ${st}">${st}</button></div>
@@ -3241,7 +3243,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
       <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button></div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}</div>
       <div class="srow"><label class="slabel" for="cus">Your own algorithm</label>
         <input id="cus" class="textin mono" value="${esc(D.custom[c.id]||'')}" placeholder="${c.alg}" autocomplete="off" autocapitalize="off" spellcheck="false">
-        ${AlgParts.editorHTML(knownAlgs())}
+        ${AlgParts.editorHTML(knownAlgs(), c.id)}
         ${D.custom[c.id] && mineIdx(c)<0 && at[D.custom[c.id]] ? algAvg(D.custom[c.id]) : ''}
         <div class="row"><button class="btn alt sm" data-act="savealg">Save</button>${D.custom[c.id]?'<button class="btn alt sm" data-act="resetalg">Reset to default</button>':''}<span class="msg" id="cusMsg" aria-live="polite"></span></div></div></div>
     <div class="setgroup"><span class="glabel">Fingertricks for your alg</span>${ftHTML(algOf(c))}</div>
@@ -5346,7 +5348,7 @@ CASES.forEach(c=>{ c.full = c.g==='ZBLL' ? 'ZBLL '+c.name : c.g==='CMLL' ? 'CMLL
 const BYID = Object.fromEntries(CASES.map(c=>[c.id,c]));
 // alg parts: every OLL, PLL and 2-look alg can show up as a named chunk inside another alg (defaults first, so their names win)
 { const LL = CASES.filter(c=>c.g==='OLL'||c.g==='PLL'||c.g==='2-look'), lab = c => c.nick || (c.g==='PLL' ? c.name+' perm' : c.name);
-  LL.forEach(c=>AlgParts.add(lab(c), c.alg, 'alg')); LL.forEach(c=>c.alts.forEach((a,i)=>AlgParts.add(`${lab(c)} (Alg ${i+2})`, a.alg, 'alg')));
+  LL.forEach(c=>AlgParts.add(lab(c), c.alg, 'alg', c.id)); LL.forEach(c=>c.alts.forEach((a,i)=>AlgParts.add(`${lab(c)} (Alg ${i+2})`, a.alg, 'alg', c.id)));
   // hand-checked: Y perm is OLL 37's Alg 2 then Shoelaces; Spotted chameleon wraps Shoelaces in S' and U S
   AlgParts.hand([['Mounted fish (Alg 2)',"F R U' R' U' R U R' F'"],['Shoelaces',"R U R' U' R' F R F'"]]);
   AlgParts.hand([[null,"S'"],['Shoelaces',"R U R' U' R' F R F'"],[null,'U S']]); }
@@ -5829,20 +5831,20 @@ function caseCard(c){
   </article>`;
 }
 // ---- alg parts (triggers and algs you know inside an alg) ----
-const partsX = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.nick||c.full, algOf(c))).filter(e=>e.t.length>=5);
+const partsX = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.nick||c.full, algOf(c), c.id)).filter(e=>e.t.length>=5);
 AlgParts.setExtra('app3', partsX);
 AlgParts.setKnown('3', () => CASES.filter(c=>isOn(status(c.id)) && c.g!=='F2L' && c.g!=='LSE').map(c=>AlgParts.mk(c.nick||c.full, algOf(c), c.id)));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
 const algSugg = c => AlgParts.suggest(algList(c), algOf(c), moveCount, c.id);
-const knownAlgs = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>({name:c.full, alg:algOf(c)})).filter(k=>AlgParts.toks(k.alg).length>=5);
+const knownAlgs = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').map(c=>({name:c.full, nick:c.nick && c.nick!==c.full ? c.nick : '', alg:algOf(c)})).filter(k=>AlgParts.toks(k.alg).length>=5);
 // ---- case page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
   const algAvg = alg => { const t=at[alg]; return t && t.length ? `<span class="altt">Your avg: <b>${(t.slice(-12).reduce((x,y)=>x+y,0)/Math.min(12,t.length)).toFixed(2)}s</b> (${t.length} ${t.length===1?'try':'tries'})</span>` : ''; };
   const stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
-  const sg = algSugg(c), X = partsX(), mainP = AlgParts.has(algOf(c), X), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X));
+  const sg = algSugg(c), X = partsX(), mainP = AlgParts.has(algOf(c), X, false, c.id), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X, false, c.id));
   const togB = anyP ? `<button class="chip apt" data-act="parts" aria-pressed="${AlgParts.on}">${AlgParts.on?'Hide parts':'Show parts'}</button>` : '';
-  const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X) ? AlgParts.html(alg, X) : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
+  const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X, false, c.id) ? AlgParts.html(alg, X, false, c.id) : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
   const second = c.g==='F2L' ? '' : `<div class="setgroup cs-iso"><span class="glabel">As you'll see it mid-solve</span><div class="row" style="justify-content:center"><div style="width:min(180px,48vw)">${isoSVG(c, c.state)}</div></div></div>`;
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}
@@ -5860,7 +5862,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
       <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button></div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}</div>
       <div class="srow"><label class="slabel" for="cus3">Your own algorithm</label>
         <input id="cus3" class="textin mono" value="${esc(D.custom[c.id] && mineIdx(c)<0 ? D.custom[c.id] : '')}" placeholder="${esc(c.alg)}" autocomplete="off" autocapitalize="off" spellcheck="false">
-        ${AlgParts.editorHTML(knownAlgs())}
+        ${AlgParts.editorHTML(knownAlgs(), c.id)}
         ${D.custom[c.id] && mineIdx(c)<0 && at[D.custom[c.id]] ? algAvg(D.custom[c.id]) : ''}
         <div class="row"><button class="btn alt sm" data-act="savealg">Save</button>${D.custom[c.id]?'<button class="btn alt sm" data-act="resetalg">Reset to default</button>':''}<span class="msg" id="cusMsg" aria-live="polite"></span></div></div></div>
     <div class="setgroup"><span class="glabel">Fingertricks for your alg</span>${ftHTML(algOf(c))}</div>
