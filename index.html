@@ -1094,7 +1094,7 @@ window.CubeLabHost = {
     <div class="setgroup">
       <span class="glabel">Appearance</span>
       <div class="srow"><span class="slabel">Theme</span><div class="seg" id="gTheme" role="group" aria-label="Theme" style="align-self:flex-start"></div></div>
-      <div class="srow"><label class="check"><input type="checkbox" id="gMulti"> More than one alg per case</label><span class="stats">For advanced cubers who use different algs from different angles. On a case page, tap Also on any other alg you use, or type one and tap Add as another. Mine stays the alg timers and drills use; the others count as algs you know.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gMulti"> More than one alg per case</label><span class="stats">For advanced cubers who use different algs from different angles. On a case page, tap Also on any other alg you use, or type one and tap Add as another. Alg only and Attack in the case timer then shuffle through all of them, each set up from its own angle. Mine stays your main alg everywhere else.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gAnim"> Animations</label><span class="stats">Page and panel transitions, the card flip, progress bars, and the bursts for a new best or a mastered case. Devices set to reduce motion never get them.</span></div>
     </div>
     <div class="setgroup">
@@ -1353,7 +1353,7 @@ window.CubeLabHost = {
     <div class="setgroup">
       <span class="glabel">Appearance</span>
       <div class="srow"><span class="slabel">Theme</span><div class="seg" id="gTheme" role="group" aria-label="Theme" style="align-self:flex-start"></div></div>
-      <div class="srow"><label class="check"><input type="checkbox" id="gMulti"> More than one alg per case</label><span class="stats">For advanced cubers who use different algs from different angles. On a case page, tap Also on any other alg you use, or type one and tap Add as another. Mine stays the alg timers and drills use; the others count as algs you know.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gMulti"> More than one alg per case</label><span class="stats">For advanced cubers who use different algs from different angles. On a case page, tap Also on any other alg you use, or type one and tap Add as another. Alg only and Attack in the case timer then shuffle through all of them, each set up from its own angle. Mine stays your main alg everywhere else.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gAnim"> Animations</label><span class="stats">Page and panel transitions, the card flip, progress bars, and the bursts for a new best or a mastered case. Devices set to reduce motion never get them.</span></div>
     </div>
     <div class="setgroup">
@@ -3163,6 +3163,9 @@ const setMine = (c, i) => { if (i<=0) delete D.custom[c.id]; else D.custom[c.id]
 // advanced (Settings, More than one alg per case): other algs you also use, often for other angles. Your main alg (Mine) is the one timers and drills use.
 const alsoOf = c => D.prefs.multi ? (D.also[c.id]||[]).filter(a=>a!==algOf(c)) : [];
 const myAlgs = c => [algOf(c), ...alsoOf(c)];
+const pickMy = c => { const l = myAlgs(c); return l[Math.floor(Math.random()*l.length)]; };
+// shown under an alg when it's one of your others, not Mine
+const alsoBadge = (c, a) => a && a !== algOf(c) ? '<span class="mytag">Also yours</span>' : '';
 function dropAlso(c, a){ const l = D.also[c.id]; if (!l) return; const i = l.indexOf(a); if (i>=0) l.splice(i,1); if (!l.length) delete D.also[c.id]; }
 function toggleAlso(c, a){ const l = D.also[c.id] || (D.also[c.id] = []); if (l.includes(a)) dropAlso(c, a); else if (l.length < 6) l.push(a); save(); }
 const tipOf = c => c.tip!==undefined ? c.tip : ((DATA.tips||{})[c.id]||[]).join(' · ');
@@ -3518,7 +3521,7 @@ function renderCard(){
     $('#cardStage').innerHTML = `<div class="big blank" aria-hidden="true">${diagOf(c, Array(24).fill('X'), cardG==='all')}</div><p class="lede" style="text-align:center">The case appears when you tap Start, and the clock starts with it.</p><button class="btn yellow" data-g="arm">Start</button>`; return; }
   const in3d = cardShow==='3d' && !cardShown;
   $('#cardStage').innerHTML = `${cardShown || cardMode!=='timed' ? `<span class="gbadge">${c.g==='Ortega'?'Ortega '+c.set:c.g}</span>` : ''}${in3d ? `<div class="stage3d" id="card3d" aria-label="3D cube, drag to turn it"></div><p class="stats" style="text-align:center;margin:0">Drag to turn it.</p>` : `<div class="big">${diagOf(c, s, cardG==='all')}</div>`}
-    ${cardShown ? `${cardRec!==null?`<p class="stats" style="text-align:center">Recognized in <b style="color:var(--ink)">${cardRec.toFixed(2)}s</b>${ra?` · your average ${ra.toFixed(2)}s`:''}. Tap Got it only if you named it right.</p>`:''}<h2>${c.name}</h2><div class="alg">${esc(algOf(c))}</div>${spot(c,true)}${noteHTML(c)}<p class="rec setup" style="text-align:center">Setup from solved: <code>${esc(setupOf(c))}</code></p><p class="rec" style="text-align:center">Shown in this set's standard hold.</p>
+    ${cardShown ? `${cardRec!==null?`<p class="stats" style="text-align:center">Recognized in <b style="color:var(--ink)">${cardRec.toFixed(2)}s</b>${ra?` · your average ${ra.toFixed(2)}s`:''}. Tap Got it only if you named it right.</p>`:''}<h2>${c.name}</h2><div class="alg">${esc(algOf(c))}</div>${alsoOf(c).map(a=>`<div class="alg">${esc(a)}</div>`).join('')}${spot(c,true)}${noteHTML(c)}<p class="rec setup" style="text-align:center">Setup from solved: <code>${esc(setupOf(c))}</code></p><p class="rec" style="text-align:center">Shown in this set's standard hold.</p>
       <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn bad" data-g="m">Missed it</button><button class="btn good" data-g="h">Got it</button></div>${statusSeg(c)}`
     : cardMode==='timed'
       ? `<div class="recog" id="cardClock" aria-live="off">0.00</div><p class="lede" style="text-align:center">Tap as soon as you know which case it is (or press space). The top may be turned.</p><button class="btn yellow" data-g="show">I know it</button>`
@@ -3619,7 +3622,7 @@ function mineAvg(id){ const c=BYID[id]; return c ? algAvgOf(id, algOf(c)) : avg(
 const kAvg = id => avg(id);
 const kTimes = id => D.times[id];
 // the setup and the alg it pairs with, so the alg solves exactly what the setup builds
-function algPair(c){ const i=mineIdx(c), l=algList(c); if(i>=0 && l[i].setup) return {setup:l[i].setup, alg:l[i].alg, ak:algOf(c)}; const a=fitAlg(c.state, algOf(c)); return {setup:setupFor(c.state,a), alg:a, ak:algOf(c)}; }
+function algPair(c, alg){ alg = alg || algOf(c); const l=algList(c), i=l.findIndex(x=>x.alg===alg); if(i>=0 && l[i].setup) return {setup:l[i].setup, alg:l[i].alg, ak:alg}; const a=fitAlg(c.state, alg); return {setup:setupFor(c.state,a), alg:a, ak:alg}; }
 const moveCount = a => { try { return Cube.parse(a).filter(([m])=>!'xyz'.includes(m)).length; } catch(e){ return 0; } };
 function renderTKind(){ $('#tKind').innerHTML = [['scr','Scramble'],['alg','Alg only'],['atk','Attack']].map(([v,l])=>`<button aria-pressed="${tKind===v}" data-tk="${v}">${l}</button>`).join(''); }
 $('#tKind').addEventListener('click', e=>{ const b=e.target.closest('[data-tk]'); if(!b || (tState!=='idle' && tState!=='stopped')) return; tKind=b.dataset.tk; D.prefs.tKind=tKind; save(); renderTKind(); renderTRes(); newScramble(); });
@@ -3668,7 +3671,7 @@ function newScramble(){
   if(tKind==='atk') return atkSetup();
   const l=tPool(); if(!l.length){ tCase=null; if(tState==='idle') $('#tHint').textContent='Nothing to time yet. Check Options.'; $('#tHold').hidden=true; $('#tScr').innerHTML = tMode==='daily' && !tFocus ? '<span class="loading">Today\'s 12 are done. Nice work. Switch modes in Options to keep going, or come back tomorrow for a new list.</span>' : '<span class="loading">No cases match. Pick more sets, or change Cases to include in Options.</span>'; tModeNote(); return; }
   if(tState==='idle') $('#tHint').textContent=HINTS.idle; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = tKind==='alg' ? 'Setup' : 'Scramble'; $('#tNext').textContent = tKind==='alg' ? 'New case' : 'New scramble';
-  if(tKind==='alg'){ tCase=pickCase(l); tModeNote(); tPair=algPair(tCase); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
+  if(tKind==='alg'){ tCase=pickCase(l); tModeNote(); tPair=algPair(tCase, pickMy(tCase)); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
     th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
   if(!prunReady) $('#tScr').innerHTML='<span class="loading sk" role="status">Preparing scrambles…</span>';
   whenReady(()=>{ const l2=tPool(); if(!l2.length) return; tCase=pickCase(l2); tModeNote(); $('#tScr').textContent=caseScramble(variant(tCase));
@@ -3685,7 +3688,7 @@ function atkSetup(){ const l=atkPool(), box=$('#tScr').closest('.scrbox'), th=$(
   atkList=l.slice(); if(atkShuf) for(let i=atkList.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [atkList[i],atkList[j]]=[atkList[j],atkList[i]]; }
   tCase=atkList[0]; box.classList.add('keep'); if(tState==='idle') $('#tHint').textContent=HINTS.idle;
   $('#tScr').textContent=`${atkGroups(l).join(', ')} · ${l.length} alg${l.length===1?'':'s'}`;
-  th.hidden=false; th.innerHTML=`Start the timer, do every alg below in order, then stop.<span class="atklist">${atkList.map(c=>`<span><b>${esc(atkGroups(l).length>1 ? c.full : (c.name||c.full))}</b><code>${esc(algOf(c))}</code></span>`).join('')}</span>`; renderAtk(); }
+  th.hidden=false; th.innerHTML=`Start the timer, do every alg below in order, then stop.<span class="atklist">${atkList.map(c=>`<span><b>${esc(atkGroups(l).length>1 ? c.full : (c.name||c.full))}</b><code>${esc(pickMy(c))}</code></span>`).join('')}</span>`; renderAtk(); }
 function atkStop(ms){ const l=atkPool(), key=atkKey(l), a=D.atk[key]||(D.atk[key]=[]); a.push([+(ms/1000).toFixed(2), l.length, Math.round(Date.now()/1000)]); if(a.length>50) a.shift(); touchDay(); save(); renderAtk(true); }
 function renderAtk(fresh){ const box=$('#tResult'), l=atkPool(), a=l.length ? (D.atk[atkKey(l)]||[]) : []; if(!a.length){ box.hidden=true; return; } box.hidden=false;
   const last=a[a.length-1], before=a.slice(0,-1).map(x=>x[0]), best=Math.min(...a.map(x=>x[0])), pb=fresh && before.length && last[0]<Math.min(...before);
@@ -3825,7 +3828,7 @@ function renderTRes(){
     $('#tResult').innerHTML=`<div class="result">${diagBtn(c,{tag:false})}<div>
         <div class="rhead"><h3>${c.full}</h3><button class="status ${st}" data-rst="${c.id}" aria-label="Status for ${c.full}: ${st}. Tap to change">${st}</button></div>${suggBox(c)}
         <div class="rtime"><span class="rbig">${showT(e)}</span><span class="stats">case avg ${a?a.toFixed(2)+'s':'–'}</span></div>
-        ${tpsHTML}<div class="alg">${esc(algOf(c))}</div>${noteHTML(c)}</div></div>
+        ${tpsHTML}<div class="alg">${esc(tKind==='alg' && tPair && tPair.ak ? tPair.ak : algOf(c))}</div>${tKind==='alg' && tPair ? alsoBadge(c, tPair.ak) : ''}${noteHTML(c)}</div></div>
       <div class="ractions"><div class="seg sm" role="group" aria-label="Penalty">${['','+2','DNF'].map(p=>`<button aria-pressed="${e.pen===p}" data-pen="${p}">${p||'OK'}</button>`).join('')}</div><button class="linkbtn ghost" data-del="0">Delete</button></div>`; }
   $('#tHist').innerHTML=!tSess.length?'<p class="rec">No solves yet. Your last 8 show here.</p>':tSess.slice(0,8).map((x,i)=>`<div><span>${x.c.full}${x.k?' <span class="stats">· alg</span>':''}</span><span class="row" style="gap:10px"><span class="mono">${showT(x)}</span><button class="x sm" data-del="${i}" aria-label="Delete this solve">×</button></span></div>`).join('');
   const ok=tSess.filter(x=>x.pen!=='DNF').slice(0,12);
@@ -4346,7 +4349,7 @@ function route(){ leaveRun(location.hash.slice(1)); if(!$('#sheet').hidden) View
   $('#gearBtn').setAttribute('aria-current', v==='prefs' ? 'page' : 'false'); if (!$('#helpSheet').hidden) Help.close();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.setAttribute('aria-current', a.getAttribute('href')==='#'+(v==='case'?'learn':v)?'page':'false'));
   if(v==='cards'){ if(!cardCur) nextCard(); else if(!cardShown) renderCard(); }
-  if(v==='timer'){ if(tKind==='alg' && tCase && tPair && tPair.ak!==algOf(tCase) && tState==='idle') tCase=null; renderCaseStats(); if(tPrac!=='algs') renderPrac(); if(!tCase || (tPrac!=='algs' && fsCur && fsCur.key!==fsKey())) newScramble(); }
+  if(v==='timer'){ if(tKind==='alg' && tCase && tPair && !myAlgs(tCase).includes(tPair.ak) && tState==='idle') tCase=null; renderCaseStats(); if(tPrac!=='algs') renderPrac(); if(!tCase || (tPrac!=='algs' && fsCur && fsCur.key!==fsKey())) newScramble(); }
   if(v==='onelook') { renderOl(); olStats(); }
   if(v==='solve') SV.show();
   if(v==='learn'){ renderLearn(); if (learnScroll){ const y = learnScroll; learnScroll = 0; window.scrollTo(0, y); } }
@@ -5833,6 +5836,9 @@ const setMine = (c, i) => { if (i<=0) delete D.custom[c.id]; else D.custom[c.id]
 // advanced (Settings, More than one alg per case): other algs you also use, often for other angles. Your main alg (Mine) is the one timers and drills use.
 const alsoOf = c => D.prefs.multi ? (D.also[c.id]||[]).filter(a=>a!==algOf(c)) : [];
 const myAlgs = c => [algOf(c), ...alsoOf(c)];
+const pickMy = c => { const l = myAlgs(c); return l[Math.floor(Math.random()*l.length)]; };
+// shown under an alg when it's one of your others, not Mine
+const alsoBadge = (c, a) => a && a !== algOf(c) ? '<span class="mytag">Also yours</span>' : '';
 function dropAlso(c, a){ const l = D.also[c.id]; if (!l) return; const i = l.indexOf(a); if (i>=0) l.splice(i,1); if (!l.length) delete D.also[c.id]; }
 function toggleAlso(c, a){ const l = D.also[c.id] || (D.also[c.id] = []); if (l.includes(a)) dropAlso(c, a); else if (l.length < 6) l.push(a); save(); }
 const tipOf = c => c.tip || '';
@@ -6186,7 +6192,7 @@ function renderCard(){
   if (!cardShown && cardMode==='timed' && !cardArmed){ cancelAnimationFrame(cardRaf);
     $('#cardStage').innerHTML = `<div class="big blank" aria-hidden="true">${view!=='top'?isoSVG(null, blankState(), {mode:'all'}):topSVG(c, blankState(), {mode:'pll', arrows:[]})}</div><p class="lede" style="text-align:center">The case appears when you tap Start, and the clock starts with it.</p><button class="btn yellow" data-g="arm">Start</button>`; return; }
   $('#cardStage').innerHTML = `${cardShown || cardMode!=='timed' ? `<span class="gbadge">${esc(c.g)} · ${esc(SET_SHORT[c.set]||c.set)}</span>` : ''}${view==='3d' ? stage3dHTML('card3d') : `<div class="big">${cardShown ? (view==='iso' ? isoSVG(c, c.state, {cmap:cardMap}) : topSVG(c, c.state, {cmap:cardMap})) : pic(s)}</div>`}${cardMap && !cardShown ? `<p class="rec" style="text-align:center">${CNAME[cardMap.D]} cross</p>` : ''}
-    ${cardShown ? `${cardRec!==null?`<p class="stats" style="text-align:center">Recognized in <b style="color:var(--ink)">${cardRec.toFixed(2)}s</b>${ra?` · your average ${ra.toFixed(2)}s`:''}. Tap Got it only if you named it right.</p>`:''}<h2>${esc(c.full)}</h2><div class="alg">${esc(algOf(c))}</div>${spot(c,true)}${noteHTML(c)}<p class="rec setup" style="text-align:center">Setup from solved: <code>${esc(setupOf(c))}</code></p>
+    ${cardShown ? `${cardRec!==null?`<p class="stats" style="text-align:center">Recognized in <b style="color:var(--ink)">${cardRec.toFixed(2)}s</b>${ra?` · your average ${ra.toFixed(2)}s`:''}. Tap Got it only if you named it right.</p>`:''}<h2>${esc(c.full)}</h2><div class="alg">${esc(algOf(c))}</div>${alsoOf(c).map(a=>`<div class="alg">${esc(a)}</div>`).join('')}${spot(c,true)}${noteHTML(c)}<p class="rec setup" style="text-align:center">Setup from solved: <code>${esc(setupOf(c))}</code></p>
       <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn bad" data-g="m">Missed it</button><button class="btn good" data-g="h">Got it</button></div>${statusSeg(c)}`
     : cardMode==='timed'
       ? `<div class="recog" id="cardClock" aria-live="off">0.00</div><p class="lede" style="text-align:center">Tap as soon as you know which case it is (or press space). The top may be turned.</p><button class="btn yellow" data-g="show">I know it</button>`
@@ -6301,7 +6307,7 @@ const tpsColor = t => { const mix = (a, b, f) => `color-mix(in oklab, var(${b}) 
   return t <= 2 ? 'var(--bad)' : t < 6 ? mix('--bad', '--accent', (t-2)/4) : t < 11 ? mix('--accent', '--good', (t-6)/5) : 'var(--good)'; };
 const kAvg = id => avg(id);
 const kTimes = id => D.times[id];
-function algPair(c){ const a = fitAlg(c, algOf(c)); return {setup:Cube.simplify(Cube.invert(a)), alg:a, ak:algOf(c)}; }
+function algPair(c, alg){ alg = alg || algOf(c); const a = fitAlg(c, alg); return {setup:Cube.simplify(Cube.invert(a)), alg:a, ak:alg}; }
 function renderTKind(){ $('#tKind').innerHTML = [['scr','Scramble'],['alg','Alg only'],['atk','Attack']].map(([v,l])=>`<button aria-pressed="${tKind===v}" data-tk="${v}">${l}</button>`).join(''); }
 $('#tKind').addEventListener('click', e=>{ const b=e.target.closest('[data-tk]'); if(!b || (tState!=='idle' && tState!=='stopped')) return; tKind=b.dataset.tk; D.prefs.tKind=tKind; save(); renderTKind(); renderTRes(); newScramble(); });
 const todayKey = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -6350,7 +6356,7 @@ function newScramble(){
   const l=tPool(); if(!l.length){ tCase=null; if(tState==='idle') $('#tHint').textContent='Nothing to time yet. Check Options.'; $('#tHold').hidden=true; $('#tScr').innerHTML = tMode==='daily' && !tFocus ? '<span class="loading">Today\'s 12 are done. Nice work. Switch modes in Options to keep going, or come back tomorrow for a new list.</span>' : '<span class="loading">No cases match. Pick more sets, or change Cases to include in Options.</span>'; tModeNote(); return; }
   if(tState==='idle') $('#tHint').textContent=HINTS.idle; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = tKind==='alg' ? 'Setup' : 'Scramble'; $('#tNext').textContent = tKind==='alg' ? 'New case' : 'New scramble';
   tCase=pickCase(l); tModeNote(); tReady=false;
-  if(tKind==='alg'){ tReady=true; tPair=algPair(tCase); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
+  if(tKind==='alg'){ tReady=true; tPair=algPair(tCase, pickMy(tCase)); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
     th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · from solved, yellow on top, green in front. Then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
   const c = tCase; $('#tScr').innerHTML='<span class="loading sk" role="status">'+(Scr.ready?'Building a scramble…':'Preparing scrambles…')+'</span>'; $('#tHold').hidden=true;
   const hm = cnOn() ? pickOne(CN_MAPS) : null;
@@ -6368,7 +6374,7 @@ function atkSetup(){ const l=atkPool(), box=$('#tScr').closest('.scrbox'), th=$(
   atkList=l.slice(); if(atkShuf) for(let i=atkList.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [atkList[i],atkList[j]]=[atkList[j],atkList[i]]; }
   tCase=atkList[0]; box.classList.add('keep'); if(tState==='idle') $('#tHint').textContent=HINTS.idle;
   $('#tScr').textContent=`${atkGroups(l).join(', ')} · ${l.length} alg${l.length===1?'':'s'}`;
-  th.hidden=false; th.innerHTML=`Start the timer, do every alg below in order, then stop.<span class="atklist">${atkList.map(c=>`<span><b>${esc(atkGroups(l).length>1 ? c.full : (c.name||c.full))}</b><code>${esc(algOf(c))}</code></span>`).join('')}</span>`; renderAtk(); }
+  th.hidden=false; th.innerHTML=`Start the timer, do every alg below in order, then stop.<span class="atklist">${atkList.map(c=>`<span><b>${esc(atkGroups(l).length>1 ? c.full : (c.name||c.full))}</b><code>${esc(pickMy(c))}</code></span>`).join('')}</span>`; renderAtk(); }
 function atkStop(ms){ const l=atkPool(), key=atkKey(l), a=D.atk[key]||(D.atk[key]=[]); a.push([+(ms/1000).toFixed(2), l.length, Math.round(Date.now()/1000)]); if(a.length>50) a.shift(); touchDay(); save(); renderAtk(true); }
 function renderAtk(fresh){ const box=$('#tResult'), l=atkPool(), a=l.length ? (D.atk[atkKey(l)]||[]) : []; if(!a.length){ box.hidden=true; return; } box.hidden=false;
   const last=a[a.length-1], before=a.slice(0,-1).map(x=>x[0]), best=Math.min(...a.map(x=>x[0])), pb=fresh && before.length && last[0]<Math.min(...before);
@@ -6566,7 +6572,7 @@ function renderTRes(){
     $('#tResult').innerHTML=`<div class="result">${diagBtn(c,{tag:false})}<div>
         <div class="rhead"><h3>${esc(c.full)}</h3><button class="status ${st}" data-rst="${c.id}" aria-label="Status for ${esc(c.full)}: ${st}. Tap to change">${st}</button></div>${suggBox(c)}
         <div class="rtime"><span class="rbig">${showT(e)}</span><span class="stats">case avg ${a?a.toFixed(2)+'s':'–'}</span></div>
-        ${tpsHTML}<div class="alg">${esc(algOf(c))}</div>${noteHTML(c)}</div></div>
+        ${tpsHTML}<div class="alg">${esc(tKind==='alg' && tPair && tPair.ak ? tPair.ak : algOf(c))}</div>${tKind==='alg' && tPair ? alsoBadge(c, tPair.ak) : ''}${noteHTML(c)}</div></div>
       <div class="ractions"><div class="seg sm" role="group" aria-label="Penalty">${['','+2','DNF'].map(p=>`<button aria-pressed="${e.pen===p}" data-pen="${p}">${p||'OK'}</button>`).join('')}</div><button class="linkbtn ghost" data-del="0">Delete</button></div>`; }
   $('#tHist').innerHTML=!tSess.length?'<p class="rec">No solves yet. Your last 8 show here.</p>':tSess.slice(0,8).map((x,i)=>`<div><span>${esc(x.c.full)}${x.k?' <span class="stats">· alg</span>':''}</span><span class="row" style="gap:10px"><span class="mono">${showT(x)}</span><button class="x sm" data-del="${i}" aria-label="Delete this solve">×</button></span></div>`).join('');
   const ok=tSess.filter(x=>x.pen!=='DNF').slice(0,12);
@@ -7284,7 +7290,7 @@ function route(){ if(location.hash==='#cross'){ setPrac('cross'); location.repla
   $('#gearBtn').setAttribute('aria-current', v==='prefs' ? 'page' : 'false'); if (!$('#helpSheet').hidden) Help.close();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.setAttribute('aria-current', a.getAttribute('href')==='#'+(v==='case'?'learn':v)?'page':'false'));
   if(v==='cards'){ if(cardMode==='pick'){ if(!rd) rdNew(); else renderRd(); rdStats(); renderRdRecent(); } else if(!cardCur) nextCard(); else if(!cardShown || cardViewOf(cardCur.g==='F2L')==='3d') renderCard(); }
-  if(v==='timer'){ if(tKind==='alg' && tCase && tPair && tPair.ak!==algOf(tCase) && tState==='idle') tCase=null; renderCaseStats(); if(tPrac!=='algs') renderPrac(); if(!tCase || (tPrac!=='algs' && pracCur && pracCur.key!==pracKey())) newScramble(); }
+  if(v==='timer'){ if(tKind==='alg' && tCase && tPair && !myAlgs(tCase).includes(tPair.ak) && tState==='idle') tCase=null; renderCaseStats(); if(tPrac!=='algs') renderPrac(); if(!tCase || (tPrac!=='algs' && pracCur && pracCur.key!==pracKey())) newScramble(); }
   if(v==='onelook') O3.show(); else O3.leave();
   if(v==='solve') SV.show();
   if(v==='learn'){ renderLearn(); if (learnScroll){ const y = learnScroll; learnScroll = 0; window.scrollTo(0, y); } }

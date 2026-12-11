@@ -760,6 +760,13 @@ def main():
             pg.evaluate("""() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.status['PLL-Y'] = 'mastered'; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }""")
             pg.reload(); time.sleep(1.5)
             check(pg.evaluate("!document.querySelector('#app3 .case[data-id=\"PLL-Y\"] .apin')"), 'mastered cases show no hint line')
+            # Alg only shuffles between Mine and Also algs, each set up from its own angle
+            pg.goto(site.url + '#timer'); time.sleep(1); visible(pg, '#app3 [data-tk="alg"]').click(); time.sleep(0.6)
+            pg.evaluate("(() => { const t = document.querySelector('#app3 #csTable'); const d = document.createElement('div'); d.dataset.drill = 'OLL-37'; t.appendChild(d); d.click(); d.remove(); })()"); time.sleep(0.6)
+            seen = set()
+            for _ in range(14):
+                seen.add(pg.evaluate("document.querySelector('#app3 #tScr').textContent.trim()")); pg.keyboard.press('n'); time.sleep(0.2)
+            check(len(seen) == 2, f'Alg only should shuffle your two OLL 37 algs: {seen}')
             # S moves get a fingertrick
             pg.goto(site.url + '#case-OLL-29'); time.sleep(1)
             visible(pg, '#app3 [data-mine="3"]').click(); time.sleep(0.4)
