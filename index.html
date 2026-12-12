@@ -1562,19 +1562,21 @@ const SepRule = (() => {
   if (document.body) scan(document.body);
   return {scan};
 })();
+// moves typed with no spaces (R U R'U', RUR'U') split into single moves; anything else stays as typed so it's still caught as a bad move
+const splitMoves = s => s.split(/\s+/).filter(Boolean).flatMap(t => { const p = t.match(/(?:[RLUDFB]w|[RLUDFBrludfbMESxyz])(?:\d*'?|'\d*)/g); return p && p.join('') === t ? p : [t]; });
 // text going into HTML: escape it (every puzzle uses these)
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Alg parts: finds triggers (sexy, sledge…) and whole algs you may already know inside a longer alg, so it can be shown
 // as labeled chunks (Y perm: Mounted fish alt, then Shoelaces). Pure text matching on moves; both puzzles use it.
 // Also builds the trigger buttons and Known algs picker under "Your own algorithm".
 const AlgParts = (() => {
-  const TRIG = [['Sexy',"R U R' U'"],['Reverse sexy',"U R U' R'"],['Sledge',"R' F R F'"],['Hedge',"F R' F' R"]];
+  const TRIG = [['Sexy',"R U R' U'"],['Reverse sexy',"U R U' R'"],['Sledge',"R' F R F'"],['Hedge',"F R' F' R"]], MAIN = new Set(TRIG.map(x=>x[0]));
   const MORE = [['Anti sexy',"R' U' R U"],['Wide sexy',"r U R' U'"],['Left sexy',"L' U' L U"],['Left anti sexy',"L U L' U'"],['Left sledge',"L F' L' F"],['Wide sledge',"r' F R F'"],['Sune',"R U R' U R U2 R'"],['Anti-Sune',"R U2 R' U' R U' R'"],['Anti-Sune (R\' start)',"R' U' R U' R' U2 R"]];
   // hand-checked breakdowns, used instead of the automatic one when an alg matches exactly
   const HAND = {};
-  const toks = alg => String(alg||'').replace(/[()[\]]/g,' ').replace(/[’`´′]/g,"'").trim().split(/\s+/).filter(Boolean).map(t=>{
+  const toks = alg => splitMoves(String(alg||'').replace(/[()[\]]/g,' ').replace(/[’`´′]/g,"'").trim()).map(t=>{
     let m = t.match(/^([RLUDFB])w(.*)$/); if (m) t = m[1].toLowerCase()+m[2];
-    return t.replace(/^(\w)1$/,'$1').replace(/^(\w)2'$/,'$1'+'2').replace(/^(\w)'2$/,'$1'+'2').replace(/^(\w)1'$/,"$1'"); });
+    return t.replace(/^(\w)3$/,"$1'").replace(/^(\w)(3'|'3)$/,'$1').replace(/^(\w)1$/,'$1').replace(/^(\w)2'$/,'$1'+'2').replace(/^(\w)'2$/,'$1'+'2').replace(/^(\w)1'$/,"$1'"); });
   const lib = new Map();   // moves joined by spaces -> {name, t, kind}
   function add(name, alg, kind, id){ const t = toks(alg), k = t.join(' '); if (t.length < (kind==='trig'?2:5) || lib.has(k)) return; lib.set(k, {name, t, kind, id}); }
   TRIG.forEach(([n,a])=>add(n,a,'trig')); MORE.forEach(([n,a])=>add(n,a,'trig'));
@@ -1588,7 +1590,8 @@ const AlgParts = (() => {
     const f = new Array(n+1).fill(0), pick = new Array(n).fill(null); f[n] = 0;
     for (let i = n-1; i >= 0; i--){ f[i] = f[i+1]; pick[i] = null;
       for (const e of byFirst[t[i]]||[]){ const L = e.t.length; if (i+L > n) continue; let ok = true; for (let j=1;j<L;j++) if (t[i+j]!==e.t[j]){ ok=false; break; }
-        if (ok && L*L + f[i+L] > f[i]){ f[i] = L*L + f[i+L]; pick[i] = e; } } }
+        // a main trigger wins a tie with an overlapping one (R U R' U' R U R' is Sexy, not Anti sexy)
+        const sc = L*L + (MAIN.has(e.name) ? .5 : 0) + f[i+L]; if (ok && sc > f[i]){ f[i] = sc; pick[i] = e; } } }
     const out = []; let raw = [];
     for (let i = 0; i < n;){ const e = pick[i]; if (e){ if (raw.length){ out.push({name:null, t:raw}); raw = []; } out.push({name:e.name, t:e.t, kind:e.kind, sub: e.kind==='trig' ? null : inner(e.t)}); i += e.t.length; } else { raw.push(t[i]); i++; } }
     if (raw.length) out.push({name:null, t:raw});
@@ -1597,9 +1600,9 @@ const AlgParts = (() => {
   function inner(t){ const tr = [...lib.values()].filter(e=>e.kind==='trig' && e.t.length < t.length); const out = []; let hit = 0;
     for (let i = 0; i < t.length;){ const e = tr.find(e=>i+e.t.length<=t.length && e.t.every((m,j)=>t[i+j]===m)); if (e){ out.push('('+e.name+')'); hit += e.t.length; i += e.t.length; } else { out.push(t[i]); i++; } }
     return hit*2 >= t.length ? out.join(' ') : null; }
-  // worth showing: a known alg inside it, or triggers covering at least 40% of its moves (Ua's lone Reverse sexy isn't)
+  // worth showing: a known alg inside it, any of the four main triggers (OLL 9 starts with Sexy), or other triggers covering at least 40% of its moves
   const has = (alg, extra, whole, self) => { try { const ps = split(alg, extra, whole, self), n = ps.reduce((a,p)=>a+p.t.length,0), hit = ps.filter(p=>p.name);
-    return hit.some(p=>p.kind!=='trig') || hit.reduce((a,p)=>a+p.t.length,0)*5 >= n*2; } catch(e){ return false; } };
+    return hit.some(p=>p.kind!=='trig' || MAIN.has(p.name)) || hit.reduce((a,p)=>a+p.t.length,0)*5 >= n*2; } catch(e){ return false; } };
   function html(alg, extra, whole, self, pz){ const ps = split(alg, extra, whole, self);
     return `<div class="aparts">${ps.map(p=>p.name ? `<span class="ap ${p.kind==='trig'?'trig':'blk'}${p.t.length>=5 && isKnown(p.t, pz) ? ' known' : ''}"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}${p.t.length>=5 && isKnown(p.t, pz) ? `<b class="apk"> ✓ ${knownAs(p.t, pz) === p.name.replace(/ \(Alg \d+\)$/,'') ? 'you know it' : 'you know it as ' + esc(knownAs(p.t, pz))}</b>` : ''}${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : `<span class="apraw">${esc(p.t.join(' '))}</span>`).join('')}</div>`; }
   // remembered on/off for the parts view (shared by both puzzles)
@@ -2716,8 +2719,8 @@ const Cube = (() => {
     });
   });
   const solved = () => ST.map((s) => s.f);
-  const parse = (alg) => alg.replace(/[()]/g, ' ').replace(/[’`´]/g, "'").trim().split(/\s+/).filter(Boolean).map((t) => {
-    if (!/^(?:[RLUDFBxyz]|[RLUDFB]w|[rludfb])(?:[23]'?|'[23]?)?$/.test(t)) throw new Error('bad move ' + t);
+  const parse = (alg) => splitMoves(String(alg).replace(/[()\[\]]/g, ' ').replace(/[’`´′]/g, "'").trim()).map((t) => {
+    if (!/^(?:[RLUDFBxyz]|[RLUDFB]w|[rludfb])(?:[123]'?|'[123]?)?$/.test(t)) throw new Error('bad move ' + t);
     let m = t[0]; let k = t.includes('2') ? 2 : t.includes('3') ? 3 : 1;
     if (t.includes("'")) k = (4 - k) % 4;
     // on a 2x2 a wide (two-layer) turn moves the whole cube: r = x, l = x', u = y, d = y', f = z, b = z'
@@ -4507,7 +4510,7 @@ const Cube = (() => {
   });
   const solved = () => ST.map((s) => s.f);
   const TOK = /^(?:[RLUDFB]w?|[rludfbMESxyz])(?:\d*'?|'\d*)$/;
-  const parse = (alg) => String(alg).replace(/[()\[\]]/g, ' ').replace(/[’`´′]/g, "'").trim().split(/\s+/).filter(Boolean).map((t) => {
+  const parse = (alg) => splitMoves(String(alg).replace(/[()\[\]]/g, ' ').replace(/[’`´′]/g, "'").trim()).map((t) => {
     if (!TOK.test(t)) throw new Error('bad move ' + t);
     let m = t[0]; if (t[1] === 'w') m = m.toLowerCase();
     const num = t.match(/\d+/); let k = num ? (+num[0]) % 4 : 1;

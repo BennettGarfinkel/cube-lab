@@ -656,7 +656,9 @@ def main():
             ctx = r.context(); pg = r.page(ctx, site.url + '#timer')
             reqs = []; pg.on('request', lambda q: reqs.append(q.url))
             # segmented controls slide and leave nothing behind
-            visible(pg, '#app2 #v-timer .seg button:has-text("Attack")').click(); time.sleep(0.6)
+            visible(pg, '#app2 #v-timer .seg button:has-text("Attack")').click()
+            try: pg.wait_for_function("document.querySelectorAll('.segghost, .segin').length === 0", timeout=3000)
+            except Exception: pass
             check(pg.evaluate("document.querySelectorAll('.segghost, .segin').length") == 0, 'the slide cleans up after itself')
             check(visible(pg, '#app2 #v-timer .seg button:has-text("Attack")').get_attribute('aria-pressed') == 'true', 'the tapped choice is selected')
             visible(pg, '#app2 #v-timer .seg button:has-text("Scramble")').click(); time.sleep(0.5)
@@ -694,6 +696,17 @@ def main():
             other = [u for u in reqs if not u.startswith(site.url) and not u.startswith('blob:') and not u.startswith('data:')]
             check(not other, f'requests to other sites: {other}')
             check(any('/vendor/three-r128.min.js' in u for u in reqs), 'three.js came from the site')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_trig_moves():
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            # a single main trigger is enough to show parts (OLL 9 starts with Sexy), and Sexy wins a tie with Anti sexy
+            check(pg.evaluate("AlgParts.has(\"R U R' U' R' F R2 U R' U' F'\", [], false, null)"), 'OLL 9 should show its Sexy')
+            names = pg.evaluate("AlgParts.split(\"R U R' U' R U R'\").map(p => p.name)")
+            check(names[0] == 'Sexy', f"R U R' U' R U R' should start with Sexy: {names}")
+            # U moves: no spaces, U3, U1, brackets and the curly apostrophe all read the same as normal notation
+            check(pg.evaluate("AlgParts.toks(\"RUR’U3 [U1]\").join(' ')") == "R U R' U' U", 'toks reads compact moves, U3, U1, brackets and ’')
+            check(pg.evaluate("AlgParts.has(\"RUR'U'R'FR2UR'U'F'\", [], false, null)"), 'compact alg shows parts')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_parts():
@@ -837,6 +850,7 @@ def main():
                          ('hostile backups are repaired and cannot run code', t_hostile_backup),
                          ('premium: sliding choices, Details and back, quick timer keys, worker sources, no outside requests', t_premium),
                          ('alg parts: Y perm, Spotted chameleon, trigger buttons, both puzzles', t_parts),
+                         ('alg parts: one Sexy is enough, ties, and every way of typing U moves', t_trig_moves),
                          ('linked statuses: OCLL, 2-look and Ortega move together', t_linked),
                          ('backup keeps Also algs, switches, custom algs and linked statuses', t_backup_new)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
