@@ -760,7 +760,9 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-r
   .case{transition:transform .22s var(--ease),box-shadow .22s var(--ease),border-color .2s ease}
   .case:hover{transform:translateY(-2px);box-shadow:var(--shadow-lift);border-color:color-mix(in srgb,var(--ink) 14%,var(--line))}
   .btn:hover{filter:brightness(1.06)}
-  .chip:hover{border-color:color-mix(in srgb,var(--ink) 25%,var(--line));color:var(--ink)}
+  /* a selected chip keeps its own colors (ink on ink made its name vanish) */
+  .chip:not([aria-pressed="true"]):hover,.chip.apt:hover{border-color:color-mix(in srgb,var(--ink) 25%,var(--line));color:var(--ink)}
+  .chip[aria-pressed="true"]:not(.apt):hover{filter:brightness(.92)}
   .gsum:hover{background:var(--chip)}
 }
 /* each tab eases in when you switch to it */
@@ -1799,7 +1801,8 @@ const CubeLab = (() => {
       const g = document.createElement('i'); g.className = 'segghost'; g.setAttribute('aria-hidden', 'true'); seg.appendChild(g); now.classList.add('segin');
       const a = g.animate([{transform:`translate(${f.x}px,${f.y}px)`, width:f.w + 'px', height:f.h + 'px'}, {transform:`translate(${x}px,${y}px)`, width:r.width + 'px', height:r.height + 'px'}],
         {duration:280, easing:'cubic-bezier(.3,1.25,.5,1)', fill:'forwards'});
-      const end = () => { g.remove(); now.classList.remove('segin'); }; a.onfinish = end; a.oncancel = end; }); });
+      // a backup timer cleans up too, so a stalled slide (tab in the background, busy phone) never leaves the choice without its background
+      let done = false; const end = () => { if (done) return; done = true; g.remove(); now.classList.remove('segin'); }; a.onfinish = end; a.oncancel = end; setTimeout(end, 700); }); });
   // the answer side of a flashcard flips into view
   function flip(el, fn){ if (!el || !animOn() || !el.animate){ fn(); return; }
     // the turn keeps the same speed through the halfway point (the curves' slopes match across the 260 / 390 ms halves)
