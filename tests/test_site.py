@@ -450,12 +450,16 @@ def main():
             # csTimer: export writes the comment, import reads it back
             cst = pg.evaluate('CubeLab.cstFile()')
             check('"PLL skip"' in cst, 'csTimer export should put the skip in the comment')
+            # importing skips solves already here, so clear the 3x3 sessions first and let the file bring them back
+            p2.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.sessions = []; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
+            p2.reload(); time.sleep(1.2)
             p2.goto(site.url + '#solve'); open_puzzle(p2, '3'); time.sleep(0.8)
             p2.evaluate("t => { const e = [...document.querySelectorAll('#ctPaste')].find(x => x.closest('#app3')); e.value = t; }", cst)
             p2.evaluate("[...document.querySelectorAll('#ctPasteGo')].find(x => x.closest('#app3')).click()"); time.sleep(0.5)
             p2.evaluate("[...document.querySelectorAll('#ctImport')].find(x => x.closest('#app3')).click()"); time.sleep(0.8)
+            want = pg.evaluate("JSON.parse(localStorage.getItem('cube-lab-333-v1')).sessions.flatMap(s => s.solves).filter(x => x[5] === 8).length")
             got = p2.evaluate("JSON.parse(localStorage.getItem('cube-lab-333-v1')).sessions.flatMap(s => s.solves).filter(x => x[5] === 8).length")
-            check(got >= 2, f'csTimer import should bring the PLL skip back (found {got})')
+            check(got == want and got >= 1, f'csTimer import should bring the PLL skip back (found {got} of {want})')
             # 2x2: LL skip
             open_puzzle(pg, '2'); pg.goto(site.url + '#solve'); time.sleep(1)
             split_solve([1.5, 0.3])
@@ -573,12 +577,16 @@ def main():
             check(got2 == orig, 'backup should keep the method labels exactly')
             cst = pg.evaluate('CubeLab.cstFile()')
             check('"Roux"' in cst, 'csTimer export should name Roux in the comment')
+            # importing skips solves already here, so clear the 3x3 sessions first and let the file bring them back
+            p2.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.sessions = []; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
+            p2.reload(); time.sleep(1.2)
             p2.goto(site.url + '#solve'); open_puzzle(p2, '3'); time.sleep(0.8)
             p2.evaluate("t => { const e = [...document.querySelectorAll('#ctPaste')].find(x => x.closest('#app3')); e.value = t; }", cst)
             p2.evaluate("[...document.querySelectorAll('#ctPasteGo')].find(x => x.closest('#app3')).click()"); time.sleep(0.5)
             p2.evaluate("[...document.querySelectorAll('#ctImport')].find(x => x.closest('#app3')).click()"); time.sleep(0.8)
-            got = p2.evaluate("JSON.parse(localStorage.getItem('cube-lab-333-v1')).sessions.flatMap(s => s.solves).filter(x => x[6] === 'r' && Array.isArray(x[4]) && x[4].length === 3).length")
-            check(got >= 2, f'csTimer import should bring back Roux solves with their splits (found {got})')
+            q = "JSON.parse(localStorage.getItem('cube-lab-333-v1')).sessions.flatMap(s => s.solves).filter(x => x[6] === 'r' && Array.isArray(x[4]) && x[4].length === 3).length"
+            want, got = pg.evaluate(q), p2.evaluate(q)
+            check(got == want and got >= 1, f'csTimer import should bring back Roux solves with their splits (found {got} of {want})')
             check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
 
         def t_drill_catalog():
@@ -665,6 +673,58 @@ def main():
             got = json.loads(p2.evaluate("localStorage.getItem('cube-lab-more-v1')"))['events']['555']['sessions'][0]['solves']
             check(got == so(), 'backup brings back the More solves')
             check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
+
+        def t_sweep():
+            # December sweep: a full session carries on (nothing deleted), csTimer imports skip solves already here,
+            # More imports csTimer sessions, consistency stats, a held timer drops when the window loses focus, 320px header fits
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            open_puzzle(pg, '3')
+            pg.evaluate("""() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')), now = Math.round(Date.now()/1000), so = [];
+              for (let i=0;i<1500;i++) so.push([20000+i, 0, now-100000+i*10, 'R U']); d.sessions = [{id:'s1', name:'Session 1', solves:so}]; d.cur = 's1';
+              d.prefs.goals = {s1:18000}; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }""")
+            pg.reload(); time.sleep(1.2); pg.goto(site.url + '#solve'); time.sleep(3)
+            visible(pg, '#sEntry [data-en="type"]').click(); time.sleep(0.2)
+            visible(pg, '[id^="sTypeIn"]').fill('2345'); visible(pg, '#sTypeGo').click(); time.sleep(0.6)
+            d = json.loads(pg.evaluate("localStorage.getItem('cube-lab-333-v1')"))
+            check([(s['name'], len(s['solves'])) for s in d['sessions']] == [('Session 1', 1500), ('Session 1 (2)', 1)], f"full session carries on: {[(s['name'], len(s['solves'])) for s in d['sessions']]}")
+            check(d['sessions'][0]['solves'][0][0] == 20000 and d['prefs']['goals'].get(d['cur']) == 18000, 'the oldest solve is kept and the target carries over')
+            # consistency: shows once there are 5 solves, with a histogram
+            for t in ['2210', '2290', '2400', '2150']:
+                visible(pg, '[id^="sTypeIn"]').fill(t); visible(pg, '#sTypeGo').click(); time.sleep(0.25)
+            pg.evaluate("() => { const a = document.getElementById('app3'); a.querySelector('#sTrend').open = true; a.querySelector('#sCons').open = true; }"); time.sleep(0.5)
+            check(pg.locator('#app3 #sConsBody svg rect').count() >= 2 and 'σ' in pg.locator('#app3 #sConsSum').inner_text(), 'consistency histogram and spread show')
+            # csTimer: a 3x3 session and a 4x4 one; importing twice adds nothing the second time
+            cst = json.dumps({'session1': [[[0, 25120], 'R U F', '', 1700000000], [[2000, 30110], 'R U F', '', 1700000100]],
+                              'session2': [[[0, 61000], 'Rw U', '', 1700000300], [[-1, 62000], 'Rw U', '', 1700000400]],
+                              'properties': {'sessionData': json.dumps({'1': {'name': 'main', 'opt': {}}, '2': {'name': 'big', 'opt': {'scrType': '444wca'}}})}})
+            def imp(root):
+                pg.evaluate("([root, t]) => { const a = document.getElementById(root); a.querySelector('#ctBox').open = true; a.querySelector('#ctPaste').value = t; a.querySelector('#ctPasteGo').click(); }", [root, cst]); time.sleep(0.3)
+                pg.evaluate("root => { const b = document.getElementById(root).querySelector('#ctImport'); if (b) b.click(); }", root); time.sleep(0.3)
+                return pg.evaluate("root => document.getElementById(root).querySelector('#ctMsg').textContent", root)
+            pg.goto(site.url + '#prefs'); time.sleep(0.6)
+            check(imp('app3').startswith('Imported 2 solves into 1 new'), 'the 3x3 imports only the 3x3 session')
+            check(imp('app3') == 'Tick at least one session.' and 'already imported' in pg.locator('#app3 #ctPick').inner_text(), 'a second import finds nothing new')
+            open_puzzle(pg, 'm'); pg.goto(site.url + '#prefs'); time.sleep(0.6)
+            check(imp('appM').startswith('Imported 2 solves into 1 new session (4x4)'), 'More imports the 4x4 session into 4x4')
+            m = json.loads(pg.evaluate("localStorage.getItem('cube-lab-more-v1')"))
+            check([s['name'] for s in m['events']['444']['sessions']][-1] == 'csTimer big' and m['events']['444']['sessions'][-1]['solves'][1][1] == 2, 'the 4x4 session and its DNF came in')
+            check('already imported' in (imp('appM') and pg.locator('#appM #ctPick').inner_text()), 'More skips solves already here too')
+            # holding the timer, then leaving the window, drops the hold
+            pg.goto(site.url + '#more'); time.sleep(1)
+            pg.keyboard.down('Space'); time.sleep(0.5)
+            check(pg.locator('#appM .timer.ready').count() == 1, 'holding readies the timer')
+            pg.evaluate("() => window.dispatchEvent(new Event('blur'))"); time.sleep(0.2)
+            check(pg.locator('#appM .timer.ready').count() == 0, 'leaving the window drops the hold')
+            pg.keyboard.up('Space'); time.sleep(0.3)
+            check(pg.locator('#appM .timer.running').count() == 0, 'letting go afterwards does not start a solve')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+            # the header fits on a 320px phone
+            c2 = r.browser.new_context(viewport={'width': 320, 'height': 640}); c2.errors = []; p2 = r.page(c2, site.url)
+            for pz in ['2', '3', 'm']:
+                open_puzzle(p2, pz)
+                w = p2.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+                check(w[0] <= w[1], f'{pz}: no sideways scroll at 320px {w}')
+            c2.close()
 
         def t_onelook():
             # Mixed deals one of each tier every 3 rounds; OLL → PLL picks a time; Skip and End show the answer
@@ -946,7 +1006,8 @@ def main():
                          ('alg parts: one Sexy is enough, ties, and every way of typing U moves', t_trig_moves),
                          ('practice drills show the scrambled cube like Solve', t_drill_preview),
                          ('linked statuses: OCLL, 2-look and Ortega move together', t_linked),
-                         ('backup keeps Also algs, switches, custom algs and linked statuses', t_backup_new)]:
+                         ('backup keeps Also algs, switches, custom algs and linked statuses', t_backup_new),
+                         ('sweep: full sessions carry on, csTimer imports skip repeats, More import, consistency, held timer, small phones', t_sweep)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()

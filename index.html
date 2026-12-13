@@ -688,6 +688,9 @@ body.focus{overscroll-behavior:none}
 .splits small{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 @media (max-width:380px){.splits{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .splits.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.splits.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:420px){.splits.three{grid-template-columns:repeat(2,minmax(0,1fr))}.splits.three span:last-child{grid-column:1/-1}}
+.histo svg{display:block;width:100%;height:auto}
 .splitbar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin-bottom:10px}
 .splitbar i{min-width:4px}
 .nextup{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
@@ -862,6 +865,8 @@ button.gear:not([aria-current="page"]):not(:hover){background:transparent}
 .mscr .mv{white-space:nowrap}
 .mscr.lines{font-size:15px;word-spacing:2px}
 @media (max-width:400px){header.top .brand h1{font-size:19px;white-space:nowrap}header.top .brand .mark{width:22px;height:22px}header.top .brand{gap:8px}.pz button{padding:5px 8px;font-size:12.5px}}
+/* the smallest phones (320px, or Display Zoom): the header still fits on one line, so the page never scrolls sideways */
+@media (max-width:350px){header.top{gap:8px}header.top .brand h1{font-size:16.5px}header.top .brand .mark{width:20px;height:20px}header.top .brand{gap:6px}.pz button{padding:5px 6.5px;font-size:12px}.hdr-r{gap:4px}.gear{width:32px}}
 
 /* ---- premium layer: sliding choices, staggered entrances ---- */
 /* segmented controls: the selected background slides to the new choice (a ghost carries it, see CubeLab.segSlide) */
@@ -1069,6 +1074,7 @@ window.CubeLabHost = {
     <details class="drawer" id="sTrend"><summary><span class="dlabel">Progress over time</span><span class="dsum">Your times, steps, drills and algs by day</span></summary>
       <div class="dbody"><p class="rec" id="sTrendNote"></p><div class="chartwrap" id="sTrendChart"></div><div class="hist" id="sPbList"></div>
         <div class="tsecs">
+        <details class="tsec" id="sCons" hidden><summary><span class="tlabel">Consistency</span><span class="tsum" id="sConsSum"></span></summary><div class="tbody" id="sConsBody"></div></details>
         <details class="tsec" id="sBreak" hidden><summary><span class="tlabel">Steps over time</span><span class="tsum" id="sBreakSum"></span></summary><div class="tbody"><p class="rec" id="sBreakNote"></p><div class="chartwrap" id="sBreakChart"></div><div class="legend tkey" id="sBreakKey"></div></div></details>
         <details class="tsec" id="sDrill" hidden><summary><span class="tlabel">Drills</span><span class="tsum" id="sDrillSum"></span></summary><div class="tbody"><div class="chips" id="sDrillPick" role="group" aria-label="Which drill"></div><div class="chartwrap" id="sDrillChart"></div><p class="rec" id="sDrillNote"></p></div></details>
         <details class="tsec" id="sLearn" hidden><summary><span class="tlabel">Algs learned</span><span class="tsum" id="sLearnSum"></span></summary><div class="tbody"><div class="chartwrap" id="sLearnChart"></div><div class="legend tkey"><span><i class="ln"></i>Learned</span><span><i class="ln mst"></i>Mastered</span></div><p class="rec" id="sLearnNote"></p></div></details>
@@ -1321,6 +1327,7 @@ window.CubeLabHost = {
     <details class="drawer" id="sTrend"><summary><span class="dlabel">Progress over time</span><span class="dsum">Your times, steps, drills and algs by day</span></summary>
       <div class="dbody"><p class="rec" id="sTrendNote"></p><div class="chartwrap" id="sTrendChart"></div><div class="hist" id="sPbList"></div>
         <div class="tsecs">
+        <details class="tsec" id="sCons" hidden><summary><span class="tlabel">Consistency</span><span class="tsum" id="sConsSum"></span></summary><div class="tbody" id="sConsBody"></div></details>
         <details class="tsec" id="sBreak" hidden><summary><span class="tlabel">Steps over time</span><span class="tsum" id="sBreakSum"></span></summary><div class="tbody"><p class="rec" id="sBreakNote"></p><div class="chartwrap" id="sBreakChart"></div><div class="legend tkey" id="sBreakKey"></div></div></details>
         <details class="tsec" id="sDrill" hidden><summary><span class="tlabel">Drills</span><span class="tsum" id="sDrillSum"></span></summary><div class="tbody"><div class="chips" id="sDrillPick" role="group" aria-label="Which drill"></div><div class="chartwrap" id="sDrillChart"></div><p class="rec" id="sDrillNote"></p></div></details>
         <details class="tsec" id="sLearn" hidden><summary><span class="tlabel">Algs learned</span><span class="tsum" id="sLearnSum"></span></summary><div class="tbody"><div class="chartwrap" id="sLearnChart"></div><div class="legend tkey"><span><i class="ln"></i>Learned</span><span><i class="ln mst"></i>Mastered</span></div><p class="rec" id="sLearnNote"></p></div></details>
@@ -1488,6 +1495,7 @@ window.CubeLabHost = {
     </div>
     <div class="card" id="mLast" hidden></div>
     <div class="panel"><span class="label">Stats</span><div class="sgrid" id="mStats"></div></div>
+    <details class="drawer" id="mCons"><summary><span class="dlabel">Consistency</span><span class="dsum" id="mConsSum"></span></summary><div class="dbody" id="mConsBody"></div></details>
     <div class="panel"><div class="row" style="justify-content:space-between"><span class="label">Solves</span><span class="stats" id="mCount"></span></div><div class="hist" id="mList"></div></div>
   </section>
   <section class="view" id="v-mprefs" hidden>
@@ -1521,7 +1529,14 @@ window.CubeLabHost = {
       <div class="row"><button class="btn" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
       <p class="msg" id="bkMsg" aria-live="polite"></p>
     </details>
-    <details class="sdrop" id="ctBox"><summary>csTimer export</summary>
+    <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary>
+      <h3>Bring your csTimer times here</h3>
+      <p class="lede" style="font-size:13.5px">In csTimer, open Export, choose Export to file, then pick that file here. Each session you choose comes in as a new session of the event you pick for it. Nothing already here changes. For 2x2 and 3x3 sessions, import from those puzzles' Settings.</p>
+      <div class="row"><label class="btn alt sm" for="ctFileM" style="cursor:pointer">Choose csTimer file</label><input type="file" id="ctFileM" accept=".txt,.json,text/plain,application/json" hidden></div>
+      <details><summary class="rec" style="cursor:pointer">Or paste the file's text</summary><div style="display:flex;flex-direction:column;gap:6px;padding-top:6px"><textarea id="ctPaste" rows="3" placeholder='{"session1":[...' spellcheck="false" autocomplete="off" aria-label="csTimer file text"></textarea><div class="row"><button class="btn alt sm" id="ctPasteGo">Read it</button></div></div></details>
+      <div id="ctPick" class="pickbox"></div>
+      <p class="msg" id="ctMsg" aria-live="polite"></p>
+      <h3 style="padding-top:6px">Take your times to csTimer</h3>
       <p class="lede" style="font-size:13.5px">Saves every session here, 2x2, 3x3 and More, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
       <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
       <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>
@@ -2066,6 +2081,32 @@ function makePracCat(X){ const {$, D, save, esc} = X; let all = false, open = -1
   $('#pcList').addEventListener('click', act);
   $('#pcList').addEventListener('keydown', e=>{ if ((e.key==='Enter' || e.key===' ') && e.target.matches('[data-pci]')){ e.preventDefault(); act(e); } });
   return { render, reset(){ open = -1; all = false; } }; }
+// consistency: how spread out a list of times (ms, DNFs already left out, oldest first) is, and a histogram of them
+function consistHTML(v, fmt, W){
+  const n = v.length; if (n < 5) return {sum:'', html:'<p class="rec">Time at least 5 solves in this session to see how consistent you are.</p>'};
+  const s = v.slice().sort((a,b)=>a-b), mean = v.reduce((a,b)=>a+b,0)/n, sdOf = l => { const m = l.reduce((a,b)=>a+b,0)/l.length; return Math.sqrt(l.reduce((a,b)=>a+(b-m)*(b-m),0)/Math.max(1, l.length-1)); }, sd = sdOf(v);
+  const q = p => { const i = (n-1)*p, a = Math.floor(i), b = Math.ceil(i); return s[a] + (s[b]-s[a])*(i-a); };
+  // bars of one round width, at most 12 of them; the odd far-off time goes in the first or last bar
+  const lo0 = q(.02), hi0 = q(.98), span = Math.max(hi0-lo0, 1);
+  const w = [10,20,50,100,200,250,500,1000,2000,2500,5000,10000,15000,30000,60000,120000,300000].find(x=>span/x <= 12) || 600000;
+  const lo = Math.floor(lo0/w)*w, nb = Math.max(1, Math.floor((hi0-lo)/w)+1), cnt = Array(nb).fill(0);
+  for (const x of v) cnt[Math.min(nb-1, Math.max(0, Math.floor((x-lo)/w)))]++;
+  W = Math.max(260, Math.round(W || 600)); const H = 132, B = 22, T = 16, max = Math.max(...cnt), bw = (W-8)/nb, mi = Math.min(nb-1, Math.max(0, Math.floor((mean-lo)/w)));
+  let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="How many of these solves fell in each time range">`;
+  cnt.forEach((c,i)=>{ const h = c ? Math.max(2, c/max*(H-B-T)) : 0, x = 4 + i*bw;
+    g += `<rect x="${(x+1.5).toFixed(1)}" y="${(H-B-h).toFixed(1)}" width="${Math.max(1, bw-3).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${i===mi?'var(--accent)':'var(--ink)'}" opacity="${i===mi?1:.72}"><title>${fmt(lo+i*w)} to ${fmt(lo+(i+1)*w)}: ${c} solve${c===1?'':'s'}</title></rect>`;
+    if (c && bw >= 18) g += `<text x="${(x+bw/2).toFixed(1)}" y="${(H-B-h-4).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="var(--muted)" font-family="var(--f-mono)">${c}</text>`; });
+  g += `<line x1="4" x2="${W-4}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/>`;
+  const lab = (x, t, a) => `<text x="${x.toFixed(1)}" y="${H-6}" text-anchor="${a}" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${t}</text>`;
+  g += lab(4, fmt(lo), 'start') + lab(W-4, fmt(lo+nb*w), 'end'); if (nb >= 4) g += lab(4+Math.round(nb/2)*bw, fmt(lo+Math.round(nb/2)*w), 'middle');
+  g += '</svg>';
+  const pct = Math.round(sd/mean*100);
+  let more = ''; if (n >= 40){ const h = Math.floor(n/2), a = sdOf(v.slice(0, h)), b = sdOf(v.slice(-h)); if (Math.abs(a-b) > Math.max(30, a*.08)) more = ` Your last ${h} are ${b < a ? 'more' : 'less'} consistent than the ${h} before (σ ${fmt(b)}, was ${fmt(a)}).`; }
+  const html = `<div class="splits three"><span><i>Mean</i><b>${fmt(mean)}</b></span><span><i>Spread <var style="font-style:normal;text-transform:none;letter-spacing:0">σ</var></i><b>${fmt(sd)}</b><small>${pct}% of your mean</small></span><span><i>Middle 80%</i><b>${fmt(q(.1))} to ${fmt(q(.9))}</b></span></div>`
+    + `<div class="histo">${g}</div><p class="rec">The yellow bar holds your mean. A smaller spread means steadier solves. Under about 10% of your mean is steady.${more}</p>`;
+  return {sum:`σ ${fmt(sd)}`, html}; }
+// most solves one session holds (keeps Solve quick on a phone); a full session carries on in a new one
+const SESS_CAP = 1500;
 function makeSV(X){
   const {document, window, $, D, save, esc, Cube, S0} = X, PZ = X.pz, P2 = PZ==='2', SFX = X.sfx;
   // Methods (3x3 only): each solve keeps the method it was timed with. A Roux solve has 'r' at x[6] (with 0s
@@ -2292,10 +2333,16 @@ function makeSV(X){
     $('#sTypeIn'+SFX).value = ''; m.textContent = 'Added. Digits only: 1234 is 12.34, 10523 is 1:05.23. Add + for a +2, or type DNF.'; add(v.ms, v.pen); $('#sLast').hidden = false; render(true); $('#sTypeIn'+SFX).focus(); };
   $('#sTypeGo').addEventListener('click', addTyped);
   $('#sTypeIn'+SFX).addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); addTyped(); } });
+  // a session holds up to SESS_CAP solves; a full one carries on in a new session of the same type and target, so no solve is thrown away
+  function rollOver(s){ const ss = sessions(), base = s.name.replace(/ \(\d+\)$/, '').slice(0, 34); let k = 2; while (ss.some(z=>z.name===`${base} (${k})`)) k++;
+    const n = {id:'s'+Date.now(), name:`${base} (${k})`, solves:[]}; if (s.comp) n.comp = true;
+    const g = (D.prefs.goals||{})[s.id]; if (g) D.prefs.goals[n.id] = g;
+    ss.push(n); D.cur = n.id; sOpen = null; sAll = false;
+    X.Toast.show(`${s.name} is full (${SESS_CAP.toLocaleString()} solves), so this one started ${n.name}. Nothing was deleted.`); return n; }
   function add(ms, p, sp){
-    const m = mNow(); cancelAnimationFrame(inspRaf); const before = allBest(m), s = cur(), rec = [ms, p, Math.round(Date.now()/1000), scr||'']; if (sp) rec.push(sp);
+    const m = mNow(); cancelAnimationFrame(inspRaf); const before = allBest(m), s0 = cur(), s = s0.solves.length >= SESS_CAP ? rollOver(s0) : s0, rec = [ms, p, Math.round(Date.now()/1000), scr||'']; if (sp) rec.push(sp);
     if (m==='roux'){ while (rec.length < 6) rec.push(0); rec.push('r'); } X.touchDay();
-    s.solves.push(rec); if (s.solves.length > 1500) s.solves.shift();
+    s.solves.push(rec);
     const after = allBest(m); const msgs = [];
     for (const [k,l] of STATS) if (before[k]!==null && after[k]!==null && after[k] < before[k]) msgs.push(l==='Single'?'single':l);
     pbNote = msgs.length ? 'New best ' + msgs.join(', ') + '!' : '';
@@ -2499,11 +2546,17 @@ function makeSV(X){
       {vals:list.map(e=>e.mean), color:'var(--ink)'},
       {vals:list.map(e=>e.best), color:'var(--muted)', line:false, dots:true, tip:k=>`${dl(list[k].d)}: best ${fmt(list[k].best)}, average ${fmt(list[k].mean)}, ${list[k].ok.length} solve${list[k].ok.length===1?'':'s'}`}],
       {ms:true, label:'Best single and average for each day you practiced', h:190});
-    lastList = list; renderBreak(list); renderDrill(); renderLearned(); }
+    lastList = list; renderCons(); renderBreak(list); renderDrill(); renderLearned(); }
   // the three sections below fold up; which ones are open is remembered, and charts draw only when open
   let lastList = [];
   const tOpen = () => (D.prefs.tOpen = D.prefs.tOpen && typeof D.prefs.tOpen==='object' ? D.prefs.tOpen : {});
-  for (const [id, fn] of [['#sBreak', ()=>renderBreak(lastList)], ['#sDrill', ()=>renderDrill()], ['#sLearn', ()=>renderLearned()]]){
+  // consistency: the spread of this session's last 100 solves (DNFs left out), with a histogram
+  function renderCons(){ const sec = $('#sCons'), so = shown(), ok = so.slice(-100).filter(x=>x[1]!==2).map(val);
+    sec.hidden = !so.length; if (!so.length) return; const dnf = so.slice(-100).length - ok.length;
+    const r = consistHTML(ok, fmt, $('#sConsBody').clientWidth || ($('#sTrendChart').clientWidth) || 600); $('#sConsSum').textContent = r.sum || `${ok.length} of 5 solves`;
+    if (!sec.open) return;
+    $('#sConsBody').innerHTML = (ok.length >= 5 ? `<p class="rec">Your last ${ok.length} solves in this session${dnf ? `, leaving out ${dnf} DNF${dnf===1?'':'s'}` : ''}.</p>` : '') + r.html; }
+  for (const [id, fn] of [['#sCons', ()=>renderCons()], ['#sBreak', ()=>renderBreak(lastList)], ['#sDrill', ()=>renderDrill()], ['#sLearn', ()=>renderLearned()]]){
     const el = $(id); el.open = !!tOpen()[id.slice(1)];
     el.addEventListener('toggle', ()=>{ const o = tOpen(), k = id.slice(1); if (!!o[k] !== el.open){ if (el.open) o[k] = 1; else delete o[k]; save(); } if (el.open) fn(); }); }
   // where the time goes: each step's average per day, from solves timed in Splits mode
@@ -2567,6 +2620,9 @@ function makeSV(X){
   box.addEventListener('pointermove', e=>{ if (state!=='holding' && state!=='ready') return; const r = box.getBoundingClientRect(), m = 6; if (e.clientX<r.left-m || e.clientX>r.right+m || e.clientY<r.top-m || e.clientY>r.bottom+m) cancelHold(); });
   box.querySelector('.tcancel').addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); cancelHold(); });
   box.addEventListener('pointercancel', ()=>{ clearTimeout(holdT); if (state==='holding'||state==='ready') setS(inInsp?'inspecting':'idle'); else if (state==='armed'||state==='stopped') setS('idle'); });
+  // leaving the window or app while holding (the key or finger never comes back up here) drops the hold, so the next tap can't start a solve
+  { const drop = () => { if (state==='holding'||state==='ready'||state==='armed'){ clearTimeout(holdT); setS(inInsp?'inspecting':'idle'); } };
+    window.addEventListener('blur', drop); document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='hidden') drop(); }); }
   box.addEventListener('contextmenu', e=>e.preventDefault());
   // while the timer runs the rest of the page is hidden, so a tap anywhere counts
   document.addEventListener('pointerdown', e=>{ if (state!=='running' || $('#v-solve').hidden || box.contains(e.target)) return; e.preventDefault(); CubeLab.eatClick(); tapRun(); if (state==='stopped') setS('idle'); });
@@ -2631,9 +2687,15 @@ function makeSV(X){
       out.push({idx:+m[1], rank:+md.rank||+m[1], name: md.name!=null && md.name!=='' ? String(md.name) : String(m[1]), type: (md.opt && md.opt.scrType) || '', solves}); }
     if (!out.length) throw 0;
     return out.sort((a,b)=>a.rank-b.rank); }
+  // solves already here (same time and same moment) aren't imported again, so importing a file twice adds nothing
+  const haveKeys = () => { const h = new Set(); for (const z of sessions()) for (const x of z.solves) h.add(x[0]+'|'+x[2]); return h; };
   function showPick(found){ ctFound = found; const twos = found.filter(f=>(P2 ? /^222/ : /^333/).test(f.type) || (P2 ? /2x2|222/i : /3x3|333/i).test(f.name));
-    const checked = f => f.solves.length && (twos.length ? twos.includes(f) : true);
-    $('#ctPick').innerHTML = `<span class="label">Sessions in the file</span>` + found.map((f,i)=>`<label><input type="checkbox" data-ct="${i}" ${checked(f)?'checked':''} ${f.solves.length?'':'disabled'}> ${esc(f.name)} <span class="stats">${f.solves.length} solve${f.solves.length===1?'':'s'}${f.type?' · '+esc(f.type):''}</span></label>`).join('')
+    const h = haveKeys(); found.forEach(f=>{ f.fresh = f.solves.filter(x=>!h.has(x[0]+'|'+x[2])).length; });
+    // a session typed as another event (4x4, Pyraminx...) isn't ticked; More imports those
+    const other = f => !!f.type && !/^(222|333)/.test(f.type) || (!f.type && /4x4|5x5|6x6|7x7|pyra|skewb|mega|minx|sq-?1|square|clock|fto/i.test(f.name));
+    const checked = f => f.fresh && (twos.length ? twos.includes(f) : !other(f));
+    const note = f => !f.solves.length ? '' : !f.fresh ? ' · already imported' : f.fresh < f.solves.length ? ` · ${f.fresh} new` : '';
+    $('#ctPick').innerHTML = `<span class="label">Sessions in the file</span>` + found.map((f,i)=>`<label><input type="checkbox" data-ct="${i}" ${checked(f)?'checked':''} ${f.fresh?'':'disabled'}> ${esc(f.name)} <span class="stats">${f.solves.length} solve${f.solves.length===1?'':'s'}${f.type?' · '+esc(f.type):''}${note(f)}</span></label>`).join('')
       + `<div class="row"><button class="btn sm" id="ctImport">Import chosen sessions</button></div>`;
     $('#ctMsg').className = 'msg'; $('#ctMsg').textContent = twos.length ? `The ${PZ}x${PZ} sessions are ticked. Tick any others you want.` : ''; }
   function readCst(text){ try { showPick(parseCst(text)); } catch(e){ ctFound = []; $('#ctPick').innerHTML = ''; $('#ctMsg').className = 'msg err'; $('#ctMsg').textContent = "That doesn't look like a csTimer export. In csTimer use Export, then Export to file."; } }
@@ -2642,10 +2704,13 @@ function makeSV(X){
   $('#ctPick').addEventListener('click', e=>{ if (!e.target.closest('#ctImport')) return;
     const pick = [...$('#ctPick').querySelectorAll('[data-ct]:checked')].map(b=>ctFound[+b.dataset.ct]).filter(Boolean);
     if (!pick.length){ $('#ctMsg').className='msg err'; $('#ctMsg').textContent='Tick at least one session.'; return; }
-    const ss = sessions(); let n = 0, cut = 0; const t = Date.now();
-    pick.forEach((f,i)=>{ const so = f.solves.slice().sort((a,b)=>a[2]-b[2]); if (so.length>1500) cut += so.length-1500; const id = 's'+(t+i); ss.push({id, name:('csTimer '+f.name).slice(0,40), solves:so.slice(-1500)}); n += Math.min(1500, so.length); D.cur = id; });
+    const ss = sessions(), h = haveKeys(); let n = 0, made = 0, t = Date.now();
+    // a csTimer session bigger than one Cube Lab session comes in as parts: csTimer 3x3, csTimer 3x3 (2), ...
+    pick.forEach(f=>{ const so = f.solves.filter(x=>!h.has(x[0]+'|'+x[2])).sort((a,b)=>a[2]-b[2]), base = ('csTimer '+f.name).slice(0, 34);
+      for (let i=0, part=1; i<so.length; i+=SESS_CAP, part++){ const id = 's'+(t++); ss.push({id, name: part===1 ? ('csTimer '+f.name).slice(0,40) : `${base} (${part})`, solves:so.slice(i, i+SESS_CAP)}); made++; D.cur = id; }
+      n += so.length; });
     pbNote = ''; save(); render(false); $('#ctPick').innerHTML = ''; ctFound = []; $('#ctPaste').value = '';
-    $('#ctMsg').className = 'msg ok'; $('#ctMsg').textContent = `Imported ${n} solve${n===1?'':'s'} into ${pick.length} new session${pick.length>1?'s':''}.` + (cut ? ` Sessions keep up to 1500 solves, so the oldest ${cut} were left out.` : ''); });
+    $('#ctMsg').className = 'msg ok'; $('#ctMsg').textContent = n ? `Imported ${n} solve${n===1?'':'s'} into ${made} new session${made>1?'s':''}.` : 'Those solves are already here, so nothing new was imported.'; });
   $('#ctExport').addEventListener('click', async ()=>{ const txt = CubeLab.cstFile(), m = $('#ctExpMsg'), d = new Date(), name = `cstimer_cubelab_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.txt`;
     const fallback = why => { const out = $('#ctOut'); out.hidden = false; out.value = txt; out.focus(); out.select(); m.className = 'msg'; m.textContent = why + ' The file text is below: copy it into a .txt file.'; };
     let dl = null; try { dl = await CubeLabHost.use('downloads'); } catch(e){}
@@ -3944,6 +4009,8 @@ function cancelHold(){ if(tState!=='holding' && tState!=='ready') return false; 
 tBox.addEventListener('pointermove', e=>{ if(tState!=='holding' && tState!=='ready') return; const r=tBox.getBoundingClientRect(), m=6; if(e.clientX<r.left-m || e.clientX>r.right+m || e.clientY<r.top-m || e.clientY>r.bottom+m) cancelHold(); });
 tBox.querySelector('.tcancel').addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); cancelHold(); });
 tBox.addEventListener('pointercancel', ()=>{ clearTimeout(tHoldT); if(tState!=='running') setTState('idle'); });
+{ const drop = () => { if (tState==='holding'||tState==='ready'){ clearTimeout(tHoldT); setTState('idle'); } };
+  window.addEventListener('blur', drop); document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='hidden') drop(); }); }
 tBox.addEventListener('contextmenu', e=>e.preventDefault());
 // while the timer runs the rest of the page is hidden, so a tap anywhere stops it
 document.addEventListener('pointerdown', e=>{ if(tState!=='running' || $('#v-timer').hidden || tBox.contains(e.target)) return; e.preventDefault(); CubeLab.eatClick(); stopTimer(); if(tState==='stopped') setTState('idle'); });
@@ -6719,6 +6786,8 @@ function cancelHold(){ if(tState!=='holding' && tState!=='ready') return false; 
 tBox.addEventListener('pointermove', e=>{ if(tState!=='holding' && tState!=='ready') return; const r=tBox.getBoundingClientRect(), m=6; if(e.clientX<r.left-m || e.clientX>r.right+m || e.clientY<r.top-m || e.clientY>r.bottom+m) cancelHold(); });
 tBox.querySelector('.tcancel').addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); cancelHold(); });
 tBox.addEventListener('pointercancel', ()=>{ clearTimeout(tHoldT); if(tState!=='running') setTState('idle'); });
+{ const drop = () => { if (tState==='holding'||tState==='ready'){ clearTimeout(tHoldT); setTState('idle'); } };
+  window.addEventListener('blur', drop); document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='hidden') drop(); }); }
 tBox.addEventListener('contextmenu', e=>e.preventDefault());
 // while the timer runs the rest of the page is hidden, so a tap anywhere stops it
 document.addEventListener('pointerdown', e=>{ if(tState!=='running' || $('#v-timer').hidden || tBox.contains(e.target)) return; e.preventDefault(); CubeLab.eatClick(); stopTimer(); if(tState==='stopped') setTState('idle'); });
@@ -7896,7 +7965,9 @@ const fixData = () => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.pref
       if (s.comp) o.comp = true; return o; });
     if (ss.length) D.events[id] = {sessions:ss, cur: typeof e.cur==='string' ? e.cur : ss[0].id}; } };
 fixData();
-const save = () => { try { localStorage.setItem(K, JSON.stringify(D)); } catch(e){} };
+let storeWarned = false;
+const save = () => { try { localStorage.setItem(K, JSON.stringify(D)); }
+  catch(e){ if (!storeWarned){ storeWarned = true; setTimeout(()=>{ try { Toast.show("This browser's storage is full, so your More solves aren't saving. Back up from Settings, or free up space."); } catch(e2){} }, 300); } } };
 const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 function evData(ev){ let e = D.events[ev]; if (!e || !Array.isArray(e.sessions) || !e.sessions.length){ e = D.events[ev] = {sessions:[{id:'s'+Date.now(), name:'Session 1', solves:[]}]}; e.cur = e.sessions[0].id; }
   if (!e.sessions.some(s=>s.id===e.cur)) e.cur = e.sessions[e.sessions.length-1].id; return e; }
@@ -7984,8 +8055,12 @@ function stop(){ if (state!=='running') return; cancelAnimationFrame(raf); $('#m
 function cancelHold(){ if (state!=='holding' && state!=='ready') return false; clearTimeout(holdT); setS(inInsp ? 'inspecting' : 'idle'); return true; }
 
 // ---- solves ----
-function add(ms, p){ cancelAnimationFrame(inspRaf); const before = STATS.map(([k])=>eventBest(k)), s = cur();
-  s.solves.push([ms, p, Math.round(Date.now()/1000), scr||'']); if (s.solves.length > 1500) s.solves.shift();
+// a full session carries on in a new one of the same type, so no solve is thrown away
+function rollOver(s){ const e = evData(D.ev), base = s.name.replace(/ \(\d+\)$/, '').slice(0, 34); let k = 2; while (e.sessions.some(z=>z.name===`${base} (${k})`)) k++;
+  const n = {id:'s'+Date.now(), name:`${base} (${k})`, solves:[]}; if (s.comp) n.comp = true; e.sessions.push(n); e.cur = n.id; open = null;
+  Toast.show(`${s.name} is full (${SESS_CAP.toLocaleString()} solves), so this one started ${n.name}. Nothing was deleted.`); return n; }
+function add(ms, p){ cancelAnimationFrame(inspRaf); const before = STATS.map(([k])=>eventBest(k)), s0 = cur(), s = s0.solves.length >= SESS_CAP ? rollOver(s0) : s0;
+  s.solves.push([ms, p, Math.round(Date.now()/1000), scr||'']);
   const k = dayKey(Date.now()); D.act[k] = (D.act[k]||0) + 1;
   const after = STATS.map(([k])=>eventBest(k)), msgs = [];
   STATS.forEach(([,l], i) => { if (before[i]!==null && after[i]!==null && after[i] < before[i]) msgs.push(l==='Single' ? 'single' : l); });
@@ -8028,7 +8103,14 @@ function renderList(){ const so = cur().solves, c = isComp(), el = $('#mList');
     if (o) rows.push(`<section class="sdet">${penSeg(x, `data-mpi="${i}" data-p`)}<span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${x[3] ? `<code class="${D.ev==='minx'?'lines':''}">${esc(x[3])}</code><span class="row" style="gap:6px"><button class="linkbtn" data-mredo="${i}">Do it again</button><button class="linkbtn" data-mcopy="${i}">Copy</button><span class="msg smsg" aria-live="polite"></span></span>` : ''}</section>`); }
   const more = so.length > 12 ? (all ? `<button class="linkbtn sall" data-mall="0">Show fewer</button>` : `<button class="linkbtn sall" data-mall="1">Show all ${Math.min(so.length,100)}${so.length>100?' latest':''}</button>`) : '';
   el.innerHTML = rows.join('') + more; }
-function render(showLast){ renderEvents(); renderSessions(); renderLast(!!showLast); renderStats(); renderList(); if (state==='idle') setS('idle'); }
+function render(showLast){ renderEvents(); renderSessions(); renderLast(!!showLast); renderStats(); renderCons(); renderList(); if (state==='idle') setS('idle'); }
+// consistency: the spread of this session's last 100 solves (DNFs left out), with a histogram; drawn only while open
+function renderCons(){ const so = cur().solves, ok = so.slice(-100).filter(x=>x[1]!==2).map(val), dnf = so.slice(-100).length - ok.length, box = $('#mCons');
+  const r = consistHTML(ok, fmt, $('#mConsBody').clientWidth || 600); $('#mConsSum').textContent = r.sum || 'Needs 5 solves';
+  if (!box.open) return;
+  $('#mConsBody').innerHTML = (ok.length >= 5 ? `<p class="rec">Your last ${ok.length} solves in this session${dnf ? `, leaving out ${dnf} DNF${dnf===1?'':'s'}` : ''}.</p>` : '') + r.html; }
+$('#mCons').addEventListener('toggle', ()=>{ D.prefs.consOpen = $('#mCons').open; save(); if ($('#mCons').open) renderCons(); });
+$('#mCons').open = !!D.prefs.consOpen;
 
 // ---- events ----
 box.addEventListener('pointerdown', e=>{ e.preventDefault(); try{ box.setPointerCapture(e.pointerId); }catch(_){} press(); });
@@ -8036,6 +8118,9 @@ box.addEventListener('pointerup', release);
 box.addEventListener('pointermove', e=>{ if (state!=='holding' && state!=='ready') return; const r = box.getBoundingClientRect(), m = 6; if (e.clientX<r.left-m || e.clientX>r.right+m || e.clientY<r.top-m || e.clientY>r.bottom+m) cancelHold(); });
 box.querySelector('.tcancel').addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation(); cancelHold(); });
 box.addEventListener('pointercancel', ()=>{ clearTimeout(holdT); if (state==='holding'||state==='ready') setS(inInsp?'inspecting':'idle'); else if (state==='armed'||state==='stopped') setS('idle'); });
+  // leaving the window or app while holding (the key or finger never comes back up here) drops the hold, so the next tap can't start a solve
+  { const drop = () => { if (state==='holding'||state==='ready'||state==='armed'){ clearTimeout(holdT); setS(inInsp?'inspecting':'idle'); } };
+    window.addEventListener('blur', drop); document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='hidden') drop(); }); }
 box.addEventListener('contextmenu', e=>e.preventDefault());
 // while the timer runs the rest of the page is hidden, so a tap anywhere stops it
 document.addEventListener('pointerdown', e=>{ if (state!=='running' || box.contains(e.target)) return; e.preventDefault(); CubeLab.eatClick(); stop(); if (state==='stopped') setS('idle'); });
@@ -8122,6 +8207,48 @@ $('#ctExport').addEventListener('click', async ()=>{ const txt = CubeLab.cstFile
   let dl = null; try { dl = await CubeLabHost.use('downloads'); } catch(e){}
   if (!dl){ fallback("Saving files isn't available here."); return; }
   try { await dl.save({filename:name, data:txt}); m.className = 'msg ok'; m.textContent = 'Saved ' + name + '.'; } catch(e){ fallback("Couldn't save the file."); } });
+
+// ---- csTimer import: each csTimer session comes in as a new session of the event picked for it ----
+// a csTimer solve is [[penalty, ms], scramble, comment, unix seconds]; the session's scramble type says which event it was
+const CST_EV = {'444wca':'444','444':'444','444o':'444','444m':'444','444bld':'444','555wca':'555','555':'555','555bld':'555','666wca':'666','666si':'666','666p':'666','777wca':'777','777si':'777','777p':'777',
+  pyrso:'pyram',pyrm:'pyram',pyrl4e:'pyram',skbso:'skewb',skb:'skewb',mgmp:'minx',mgmc:'minx',mgmo:'minx',sqrs:'sq1',sq1h:'sq1',sq1t:'sq1',clkwca:'clock',clk:'clock',clkwcab:'clock',fto:'fto',ftoso:'fto'};
+const CST_NAME = [[/4x4|444/i,'444'],[/5x5|555/i,'555'],[/6x6|666/i,'666'],[/7x7|777/i,'777'],[/pyra/i,'pyram'],[/skewb|skb/i,'skewb'],[/mega|minx/i,'minx'],[/sq(uare)?[- ]?1/i,'sq1'],[/clock|clk/i,'clock'],[/fto|face.turning/i,'fto']];
+let ctFound = [];
+function parseCst(text){ const o = JSON.parse(text); if (!o || typeof o!=='object' || Array.isArray(o)) throw 0;
+  let meta = {}; const pr = o.properties || {}; try { meta = typeof pr.sessionData==='string' ? JSON.parse(pr.sessionData) : (pr.sessionData||{}); } catch(e){}
+  const out = [];
+  for (const k of Object.keys(o)){ const m = /^session(\d+)$/.exec(k); if (!m) continue; let list = o[k]; if (typeof list==='string'){ try { list = JSON.parse(list); } catch(e){ continue; } } if (!Array.isArray(list)) continue;
+    const md = (meta && meta[m[1]]) || {}, type = String((md.opt && md.opt.scrType) || ''), name = md.name!=null && md.name!=='' ? String(md.name) : String(m[1]);
+    const solves = list.filter(x=>Array.isArray(x) && Array.isArray(x[0])).map(x=>{ const pen = +x[0][0], ms = Math.round(+x[0][1]);
+      return [ms, pen===-1 ? 2 : pen>0 ? 1 : 0, Math.round(+x[3]) || Math.round(Date.now()/1000), typeof x[1]==='string' ? x[1].slice(0, 2000) : '']; }).filter(x=>isFinite(x[0]) && x[0]>=0 && x[0] < 36e6);
+    const ev = CST_EV[type] || (!type || type==='333' ? (CST_NAME.find(([r])=>r.test(name))||[])[1] : null) || '';
+    out.push({rank:+md.rank||+m[1], name, type, ev, solves}); }
+  if (!out.length) throw 0;
+  return out.sort((a,b)=>a.rank-b.rank); }
+const evKeys = ev => { const h = new Set(), e = D.events[ev]; if (e) for (const z of e.sessions) for (const x of z.solves) h.add(x[0]+'|'+x[2]); return h; };
+function showPick(found){ ctFound = found;
+  const fresh = f => f.ev ? f.solves.filter(x=>!evKeys(f.ev).has(x[0]+'|'+x[2])).length : f.solves.length;
+  const opts = f => `<option value="">Skip</option>` + EVENTS.map(([id, nm])=>`<option value="${id}"${f.ev===id?' selected':''}>${nm}</option>`).join('');
+  $('#ctPick').innerHTML = `<span class="label">Sessions in the file</span>` + found.map((f,i)=>{ const n = fresh(f), dup = f.ev && f.solves.length && !n;
+    return `<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span style="min-width:0">${esc(f.name)} <span class="stats">${f.solves.length} solve${f.solves.length===1?'':'s'}${dup?' · already imported':''}</span></span><select data-cev="${i}" aria-label="Event for ${esc(f.name)}"${f.solves.length?'':' disabled'}>${dup ? '<option value="">Skip</option>' : opts(f)}</select></div>`; }).join('')
+    + `<div class="row"><button class="btn sm" id="ctImport">Import</button></div>`;
+  const got = found.filter(f=>f.ev && fresh(f)).length;
+  $('#ctMsg').className = 'msg'; $('#ctMsg').textContent = got ? 'Sessions that match an event here are set to it. Pick an event for any others you want, or leave them on Skip.' : 'Pick the event each session is for, or leave it on Skip.'; }
+function readCst(text){ try { showPick(parseCst(text)); } catch(e){ ctFound = []; $('#ctPick').innerHTML = ''; $('#ctMsg').className = 'msg err'; $('#ctMsg').textContent = "That doesn't look like a csTimer export. In csTimer use Export, then Export to file."; } }
+$('#ctFileM').addEventListener('change', e=>{ const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => readCst(String(rd.result)); rd.onerror = () => { $('#ctMsg').className='msg err'; $('#ctMsg').textContent="Couldn't read that file. Try pasting its text instead."; }; rd.readAsText(f); e.target.value = ''; });
+$('#ctPasteGo').addEventListener('click', ()=>readCst($('#ctPaste').value.trim()));
+$('#ctPick').addEventListener('click', e=>{ if (!e.target.closest('#ctImport')) return;
+  const pick = [...$('#ctPick').querySelectorAll('select[data-cev]')].map(sel=>[ctFound[+sel.dataset.cev], sel.value]).filter(([f, ev])=>f && EV[ev]);
+  if (!pick.length){ $('#ctMsg').className='msg err'; $('#ctMsg').textContent='Pick an event for at least one session.'; return; }
+  let n = 0, made = 0, t = Date.now(), last = null; const evs = new Set();
+  for (const [f, ev] of pick){ const h = evKeys(ev), so = f.solves.filter(x=>!h.has(x[0]+'|'+x[2])).sort((a,b)=>a[2]-b[2]), base = ('csTimer '+f.name).slice(0, 34); if (!so.length) continue;
+    const e = evData(ev);
+    // a csTimer session bigger than one session here comes in as parts: csTimer 4x4, csTimer 4x4 (2), ...
+    for (let i=0, part=1; i<so.length; i+=SESS_CAP, part++){ const id = 's'+(t++); e.sessions.push({id, name: part===1 ? ('csTimer '+f.name).slice(0,40) : `${base} (${part})`, solves:so.slice(i, i+SESS_CAP)}); e.cur = id; made++; }
+    n += so.length; evs.add(EV[ev].name); last = ev; }
+  if (last) D.ev = last;
+  open = null; pbNote = ''; save(); if (started) render(false); $('#ctPick').innerHTML = ''; ctFound = []; $('#ctPaste').value = '';
+  $('#ctMsg').className = 'msg ok'; $('#ctMsg').textContent = n ? `Imported ${n} solve${n===1?'':'s'} into ${made} new session${made>1?'s':''} (${[...evs].join(', ')}).` : 'Those solves are already here, so nothing new was imported.'; });
 
 // ---- backups and csTimer ----
 const applyTheme = () => { const t = D.prefs.theme; if (t==='light' || t==='dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
