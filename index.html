@@ -2238,15 +2238,19 @@ function makeSV(X){
   let pen = 0;
   function go(){ const now = performance.now(); pen = 0; splits = [];
     if (inInsp){ const el = now - inspT0; pen = el > 17000 ? 2 : el > 15000 ? 1 : 0; inInsp = false; cancelAnimationFrame(inspRaf); }
-    t0 = now; setS('running'); $('#sLast').hidden = true;
+    t0 = now; lastTap = 0; setS('running'); $('#sLast').hidden = true;
     const tick = () => { $('#sTime').textContent = fmt(performance.now()-t0); raf = requestAnimationFrame(tick); }; tick(); }
   function stop(){ cancelAnimationFrame(raf); const ms = Math.floor((performance.now()-t0)/10)*10, sp = entry==='split' && HAS_SPLITS && splits.length===stepsOf(mNow()).length-1 ? splits.slice() : null; setS('stopped'); add(ms, pen, sp); }
   // typed times, csTimer style: digits only (1234 = 12.34, 10523 = 1:05.23), or 12.34 / 1:05.23; + for a +2; DNF
   let entry = D.prefs.entry==='type' ? 'type' : (D.prefs.entry==='split' && HAS_SPLITS) ? 'split' : 'timer', splits = [];
   const splitHint = () => `Tap when ${sayOf(mNow())[splits.length]} is done` + (splits.length===stepsOf(mNow()).length-1 ? ' to stop' : '');
   // a tap or key while running: the next split, or the stop
+  // taps under 0.1s apart are one tap (both hands, or two keys at once), so a slap on the last split can't also stop the timer;
+  // anything slower is a real tap, so a quick double or triple tap through a skip counts every tap
+  let lastTap = 0;
   function tapRun(){ if (state!=='running') return; const now = performance.now();
-    if (entry==='split' && HAS_SPLITS && splits.length < stepsOf(mNow()).length-1){ const el = Math.floor((now-t0)/10)*10; if (el - (splits.length ? splits[splits.length-1] : 0) < 250) return; splits.push(el); $('#sHint').textContent = splitHint(); return; }
+    if (now - lastTap < 100) return; lastTap = now;
+    if (entry==='split' && HAS_SPLITS && splits.length < stepsOf(mNow()).length-1){ splits.push(Math.floor((now-t0)/10)*10); $('#sHint').textContent = splitHint(); return; }
     stop(); }
   function parseTyped(raw){ let t = raw.trim().toLowerCase().replace(/\s+/g,''); if (!t) return null;
     if (/^dnf/.test(t)){ const r = t.slice(3).replace(/[()]/g,''); const v = r ? parseTyped(r) : null; return {ms: v ? v.ms : 0, pen:2}; }

@@ -345,6 +345,24 @@ def main():
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
 
+        def t_split_taps():
+            # a quick double tap through a skip counts both taps; a two-hand slap (under 0.1s) on the last split doesn't also stop the timer
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            open_puzzle(pg, '3')
+            pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.prefs.entry = 'split'; localStorage.setItem(k, JSON.stringify(d)); }", ST3)
+            pg.reload(); time.sleep(1.5); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.2)
+            def press(): pg.keyboard.down('KeyA'); pg.keyboard.up('KeyA')
+            def start(): pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space')
+            running = lambda: pg.evaluate("[...document.querySelectorAll('#sHint')].find(e => e.offsetParent).textContent").startswith('Tap')
+            start()
+            for g in [1.0, 2.0, 0.15, 1.5]: time.sleep(g); press()
+            time.sleep(0.4); check(not running(), 'a 0.15s double tap counts both taps, so the last tap stops the timer')
+            time.sleep(0.8); start()
+            for g in [1.0, 2.0, 1.5, 0.03]: time.sleep(g); press()
+            time.sleep(0.4); check(running(), 'a two-hand slap on the OLL tap is one tap: the timer keeps going for PLL')
+            press(); time.sleep(0.4); check(not running(), 'the next tap stops it')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_skip_fold():
             # an OLL skip double-tapped at the end puts PLL's time in the OLL split; marking OLL skip moves it to PLL
             ctx = r.context(); pg = r.page(ctx, site.url)
@@ -891,6 +909,7 @@ def main():
                          ('polish: short solve list, stats card, celebration, Animations off', t_polish),
                          ('skips: chips, suggestions, averages, markers, backup, csTimer', t_skips),
                          ('skips: a double-tapped OLL skip hands its time to PLL', t_skip_fold),
+                         ('split taps: quick double taps count, two-hand slaps are one tap', t_split_taps),
                          ('Roux: CMLL algs, method switch, labels, splits, filter, backup, csTimer', t_roux),
                          ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),
                          ('More: every event scrambles and draws, timer, backup', t_more),
