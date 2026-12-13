@@ -361,6 +361,30 @@ def main():
             for g in [1.0, 2.0, 1.5, 0.03]: time.sleep(g); press()
             time.sleep(0.4); check(running(), 'a two-hand slap on the OLL tap is one tap: the timer keeps going for PLL')
             press(); time.sleep(0.4); check(not running(), 'the next tap stops it')
+            # an accidental double tap right after the cross is ignored (F2L can't be skipped), and the step strip shows each split
+            time.sleep(0.8); start()
+            time.sleep(1.0); press(); time.sleep(0.18); press(); time.sleep(1.2); press(); time.sleep(0.3)
+            strip = pg.evaluate("[...document.querySelectorAll('#sSteps')].find(e => e.offsetParent).innerText.split(/\\s+/)")
+            check(strip[:4] == ['Cross', strip[1], 'F2L', strip[3]] and float(strip[3]) > 1.0, f'double tap after the cross is one tap, F2L keeps its time: {strip}')
+            press(); time.sleep(0.2); press(); time.sleep(0.5)
+            check(not running() and pg.evaluate("[...document.querySelectorAll('#sSteps')].every(e => e.hidden)"), 'strip hides when the timer stops')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_hide_time():
+            # Hide the time while solving: Solving shows while running, the time comes back on stop, and the setting is shared by every puzzle
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            open_puzzle(pg, '3'); pg.goto(site.url + '#prefs'); time.sleep(1)
+            visible(pg, '#app3 #gHideT').check(); time.sleep(0.3)
+            for pz, tid in [('3', '#sTime'), ('2', '#sTime'), ('m', '#mTime')]:
+                open_puzzle(pg, pz)
+                if pz != 'm': pg.goto(site.url + '#solve')
+                time.sleep(2.5)
+                pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space'); time.sleep(0.8)
+                shown = pg.evaluate(f"[...document.querySelectorAll('{tid}')].find(e => e.offsetParent).textContent")
+                check(shown == 'Solving', f'{pz}: running time is hidden ({shown})')
+                pg.keyboard.down('KeyA'); pg.keyboard.up('KeyA'); time.sleep(0.6)
+                shown = pg.evaluate(f"[...document.querySelectorAll('{tid}')].find(e => e.offsetParent).textContent")
+                check(re.match(r'^\d+\.\d\d$', shown), f'{pz}: the time shows once stopped ({shown})')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_skip_fold():
@@ -699,6 +723,7 @@ def main():
             reqs = []; pg.on('request', lambda q: reqs.append(q.url))
             # segmented controls slide and leave nothing behind
             visible(pg, '#app2 #v-timer .seg button:has-text("Attack")').click()
+            time.sleep(0.2)   # the slide starts a frame or two after the click
             pg.wait_for_function("() => document.querySelectorAll('.segghost, .segin').length === 0", timeout=3000)
             check(pg.evaluate("document.querySelectorAll('.segghost, .segin').length") == 0, 'the slide cleans up after itself')
             check(visible(pg, '#app2 #v-timer .seg button:has-text("Attack")').get_attribute('aria-pressed') == 'true', 'the tapped choice is selected')
@@ -909,6 +934,7 @@ def main():
                          ('polish: short solve list, stats card, celebration, Animations off', t_polish),
                          ('skips: chips, suggestions, averages, markers, backup, csTimer', t_skips),
                          ('skips: a double-tapped OLL skip hands its time to PLL', t_skip_fold),
+                         ('Hide the time while solving: every puzzle', t_hide_time),
                          ('split taps: quick double taps count, two-hand slaps are one tap', t_split_taps),
                          ('Roux: CMLL algs, method switch, labels, splits, filter, backup, csTimer', t_roux),
                          ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),

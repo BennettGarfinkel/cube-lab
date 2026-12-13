@@ -208,6 +208,17 @@ select{font:inherit;font-size:14px;padding:8px 10px;border-radius:9px;border:1px
 .timer .hint{font-size:12px;color:var(--muted)}
 .timer.running .hint{color:color-mix(in srgb,var(--bg) 60%,transparent)}
 .timer.holding .t{color:var(--bad)}.timer.ready .t{color:var(--good)}
+.ssteps{display:grid;gap:6px;margin:2px 0 6px}
+.ssteps span{width:76px;box-sizing:border-box;font:500 12px var(--f-body);padding:6px 0;border-radius:10px;border:1px solid var(--line);color:color-mix(in srgb,var(--muted) 70%,transparent);display:flex;flex-direction:column;align-items:center;gap:2px;transition:color .2s,border-color .2s,background .2s}
+.ssteps b{font:400 13px/16px var(--f-mono);height:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.ssteps .done{color:var(--muted);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.ssteps .now{color:var(--ink);border-color:var(--ink)}
+.timer .t.tap{color:color-mix(in srgb,var(--s-B) 55%,var(--ink));transition:none}
+.timer .t{transition:color .25s}
+body.noanim .timer .t,body.noanim .ssteps span{transition:none}
+body.noanim .timer .t.tap{color:inherit}
+@media (prefers-reduced-motion:reduce){.timer .t,.ssteps span{transition:none}.timer .t.tap{color:inherit}}
+.timer .t.hidet{font:500 clamp(30px,8vw,44px)/1.2 var(--f-body);letter-spacing:.01em;color:var(--muted)}
 .timer{position:relative}.tcancel{position:absolute;top:10px;right:10px;font:600 13px var(--f-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
 .timer:not(.holding):not(.ready) .tcancel{display:none}
 .x.sm{width:26px;height:26px;font-size:15px}
@@ -1041,7 +1052,7 @@ window.CubeLabHost = {
         <p class="stats" id="sRound" style="text-align:center;max-width:none;font-weight:600;color:var(--ink)" hidden></p>
         <details id="sPrevWrap"><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="seg sm" id="sPrevView" role="group" aria-label="Show the cube as"></div><div class="netwrap" id="sPrev" style="width:100%"></div></div></details>
       </div>
-      <div class="timer" id="sBox" role="button" tabindex="0" aria-label="Solve timer"><div class="t" id="sTime">0.00</div><div class="hint" id="sHint"></div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
+      <div class="timer" id="sBox" role="button" tabindex="0" aria-label="Solve timer"><div class="t" id="sTime">0.00</div><div class="ssteps" id="sSteps" aria-hidden="true" hidden></div><div class="hint" id="sHint"></div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
       <div class="typebox" id="sTypeBox" hidden><label class="label" for="sTypeIn">Type your time</label><div class="row"><input id="sTypeIn" class="textin mono" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="1234 = 12.34"><button class="btn sm" id="sTypeGo">Add</button></div><p class="stats" id="sTypeMsg" aria-live="polite">Digits only: 1234 is 12.34, 10523 is 1:05.23. Add + for a +2, or type DNF.</p></div>
       <div class="stagefoot" id="sCancelRow" hidden><button class="linkbtn" id="sCancel">Cancel inspection</button></div>
     </div>
@@ -1091,6 +1102,7 @@ window.CubeLabHost = {
       <div class="srow"><label class="check"><input type="checkbox" id="sInsp"> 15-second inspection</label><span class="stats" id="sInspNote">For practice solves. Competition sessions always use it.</span></div>
       <div class="srow"><span class="slabel">Solve scramble type</span><div class="seg" id="sMethod" role="group" aria-label="Which method scrambles are built for" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="sMethodNote"></span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gAlerts"> Inspection calls at 8 and 12 seconds</label><span class="stats">A beep and a vibration (where your device allows it), like a judge calling the time. Needs inspection on; competition sessions always call.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gHideT"> Hide the time while solving</label><span class="stats">The timer shows Solving until you stop it, so the clock can't rush you. Inspection still counts down.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gWake"> Keep the screen on while practicing</label></div>
     </div>
     <div class="setgroup">
@@ -1292,7 +1304,7 @@ window.CubeLabHost = {
         <p class="stats" id="sRound" style="text-align:center;max-width:none;font-weight:600;color:var(--ink)" hidden></p>
         <details id="sPrevWrap"><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="netwrap" id="sPrev" style="width:100%"></div><button class="btn alt sm" id="sPrev3d">Turn it in 3D</button></div></details>
       </div>
-      <div class="timer" id="sBox" role="button" tabindex="0" aria-label="Solve timer"><div class="t" id="sTime">0.00</div><div class="hint" id="sHint"></div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
+      <div class="timer" id="sBox" role="button" tabindex="0" aria-label="Solve timer"><div class="t" id="sTime">0.00</div><div class="ssteps" id="sSteps" aria-hidden="true" hidden></div><div class="hint" id="sHint"></div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
       <div class="typebox" id="sTypeBox" hidden><label class="label" for="sTypeIn3">Type your time</label><div class="row"><input id="sTypeIn3" class="textin mono" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="1234 = 12.34"><button class="btn sm" id="sTypeGo">Add</button></div><p class="stats" id="sTypeMsg" aria-live="polite">Digits only: 1234 is 12.34, 10523 is 1:05.23. Add + for a +2, or type DNF.</p></div>
       <div class="stagefoot" id="sCancelRow" hidden><button class="linkbtn" id="sCancel">Cancel inspection</button></div>
     </div>
@@ -1344,6 +1356,7 @@ window.CubeLabHost = {
       <div class="srow"><label class="check"><input type="checkbox" id="gCN"> Color neutral</label><span class="stats">Any color can be the cross. The case timer tells you how to hold the cube; flashcards and the recognition drill show cases in other colors; auto solve picks the shortest cross.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="sInsp"> 15-second inspection</label><span class="stats" id="sInspNote">For practice solves. Competition sessions always use it.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gAlerts"> Inspection calls at 8 and 12 seconds</label><span class="stats">A beep and a vibration (where your device allows it), like a judge calling the time. Needs inspection on; competition sessions always call.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gHideT"> Hide the time while solving</label><span class="stats">The timer shows Solving until you stop it, so the clock can't rush you. Inspection still counts down.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gWake"> Keep the screen on while practicing</label></div>
     </div>
     <div class="setgroup">
@@ -1483,6 +1496,7 @@ window.CubeLabHost = {
       <span class="glabel">Practice</span><span class="stats">These settings apply to every puzzle.</span>
       <div class="srow"><label class="check"><input type="checkbox" id="mInsp"> 15-second inspection</label><span class="stats">For practice solves. Competition sessions always use it.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="mAlerts"> Inspection calls at 8 and 12 seconds</label><span class="stats">A beep and a vibration (where your device allows it), like a judge calling the time. Needs inspection on; competition sessions always call.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="mHideT"> Hide the time while solving</label><span class="stats">The timer shows Solving until you stop it, so the clock can't rush you. Inspection still counts down.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="mWake"> Keep the screen on while practicing</label></div>
     </div>
     <div class="setgroup">
@@ -1826,7 +1840,7 @@ const CubeLab = (() => {
   function watch(){ for (const r of Object.values(roots)){ r.querySelectorAll('.timer').forEach(t => timerObs.observe(t, {attributes:true, attributeFilter:['class'], attributeOldValue:true})); const sl = r.querySelector('#sLast'); if (sl) lastObs.observe(sl, {childList:true, subtree:true, characterData:true}); } }
 
   // practice settings are shared: the most recently changed value wins and is copied to the other puzzle
-  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim', 'multi', 'parts'];
+  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim', 'multi', 'parts', 'hideT'];
   function syncShared(){ const list = Object.entries(apps); if (list.length < 2) return; const dirty = new Set();
     for (const k of SHARED){ let best = null;
       for (const [pz, a] of list){ const p = a.prefs(), t = (p.sharedT || {})[k] || 0; if (!best || t > best.t || (t === best.t && pz === cur)) best = {t, v:p[k], pz}; }
@@ -2205,8 +2219,10 @@ function makeSV(X){
   function setS(s){ state = s; CubeLab.focusMode(s==='running' || (inInsp && ['inspecting','holding','ready'].includes(s)), $('#v-solve .stage .timer'));
     ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k));
     box.classList.toggle('insp', inInsp && s!=='running');
+    if (s!=='running') $('#sTime').classList.remove('hidet');
     $('#sHint').textContent = s==='idle' ? (!scr ? 'Waiting for a scramble' : inspOn() ? 'Tap or press space to start inspection' : 'Hold, then let go to start') : (HINT[s]||'');
     if (s==='running' && entry==='split' && HAS_SPLITS) $('#sHint').textContent = splitHint();
+    $('#sSteps').hidden = !(s==='running' && entry==='split' && HAS_SPLITS);
     $('#sCancelRow').hidden = !(inInsp && s!=='running'); }
   // throw away an inspection without recording anything
   let actx = null, call8 = false, call12 = false; const alertsOn = () => isComp() || (!!D.prefs.insp && D.prefs.alerts!==false);
@@ -2238,19 +2254,27 @@ function makeSV(X){
   let pen = 0;
   function go(){ const now = performance.now(); pen = 0; splits = [];
     if (inInsp){ const el = now - inspT0; pen = el > 17000 ? 2 : el > 15000 ? 1 : 0; inInsp = false; cancelAnimationFrame(inspRaf); }
-    t0 = now; lastTap = 0; setS('running'); $('#sLast').hidden = true;
+    t0 = now; lastTap = now; setS('running'); $('#sLast').hidden = true; if (entry==='split' && HAS_SPLITS) renderSteps();
+    // Hide the time while solving: one word instead of the running clock; the time comes back when it stops
+    if (D.prefs.hideT){ const t = $('#sTime'); t.classList.add('hidet'); t.textContent = 'Solving'; return; }
     const tick = () => { $('#sTime').textContent = fmt(performance.now()-t0); raf = requestAnimationFrame(tick); }; tick(); }
-  function stop(){ cancelAnimationFrame(raf); const ms = Math.floor((performance.now()-t0)/10)*10, sp = entry==='split' && HAS_SPLITS && splits.length===stepsOf(mNow()).length-1 ? splits.slice() : null; setS('stopped'); add(ms, pen, sp); }
+  function stop(){ cancelAnimationFrame(raf); $('#sTime').classList.remove('hidet'); const ms = Math.floor((performance.now()-t0)/10)*10, sp = entry==='split' && HAS_SPLITS && splits.length===stepsOf(mNow()).length-1 ? splits.slice() : null; setS('stopped'); add(ms, pen, sp); }
   // typed times, csTimer style: digits only (1234 = 12.34, 10523 = 1:05.23), or 12.34 / 1:05.23; + for a +2; DNF
   let entry = D.prefs.entry==='type' ? 'type' : (D.prefs.entry==='split' && HAS_SPLITS) ? 'split' : 'timer', splits = [];
   const splitHint = () => `Tap when ${sayOf(mNow())[splits.length]} is done` + (splits.length===stepsOf(mNow()).length-1 ? ' to stop' : '');
   // a tap or key while running: the next split, or the stop
-  // taps under 0.1s apart are one tap (both hands, or two keys at once), so a slap on the last split can't also stop the timer;
-  // anything slower is a real tap, so a quick double or triple tap through a skip counts every tap
+  // taps under 0.15s apart are one tap (both hands, two keys, an accidental double tap), so a slap on the last split can't also stop the timer.
+  // A step that can't be skipped (cross, F2L, the Roux blocks, the 2x2 first side) can't take under 0.4s either, so a tap that soon after the
+  // last one is ignored too. Steps that can be skipped keep the short gap, so a quick deliberate double tap through a skip counts every tap.
   let lastTap = 0;
+  const canSkip = (m, i) => skipsOf(m).some(k=>k.steps.includes(i));
+  function renderSteps(){ const st = stepsOf(mNow()), c = splits.concat([]); const el = $('#sSteps'); el.style.gridTemplateColumns = `repeat(${st.length},76px)`;
+    el.innerHTML = st.map((n,i)=>`<span class="${i<c.length ? 'done' : i===c.length ? 'now' : ''}">${n}<b>${i<c.length && !D.prefs.hideT ? fmt(c[i]-(i?c[i-1]:0)) : ''}</b></span>`).join(''); }
+  function tapFlash(){ const t = $('#sTime'); t.classList.add('tap'); setTimeout(()=>t.classList.remove('tap'), 120); }
   function tapRun(){ if (state!=='running') return; const now = performance.now();
-    if (now - lastTap < 100) return; lastTap = now;
-    if (entry==='split' && HAS_SPLITS && splits.length < stepsOf(mNow()).length-1){ splits.push(Math.floor((now-t0)/10)*10); $('#sHint').textContent = splitHint(); return; }
+    const split = entry==='split' && HAS_SPLITS, m = mNow(), i = split ? splits.length : -1;
+    if (now - lastTap < (split && !canSkip(m, i) ? 400 : 150)) return; lastTap = now;
+    if (split && splits.length < stepsOf(m).length-1){ splits.push(Math.floor((now-t0)/10)*10); $('#sHint').textContent = splitHint(); renderSteps(); tapFlash(); return; }
     stop(); }
   function parseTyped(raw){ let t = raw.trim().toLowerCase().replace(/\s+/g,''); if (!t) return null;
     if (/^dnf/.test(t)){ const r = t.slice(3).replace(/[()]/g,''); const v = r ? parseTyped(r) : null; return {ms: v ? v.ms : 0, pen:2}; }
@@ -4411,7 +4435,7 @@ const applyTheme = () => { const t = D.prefs.theme; if (t==='light' || t==='dark
 applyTheme();
 function renderSettings(){
   $('#gTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
-  $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gMulti').checked = !!D.prefs.multi; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
+  $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gMulti').checked = !!D.prefs.multi; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#gHideT').checked = !!D.prefs.hideT;
   const comp = !!((D.sessions||[]).find(x=>x.id===D.cur)||{}).comp, ib = $('#sInsp');
   ib.checked = comp || !!D.prefs.insp; ib.disabled = comp; ib.closest('label').classList.toggle('off', comp);
   $('#sInspNote').textContent = comp ? 'On for this Competition session. Switch to a Practice session to change it.' : 'For practice solves. Competition sessions always use it.';
@@ -4421,6 +4445,7 @@ $('#gWake').addEventListener('change', ()=>{ D.prefs.wake=$('#gWake').checked; s
 $('#gAnim').addEventListener('change', ()=>{ D.prefs.anim=$('#gAnim').checked; shareSet('anim'); CubeLab.applyAnim(); });
 $('#gMulti').addEventListener('change', ()=>{ D.prefs.multi=$('#gMulti').checked; shareSet('multi'); });
 $('#gAlerts').addEventListener('change', ()=>{ D.prefs.alerts=$('#gAlerts').checked; shareSet('alerts'); });
+$('#gHideT').addEventListener('change', ()=>{ D.prefs.hideT=$('#gHideT').checked; shareSet('hideT'); });
 $('#setDone').addEventListener('click', ()=>{ location.hash = '#' + (lastTab || 'learn'); });
 // ---------- per-tab help ----------
 const HELP = {
@@ -7383,7 +7408,7 @@ function renderSettings(){
   $('#gTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
   $('#gCN').checked = cnOn(); $('#gZB').checked = zbOn(); $('#gZBRow').hidden = isRoux(); $('#gEOLRRow').hidden = !isRoux(); $('#gEOLR').checked = !!D.prefs.eolr;
   $('#gMethod').innerHTML = [['cfop','CFOP'],['roux','Roux']].map(([v,l])=>`<button aria-pressed="${(isRoux()?'roux':'cfop')===v}" data-gm="${v}">${l}</button>`).join('');
-  $('#gMethodNote').textContent = isRoux() ? 'Learn, Cards and Drill show CMLL and LSE, with first- and second-block drills; One-look predicts CMLL and Auto solve uses Roux. New solves are labeled Roux and split into first block, second block, CMLL and LSE. Your CFOP progress is kept.' : 'Learn, Cards and Drill show PLL, OLL and F2L. Switch to Roux for CMLL and Roux splits. Progress for each method is kept.'; $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gMulti').checked = !!D.prefs.multi; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
+  $('#gMethodNote').textContent = isRoux() ? 'Learn, Cards and Drill show CMLL and LSE, with first- and second-block drills; One-look predicts CMLL and Auto solve uses Roux. New solves are labeled Roux and split into first block, second block, CMLL and LSE. Your CFOP progress is kept.' : 'Learn, Cards and Drill show PLL, OLL and F2L. Switch to Roux for CMLL and Roux splits. Progress for each method is kept.'; $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gMulti').checked = !!D.prefs.multi; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#gHideT').checked = !!D.prefs.hideT;
   const comp = !!((D.sessions||[]).find(x=>x.id===D.cur)||{}).comp, ib = $('#sInsp');
   ib.checked = comp || !!D.prefs.insp; ib.disabled = comp; ib.closest('label').classList.toggle('off', comp);
   $('#sInspNote').textContent = comp ? 'On for this Competition session. Switch to a Practice session to change it.' : 'For practice solves. Competition sessions always use it.'; }
@@ -7393,6 +7418,7 @@ $('#gAnim').addEventListener('change', ()=>{ D.prefs.anim=$('#gAnim').checked; s
 $('#gMulti').addEventListener('change', ()=>{ D.prefs.multi=$('#gMulti').checked; shareSet('multi'); });
 $('#gCN').addEventListener('change', ()=>{ D.prefs.cn=$('#gCN').checked; shareSet('cn'); tCase=null; rd=null; cardCur=null; });
 $('#gAlerts').addEventListener('change', ()=>{ D.prefs.alerts=$('#gAlerts').checked; shareSet('alerts'); });
+$('#gHideT').addEventListener('change', ()=>{ D.prefs.hideT=$('#gHideT').checked; shareSet('hideT'); });
 $('#gMethod').addEventListener('click', e=>{ const b=e.target.closest('[data-gm]'); if(!b || b.dataset.gm===(isRoux()?'roux':'cfop') || busy()) return; D.prefs.method=b.dataset.gm; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 $('#gEOLR').addEventListener('change', ()=>{ D.prefs.eolr=$('#gEOLR').checked; save(); refreshAll(); });
 $('#gZB').addEventListener('change', ()=>{ D.prefs.zbll=$('#gZB').checked; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
@@ -7925,7 +7951,7 @@ const box = $('#mBox');
 let state = 'idle', inInsp = false, t0 = 0, raf = 0, holdT = 0, inspT0 = 0, inspRaf = 0, pbNote = '', pen = 0;
 const HINT = { armed:'Let go to start inspection', inspecting:'Hold until green, then let go', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go' };
 function setS(s){ state = s; CubeLab.focusMode(s==='running' || (inInsp && ['inspecting','holding','ready'].includes(s)), box);
-  ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k)); box.classList.toggle('insp', inInsp && s!=='running');
+  ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k)); box.classList.toggle('insp', inInsp && s!=='running'); if (s!=='running') $('#mTime').classList.remove('hidet');
   $('#mHint').textContent = s==='idle' ? (!scr ? 'Waiting for a scramble' : inspOn() ? 'Tap or press space to start inspection' : 'Hold, then let go to start') : (HINT[s]||'');
   $('#mCancelRow').hidden = !(inInsp && s!=='running'); }
 let actx = null, call8 = false, call12 = false; const alertsOn = () => isComp() || (!!D.prefs.insp && D.prefs.alerts!==false);
@@ -7952,8 +7978,9 @@ function release(){ clearTimeout(holdT);
 function go(){ const now = performance.now(); pen = 0;
   if (inInsp){ const el = now - inspT0; pen = el > 17000 ? 2 : el > 15000 ? 1 : 0; inInsp = false; cancelAnimationFrame(inspRaf); }
   t0 = now; setS('running'); $('#mLast').hidden = true;
+  if (D.prefs.hideT){ const t = $('#mTime'); t.classList.add('hidet'); t.textContent = 'Solving'; return; }
   const tick = () => { $('#mTime').textContent = fmt(performance.now()-t0); raf = requestAnimationFrame(tick); }; tick(); }
-function stop(){ if (state!=='running') return; cancelAnimationFrame(raf); const ms = Math.floor((performance.now()-t0)/10)*10; setS('stopped'); add(ms, pen); }
+function stop(){ if (state!=='running') return; cancelAnimationFrame(raf); $('#mTime').classList.remove('hidet'); const ms = Math.floor((performance.now()-t0)/10)*10; setS('stopped'); add(ms, pen); }
 function cancelHold(){ if (state!=='holding' && state!=='ready') return false; clearTimeout(holdT); setS(inInsp ? 'inspecting' : 'idle'); return true; }
 
 // ---- solves ----
@@ -8066,11 +8093,12 @@ function showView(v){ if (!idle()) return; view = v; $('#v-more').hidden = v!=='
   window.scrollTo(0, 0); const sec = $('#v-' + (v==='prefs' ? 'mprefs' : 'more')); if (!document.body.classList.contains('noanim')){ sec.classList.remove('vin'); void sec.offsetWidth; sec.classList.add('vin'); } }
 function renderSettings(){
   $('#mTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
-  $('#mInsp').checked = !!D.prefs.insp; $('#mAlerts').disabled = !D.prefs.insp; $('#mAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false;
+  $('#mInsp').checked = !!D.prefs.insp; $('#mAlerts').disabled = !D.prefs.insp; $('#mAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#mHideT').checked = !!D.prefs.hideT;
   $('#mWake').checked = D.prefs.wake!==false; $('#mAnim').checked = D.prefs.anim!==false; }
 $('#mGear').addEventListener('click', ()=>showView(view==='prefs' ? 'more' : 'prefs'));
 $('#mSetDone').addEventListener('click', ()=>showView('more'));
 $('#mInsp').addEventListener('change', ()=>{ D.prefs.insp = $('#mInsp').checked; shareSet('insp'); renderSettings(); });
+$('#mHideT').addEventListener('change', ()=>{ D.prefs.hideT = $('#mHideT').checked; shareSet('hideT'); });
 $('#mAlerts').addEventListener('change', ()=>{ D.prefs.alerts = $('#mAlerts').checked; shareSet('alerts'); });
 $('#mWake').addEventListener('change', ()=>{ D.prefs.wake = $('#mWake').checked; shareSet('wake'); });
 $('#mAnim').addEventListener('change', ()=>{ D.prefs.anim = $('#mAnim').checked; shareSet('anim'); CubeLab.applyAnim(); });
