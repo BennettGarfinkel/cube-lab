@@ -657,8 +657,7 @@ def main():
             reqs = []; pg.on('request', lambda q: reqs.append(q.url))
             # segmented controls slide and leave nothing behind
             visible(pg, '#app2 #v-timer .seg button:has-text("Attack")').click()
-            try: pg.wait_for_function("document.querySelectorAll('.segghost, .segin').length === 0", timeout=3000)
-            except Exception: pass
+            pg.wait_for_function("() => document.querySelectorAll('.segghost, .segin').length === 0", timeout=3000)
             check(pg.evaluate("document.querySelectorAll('.segghost, .segin').length") == 0, 'the slide cleans up after itself')
             check(visible(pg, '#app2 #v-timer .seg button:has-text("Attack")').get_attribute('aria-pressed') == 'true', 'the tapped choice is selected')
             visible(pg, '#app2 #v-timer .seg button:has-text("Scramble")').click(); time.sleep(0.5)
@@ -696,6 +695,30 @@ def main():
             other = [u for u in reqs if not u.startswith(site.url) and not u.startswith('blob:') and not u.startswith('data:')]
             check(not other, f'requests to other sites: {other}')
             check(any('/vendor/three-r128.min.js' in u for u in reqs), 'three.js came from the site')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_drill_preview():
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            def st(pz):
+                return pg.evaluate(f"""() => {{ const a = document.querySelector('#app{pz}'), w = a.querySelector('#tPrevWrap'); return {{hidden: w.hidden, open: w.open, svg: !!a.querySelector('#tPrev svg'), canvas: !!a.querySelector('#tPrev canvas')}}; }}""")
+            # 2x2: hidden for algs, shown (closed) for First side, opens to a net, 3D works, stays open for the next scramble
+            open_puzzle(pg, '2'); pg.goto(site.url + '#timer'); time.sleep(1)
+            check(st('2')['hidden'], '2x2 algs: no scramble preview')
+            visible(pg, '#app2 [data-tp="first"]').click(); pg.wait_for_function("() => !document.querySelector('#app2 #tPrevWrap').hidden", timeout=15000)
+            check(not st('2')['open'], 'starts closed')
+            visible(pg, '#app2 #tPrevWrap summary').click(); time.sleep(.4); check(st('2')['svg'], '2x2 net shows')
+            visible(pg, '#app2 #tPrevView [data-pv="3d"]').click(); time.sleep(1.5); check(st('2')['canvas'], '2x2 3D shows')
+            old = pg.evaluate("document.querySelector('#app2 #tScr').textContent"); visible(pg, '#app2 #tNext').click()
+            pg.wait_for_function(f"() => document.querySelector('#app2 #tScr').textContent !== {old!r} && !!document.querySelector('#app2 #tPrev canvas')", timeout=15000)
+            check(st('2')['open'], 'stays open for the next scramble')
+            visible(pg, '#app2 #tPrevView [data-pv="net"]').click()
+            visible(pg, '#app2 [data-tp="algs"]').click(); time.sleep(.5); check(st('2')['hidden'], 'hidden again for algs')
+            # 3x3: cross and F2L both get the net
+            open_puzzle(pg, '3'); pg.goto(site.url + '#timer'); time.sleep(1)
+            for tp in ['cross', 'f2l']:
+                visible(pg, f'#app3 #tPrac [data-tp="{tp}"]').click(); pg.wait_for_function("() => !document.querySelector('#app3 #tPrevWrap').hidden", timeout=20000)
+                if not st('3')['open']: visible(pg, '#app3 #tPrevWrap summary').click(); time.sleep(.3)
+                check(st('3')['svg'], f'3x3 {tp}: net shows')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_trig_moves():
@@ -851,6 +874,7 @@ def main():
                          ('premium: sliding choices, Details and back, quick timer keys, worker sources, no outside requests', t_premium),
                          ('alg parts: Y perm, Spotted chameleon, trigger buttons, both puzzles', t_parts),
                          ('alg parts: one Sexy is enough, ties, and every way of typing U moves', t_trig_moves),
+                         ('practice drills show the scrambled cube like Solve', t_drill_preview),
                          ('linked statuses: OCLL, 2-look and Ortega move together', t_linked),
                          ('backup keeps Also algs, switches, custom algs and linked statuses', t_backup_new)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)

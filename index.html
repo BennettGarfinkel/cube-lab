@@ -1002,7 +1002,7 @@ window.CubeLabHost = {
     </details>
     <div class="row" id="tFocusRow" hidden><span class="chip" aria-pressed="true" id="tFocusChip"></span><button class="linkbtn" id="tFocusOff">Back to your picked sets</button></div>
     <div class="stage">
-      <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading sk" role="status">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p></div>
+      <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading sk" role="status">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p><details id="tPrevWrap" hidden><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="seg sm" id="tPrevView" role="group" aria-label="Show the cube as"></div><div class="netwrap" id="tPrev" style="width:100%"></div></div></details></div>
       <div class="timer" id="tBox" role="button" tabindex="0" aria-label="Start or stop the timer"><div class="t" id="tTime">0.00</div><div class="hint" id="tHint">Hold, then let go to start</div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
     </div>
     <div class="card" id="tResult" hidden></div>
@@ -1253,7 +1253,7 @@ window.CubeLabHost = {
     </details>
     <div class="row" id="tFocusRow" hidden><span class="chip" aria-pressed="true" id="tFocusChip"></span><button class="linkbtn" id="tFocusOff">Back to your picked sets</button></div>
     <div class="stage">
-      <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading sk" role="status">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p></div>
+      <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading sk" role="status">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p><details id="tPrevWrap" hidden><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="netwrap" id="tPrev" style="width:100%"></div></div></details></div>
       <div class="timer" id="tBox" role="button" tabindex="0" aria-label="Start or stop the timer"><div class="t" id="tTime">0.00</div><div class="hint" id="tHint">Hold, then let go to start</div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
     </div>
     <div class="card" id="tResult" hidden></div>
@@ -2190,7 +2190,7 @@ function makeSV(X){
   $('#pasteIn'+SFX).addEventListener('keydown', e=>{ if (e.key==='Enter') pasteSolve(); });
   // scrambled-cube preview: flat net or a 3D cube you can drag (white top, green front)
   let prevView = D.prefs.sPrevView==='3d' ? '3d' : 'net';
-  function renderPrevSeg(){ $('#sPrevView').innerHTML = [['net','Net'],['3d','3D']].map(([v,l])=>`<button aria-pressed="${prevView===v}" data-pv="${v}">${l}</button>`).join(''); }
+  function renderPrevSeg(){ prevView = D.prefs.sPrevView==='3d' ? '3d' : 'net'; $('#sPrevView').innerHTML = [['net','Net'],['3d','3D']].map(([v,l])=>`<button aria-pressed="${prevView===v}" data-pv="${v}">${l}</button>`).join(''); }
   function renderPrev(fresh){ const box = $('#sPrev'); if (!P2){ box.innerHTML = scr ? X.netSVG(Cube.apply(S0, scr), WCA) : ''; return; } renderPrevSeg(); if (!scr){ box.innerHTML = ''; return; }
     const st = Cube.apply(S0, scr);
     if (prevView==='net' || !$('#sPrevWrap').open){ box.innerHTML = prevView==='net' ? X.netSVG(st, WCA) : ''; return; }
@@ -3814,6 +3814,17 @@ function renderPrac(){ $('#tPrac').innerHTML = [['algs','Algs'],['first','First 
   if (on) fsNote(); }
 function setPrac(v){ tPrac = v; D.prefs.tPrac = v; save(); fsLast = null; tCase = null; renderPrac(); renderTRes(); newScramble(); }
 $('#tPrac').addEventListener('click', e=>{ const b = e.target.closest('[data-tp]'); if (!b || b.dataset.tp===tPrac || (tState!=='idle' && tState!=='stopped')) return; setPrac(b.dataset.tp); });
+// first face/layer practice: the same "Show the scrambled cube" row as Solve (starts closed, stays open between scrambles, Net or 3D remembered with Solve's)
+function tPrevRender(fresh){ const w = $('#tPrevWrap'), box = $('#tPrev'), r = tPrac!=='algs' && tCase && tCase.id==='fs' && fsCur && fsCur.scr===$('#tScr').textContent ? fsCur : null;
+  w.hidden = !r; const v = D.prefs.sPrevView==='3d' ? '3d' : 'net';
+  $('#tPrevView').innerHTML = [['net','Net'],['3d','3D']].map(([k,l])=>`<button aria-pressed="${v===k}" data-pv="${k}">${l}</button>`).join('');
+  if (!r || !w.open){ box.innerHTML = ''; return; }
+  if (v==='net'){ box.innerHTML = netSVG(r.st); return; }
+  box.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:100%"><div class="stage3d" id="t3d" style="max-width:260px"></div><p class="stats" style="text-align:center">Drag to turn it. White on top, green in front.</p></div>';
+  OL3D.mount($('#t3d'), r.st, fresh!==false); }
+new MutationObserver(()=>tPrevRender(true)).observe($('#tScr'), {childList:true, characterData:true, subtree:true});
+$('#tPrevWrap').addEventListener('toggle', ()=>tPrevRender(true));
+$('#tPrevView').addEventListener('click', e=>{ const b = e.target.closest('[data-pv]'); if (!b) return; D.prefs.sPrevView = b.dataset.pv; save(); tPrevRender(true); });
 $('#fsGoal').addEventListener('click', e=>{ const b = e.target.closest('[data-fg]'); if (!b || b.dataset.fg===fsGoal || (tState!=='idle' && tState!=='stopped')) return; fsGoal = b.dataset.fg; D.prefs.fsGoal = fsGoal; save(); renderPrac(); renderFsRes(); newScramble(); });
 renderPrac();
 const fmtT = ms => (ms/1000).toFixed(2);
@@ -6498,6 +6509,12 @@ function blkPracSetup(my){ tCase = null; tReady = false; pracCur = null; $('#tSc
   $('#tScr').innerHTML = '<span class="loading sk" role="status">' + (Scr.ready ? 'Building a scramble…' : 'Preparing scrambles…') + '</span>';
   blkGen(tPrac).then(r=>{ if (my!==tGen) return; if (!r){ $('#tScr').innerHTML = '<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; return; }
     pracCur = r; tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; if (tState==='idle') setTState('idle'); pracNote(); }); }
+// cross, F2L, block and EOLR practice: the same "Show the scrambled cube" row as Solve (starts closed, stays open between scrambles).
+// The net is drawn the way the drill says to hold the cube, the same as its solution viewer.
+function tPrevRender(){ const w = $('#tPrevWrap'), box = $('#tPrev'), r = tCase && tCase.id==='prac' && pracCur && pracCur.scr===$('#tScr').textContent ? pracCur : null;
+  w.hidden = !r; box.innerHTML = r && w.open ? netSVG(r.st) : ''; }
+new MutationObserver(tPrevRender).observe($('#tScr'), {childList:true, characterData:true, subtree:true});
+$('#tPrevWrap').addEventListener('toggle', tPrevRender);
 function lsePracSetup(my){ tCase = null; tReady = false; pracCur = null; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = 'Scramble'; $('#tNext').textContent = 'New scramble';
   const th = $('#tHold'); th.hidden = false; th.textContent = lseHold(tPrac); if (tState==='idle') $('#tHint').textContent = HINTS.idle;
   $('#tScr').innerHTML = '<span class="loading sk" role="status">' + (Scr.ready ? 'Building a scramble…' : 'Preparing scrambles…') + '</span>';
