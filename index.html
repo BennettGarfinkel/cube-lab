@@ -2406,6 +2406,12 @@ function makeSV(X){
   const SKM = {}, skipsOf = m => SKM[m] || (SKM[m] = (stepSet(m).SKIPS || []).map(k=>({...k, mask:k.steps.reduce((a,i)=>a|(1<<i),0)})));
   const skipOf = x => hasSplits(x) && typeof x[5]==='number' ? x[5] : 0;
   const skipped = (x, i) => !!((skipOf(x) >> i) & 1);
+  // what each step really took: a skipped step's time moves to the next step that wasn't skipped (or back to the last one, for a skip at the end).
+  // Double-tapping through an OLL skip puts PLL's time in the OLL split; marking the skip hands it to PLL. The saved taps never change, so unmarking restores them.
+  const stepParts = x => { const p = splitParts(x); if (!skipOf(x)) return p;
+    for (let i = 0; i < p.length; i++){ if (!skipped(x,i) || !p[i]) continue; let j = i + 1; while (j < p.length && skipped(x,j)) j++;
+      if (j >= p.length){ j = i - 1; while (j >= 0 && skipped(x,j)) j--; } if (j >= 0){ p[j] += p[i]; p[i] = 0; } }
+    return p; };
   const skipName = x => { const m = skipOf(x); const k = m && skipsOf(mOf(x)).find(k=>k.mask===m); return k ? k.name : ''; };
   // a step quicker than its threshold looks like a skip: highlight the matching chip (never marked automatically)
   const skipHint = x => { const SK = skipsOf(mOf(x)); if (!SK.length || !hasSplits(x) || skipOf(x) || x[1]===2) return 0; const parts = splitParts(x), th = stepSet(mOf(x)).SKIP_HINT || {};
@@ -2414,18 +2420,18 @@ function makeSV(X){
     return `<button aria-pressed="${on}" ${attr}="${i}" data-sk="${k.mask}"${sug?' class="sug" title="This step was very quick. Tap if it was a skip."':''}>${k.name}</button>`; }).join('')}</div>` : '';
   function setSkipAt(i, m){ const x = cur().solves[i]; if (!x || !hasSplits(x)) return; if (skipOf(x)===m){ if (x.length > 6) x[5] = 0; else x.length = 5; } else x[5] = m; save();
     if (i===cur().solves.length-1 && !$('#sLast').hidden) renderLast(true); renderSplits(); renderChart(); renderList(); renderTrend(); }
-  const splitHTML = x => hasSplits(x) ? `<div class="splits${stepsOf(mOf(x)).length===2?' two':''}">${splitParts(x).map((v,i)=>`<span${skipped(x,i)?' class="skp"':''}><i>${stepsOf(mOf(x))[i]}</i><b>${fmt(v)}</b>${skipped(x,i)?'<small>Skip</small>':''}</span>`).join('')}</div>` : '';
+  const splitHTML = x => hasSplits(x) ? `<div class="splits${stepsOf(mOf(x)).length===2?' two':''}">${stepParts(x).map((v,i)=>`<span${skipped(x,i)?' class="skp"':''}><i>${stepsOf(mOf(x))[i]}</i><b>${skipped(x,i)?'–':fmt(v)}</b>${skipped(x,i)?'<small>Skip</small>':''}</span>`).join('')}</div>` : '';
   function renderSplits(){ const box = $('#sSplitPanel'); if (!HAS_SPLITS){ box.hidden = true; return; }
     // one method at a time: its own steps
     const M = aggM(), STEPS = stepsOf(M), ofM = x => !MX || mOf(x)===M;
     const got = cur().solves.filter(x=>x[1]!==2 && ofM(x) && hasSplits(x)).slice(-12);
     if (!got.length){ box.hidden = entry!=='split'; $('#sSplitNote').textContent = ''; const say = sayOf(M).slice(0,-1); $('#sSplitBars').innerHTML = `<p class="rec">In Splits mode, tap when you finish ${say.length>1 ? say.slice(0,-1).join(', ')+' and '+say[say.length-1] : say[0]}, then once more when the cube is solved. Your average for each step shows here.</p>`; return; }
     box.hidden = false; const n = STEPS.length, sum = Array(n).fill(0), cnt = Array(n).fill(0);
-    for (const x of got) splitParts(x).forEach((v,i)=>{ if (!skipped(x,i)){ sum[i] += v; cnt[i]++; } });
+    for (const x of got) stepParts(x).forEach((v,i)=>{ if (!skipped(x,i)){ sum[i] += v; cnt[i]++; } });
     const mean = sum.map((v,i)=>cnt[i] ? v/cnt[i] : null), tot = mean.reduce((a,b)=>a+(b||0),0) || 1, cols = ['var(--s-F)','var(--s-B)','var(--s-R)','var(--s-L)'];
     // best time for each step across every session of this type (DNFs and skipped steps can't set a best)
     const best = Array(n).fill(null), comp = isComp();
-    for (const ss of sessions()) if (!!ss.comp===comp) for (const x of ss.solves) if (x[1]!==2 && ofM(x) && hasSplits(x)) splitParts(x).forEach((v,i)=>{ if (!skipped(x,i) && v > 0 && (best[i]===null || v < best[i])) best[i] = v; });
+    for (const ss of sessions()) if (!!ss.comp===comp) for (const x of ss.solves) if (x[1]!==2 && ofM(x) && hasSplits(x)) stepParts(x).forEach((v,i)=>{ if (!skipped(x,i) && v > 0 && (best[i]===null || v < best[i])) best[i] = v; });
     const nsk = got.filter(x=>skipOf(x)).length;
     $('#sSplitNote').textContent = `Average of your last ${got.length} ${MX ? (M==='roux'?'Roux ':'CFOP ') : ''}split solve${got.length===1?'':'s'}` + (nsk ? `, leaving out skipped steps (${nsk} solve${nsk===1?'':'s'} had a skip)` : '');
     $('#sSplitBars').innerHTML = `<div class="splitbar" aria-hidden="true">${mean.map((v,i)=>`<i style="flex:${((v||0)/tot*100).toFixed(1)} 0 0;background:${cols[i%4]}"></i>`).join('')}</div><div class="splits${STEPS.length===2?' two':''}">${mean.map((v,i)=>`<span><i><em style="background:${cols[i%4]}"></em>${STEPS[i]}</i><b>${v===null?'–':fmt(v)}</b><small>${v===null?'All skipped':Math.round(v/tot*100)+'%'}</small>${best[i]!==null?`<small class="sbest">Best ${fmt(best[i])}</small>`:''}</span>`).join('')}</div>`; }
@@ -2454,7 +2460,7 @@ function makeSV(X){
     const f = mFilt(), M = aggM(); for (const s of sessions()) if (!!s.comp===comp) for (const x of s.solves) if (x[2] && (f==='all' || mOf(x)===f)) all.push(x);
     all.sort((a,b)=>a[2]-b[2]);
     const days = new Map(); for (const x of all){ const d = new Date(x[2]*1000), k = dayKey(d); let e = days.get(k); if (!e) days.set(k, e = {d, ok:[], best:null, sp:[]});
-      const v = val(x); if (isFinite(v)){ e.ok.push(v); if (e.best===null || v < e.best) e.best = v; if (hasSplits(x) && (!MX || mOf(x)===M)) e.sp.push(splitParts(x).map((v,i)=>skipped(x,i) ? null : v)); } }
+      const v = val(x); if (isFinite(v)){ e.ok.push(v); if (e.best===null || v < e.best) e.best = v; if (hasSplits(x) && (!MX || mOf(x)===M)) e.sp.push(stepParts(x).map((v,i)=>skipped(x,i) ? null : v)); } }
     const list = [...days.values()].filter(e=>e.ok.length).slice(-30); for (const e of list) e.mean = e.ok.reduce((a,b)=>a+b,0)/e.ok.length;
     $('#sTrendNote').textContent = `Every ${comp?'competition':'practice'} session on this puzzle. Each dot is a day's best single; the line is that day's average.`;
     let pb = null; const pbs = []; for (const x of all){ const v = val(x); if (isFinite(v) && (pb===null || v < pb)){ pbs.push({t:x[2], v, prev:pb}); pb = v; } }

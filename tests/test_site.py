@@ -345,6 +345,30 @@ def main():
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
 
+        def t_skip_fold():
+            # an OLL skip double-tapped at the end puts PLL's time in the OLL split; marking OLL skip moves it to PLL
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            open_puzzle(pg, '3')
+            pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.prefs.entry = 'split'; localStorage.setItem(k, JSON.stringify(d)); }", ST3)
+            pg.reload(); time.sleep(1.5); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.2)
+            def press(): pg.keyboard.down('Space'); pg.keyboard.up('Space')
+            def split_solve(gaps):
+                pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space')
+                for g in gaps: time.sleep(g); press()
+                time.sleep(1.2)
+            split_solve([1.0, 2.0, 1.5, 1.5])
+            split_solve([1.0, 2.0, 2.5, 0.15])
+            visible(pg, '#sLast [data-sski][data-sk="4"]').click(); time.sleep(0.5)
+            last = pg.evaluate("[...[...document.querySelectorAll('#sLast')].find(x => x.offsetParent).querySelectorAll('.splits b')].map(b => b.textContent)")
+            check(last[2] == '–' and float(last[3]) > 2.4, f'OLL shows as skipped and PLL gets its time: {last}')
+            avg = pg.evaluate("[...[...document.querySelectorAll('#sSplitBars')].find(x => x.offsetParent).querySelectorAll('.splits b')].map(b => b.textContent)")
+            check(float(avg[3]) > 1.8, f'PLL average uses the moved time, not the 0.15 double tap: {avg}')
+            # unmarking puts the splits back as tapped
+            visible(pg, '#sLast [data-sski][data-sk="4"]').click(); time.sleep(0.5)
+            last = pg.evaluate("[...[...document.querySelectorAll('#sLast')].find(x => x.offsetParent).querySelectorAll('.splits b')].map(b => b.textContent)")
+            check(float(last[2]) > 2.4 and float(last[3]) < 0.5, f'unmarking restores the tapped splits: {last}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_skips():
             ctx = r.context(); pg = r.page(ctx, site.url)
             for pz, k in [('3', ST3), ('2', ST2)]:
@@ -866,6 +890,7 @@ def main():
                          ('progress charts and learned dates', t_progress), ('pull to refresh', t_pull_refresh),
                          ('polish: short solve list, stats card, celebration, Animations off', t_polish),
                          ('skips: chips, suggestions, averages, markers, backup, csTimer', t_skips),
+                         ('skips: a double-tapped OLL skip hands its time to PLL', t_skip_fold),
                          ('Roux: CMLL algs, method switch, labels, splits, filter, backup, csTimer', t_roux),
                          ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),
                          ('More: every event scrambles and draws, timer, backup', t_more),
