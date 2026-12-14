@@ -2835,7 +2835,10 @@ function makeSV(X){
   function drawCard(){
     const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
     const C = {bg:v('--bg'), surf:v('--surface'), ink:v('--ink'), mut:v('--muted'), line:v('--line'), chip:v('--chip'), good:v('--good'), mast:v('--mast'), warn:v('--warn'), F:v('--s-F'), B:v('--s-B'), R:v('--s-R'), L:v('--s-L'), U:v('--s-U')};
-    const W = 1080, H = 1350, P = 72, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    // cases learned: the main groups always; an optional set (ZBLL, Advanced F2L...) only once something in it is started. Four to a row.
+    const BASE_G = ['CLL','EG-1','EG-2','Ortega','PLL','OLL','F2L','2-look','CMLL','LSE'];
+    const GR = X.GROUPS.filter(gr => BASE_G.includes(gr) || X.CASES.some(c => c.g===gr && X.status(c.id)!=='new')), PER = 4, ROWS = Math.max(1, Math.ceil(GR.length/PER));
+    const W = 1080, H = 1350 + (ROWS-1)*96, P = 72, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
     const DISP = '"Familjen Grotesk", "Helvetica Neue", Arial, sans-serif', MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
     const rr = (x,y,w,h,r) => { g.beginPath(); if (g.roundRect) g.roundRect(x,y,w,h,r); else g.rect(x,y,w,h); };
     const text = (t,x,y,font,col,align) => { g.font = font; g.fillStyle = col; g.textAlign = align||'left'; g.fillText(t,x,y); };
@@ -2846,7 +2849,9 @@ function makeSV(X){
     text('Cube Lab', P+(P2?78:84), 117, `700 52px ${DISP}`, C.ink);
     const d = new Date(); text(d.toLocaleDateString(undefined,{month:'short', day:'numeric', year:'numeric'}), W-P, 112, `500 28px ${DISP}`, C.mut, 'right');
     const s = cur(), so = shown(), ab = allBest(), mf = mFilt();
-    text(PZ+'X'+PZ+' · ' + s.name.toUpperCase() + (mf==='all' ? '' : ' · ' + mf.toUpperCase()), P, 200, `600 24px ${DISP}`, C.mut);
+    // parts split by a thin rule, like the rest of the site (no dots)
+    { g.font = `600 24px ${DISP}`; let hx = P; [PZ+'X'+PZ, s.name.toUpperCase(), ...(mf==='all' ? [] : [mf.toUpperCase()])].forEach((t, i) => {
+        if (i){ g.fillStyle = C.line; g.fillRect(hx+12, 181, 2, 24); hx += 26; } text(t, hx, 200, `600 24px ${DISP}`, C.mut); g.font = `600 24px ${DISP}`; hx += g.measureText(t).width; }); }
     // stat tiles
     const tiles = (y, title, items) => { text(title, P, y, `700 34px ${DISP}`, C.ink);
       const n = items.length, gap = 18, w = (W-2*P-gap*(n-1))/n;
@@ -2869,9 +2874,9 @@ function makeSV(X){
     const ok = so.filter(x=>x[1]!==2).map(val), mean = ok.length ? ok.reduce((a,b)=>a+b,0)/ok.length : null;
     text(`${so.length} solve${so.length===1?'':'s'}${mean!==null?', mean '+fmt(mean):''}`, P, cy+24+ch+42, `500 24px ${DISP}`, C.mut);
     // cases learned
-    const py = 1188; text('Cases learned', P, py, `700 34px ${DISP}`, C.ink);
-    const NG = X.GROUPS.length, gw = (W-2*P-(NG-1)*24)/NG;
-    X.GROUPS.forEach((gr,i)=>{ const all = X.CASES.filter(c=>c.g===gr), n = all.length, st = all.map(c=>X.status(c.id)), x = P+i*(gw+24);
+    const py0 = 1188; text('Cases learned', P, py0, `700 34px ${DISP}`, C.ink);
+    const NG = Math.min(PER, GR.length), gw = (W-2*P-(NG-1)*24)/NG;
+    GR.forEach((gr,i0)=>{ const all = X.CASES.filter(c=>c.g===gr), n = all.length, st = all.map(c=>X.status(c.id)), i = i0 % PER, x = P+i*(gw+24), py = py0 + Math.floor(i0/PER)*96;
       const m = st.filter(v=>v==='mastered').length, l = st.filter(v=>v==='learned').length, lg = st.filter(v=>v==='learning').length, a = m + l;
       text(gr, x, py+56, `700 24px ${DISP}`, C.ink); text(`${a}/${n}`, x+gw, py+56, `500 26px ${MONO}`, C.mut, 'right');
       // same colors as the Learn tab: mastered, then learned, then learning
@@ -2879,6 +2884,7 @@ function makeSV(X){
       g.save(); rr(x, py+76, gw, 14, 7); g.clip(); let at = x;
       for (const [k, col] of [[m, C.mast], [l, C.good], [lg, C.warn]]) if (k){ const w = gw*k/n; g.fillStyle = col; g.fillRect(at, py+76, w, 14); at += w; }
       g.restore(); });
+    const py = py0 + (ROWS-1)*96;
     let lx = P; for (const [lab, col] of [['Mastered', C.mast], ['Learned', C.good], ['Learning', C.warn]]){ g.fillStyle = col; rr(lx, py+120, 16, 16, 4); g.fill(); text(lab, lx+26, py+135, `500 22px ${DISP}`, C.mut); g.font = `500 22px ${DISP}`; lx += 26 + g.measureText(lab).width + 34; }
     return cv; }
   async function openShare(){ const box = $('#shareBox'); $('#shareMsg').textContent = ''; try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch(e){}
