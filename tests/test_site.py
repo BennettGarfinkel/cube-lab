@@ -728,7 +728,7 @@ def main():
 
         def t_adv_f2l():
             out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_af2l.js')], capture_output=True, text=True, check=True).stdout)
-            check(out['n'] == 35 and not out['bad'], f"Advanced F2L examples: {out}")
+            check(out['n'] == 45 and out['coll'] == 40 and out['wv'] == 27 and not out['bad'], f"Advanced F2L, COLL and WV: {out}")
             named = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_autosolve.js')], capture_output=True, text=True, check=True).stdout)
             check(not named, f'solve viewer names the wrong cross color: {named}')
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
@@ -736,9 +736,9 @@ def main():
             check(pg.locator('#app3 [data-g="Adv F2L"]').count() == 0, 'Advanced F2L should be hidden until it is turned on')
             pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gAF').check(); time.sleep(0.4)
             pg.goto(site.url + '#learn'); time.sleep(0.8); visible(pg, '#learnGroup [data-g="Adv F2L"], #groups [data-g="Adv F2L"]').click(); time.sleep(0.8)
-            check(pg.locator('#app3 #learnSets .case').count() == 35, 'all 35 Advanced F2L examples show on Learn')
-            txt = pg.locator('#app3 #learnSets').inner_text()
-            check('When:' in txt and 'How:' in txt and 'Saves 10 turns' in txt, 'sets explain when and how, cases say what they save')
+            check(pg.locator('#app3 #learnSets .case').count() == 45, 'all 45 Advanced F2L examples show on Learn')
+            time.sleep(0.6); txt = pg.locator('#app3 #learnSets').text_content()
+            check('When:' in txt and 'How:' in txt and 'Saves 10 turns' in txt, f'sets explain when and how, cases say what they save: {txt[:400]}')
             # Drill, alg only: the setup from solved plus the trick line always ends with the right slots solved
             pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prefs.tKind = 'alg'; d.prefs.tG = ['Adv F2L']; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
             pg.reload(); time.sleep(1.2); pg.goto(site.url + '#timer'); time.sleep(1.5)
@@ -753,6 +753,29 @@ def main():
                 check(res['cross'] and res['slots'] >= 3 and res['bslots'] < res['slots'], f'Drill setup {setup!r} then {alg!r} should finish F2L: {res}')
                 seen.add(alg); pg.keyboard.press('n'); time.sleep(0.3)
             check(len(seen) >= 10, f'the Drill should move through different examples: {len(seen)}')
+            # COLL and Winter Variation: off until turned on, then every Drill setup plus its alg finishes the case
+            pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gCOLL').check(); visible(pg, '#gWV').check(); time.sleep(0.4)
+            pg.goto(site.url + '#learn'); time.sleep(0.8)
+            for g, n in [('COLL', 40), ('WV', 27)]:
+                visible(pg, f'#learnGroup [data-g="{g}"], #groups [data-g="{g}"]').click(); time.sleep(0.8)
+                check(pg.locator('#app3 #learnSets .case').count() == n, f'{g} shows all {n} cases on Learn')
+            pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prefs.tKind = 'alg'; d.prefs.tG = ['COLL', 'WV']; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
+            pg.reload(); time.sleep(1.2); pg.goto(site.url + '#timer'); time.sleep(1.5)
+            for _ in range(20):
+                pg.wait_for_function("() => (document.querySelector('#app3 #tHold code')||{}).textContent", timeout=20000)
+                setup = pg.evaluate("document.querySelector('#app3 #tScr').textContent.trim()"); alg = pg.evaluate("document.querySelector('#app3 #tHold code').textContent.trim()")
+                done = pg.evaluate("""([a, b]) => { const H = 'URFDLB', s = CubeLab.cube3.apply(CubeLab.cube3.apply(CubeLab.cube3.solved(), a), b), ok = i => s[i] === H[Math.floor(i/9)];
+                    return [27,28,29,30,31,32,33,34,35].every(ok) && [1,2,4,5].every(f => [3,4,5,6,7,8].every(k => ok(f*9+k))) && [0,2,6,8].every(i => s[i] === 'U'); }""", [setup, alg])
+                check(done, f'COLL/WV drill: {setup!r} then {alg!r} should leave F2L done and every top corner yellow up')
+                pg.keyboard.press('n'); time.sleep(0.3)
+            # X-cross switch in the Cross drill
+            pg.goto(site.url + '#timer'); time.sleep(0.8); visible(pg, '[data-tp="cross"]').click(); time.sleep(0.6); visible(pg, '#crKind [data-ck="x"]').click()
+            pg.wait_for_function("() => { const e = document.querySelector('#app3 #tScr'); return e && !e.querySelector('.loading') && e.textContent.trim().length > 5; }", timeout=60000)
+            check(not pg.locator('#app3 #crLevel').is_visible(), 'move-count chips hide in X-cross')
+            pg.keyboard.down('Space'); time.sleep(0.5); pg.keyboard.up('Space'); time.sleep(0.6); pg.keyboard.down('Space'); pg.keyboard.up('Space'); time.sleep(1.2)
+            pg.wait_for_function("() => /pair/.test((document.querySelector('#app3 #tResult')||{}).textContent || '')", timeout=10000)
+            res = pg.locator('#app3 #tResult').text_content()
+            check('X-cross' in res and 'pair' in res, f'X-cross result shows the best X-cross and its pair: {res[:200]}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_smartcube():
@@ -1179,7 +1202,7 @@ def main():
             check(s27 and d3['status'].get('2LK-CO-sune') == s27 and d2['status'].get('ORT-OLL-1') == s27, f"linked statuses restored: {s27}, {d3['status'].get('2LK-CO-sune')}, {d2['status'].get('ORT-OLL-1')}")
             check(not ctx2.errors, f'page errors: {ctx2.errors}'); ctx2.close()
 
-        for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('Advanced F2L: checked examples, Settings toggle, Learn, Drill setups', t_adv_f2l),
+        for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
                          ('drill results keep the scramble, N works in every mode', t_drill_scramble), ('long notes clamp on Learn cards', t_notes_clamp),
