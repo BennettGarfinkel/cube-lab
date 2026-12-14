@@ -691,6 +691,29 @@ body.focus{overscroll-behavior:none}
 .splits.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:420px){.splits.three{grid-template-columns:repeat(2,minmax(0,1fr))}.splits.three span:last-child{grid-column:1/-1}}
 .histo svg{display:block;width:100%;height:auto}
+/* smart cube panel (3x3, only where the browser has Bluetooth) */
+.cubebar{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.cubebar .cbtop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cubebar .cbname{display:flex;align-items:center;gap:8px;font-weight:650;font-size:14.5px;min-width:0}
+.cubebar .cbname small{font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.cubebar .cbdot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.cubebar .cbdot.on{background:var(--good)}
+.cubebar .cbdot.wait{background:var(--warn)}
+.cubebar .beta{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 7px}
+.cubebar .cbmsg{margin:0}
+.cubebar .cbmsg.err{color:var(--bad)}
+.cubebar .cbmac{display:flex;flex-direction:column;gap:6px}
+.cubebar .cbmac .textin{max-width:220px}
+.cubebar .cblive{display:flex;justify-content:center}
+.cubebar .cblive .stage3d{width:100%;max-width:220px}
+.cbscr{font-family:var(--f-mono);font-size:15px;line-height:1.7;word-spacing:2px;text-align:center}
+.cbscr .done{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+.cbscr .now{background:var(--accent);color:var(--accent-ink);border-radius:5px;padding:0 3px}
+.cbfix{font-family:var(--f-mono);font-weight:650;color:var(--bad)}
+.rparts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:2px}
+.rparts span{display:flex;flex-direction:column;gap:2px;background:var(--chip);border-radius:9px;padding:7px 9px}
+.rparts i{font-style:normal;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.rparts b{font-family:var(--f-mono);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
 .splitbar{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin-bottom:10px}
 .splitbar i{min-width:4px}
 .nextup{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
@@ -1273,6 +1296,7 @@ window.CubeLabHost = {
     <div class="stage">
       <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading sk" role="status">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p><details id="tPrevWrap" hidden><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="netwrap" id="tPrev" style="width:100%"></div></div></details></div>
       <div class="timer" id="tBox" role="button" tabindex="0" aria-label="Start or stop the timer"><div class="t" id="tTime">0.00</div><div class="hint" id="tHint">Hold, then let go to start</div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
+      <div class="cubehost" id="tCube" hidden></div>
     </div>
     <div class="card" id="tResult" hidden></div>
     <div class="panel" id="tRecent"><div class="row" style="justify-content:space-between"><span class="label">Recent solves</span><span class="stats" id="tAvg"></span></div><div class="hist" id="tHist"></div></div>
@@ -1310,6 +1334,7 @@ window.CubeLabHost = {
         <p class="stats" id="sRound" style="text-align:center;max-width:none;font-weight:600;color:var(--ink)" hidden></p>
         <details id="sPrevWrap"><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="netwrap" id="sPrev" style="width:100%"></div><button class="btn alt sm" id="sPrev3d">Turn it in 3D</button></div></details>
       </div>
+      <div class="cubehost" id="sCube" hidden></div>
       <div class="timer" id="sBox" role="button" tabindex="0" aria-label="Solve timer"><div class="t" id="sTime">0.00</div><div class="ssteps" id="sSteps" aria-hidden="true" hidden></div><div class="hint" id="sHint"></div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
       <div class="typebox" id="sTypeBox" hidden><label class="label" for="sTypeIn3">Type your time</label><div class="row"><input id="sTypeIn3" class="textin mono" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="1234 = 12.34"><button class="btn sm" id="sTypeGo">Add</button></div><p class="stats" id="sTypeMsg" aria-live="polite">Digits only: 1234 is 12.34, 10523 is 1:05.23. Add + for a +2, or type DNF.</p></div>
       <div class="stagefoot" id="sCancelRow" hidden><button class="linkbtn" id="sCancel">Cancel inspection</button></div>
@@ -2129,6 +2154,65 @@ function makeSV(X){
   const aggM = () => { const f = mFilt(); return f==='all' ? mNow() : f; };
   const box = $('#sBox');
   const WCA = {U:'D',D:'U',R:'L',L:'R',F:'F',B:'B'};   // draw the model in white-top, green-front colours
+  // ---- smart cube (3x3 Cube mode): follow the scramble on the cube; the first turn starts the clock and solved stops it ----
+  const SM = X.smart || null, cubeOK = () => !!SM && SM.supported();
+  let ctk = null, run = null, cubeBefore = null;   // scramble tracker, this solve's turns, the cube just before the first turn
+  const qOf = m => m.endsWith('2') ? [[m[0],1],[m[0],1]] : [[m[0], m.endsWith("'") ? -1 : 1]];
+  // the scramble as quarter-turn steps; a half turn can go either way
+  function cubeTrack(force){ if (entry!=='cube' || !SM) return; if (!scr){ ctk = null; renderCubeScr(); return; }
+    if (force || !ctk || ctk.scr!==scr){ let toks = []; try { toks = Cube.parse(scr).map(([m,k])=>[m, k===2 ? 2 : k===3 ? -1 : 1]); } catch(e){}
+      ctk = {scr, toks, prog:0, half:0, off:[], target:Cube.apply(S0, scr)}; }
+    renderCubeScr(); }
+  function trackQ(f, q){ const T = ctk; if (!T) return;
+    if (T.off.length){ const l = T.off[T.off.length-1]; if (l[0]===f && l[1]===-q) T.off.pop(); else T.off.push([f, q]); return; }
+    const want = T.toks[T.prog];
+    if (want && want[0]===f){ if (want[1]===2){ if (!T.half) T.half = q; else if (T.half===q){ T.half = 0; T.prog++; } else T.half = 0; return; }
+      if (want[1]===q && !T.half){ T.prog++; return; } }
+    if (T.half){ T.off.push([want[0], T.half]); T.half = 0; } T.off.push([f, q]); }
+  const fixOf = off => { try { return Cube.simplify(off.slice().reverse().map(([f,q])=>f+(q===1?"'":'')).join(' ')); } catch(e){ return ''; } };
+  function renderCubeScr(){ if (entry!=='cube' || !scr) return; const T = ctk, el = $('#sScr'), pg = $('#sCubeProg');
+    if (!SM.connected){ if (el.querySelector('.cbscr')) el.textContent = scr; }
+    else if (T && T.toks.length) el.innerHTML = `<span class="cbscr">${T.toks.map(([m,k],i)=>`<span class="${i < T.prog ? 'done' : i===T.prog && (T.half || !T.off.length) && state==='idle' ? 'now' : ''}">${m}${k===2?'2':k===-1?"'":''}</span>`).join(' ')}</span>`;
+    if (!pg) return; const st = SM.state;
+    pg.innerHTML = !SM.connected || state==='running' ? '' : !st ? '' : state==='inspecting' || state==='cubeReady' ? 'Scrambled. Your first turn starts the clock.'
+      : T && T.off.length ? `Off the scramble. Undo with <span class="cbfix">${esc(fixOf(T.off))}</span>` : T && !T.prog && !T.half && !SM.solvedAny(st) ? 'Solve the cube first, then do the scramble, white on top and green in front.'
+      : 'Do the scramble on your cube. Each turn is checked off as you go.'; }
+  function cubeReady(){ cubeBefore = SM.state.slice();
+    if (inspOn()){ inInsp = true; call8 = call12 = false; primeAudio(); inspT0 = performance.now(); setS('inspecting'); $('#sLast').hidden = true; cancelAnimationFrame(inspRaf); inspTick(); }
+    else setS('cubeReady'); renderCubeScr(); }
+  function cubeStart(a){ go(); t0 = a.t; lastTap = a.t; const s1 = SM.state ? SM.state.slice() : null;
+    run = {moves:[a.m], t:[a.t], ct:[a.ct], states:[cubeBefore, s1]}; if (s1 && SM.solvedAny(s1)) cubeFinish(); }
+  function cubeFinish(){ const r = run; run = null; if (state!=='running' || !r) return; cancelAnimationFrame(raf); $('#sTime').classList.remove('hidet');
+    // the cube's own clock when it gave a time for every turn (steadier than Bluetooth), else when each turn arrived here
+    const useC = r.ct.every((v,i)=>typeof v==='number' && isFinite(v) && (!i || v >= r.ct[i-1])), T = useC ? r.ct.map(v=>v - r.ct[0]) : r.t.map(v=>v - r.t[0]);
+    const ms = Math.max(10, Math.round(T[T.length-1]/10)*10), steps = X.smSteps && r.states.every(Boolean) ? X.smSteps(r.states, mNow()==='roux') : null;
+    let sp = null, mask = 0;
+    if (steps && HAS_SPLITS){ sp = steps.at.map(k=>k ? Math.round(T[k-1]/10)*10 : 0); if (sp.every((v,i)=>v>=0 && v<=ms && (!i || v>=sp[i-1]))) mask = steps.mask; else sp = null; }
+    setS('stopped'); add(ms, pen, sp, {mask, moves:r.moves, times:T, at: steps && sp ? steps.at : null, start:r.states[0]}); setS('idle'); }
+  function onCube(t, a){
+    if (t==='conn'){ renderEntry(); if (!SM.connected && run){ run = null; } if (state==='cubeReady' || state==='idle') setS('idle'); return; }
+    if (entry!=='cube' || $('#v-solve').hidden) return;
+    const sNow = SM.state;
+    if (t==='move'){
+      if (state==='running'){ if (!run) return; run.moves.push(a.m); run.t.push(a.t); run.ct.push(a.ct); run.states.push(sNow ? sNow.slice() : null); if (sNow && SM.solvedAny(sNow)) cubeFinish(); return; }
+      if (state==='inspecting' || state==='cubeReady'){ if (cubeBefore) cubeStart(a); return; }
+      if (state!=='idle' && state!=='stopped') return;
+      if (state==='stopped') setS('idle');
+      if (ctk) qOf(a.m).forEach(([f,q])=>trackQ(f, q)); }
+    if (!ctk || state!=='idle'){ renderCubeScr(); return; }
+    if (sNow && SM.solvedAny(sNow)){ ctk.prog = 0; ctk.half = 0; ctk.off = []; }
+    if (sNow && ((ctk.prog===ctk.toks.length && !ctk.half && !ctk.off.length && ctk.toks.length) || SM.sameAnyRot(sNow, ctk.target))) cubeReady();
+    renderCubeScr(); }
+  if (SM){ SM.on(onCube); SM.host('sCube', ()=>`<div class="cblive"><div class="stage3d"></div></div><p class="stats cbmsg" id="sCubeProg" aria-live="polite"></p>`, ()=>renderCubeScr()); }
+  // a smart cube solve, turn by turn, in the 3D viewer: each step with its time and turns per second
+  const mergeQ = l => { const o = []; for (const m of l){ const p = o[o.length-1]; if (p && p===m && !m.endsWith('2')) o[o.length-1] = m[0]+'2'; else o.push(m); } return o; };
+  function openReplay(i){ const x = cur().solves[i], r = x && X.readReplay && X.readReplay(x); if (!r) return;
+    const M = mOf(x), names = stepsOf(M) || ['Solve'], n = r.moves.length, at = r.at && r.at.length===names.length-1 ? r.at : null;
+    const ranges = at ? names.map((_,k)=>[k ? at[k-1] : 0, k < at.length ? at[k] : n]) : [[0, n]];
+    let tot = 0; const steps = ranges.map(([lo, hi], k)=>{ const mv = mergeQ(r.moves.slice(lo, hi)), dur = Math.max(0, (hi ? r.times[hi-1] : 0) - (lo ? r.times[lo-1] : 0)); tot += mv.length;
+      const nm = at ? names[k] : 'Solve'; return {label: !mv.length ? `${nm} · skip` : `${nm} · ${fmt(dur)}${dur > 0 ? ` · ${(mv.length/(dur/1000)).toFixed(1)} TPS` : ''}`, moves: mv.join(' ')}; });
+    const sec = r.times[n-1]/1000, start = r.start && r.start.length===54 ? r.start.split('') : Cube.apply(S0, x[3]||'');
+    X.Viewer.openSolve('Replay: ' + showSolve(x), `${tot} turns${sec > 0 ? ` · ${(tot/sec).toFixed(1)} TPS` : ''}`, start.map(c=>WCA[c]), steps, 'Your solve, turn by turn, white on top and green in front. Play step plays one step.'); }
   let scr = null, state = 'idle', inInsp = false, t0 = 0, raf = 0, holdT = 0, inspT0 = 0, inspRaf = 0, pbNote = '';
   const fmt = ms => { if (ms===null || ms===undefined) return '–'; if (!isFinite(ms)) return 'DNF'; const s = ms/1000; if (s < 60) return s.toFixed(2); const m = Math.floor(s/60); return m + ':' + (s - m*60).toFixed(2).padStart(5,'0'); };
   // a solve is [ms, penalty (0 ok, 1 +2, 2 DNF), unix seconds]
@@ -2223,7 +2307,7 @@ function makeSV(X){
   // 3x3: random-state scrambles from the two-phase solver; the next one is fetched while you solve this one
   let next = null, fetching = false;
   function prefetch(){ if (next || fetching) return; fetching = true; X.Scr.random().then(x=>{ fetching = false; next = x; }); }
-  function showScramble3(x, my){ if (my !== genId) return; scr = x; $('#sScr').textContent = scr; renderPrev(); if (state==='idle') setS('idle'); }
+  function showScramble3(x, my){ if (my !== genId) return; scr = x; $('#sScr').textContent = scr; renderPrev(); if (state==='idle' || state==='cubeReady') setS('idle'); cubeTrack(true); }
   function newScramble(){
     if (!P2){ const my = ++genId; scr = null; $('#sScr').innerHTML = '<span class="loading sk" role="status">'+(X.Scr.ready ? 'Building a scramble…' : 'Preparing scrambles…')+'</span>'; $('#sPrev').innerHTML = ''; $('#sBuilt').hidden = true;
       const use = x => { if (my !== genId) return; if (!x){ $('#sScr').innerHTML = '<span class="loading">Couldn\'t build a scramble. Tap New scramble.</span>'; return; } showScramble3(x, my); prefetch(); };
@@ -2258,11 +2342,12 @@ function makeSV(X){
   // timer state machine: idle → (armed → inspecting →) holding → ready → running → stopped → idle
   const HINT = { armed:'Let go to start inspection', inspecting:'Hold until green, then let go', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go' };
   function setS(s){ state = s; CubeLab.focusMode(s==='running' || (inInsp && ['inspecting','holding','ready'].includes(s)), $('#v-solve .stage .timer'));
-    ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k));
+    ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k || (k==='ready' && s==='cubeReady')));
     box.classList.toggle('insp', inInsp && s!=='running');
     if (s!=='running') $('#sTime').classList.remove('hidet');
     $('#sHint').textContent = s==='idle' ? (!scr ? 'Waiting for a scramble' : inspOn() ? 'Tap or press space to start inspection' : 'Hold, then let go to start') : (HINT[s]||'');
     if (s==='running' && entry==='split' && HAS_SPLITS) $('#sHint').textContent = splitHint();
+    if (entry==='cube') $('#sHint').textContent = s==='running' ? 'Solving. It stops when the cube is solved (or tap to stop)' : s==='inspecting' || s==='cubeReady' ? 'Your first turn starts the clock' : s==='idle' ? (!SM.connected ? 'Connect your cube above' : !SM.known ? "Tap It's solved once the cube is solved" : 'Do the scramble on your cube') : $('#sHint').textContent;
     $('#sSteps').hidden = !(s==='running' && entry==='split' && HAS_SPLITS);
     $('#sCancelRow').hidden = !(inInsp && s!=='running'); }
   // throw away an inspection without recording anything
@@ -2281,12 +2366,14 @@ function makeSV(X){
   function holdBegin(){ setS('holding'); if (!inInsp) $('#sTime').textContent = '0.00'; clearTimeout(holdT); holdT = setTimeout(()=>{ if (state==='holding') setS('ready'); }, 300); }
   function press(){
     if (entry==='type') return;
+    if (entry==='cube'){ if (state==='running') tapRun(); return; }
     if (state==='running'){ tapRun(); return; }
     if (state==='idle'){ if (!scr) return; if (inspOn()) setS('armed'); else holdBegin(); return; }
     if (state==='inspecting') holdBegin();
   }
   function release(){
     clearTimeout(holdT);
+    if (entry==='cube'){ if (state==='stopped') setS('idle'); return; }
     if (state==='armed'){ inInsp = true; call8 = call12 = false; primeAudio(); inspT0 = performance.now(); setS('inspecting'); $('#sLast').hidden = true; cancelAnimationFrame(inspRaf); inspTick(); }
     else if (state==='holding') setS(inInsp ? 'inspecting' : 'idle');
     else if (state==='ready') go();
@@ -2301,7 +2388,7 @@ function makeSV(X){
     const tick = () => { $('#sTime').textContent = fmt(performance.now()-t0); raf = requestAnimationFrame(tick); }; tick(); }
   function stop(){ cancelAnimationFrame(raf); $('#sTime').classList.remove('hidet'); const ms = Math.floor((performance.now()-t0)/10)*10, sp = entry==='split' && HAS_SPLITS && splits.length===stepsOf(mNow()).length-1 ? splits.slice() : null; setS('stopped'); add(ms, pen, sp); }
   // typed times, csTimer style: digits only (1234 = 12.34, 10523 = 1:05.23), or 12.34 / 1:05.23; + for a +2; DNF
-  let entry = D.prefs.entry==='type' ? 'type' : (D.prefs.entry==='split' && HAS_SPLITS) ? 'split' : 'timer', splits = [];
+  let entry = D.prefs.entry==='type' ? 'type' : (D.prefs.entry==='split' && HAS_SPLITS) ? 'split' : (D.prefs.entry==='cube' && cubeOK()) ? 'cube' : 'timer', splits = [];
   const splitHint = () => `Tap when ${sayOf(mNow())[splits.length]} is done` + (splits.length===stepsOf(mNow()).length-1 ? ' to stop' : '');
   // a tap or key while running: the next split, or the stop
   // taps under 0.15s apart are one tap (both hands, two keys, an accidental double tap), so a slap on the last split can't also stop the timer.
@@ -2324,9 +2411,10 @@ function makeSV(X){
     if (/^\d+$/.test(t)){ const d = t.padStart(3,'0'), cs = +d.slice(-2), sec = +d.slice(-4,-2) || 0, min = +d.slice(0,-4) || 0; if (sec >= 60 && min) return null; ms = ((min*60 + sec)*100 + cs)*10; }
     else { const m = t.match(/^(?:(\d+):)?(\d+(?:\.\d{1,3})?|\.\d{1,3})$/); if (!m) return null; const sec = parseFloat(m[2]); if (m[1] && sec >= 60) return null; ms = Math.round(((+m[1]||0)*60 + sec)*1000); }
     if (!(ms > 0) || ms > 3600000) return null; return {ms, pen}; }
-  function renderEntry(){ $('#sEntry').innerHTML = [['timer','Timer'],...(HAS_SPLITS ? [['split','Splits']] : []),['type','Type']].map(([v,l])=>`<button aria-pressed="${entry===v}" data-en="${v}">${l}</button>`).join('');
-    const typing = entry==='type'; $('#sTypeBox').hidden = !typing; box.hidden = typing; if (typing) $('#sCancelRow').hidden = true; }
-  $('#sEntry').addEventListener('click', e=>{ const b = e.target.closest('[data-en]'); if (!b || (state!=='idle' && state!=='stopped')) return; entry = b.dataset.en; D.prefs.entry = entry; save(); renderEntry(); renderSplits(); if (entry==='type') $('#sTypeIn'+SFX).focus(); });
+  function renderEntry(){ if (entry==='cube' && !cubeOK()) entry = 'timer'; $('#sEntry').innerHTML = [['timer','Timer'],...(HAS_SPLITS ? [['split','Splits']] : []),['type','Type'],...(cubeOK() ? [['cube','Cube']] : [])].map(([v,l])=>`<button aria-pressed="${entry===v}" data-en="${v}">${l}</button>`).join('');
+    const typing = entry==='type'; $('#sTypeBox').hidden = !typing; box.hidden = typing; if (typing) $('#sCancelRow').hidden = true;
+    const cb = $('#sCube'); if (cb){ cb.hidden = entry!=='cube'; if (entry==='cube'){ SM.render(); cubeTrack(); } else if (scr && $('#sScr .cbscr')) $('#sScr').textContent = scr; } }
+  $('#sEntry').addEventListener('click', e=>{ const b = e.target.closest('[data-en]'); if (!b || (state!=='idle' && state!=='stopped' && state!=='cubeReady')) return; if (state==='cubeReady') setS('idle'); entry = b.dataset.en; if (state==='idle') setTimeout(()=>{ if (state==='idle') setS('idle'); }); D.prefs.entry = entry; save(); renderEntry(); renderSplits(); if (entry==='type') $('#sTypeIn'+SFX).focus(); });
   const addTyped = () => { const m = $('#sTypeMsg'), v = parseTyped($('#sTypeIn'+SFX).value);
     if (!scr){ m.textContent = 'Wait for the scramble, then add your time.'; return; }
     if (!v){ m.textContent = "That isn't a time. Try 1234 for 12.34, 10523 for 1:05.23, 12.34+ for a +2, or DNF."; return; }
@@ -2339,10 +2427,11 @@ function makeSV(X){
     const g = (D.prefs.goals||{})[s.id]; if (g) D.prefs.goals[n.id] = g;
     ss.push(n); D.cur = n.id; sOpen = null; sAll = false;
     X.Toast.show(`${s.name} is full (${SESS_CAP.toLocaleString()} solves), so this one started ${n.name}. Nothing was deleted.`); return n; }
-  function add(ms, p, sp){
+  function add(ms, p, sp, cube){
     const m = mNow(); cancelAnimationFrame(inspRaf); const before = allBest(m), s0 = cur(), s = s0.solves.length >= SESS_CAP ? rollOver(s0) : s0, rec = [ms, p, Math.round(Date.now()/1000), scr||'']; if (sp) rec.push(sp);
     if (m==='roux'){ while (rec.length < 6) rec.push(0); rec.push('r'); } X.touchDay();
     s.solves.push(rec);
+    if (cube){ if (cube.mask && rec.length >= 5 && Array.isArray(rec[4])) rec[5] = cube.mask; if (X.keepReplay) X.keepReplay(rec, cube); }
     const after = allBest(m); const msgs = [];
     for (const [k,l] of STATS) if (before[k]!==null && after[k]!==null && after[k] < before[k]) msgs.push(l==='Single'?'single':l);
     pbNote = msgs.length ? 'New best ' + msgs.join(', ') + '!' : '';
@@ -2358,11 +2447,12 @@ function makeSV(X){
     X.Toast.show(`Deleted solve ${i+1} · ${showSolve(x)}`, ()=>{ const s2 = sessions().find(z=>z.id===s.id); if (!s2) return; s2.solves.splice(Math.min(i, s2.solves.length), 0, x); save(); render(i===s2.solves.length-1); }); }
   let sOpen = null;   // which solve in the list is expanded
   let sAll = false;   // the list shows the latest 12 until you ask for more
-  const scrBtns = i => `<span class="row" style="gap:6px"><button class="linkbtn" data-sredo="${i}">Do it again</button><button class="linkbtn" data-scopy="${i}">Copy</button><button class="linkbtn" data-sauto="${i}">Auto solve</button><span class="msg smsg" aria-live="polite"></span></span>`;
+  const scrBtns = i => `<span class="row" style="gap:6px">${X.readReplay && cur().solves[i] && X.readReplay(cur().solves[i]) ? `<button class="linkbtn" data-sreplay="${i}">Replay</button>` : ''}<button class="linkbtn" data-sredo="${i}">Do it again</button><button class="linkbtn" data-scopy="${i}">Copy</button><button class="linkbtn" data-sauto="${i}">Auto solve</button><span class="msg smsg" aria-live="polite"></span></span>`;
   // a solve's scramble: put it back up to redo it, copy it, or auto solve it
-  function scrAction(e){ const b = e.target.closest('[data-sredo],[data-scopy],[data-sauto]'); if (!b) return false;
+  function scrAction(e){ { const r = e.target.closest('[data-sreplay]'); if (r){ if (state==='idle' || state==='stopped') openReplay(+r.dataset.sreplay); return true; } }
+    const b = e.target.closest('[data-sredo],[data-scopy],[data-sauto]'); if (!b) return false;
     const i = +(b.dataset.sredo ?? b.dataset.scopy ?? b.dataset.sauto), so = cur().solves, x = so[i]; if (!x || !x[3]) return true; const m = b.parentNode.querySelector('.smsg');
-    if (b.hasAttribute('data-sredo')){ if (state!=='idle' && state!=='stopped') return true; genId++; scr = x[3]; $('#sScr').textContent = scr; renderPrev(true);
+    if (b.hasAttribute('data-sredo')){ if (state!=='idle' && state!=='stopped') return true; genId++; scr = x[3]; $('#sScr').textContent = scr; renderPrev(true); cubeTrack(true);
       const n = $('#sBuilt'); n.hidden = false; n.textContent = (i===so.length-1 ? 'Repeating your last scramble.' : `Repeating the scramble from solve ${i+1}.`) + ' Tap New scramble for a fresh one.'; if (state==='idle') setS('idle');
       $('#sScr').scrollIntoView({behavior:'smooth', block:'center'}); }
     else if (b.hasAttribute('data-scopy')){ const ok = () => { if (m){ m.className='msg smsg ok'; m.textContent='Copied.'; } }, no = () => { if (m){ m.className='msg smsg'; m.textContent='Select the scramble to copy it.'; } };
@@ -2651,7 +2741,7 @@ function makeSV(X){
   $('#sCancel').addEventListener('click', e=>{ e.stopPropagation(); cancelInsp(); });
   $('#sInsp').addEventListener('change', ()=>{ D.prefs.insp = $('#sInsp').checked; X.shareSet('insp');
     { const a = $('#gAlerts'); if (a){ a.disabled = !D.prefs.insp; a.checked = !!D.prefs.insp && D.prefs.alerts!==false; } } renderSessions(); if (state==='idle') setS('idle'); });
-  $('#sNext').addEventListener('click', ()=>{ if (state==='idle') newScramble(); });
+  $('#sNext').addEventListener('click', ()=>{ if (state==='idle' || state==='cubeReady') newScramble(); });
   $('#sSess').addEventListener('change', ()=>{ sOpen = null; D.cur = $('#sSess').value; pbNote = ''; save(); render(false); });
   const newSess = comp => { const ss = sessions(), s = {id:'s'+Date.now(), name:(comp?'Comp ':'Session ')+(ss.filter(z=>!!z.comp===comp).length+1), solves:[]}; if (comp) s.comp = true; ss.push(s); D.cur = s.id; pbNote=''; sOpen = null; save(); render(false); newScramble(); };
   $('#sNew').addEventListener('click', ()=>newSess(false));
@@ -5666,6 +5756,9 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   for (const [k,v] of Object.entries(o.prac)) if (!Array.isArray(v)) delete o.prac[k]; else o.prac[k] = v.filter(x=>Array.isArray(x) && typeof x[0]==='number' && isFinite(x[0]));
   for (const [k,v] of Object.entries(o.act)) if (typeof v!=='number') delete o.act[k];
   for (const [k,v] of Object.entries(o.atk)) if (!Array.isArray(v)) delete o.atk[k]; else o.atk[k] = v.filter(x=>Array.isArray(x) && typeof x[0]==='number' && isFinite(x[0]));
+  // smart cube replays (turns|gaps in ms|where each step ended|the cube at the start) and drill recognition/execution times
+  if (o.rp!==undefined){ if (!isObj(o.rp)) delete o.rp; else for (const [k,v] of Object.entries(o.rp)) if (!/^\d{1,12}_\d{1,9}$/.test(k) || typeof v!=='string' || v.length > 6000 || !/^[URFDLB'2 ]*\|[\d,]*\|[\d,]*\|[URFDLB]{0,54}$/.test(v)) delete o.rp[k]; }
+  if (o.srec!==undefined){ if (!isObj(o.srec)) delete o.srec; else for (const [k,v] of Object.entries(o.srec)){ if (!Array.isArray(v)) { delete o.srec[k]; continue; } o.srec[k] = v.filter(x=>Array.isArray(x) && x.length===3 && x.every(n=>typeof n==='number' && isFinite(n) && n >= 0)).slice(-30); if (!o.srec[k].length) delete o.srec[k]; } }
   for (const [k,v] of Object.entries(o.crs)) if (!isObj(v)) delete o.crs[k];
   for (const f of ['times','atimes','recog']) for (const [k,v] of Object.entries(o[f])) if (!Array.isArray(v)) delete o[f][k]; else o[f][k] = v.filter(x=>typeof x==='number' && isFinite(x));
   for (const f of ['cards','cstat','algt']) for (const [k,v] of Object.entries(o[f])) if (!isObj(v)) delete o[f][k];
@@ -6515,7 +6608,7 @@ function pickCase(l){ const prev=tCase; if(l.length===1) return l[0];
 const cap = w => w[0].toUpperCase()+w.slice(1);
 const holdNote = (c, m) => { m = m || CN_MAPS[0]; const hold = `${cap(CNAME[m.U])} on top, ${CNAME[m.F]} in front.`; return c.g==='F2L' ? `${hold} The ${CNAME[m.D]} cross and three slots end up solved; the front-right pair is the case.` : c.goal==='cmll' ? `${hold} Both blocks end up solved, one on each side, with ${CNAME[m.D]} on the bottom. The top corners are the case; the top edges and middle slice stay mixed up.` : c.g==='LSE' ? `${hold} Both blocks and the top corners end up solved (the corners may need a U turn); the last six edges are the case. If the scramble ends with x or x', do that turn too.` : `${hold} F2L ends up solved with the ${CNAME[m.D]} cross on the bottom; the top is the case.`; };
 function newScramble(){
-  const my = ++tGen;
+  const my = ++tGen; dr = null; $('#tBox').classList.remove('ready'); tCubeShow();
   if(tPrac!=='algs') return pracSetup(my);
   if(tKind==='atk'){ tReady=true; return atkSetup(); }
   const l=tPool(); if(!l.length){ tCase=null; if(tState==='idle') $('#tHint').textContent='Nothing to time yet. Check Options.'; $('#tHold').hidden=true; $('#tScr').innerHTML = tMode==='daily' && !tFocus ? '<span class="loading">Today\'s 12 are done. Nice work. Switch modes in Options to keep going, or come back tomorrow for a new list.</span>' : '<span class="loading">No cases match. Pick more sets, or change Cases to include in Options.</span>'; tModeNote(); return; }
@@ -6709,16 +6802,155 @@ const tBox = $('#tBox');
 const HINTS = {idle:'Hold, then let go to start', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go'};
 function setTState(s){ tState=s; CubeLab.focusMode(s==='running', tBox); ['holding','ready','running'].forEach(k=>tBox.classList.toggle(k, s===k)); $('#tHint').textContent = s==='idle' && !tCase ? 'Nothing to time yet. Check Options.' : HINTS[s]; }
 function tick(){ $('#tTime').textContent=fmtT(performance.now()-tStart); tRaf=requestAnimationFrame(tick); }
-function holdStart(){ if(tState!=='idle'||!tCase||!tReady) return; setTState('holding'); $('#tTime').textContent='0.00'; clearTimeout(tHoldT); tHoldT=setTimeout(()=>{ if(tState==='holding') setTState('ready'); }, 300); }
+function holdStart(){ if(tState!=='idle'||!tCase||!tReady) return; dr = null; tBox.classList.remove('ready'); setTState('holding'); $('#tTime').textContent='0.00'; clearTimeout(tHoldT); tHoldT=setTimeout(()=>{ if(tState==='holding') setTState('ready'); }, 300); }
 function holdEnd(){ clearTimeout(tHoldT); if(tState==='ready'){ tStart=performance.now(); setTState('running'); $('#tResult').hidden=true; tick(); } else if(tState==='holding'||tState==='stopped') setTState('idle'); }
-function stopTimer(){ if(tState!=='running') return false; cancelAnimationFrame(tRaf); const ms=Math.floor((performance.now()-tStart)/10)*10; $('#tTime').textContent=fmtT(ms); setTState('stopped');
+// ---------- smart cubes (Beta): a Bluetooth cube's turns start and stop Solve, fill in its splits and time Drill cases ----------
+// The protocol code (vendor/smartcube-v1.js) loads only when you tap Connect. Everything here works on the cube as the cube
+// reports it (white on top, green in front); checks that don't care how you hold it try every way of holding it.
+const SC = (() => {
+  const MAC_K = 'cube-lab-macs', WCA3 = {U:'D', D:'U', R:'L', L:'R', F:'F', B:'B'};
+  let conn = null, busy = false, st = null, bat = null, heard = false, msg = '', msgErr = false, ask = null, quiet = 0, liveFresh = true;
+  const subs = new Set(), emit = (t, a) => { for (const f of subs) { try { f(t, a); } catch(e){} } };
+  const supported = () => !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+  let loadP = null;
+  const load = () => window.SmartCube ? Promise.resolve() : loadP || (loadP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = '/vendor/smartcube-v1.js';
+    sc.onload = () => window.SmartCube ? res() : rej(new Error('load')); sc.onerror = () => { loadP = null; sc.remove(); rej(new Error('load')); }; document.head.appendChild(sc); }));
+  const macs = () => { try { const o = JSON.parse(localStorage.getItem(MAC_K)); return o && typeof o==='object' ? o : {}; } catch(e){ return {}; } };
+  const keepMac = (n, m) => { try { const o = macs(); if (o[n]===m) return; o[n] = m; localStorage.setItem(MAC_K, JSON.stringify(o)); } catch(e){} };
+  const okMac = m => /^([0-9A-F]{2}[:\-]){5}[0-9A-F]{2}$/i.test(String(m||'').trim());
+  // every face one colour, ignoring centres (a slice turn shows up as two face turns, so the centres the cube reports can be off)
+  const solvedAny = s => { for (let f = 0; f < 6; f++){ const c = s[f*9]; for (let k = 1; k < 9; k++) if (k!==4 && s[f*9+k]!==c) return false; } return true; };
+  // the same position however the cube is held
+  const sameAnyRot = (a, b) => { const B = recolor(b).join(''); return Cube.ROTS.some(r=>recolor(r ? Cube.apply(a, r) : a).join('')===B); };
+  function heardNow(){ if (heard) return; heard = true; clearTimeout(quiet); if (conn && conn.mac) keepMac(conn.name, conn.mac); msg = ''; msgErr = false; if (ask && ask.retry) ask = null; render(); }
+  const H = {
+    onMove(m, t, ct){ heardNow(); const was = st && solvedAny(st); if (st) st = Cube.apply(st, m); emit('move', {m, t, ct}); if (st && solvedAny(st)!==was) render(); else live(); },
+    onFacelets(f){ heardNow(); if (f && f.length===54){ const n = f.split(''); const was = st && st.join(''); st = n; if (was!==f){ emit('state'); live(); } } else if (!st) render(); },
+    onSolved(sv){ if (sv && st && !solvedAny(st)){ st = S0.slice(); emit('state'); live(); } },
+    onBattery(p){ bat = p; render(); },
+    onDisconnect(){ const was = conn; conn = null; st = null; bat = null; heard = false; ask = null; clearTimeout(quiet); if (was){ msg = 'The cube disconnected. Turn it on and connect again.'; msgErr = true; } emit('conn'); render(); },
+    cachedMac: n => { const m = macs()[n]; return okMac(m) ? m : null; },
+    askMac: (name, guess) => new Promise(res => { ask = {name, guess, res}; render(); setTimeout(()=>{ const i = document.querySelector('.cubehost:not([hidden]) .cbmac input'); if (i) i.focus(); }, 50); })};
+  async function connect(){ if (busy || conn) return; busy = true; msg = 'Opening the cube list…'; msgErr = false; render();
+    try { await load(); } catch(e){ busy = false; msg = "Couldn't load the smart cube code. Check your internet, then try again."; msgErr = true; render(); return; }
+    heard = false; st = null; bat = null;
+    try { conn = await window.SmartCube.connect(H); busy = false; if (!heard){ msg = 'Connected. Waiting for the cube to say hello…'; msgErr = false; } emit('conn'); render();
+      // nothing heard: usually a wrong address (each message comes out as noise); let them fix it without reconnecting
+      clearTimeout(quiet); quiet = setTimeout(()=>{ if (conn && !heard){ msg = "Connected, but the cube isn't making sense yet. If its address below is wrong, fix it."; msgErr = true; ask = {name:conn.name, guess:conn.mac, retry:true, res:m=>{ if (m && conn){ conn.mac = m; conn.setMac(m); } }}; render(); } }, 5000);
+    } catch(e){ busy = false; conn = null; ask = null; const n = e && (e.name || ''), w = e && e.message;
+      msg = n==='NotFoundError' && !w.includes('Bluetooth adapter') ? '' : w==='nomac' ? "Cube Lab needs the cube's address to talk to it. Try again and enter it when asked." : w==='unknown' ? "That cube isn't one Cube Lab can talk to yet."
+        : w==='giikerenc' ? "This GiiKER cube's newer firmware isn't supported yet." : n==='SecurityError' || n==='NotAllowedError' ? 'This browser has Bluetooth turned off. A school or work device may block it.'
+        : n==='NotFoundError' ? 'Bluetooth is off on this device. Turn it on, then try again.' : "Couldn't connect. Make sure the cube is on and close by, then try again.";
+      msgErr = !!msg; render(); } }
+  function disconnect(){ if (!conn) return; const c = conn; conn = null; st = null; bat = null; heard = false; msg = ''; c.disconnect(); emit('conn'); render(); }
+  function markSolved(){ if (!conn) return; st = S0.slice(); try { conn.markSolved(); } catch(e){} emit('state'); live(); render(); }
+  // the panel: drawn into every .cubehost on the page that's showing
+  function barHTML(extra){
+    if (!conn) return `<div class="cubebar"><div class="cbtop"><button class="btn sm" data-sc="on"${busy?' disabled':''}>${busy?'Connecting…':'Connect smart cube'}</button><span class="beta">Beta</span></div>
+      <p class="stats cbmsg${msgErr?' err':''}">${esc(msg || 'GAN, MoYu AI 2023, QiYi and GiiKER cubes. Turn the cube on, then pick it from the list.')}</p></div>`;
+    const known = !!st, sv = known && solvedAny(st);
+    const note = msg ? msg : !heard ? 'Waiting for the cube…' : !known ? "Solve the cube, then tap It's solved so Cube Lab knows where it is." : '';
+    return `<div class="cubebar"><div class="cbtop"><span class="cbname"><i class="cbdot ${heard && known ? 'on' : 'wait'}"></i>${esc(conn.name)}${bat!==null ? ` <small>${bat}%</small>` : ''}</span>
+      <span class="row" style="gap:12px">${sv ? '' : `<button class="linkbtn" data-sc="solved" title="Tell Cube Lab the cube is solved right now">It's solved</button>`}<button class="linkbtn" data-sc="off">Disconnect</button></span></div>
+      ${ask ? `<div class="cbmac"><label class="label">${esc(ask.name)}'s Bluetooth address</label><div class="row"><input class="textin mono" value="${esc(ask.guess||'')}" placeholder="AB:12:34:56:78:9A" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Cube Bluetooth address"><button class="btn sm" data-sc="mac">Use it</button><button class="linkbtn" data-sc="nomac">Cancel</button></div>
+        <p class="rec">Chrome doesn't share it with sites. To find it, open <code>chrome://bluetooth-internals</code> in a new tab and look under Devices. To skip this step next time, turn on <code>chrome://flags/#enable-experimental-web-platform-features</code>.</p></div>` : ''}
+      ${note ? `<p class="stats cbmsg${msgErr?' err':''}">${esc(note)}</p>` : ''}${extra || ''}</div>`; }
+  const hosts = new Map();   // container id → function giving extra HTML for that spot
+  function render(){ for (const [id, [fx, after]] of hosts){ const el = $('#'+id); if (!el || el.hidden) continue; el.innerHTML = barHTML(fx ? fx() : ''); const lb = el.querySelector('.cblive .stage3d'); if (lb){ liveBox = lb; liveFresh = true; } if (after) try { after(); } catch(e){} } live(); }
+  function host(id, fx, after){ hosts.set(id, [fx, after]); const el = $('#'+id); if (!el || el.dataset.scOn) return; el.dataset.scOn = '1';
+    el.addEventListener('click', e=>{ const b = e.target.closest('[data-sc]'); if (!b) return; const a = b.dataset.sc;
+      if (a==='on') connect(); else if (a==='off') disconnect(); else if (a==='solved') markSolved();
+      else if (a==='mac' || a==='nomac'){ const v = a==='mac' ? (el.querySelector('.cbmac input')||{}).value : null; if (a==='mac' && !okMac(v)){ msg = 'That address should look like AB:12:34:56:78:9A.'; msgErr = true; render(); return; }
+        const k = ask; ask = null; msg = ''; msgErr = false; if (k) k.res(v ? v.trim().toUpperCase().replace(/-/g, ':') : null); render(); } });
+    el.addEventListener('keydown', e=>{ if (e.key==='Enter' && e.target.matches('.cbmac input')){ e.preventDefault(); const b = el.querySelector('[data-sc="mac"]'); if (b) b.click(); } }); }
+  // live 3D cube inside a panel (white on top, green in front)
+  let liveBox = null;
+  function live(){ if (!liveBox || !liveBox.isConnected || liveBox.closest('[hidden]')) return; const s = st ? st.map(c=>WCA3[c]) : Array(54).fill('X'); Cube3D.mount(liveBox, s, liveFresh, true, true); liveFresh = false; }
+  const setLive = el => { if (el !== liveBox) liveFresh = true; liveBox = el; live(); };
+  return { supported, connect, disconnect, markSolved, host, render, setLive, solvedAny, sameAnyRot, on:f=>subs.add(f), off:f=>subs.delete(f),
+    get state(){ return st; }, get connected(){ return !!conn && heard; }, get known(){ return !!st; }, get name(){ return conn ? conn.name : ''; } };
+})();
+// ---- reading a smart cube solve: the turn each step ended on, from the cube after every turn ----
+const SM_ROT6 = ['', 'x', 'x2', "x'", 'z', "z'"];
+const crossOn = s => [28,30,32,34].every(i=>s[i]==='D') && [[25,22],[16,13],[43,40],[52,49]].every(([i,c])=>s[i]===s[c]);
+const NK = i => Cube.ST[i].n.join(','), K_D = Cube.FN.D.join(','), K_F = Cube.FN.F.join(','), K_B = Cube.FN.B.join(','), K_L = Cube.FN.L.join(','), K_R = Cube.FN.R.join(','), K_U = Cube.FN.U.join(',');
+// Roux blocks: the left and right 1x2x3 (no top layer, no middle slice), split by the way each sticker faces
+const LB_I = BLOCKS.filter(i=>XYZ[i][0]===XYZ[40][0]), RB_I = BLOCKS.filter(i=>XYZ[i][0]===XYZ[13][0]);
+const byFace = idx => { const g = {}; for (const i of idx) (g[NK(i)] = g[NK(i)] || []).push(i); return g; };
+const LB_G = byFace(LB_I), RB_G = byFace(RB_I), TC_G = byFace(TOPC);
+const uni = (s, l) => l.every(i=>s[i]===s[l[0]]);
+const fbOn = s => Object.values(LB_G).every(l=>uni(s, l));
+const sbOn = s => fbOn(s) && Object.values(RB_G).every(l=>uni(s, l)) && s[LB_G[K_D][0]]===s[RB_G[K_D][0]] && s[LB_G[K_F][0]]===s[RB_G[K_F][0]];
+const cmllOn = s => sbOn(s) && AUF.some(a=>{ const t = a ? Cube.apply(s, a) : s;
+  return TC_G[K_L].every(i=>t[i]===t[40]) && TC_G[K_R].every(i=>t[i]===t[13]) && TC_G[K_F].every(i=>t[i]===t[LB_G[K_F][0]]) && TC_G[K_B].every(i=>t[i]===t[LB_G[K_B][0]]) && uni(t, TC_G[K_U]); });
+// states[k] is the cube after k turns. CFOP: cross, F2L, OLL (on the cross color that finished F2L first); Roux: first block, second block, CMLL
+function smSteps(states, roux){ const n = states.length - 1;
+  if (!roux){ let best = null;
+    for (const r of SM_ROT6){ let c = -1, f = -1, o = -1, so = null;
+      for (let k = 0; k <= n; k++){ const s = recolor(r ? Cube.apply(states[k], r) : states[k]);
+        if (c < 0 && crossOn(s)) c = k; if (c >= 0 && f < 0 && f2lSolved(s)) f = k; if (f >= 0 && ollDone(s)){ o = k; so = s; break; } }
+      if (o >= 0 && (!best || f < best.f || (f===best.f && c < best.c))) best = {c, f, o, so}; }
+    if (!best) return null;
+    return {at:[best.c, best.f, best.o], mask: (best.o===best.f ? 4 : 0) | (fullDone(best.so) ? 8 : 0)}; }
+  let best = null;
+  for (const r of Cube.ROTS){ let a = -1, b = -1, c = -1;
+    for (let k = 0; k <= n; k++){ const s = r ? Cube.apply(states[k], r) : states[k];
+      if (a < 0 && fbOn(s)) a = k; if (a >= 0 && b < 0 && sbOn(s)) b = k; if (b >= 0 && cmllOn(s)){ c = k; break; } }
+    if (c >= 0 && (!best || b < best.b || (b===best.b && a < best.a))) best = {a, b, c}; }
+  return best ? {at:[best.a, best.b, best.c], mask: best.c===best.b ? 4 : 0} : null; }
+// replays: the turns of your last smart cube solves, kept per solve (key: when it was timed and its time)
+const RP_MAX = 100;
+const rpKey = x => x[2] + '_' + x[0];
+function keepReplay(x, r){ if (!D.rp || typeof D.rp!=='object') D.rp = {}; const tm = r.times.map(Math.round);
+  D.rp[rpKey(x)] = [r.moves.join(' '), tm.map((t,i)=>i ? t - tm[i-1] : t).join(','), (r.at||[]).join(','), Array.isArray(r.start) && r.start.length===54 ? r.start.join('') : ''].join('|');
+  const ks = Object.keys(D.rp); if (ks.length > RP_MAX) ks.sort((a,b)=>+a.split('_')[0] - +b.split('_')[0]).slice(0, ks.length - RP_MAX).forEach(k=>delete D.rp[k]); }
+function readReplay(x){ const v = D.rp && D.rp[rpKey(x)]; if (typeof v!=='string') return null; const [m, t, a, st] = v.split('|'); const moves = m ? m.split(' ') : []; let acc = 0;
+  const times = (t ? t.split(',') : []).map((d,i)=>(acc = i ? acc + (+d) : +d)), at = a ? a.split(',').map(Number) : null;
+  return moves.length && moves.length===times.length ? {moves, times, at: at && at.every(k=>k>=0 && k<=moves.length) ? at : null, start: st && st.length===54 ? st : null} : null; }
+function stopTimer(msIn, sm){ if(tState!=='running') return false; cancelAnimationFrame(tRaf); dr = null; const ms = typeof msIn==='number' ? Math.max(10, Math.round(msIn/10)*10) : Math.floor((performance.now()-tStart)/10)*10; $('#tTime').textContent=fmtT(ms); setTState('stopped');
   if(tPrac!=='algs'){ pracStop(ms); return true; }
   if(tKind==='atk'){ atkStop(ms); return true; }
   touchDay();
   const c=tCase, v=+(ms/1000).toFixed(2), k=tKind==='alg'?'a':'', ak=(k && tPair && tPair.ak) || algOf(c); addT(c.id, v, k, ak);
   const cs=D.cstat[c.id]||(D.cstat[c.id]={n:0,d:0}); cs.n++; cs.t=Math.round(Date.now()/1000); pushRes(c.id, 0);
   if(tMode==='daily' && !tFocus){ const d=ensureDaily(); if(d.ids.includes(c.id) && !d.done.includes(c.id)) d.done.push(c.id); setTimeout(tSummary); }
-  tSess.unshift({c, base:v, pen:'', cur:v, k, ak, mv: k && tPair ? moveCount(tPair.alg) : 0}); keepSess(); save(); renderTRes(); newScramble(); return true; }
+  // smart cube: recognition and execution kept apart (recognition only means something after a real scramble)
+  if (sm && !k){ const l = (D.srec = D.srec && typeof D.srec==='object' ? D.srec : {})[c.id] || (D.srec[c.id] = []); l.push([+(sm.r/1000).toFixed(2), +(sm.x/1000).toFixed(2), sm.n]); if (l.length > 30) l.shift(); }
+  tSess.unshift({c, base:v, pen:'', cur:v, k, ak, mv: sm ? sm.n : k && tPair ? moveCount(tPair.alg) : 0, sm: sm || null}); keepSess(); save(); renderTRes(); newScramble(); return true; }
+// ---- smart cube in the Drill (Algs): once the case is on your cube, your first turn starts the clock and finishing the case stops it.
+// The wait between the case appearing and that first turn is your recognition, kept apart from the time. ----
+let dr = null;
+const SM_GOALS = ['full','oll','f2l','eo','cp','cmll'];
+// which way of holding the cube shows this case (null if none): the alg must finish it from there, and it isn't finished already
+function smCaseRot(st, c, alg){ if (!SM_GOALS.includes(c.goal)) return null;
+  for (const r of Cube.ROTS){ const t = recolor(r ? Cube.apply(st, r) : st); if (!GOAL[c.goal](t) && preFor(t, alg, c.goal)!==null) return r; } return null; }
+const smGoalDone = (st, c, r) => c.goal==='full' ? SC.solvedAny(st) : GOAL[c.goal](recolor(r ? Cube.apply(st, r) : st));
+function tCubeShow(){ const el = $('#tCube'); if (!el) return; const on = SC.supported() && tPrac==='algs' && tKind!=='atk'; el.hidden = !on; if (on) SC.render(); tCubeMsg(); if (tState==='idle' && tCase) $('#tHint').textContent = on && SC.connected ? 'Or hold, then let go to time it by hand' : HINTS.idle; }
+function tCubeMsg(){ const m = $('#tCubeMsg'); if (!m) return; const c = tCase;
+  m.textContent = !SC.connected ? '' : !SC.known ? "Tap It's solved once the cube is solved." : c && !SM_GOALS.includes(c.goal) ? "The smart cube can't time this set yet. Use the timer."
+    : dr && dr.ph==='recog' ? 'The case is on your cube. Your first turn starts the clock.' : dr && dr.ph==='exec' ? 'It stops when the case is done (or tap to stop).'
+    : !tReady || !c ? '' : `${tKind==='alg' ? 'Do the setup' : 'Do the scramble'} on your cube, from solved, yellow on top and green in front. Your first turn after that starts the clock.`; }
+SC.host('tCube', ()=>'<p class="stats cbmsg" id="tCubeMsg" aria-live="polite"></p>', ()=>tCubeMsg());
+CubeLab.smartCube = SC;   // for the tests: the connected cube's state
+SC.on((t, a)=>{
+  if (t==='conn'){ dr = null; tCubeShow(); return; }
+  if ($('#v-timer').hidden || tPrac!=='algs' || tKind==='atk' || !tCase || !SC.connected) return;
+  const st = SC.state, c = tCase; if (!st){ tCubeMsg(); return; }
+  // the case is set up: the first turn starts the clock
+  if (dr && dr.ph==='recog' && tState==='idle' && t==='move'){ dr.ph = 'exec'; dr.tx = a.t; dr.cx = a.ct; dr.moves.push(a.m); tStart = a.t; setTState('running'); $('#tResult').hidden = true; cancelAnimationFrame(tRaf); tick();
+    if (smGoalDone(st, c, dr.rot)) stopTimer(30, {r: dr.tx - dr.t0, x: 30, n: 1}); else tCubeMsg(); return; }
+  if (dr && tState==='running'){ if (t!=='move') return; dr.moves.push(a.m);
+    if (smGoalDone(st, c, dr.rot)){ const turns = dr.moves.reduce((o,m)=>{ const p = o[o.length-1]; if (p && p===m && !m.endsWith('2')) o[o.length-1] = m[0]+'2'; else o.push(m); return o; }, []).length;
+      // the cube's own clock when it has one (steadier than Bluetooth), else when the turns arrived here
+      const r = dr.tx - dr.t0, x = typeof a.ct==='number' && typeof dr.cx==='number' && a.ct >= dr.cx ? a.ct - dr.cx : a.t - dr.tx; stopTimer(x, {r, x, n:turns}); }
+    else tCubeMsg(); return; }
+  if ((tState!=='idle' && tState!=='stopped') || !tReady) return;
+  if (tState==='stopped') setTState('idle');
+  const alg = tKind==='alg' && tPair ? tPair.alg : algOf(c), rot = smCaseRot(st, c, alg);
+  dr = rot!==null ? {ph:'recog', rot, t0: t==='move' ? a.t : performance.now(), moves:[]} : null;
+  tBox.classList.toggle('ready', !!dr); if (dr){ $('#tTime').textContent = '0.00'; $('#tHint').textContent = 'Your first turn starts the clock'; }
+  tCubeMsg(); });
+
 // Scramble and Alg only times go into the same list, so a case has one average. Alg only times also stay in atimes.
 function addT(id,v,k,ak){ const t=D.times[id]||(D.times[id]=[]); t.push(v); if(t.length>50) t.shift();
   addAlgT(id, ak, v); }
@@ -6732,6 +6964,9 @@ function delSolve(e){ if(!e) return; const rk=resK(e); dropRes(e.c.id, rk); cons
   Toast.show(`Deleted ${e.c.full} · ${showT(e)}`, ()=>{ tSess.splice(Math.min(at,tSess.length),0,e); if(e.pen!=='DNF') addT(e.c.id, e.cur, e.k, e.ak);
     { const c2=D.cstat[e.c.id]||(D.cstat[e.c.id]={n:0,d:0}); c2.n++; if(e.pen==='DNF') c2.d++; insRes(e.c.id, rk, e.pen==='DNF'); } keepSess(); save(); renderTRes(); }); }
 const showT = e => e.pen==='DNF' ? `DNF (${fmtT(e.base*1000)})` : fmtT(e.cur*1000)+(e.pen==='+2'?'+':'');
+// your smart cube averages for a case: recognition and execution over the last 12
+function smAvgHTML(c){ const l = (D.srec && D.srec[c.id] || []).slice(-12); if (l.length < 2) return '';
+  const m = i => l.reduce((a,x)=>a+x[i],0)/l.length; return `<p class="stats" style="margin:0">Smart cube average of ${l.length}: recognition ${m(0).toFixed(2)}, execution ${m(1).toFixed(2)}</p>`; }
 function renderTRes(){
   if(tPrac!=='algs') return renderPracRes();
   const e=tKind==='atk'?null:tSess[0];
@@ -6743,7 +6978,7 @@ function renderTRes(){
     $('#tResult').innerHTML=`<div class="result">${diagBtn(c,{tag:false})}<div>
         <div class="rhead"><h3>${esc(c.full)}</h3><button class="status ${st}" data-rst="${c.id}" aria-label="Status for ${esc(c.full)}: ${st}. Tap to change">${st}</button></div>${suggBox(c)}
         <div class="rtime"><span class="rbig">${showT(e)}</span><span class="stats">case avg ${a?a.toFixed(2)+'s':'–'}</span></div>
-        ${tpsHTML}<div class="alg">${esc(tKind==='alg' && tPair && tPair.ak ? tPair.ak : algOf(c))}</div>${tKind==='alg' && tPair ? alsoBadge(c, tPair.ak) : ''}${noteHTML(c)}</div></div>
+        ${e.sm ? `<div class="rparts"><span><i>Recognition</i><b>${tKind==='alg' && e.k ? '–' : fmtT(e.sm.r)}</b></span><span><i>Execution</i><b>${fmtT(e.sm.x)}</b></span><span><i>Turns</i><b>${e.sm.n}${e.sm.x > 0 ? ` <small style="font-family:var(--f-body);font-weight:500;color:var(--muted)">${(e.sm.n/(e.sm.x/1000)).toFixed(1)} TPS</small>` : ''}</b></span></div>${smAvgHTML(c)}` : tpsHTML}<div class="alg">${esc(tKind==='alg' && tPair && tPair.ak ? tPair.ak : algOf(c))}</div>${tKind==='alg' && tPair ? alsoBadge(c, tPair.ak) : ''}${noteHTML(c)}</div></div>
       <div class="ractions"><div class="seg sm" role="group" aria-label="Penalty">${['','+2','DNF'].map(p=>`<button aria-pressed="${e.pen===p}" data-pen="${p}">${p||'OK'}</button>`).join('')}</div><button class="linkbtn ghost" data-del="0">Delete</button></div>`; }
   $('#tHist').innerHTML=!tSess.length?'<p class="rec">No solves yet. Your last 8 show here.</p>':tSess.slice(0,8).map((x,i)=>`<div><span>${esc(x.c.full)}${x.k?' <span class="stats">· alg</span>':''}</span><span class="row" style="gap:10px"><span class="mono">${showT(x)}</span><button class="x sm" data-del="${i}" aria-label="Delete this solve">×</button></span></div>`).join('');
   const ok=tSess.filter(x=>x.pen!=='DNF').slice(0,12);
@@ -7444,7 +7679,7 @@ const AutoSolve = (() => {
 
 // ---------- full solves ----------
 const SPLIT_STEPS = ['Cross','F2L','OLL','PLL'], SPLIT_SAY = ['the cross','F2L','OLL','PLL'];
-const SV = makeSV({pz:'3', sfx:'3', document, window, $, D, save, esc, Cube, S0,
+const SV = makeSV({pz:'3', sfx:'3', document, window, $, D, save, esc, Cube, S0, smart:SC, smSteps, keepReplay, readReplay,
   methods:{cur:()=>isRoux() ? 'roux' : 'cfop', steps:{
     cfop:{STEPS:SPLIT_STEPS, SAY:SPLIT_SAY, SKIPS:[{name:'OLL skip', steps:[2]}, {name:'PLL skip', steps:[3]}, {name:'LL skip', steps:[2,3]}], SKIP_HINT:{2:1000, 3:1000}},
     roux:{STEPS:['FB','SB','CMLL','LSE'], SAY:['first block','second block','CMLL','LSE'], SKIPS:[{name:'CMLL skip', steps:[2]}], SKIP_HINT:{2:900}}}},
@@ -7463,7 +7698,7 @@ function route(){ if(location.hash==='#cross'){ setPrac('cross'); location.repla
   $('#gearBtn').setAttribute('aria-current', v==='prefs' ? 'page' : 'false'); if (!$('#helpSheet').hidden) Help.close();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.setAttribute('aria-current', a.getAttribute('href')==='#'+(v==='case'?'learn':v)?'page':'false'));
   if(v==='cards'){ if(cardMode==='pick'){ if(!rd) rdNew(); else renderRd(); rdStats(); renderRdRecent(); } else if(!cardCur) nextCard(); else if(!cardShown || cardViewOf(cardCur.g==='F2L')==='3d') renderCard(); }
-  if(v==='timer'){ if(tKind==='alg' && tCase && tPair && !myAlgs(tCase).includes(tPair.ak) && tState==='idle') tCase=null; renderCaseStats(); if(tPrac!=='algs') renderPrac(); if(!tCase || (tPrac!=='algs' && pracCur && pracCur.key!==pracKey())) newScramble(); }
+  if(v==='timer'){ if(tKind==='alg' && tCase && tPair && !myAlgs(tCase).includes(tPair.ak) && tState==='idle') tCase=null; renderCaseStats(); tCubeShow(); if(tPrac!=='algs') renderPrac(); if(!tCase || (tPrac!=='algs' && pracCur && pracCur.key!==pracKey())) newScramble(); }
   if(v==='onelook') O3.show(); else O3.leave();
   if(v==='solve') SV.show();
   if(v==='learn'){ renderLearn(); if (learnScroll){ const y = learnScroll; learnScroll = 0; window.scrollTo(0, y); } }
@@ -7519,6 +7754,7 @@ const HELP = {
     ['Practice vs competition',['<b>Practice</b> sessions leave DNFs out: ao5 is your last 5 non-DNF solves, best and worst dropped.','<b>Competition</b> sessions follow WCA rules: DNFs count, inspection is always on, and solves come in rounds of 5 with results. Records are kept separately.','Switch type, rename or start a session from the <b>Session</b> panel.']],
     ['Auto solve',['<b>Auto solve</b> shows the scramble solved CFOP style: cross, four pairs, OLL and PLL, using the algs you\'ve picked as yours. Each step is listed under the 3D cube.','With color neutral on, it picks the cross color with the shortest cross.','With ZBLL on, it uses one ZBLL instead of OLL and PLL when the top edges are already oriented after F2L and the ZBLL is fewer moves.']],
     ['Your solves',['Tap any solve to see its scramble and date, change its penalty, redo it, copy it or auto solve it.','A new best single or average is called out right after the solve.']],
+    ['Smart cube (Beta)',['In Chrome or Edge on a computer or Android (or the Bluefy browser on iPhone and iPad), pick <b>Cube</b> next to Timer and connect a GAN, MoYu AI 2023, QiYi or GiiKER cube.','Do the scramble on the cube, white on top and green in front. Each turn is checked off, and a wrong turn shows how to undo it.','Once it\'s scrambled, your first turn starts the clock (after inspection, if it\'s on) and solving the cube stops it. Cross, F2L, OLL and PLL splits (or the Roux steps) and any skips fill in on their own.','Tap any of these solves and choose <b>Replay</b> to step through it turn by turn, with each step\'s time and turns per second.','In the Drill (Algs), once the case is on the cube your first turn starts the clock and finishing the case stops it. The wait before that first turn is kept as your recognition time.']],
     ['Keyboard',['N new scramble · 1 / 2 / 3 sets the last solve to OK / +2 / DNF · Backspace deletes it (with Undo).']],
     ['Splits',['Pick <b>Splits</b> next to Timer. While the clock runs, tap (or press a key) as you finish the cross, F2L and OLL, then once more when the cube is solved.','<b>Where your time goes</b> then shows your average for each step.']],
     ['Targets and trends',['Set a <b>target time</b> in the Session panel to draw it on the chart and count how many recent solves beat it.','<b>Progress over time</b> shows one point per day you practiced, and each time your best single fell.']]]},

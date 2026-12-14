@@ -50,6 +50,15 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - Import from and export to csTimer. Sessions typed as other events aren't ticked, and importing the same file again only adds solves that aren't already here.
 - Dark mode.
 
+### Smart cubes (Beta, 3x3)
+
+- Works where the browser has Web Bluetooth: Chrome or Edge on a computer or Android, or the Bluefy browser on iPhone and iPad. Safari doesn't support it, so nothing about smart cubes shows there.
+- GAN cubes (Gen2, Gen3 and Gen4, like the GAN12 ui, GAN14 ui FreePlay, GAN356 i Carry 2 and i3), the MoYu AI 2023, QiYi cubes (QY-SC, Tornado AI) and older GiiKER cubes. GAN and QiYi cubes need their Bluetooth address: Cube Lab reads it when Chrome allows, guesses it for QiYi, and otherwise asks once and remembers it.
+- Solve has a Cube mode: the scramble checks off each turn as you do it (and shows how to undo a wrong one), your first turn starts the clock, and solving the cube stops it. Splits for CFOP or Roux and any OLL, PLL or CMLL skips fill in on their own, timed by the cube's own clock when it has one. A live 3D cube mirrors yours.
+- Replay any of these solves turn by turn in the 3D viewer, with each step's time and turns per second. The last 100 replays are kept and go into backups.
+- In the Drill (Algs), once the case is on the cube your first turn starts the clock and finishing the case stops it. The wait between the case appearing and that first turn is kept as your recognition time, apart from the case time.
+- The Bluetooth code (`vendor/smartcube-v1.js`) loads only when you tap Connect. The GAN and MoYu protocol is ported from [gan-web-bluetooth](https://github.com/afedotov/gan-web-bluetooth) (MIT), QiYi follows [Flying-Toast's protocol notes](https://codeberg.org/Flying-Toast/qiyi_smartcube_protocol), and GiiKER follows [giiker](https://github.com/hakatashi/giiker) (MIT).
+
 ### More
 
 - Scrambles and a timer for 4x4, 5x5, 6x6, 7x7, Pyraminx, Skewb, Megaminx, Square-1, Clock, and FTO.

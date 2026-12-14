@@ -726,6 +726,107 @@ def main():
                 check(w[0] <= w[1], f'{pz}: no sideways scroll at 320px {w}')
             c2.close()
 
+        def t_smartcube():
+            # Smart cubes (Beta), against a pretend cube that speaks the real Bluetooth protocols (tests/fakecube.js)
+            fake = open(os.path.join(ROOT, 'tests', 'fakecube.js')).read()
+            st = lambda pg: pg.evaluate("() => CubeLab.smartCube.state && CubeLab.smartCube.state.join('')")
+            AFTER_R = 'UUFUUFUUFRRRRRRRRRFFDFFDFFDDDBDDBDDBLLLLLLLLLUBBUBBUBB'   # the standard facelet order after R
+            def connect(pg, host):
+                visible(pg, f'#{host} [data-sc="on"]').click()
+                pg.wait_for_function(f"() => !!document.querySelector('#app3 #{host} .cbdot.on')", timeout=15000)
+            # every protocol: connect, read the solved cube, follow one turn
+            for kind, name in [('gan2', 'GAN-i3-AB12'), ('gan3', 'GANicV2_1234'), ('gan4', 'GAN12uiM_77'), ('gan2', 'AiCube_88'), ('qiyi', 'QY-QYSC-S-2513')]:
+                ctx = r.context(); mac = 'CC:A3:00:00:25:13' if kind == 'qiyi' else 'AB:12:34:56:78:9A'
+                ctx.add_init_script(f"window.__fakeCube = {{kind:'{kind}', name:'{name}', mac:'{mac}', adv:true}};" + fake)
+                pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.5)
+                visible(pg, '#sEntry [data-en="cube"]').click(); time.sleep(0.3)
+                connect(pg, 'sCube')
+                check(st(pg) == 'URFDLB'[0]*9 + 'R'*9 + 'F'*9 + 'D'*9 + 'L'*9 + 'B'*9, f'{name}: the cube starts solved')
+                pg.evaluate("() => __fakeCube.turn('R', 100)"); time.sleep(0.4)
+                check(st(pg) == AFTER_R, f'{name}: one R turn matches the standard facelets ({st(pg)})')
+                bat = '88%' if kind == 'qiyi' else '77%'
+                check(bat in pg.locator('#app3 #sCube').inner_text(), f'{name}: battery shows')
+                check(not ctx.errors, f'{name} page errors: {ctx.errors}'); ctx.close()
+            # a full solve in Cube mode: follow the scramble, the first turn starts the clock, solved stops it, splits and a replay
+            SOL = "F2 R U R' R U R' U R U2 R' R U R' U' R' F R2 U' R' U' R U R' F'"   # cross, F2L pair, Sune, T perm
+            ctx = r.context(); ctx.add_init_script(fake); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            SOL2 = "F2 R U R' R U R' U' R' F R2 U' R' U' R U R' F'"   # cross, pair, then straight to a T perm: an OLL skip
+            inv = "s => s.trim().split(/\\s+/).reverse().map(t => t.endsWith(\"'\") ? t[0] : t.endsWith('2') ? t : t + \"'\").join(' ')"
+            scr, scr2 = pg.evaluate(inv, SOL), pg.evaluate(inv, SOL2)
+            pg.evaluate("([a, b]) => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')), t = Math.round(Date.now()/1000); d.sessions = [{id:'s1', name:'Session 1', solves:[[31000, 0, t - 90, b], [30000, 0, t - 60, a]]}]; d.cur = 's1'; d.prefs.entry = 'cube'; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }", [scr, scr2])
+            pg.reload(); time.sleep(1.2); pg.goto(site.url + '#solve'); time.sleep(2)
+            connect(pg, 'sCube')
+            visible(pg, '#sList [data-sopen="1"]').click(); time.sleep(0.3); visible(pg, '#sList [data-sredo="1"]').click(); time.sleep(0.4)
+            pg.evaluate("s => __fakeCube.turn(s.split(' ').slice(0, 3).join(' '), 90)", scr); time.sleep(0.5)
+            check(pg.locator('#app3 #sScr .cbscr .done').count() >= 2, 'the scramble checks off turns as they are done')
+            pg.evaluate("() => __fakeCube.turn(\"D\", 90)"); time.sleep(0.4)
+            check('Undo' in pg.locator('#app3 #sCubeProg').inner_text() and "D'" in pg.locator('#app3 #sCubeProg').inner_text(), f"a wrong turn shows how to undo it: {pg.locator('#app3 #sCubeProg').inner_text()}")
+            pg.evaluate("() => __fakeCube.turn(\"D'\", 90)"); time.sleep(0.3)
+            pg.evaluate("s => __fakeCube.turn(s.split(' ').slice(3).join(' '), 90)", scr); time.sleep(0.6)
+            check(pg.locator('#app3 #sBox.ready').count() == 1, 'scrambled: the timer is ready for the first turn')
+            pg.evaluate("s => __fakeCube.turn(s, 150)", SOL); time.sleep(1.2)
+            so = json.loads(pg.evaluate("localStorage.getItem('cube-lab-333-v1')"))['sessions'][0]['solves']
+            x = so[-1]; nq = sum(2 if t.endswith('2') else 1 for t in SOL.split())
+            check(len(so) == 3 and abs(x[0] - (nq - 1) * 150) <= 20, f'solved stops the clock at the right time: {x[:2]} want {(nq-1)*150}')
+            check(isinstance(x[4], list) and len(x[4]) == 3 and x[4][0] < x[4][1] < x[4][2] < x[0], f'splits filled in: {x[4:]}')
+            check((len(x) < 6 or not x[5]), f'no skips: {x}')
+            # (turn k ends at (k-1) x 150 ms: cross after 2 quarter turns, F2L after 5, OLL after 13)
+            check(x[4] == [150, 150 * 4, 150 * 12], f'split times {x[4]}')
+            visible(pg, '#sList [data-sopen="2"]').click(); time.sleep(0.3)
+            visible(pg, '#sList [data-sreplay="2"]').click(); time.sleep(0.6)
+            steps = pg.evaluate("[...document.querySelectorAll('#app3 #vSteps .vstep b')].map(b => b.textContent)")
+            check(len(steps) == 4 and steps[0].startswith('Cross') and 'TPS' in steps[3], f'replay shows each step with its time and TPS: {steps}')
+            pg.keyboard.press('Escape'); time.sleep(0.3)
+            # straight from F2L to PLL marks the OLL skip on its own
+            visible(pg, '#sList [data-sopen="0"]').click(); time.sleep(0.3); visible(pg, '#sList [data-sredo="0"]').click(); time.sleep(0.4)
+            pg.evaluate("s => __fakeCube.turn(s, 90)", scr2); time.sleep(0.6); pg.evaluate("s => __fakeCube.turn(s, 150)", SOL2); time.sleep(1.2)
+            x2 = json.loads(pg.evaluate("localStorage.getItem('cube-lab-333-v1')"))['sessions'][0]['solves'][-1]
+            check(len(x2) >= 6 and x2[5] == 4 and x2[4][1] == x2[4][2], f'OLL skip found: {x2[4:]}')
+            # the AES-128 inside matches the FIPS-197 test vector, and QiYi's checksum matches CRC-16/MODBUS
+            aes = pg.evaluate("""() => { const A = SmartCube._t.AES, hx = a => Array.from(a, x => x.toString(16).padStart(2, '0')).join('');
+              const w = A.expand(Uint8Array.from({length:16}, (_, i) => i)), pt = Uint8Array.from({length:16}, (_, i) => i * 17), ct = A.encBlock(w, pt);
+              return [hx(ct), hx(A.decBlock(w, ct)) === hx(pt), SmartCube._t.crc16(new TextEncoder().encode('123456789')).toString(16)]; }""")
+            check(aes == ['69c4e0d86a7b0430d8cdb78070b4c55a', True, '4b37'], f'AES and CRC: {aes}')
+            # the replays survive a backup
+            code = pg.evaluate('CubeLab.backupCode()')
+            c2 = r.context(); p2 = r.page(c2, site.url)
+            p2.evaluate('async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))', code)
+            p2.wait_for_function("() => !!(JSON.parse(localStorage.getItem('cube-lab-333-v1') || '{}').rp)", timeout=8000)
+            rp1, rp2 = json.loads(pg.evaluate("JSON.stringify(Object.keys(CubeLab.smartCube && JSON.parse(localStorage.getItem('cube-lab-333-v1')).rp || {}))")), list(json.loads(p2.evaluate("localStorage.getItem('cube-lab-333-v1')")).get('rp', {}).keys())
+            check(len(rp2) == 2 and sorted(rp1) == sorted(rp2), f'backup keeps the replays: {rp1} {rp2}')
+            c2.close()
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+            # Drill, Alg only: the setup on the cube readies the clock, the first turn starts it, done stops it
+            ctx = r.context(); ctx.add_init_script("window.__fakeCube = {kind:'qiyi', name:'QY-QYSC-S-2513', mac:'CC:A3:00:00:25:13', adv:false};" + fake)
+            pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prefs.tKind = 'alg'; d.prefs.tG = ['PLL']; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
+            pg.reload(); time.sleep(1.2); pg.goto(site.url + '#timer'); time.sleep(2)
+            connect(pg, 'tCube')
+            pg.wait_for_function("() => (document.querySelector('#app3 #tHold code')||{}).textContent", timeout=20000)
+            setup = pg.evaluate("document.querySelector('#app3 #tScr').textContent.trim()"); alg = pg.evaluate("document.querySelector('#app3 #tHold code').textContent.trim()")
+            pg.evaluate("s => __fakeCube.turnHeld(s, 80)", setup); time.sleep(0.6)
+            check(pg.locator('#app3 #tBox.ready').count() == 1 and pg.locator('#app3 #tBox.running').count() == 0, f'the case on the cube readies the clock without starting it (setup {setup})')
+            time.sleep(0.5); pg.evaluate("s => __fakeCube.turnHeld(s, 110)", alg); time.sleep(1)
+            res = pg.locator('#app3 #tResult').inner_text()
+            check(pg.locator('#app3 #tBox.running').count() == 0 and 'EXECUTION' in res.upper(), f'doing the alg stops it and shows execution ({alg}): {res[:300]!r}')
+            got = json.loads(pg.evaluate("localStorage.getItem('cube-lab-333-v1')"))['times']
+            nq = len(pg.evaluate("s => __fakeCube.held(s)", alg).split())
+            check(any(abs(v - (nq - 1) * 0.11) < 0.03 for t in got.values() for v in t), f'the time runs from the first turn to the last ({(nq-1)*0.11:.2f}s): {got}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+            # a QiYi cube whose address isn't the usual one: the page asks, and the right address gets it talking
+            ctx = r.context(); ctx.add_init_script("window.__fakeCube = {kind:'qiyi', name:'QY-QYSC-S-9999', mac:'CC:A3:00:00:25:13', adv:false};" + fake)
+            pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.5)
+            visible(pg, '#sEntry [data-en="cube"]').click(); time.sleep(0.3); visible(pg, '#sCube [data-sc="on"]').click()
+            pg.wait_for_selector('#app3 #sCube .cbmac input', timeout=12000)
+            pg.locator('#app3 #sCube .cbmac input').fill('CC:A3:00:00:25:13'); visible(pg, '#sCube [data-sc="mac"]').click()
+            pg.wait_for_function("() => !!document.querySelector('#app3 #sCube .cbdot.on')", timeout=8000)
+            check(pg.evaluate("JSON.parse(localStorage.getItem('cube-lab-macs'))['QY-QYSC-S-9999']") == 'CC:A3:00:00:25:13', 'the address is remembered for next time')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+            # no Bluetooth (Safari on iPhone): no Cube choice, nothing extra on the page
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1)
+            check(pg.locator('#app3 #sEntry [data-en="cube"]').count() == 0 and pg.locator('#app3 #sCube:visible').count() == 0, 'no Bluetooth, no Cube mode')
+            ctx.close()
+
         def t_onelook():
             # Mixed deals one of each tier every 3 rounds; OLL → PLL picks a time; Skip and End show the answer
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#onelook'); time.sleep(0.6)
@@ -1007,7 +1108,8 @@ def main():
                          ('practice drills show the scrambled cube like Solve', t_drill_preview),
                          ('linked statuses: OCLL, 2-look and Ortega move together', t_linked),
                          ('backup keeps Also algs, switches, custom algs and linked statuses', t_backup_new),
-                         ('sweep: full sessions carry on, csTimer imports skip repeats, More import, consistency, held timer, small phones', t_sweep)]:
+                         ('sweep: full sessions carry on, csTimer imports skip repeats, More import, consistency, held timer, small phones', t_sweep),
+                         ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()
