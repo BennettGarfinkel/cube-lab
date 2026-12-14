@@ -86,14 +86,14 @@
     battery(p){ const k = this.o.kind, w = bits(20);
       if (k==='gan2'){ w.put(0x9, 4); w.put(0, 4); w.put(p, 8); } else if (k==='gan3'){ w.put(0x55, 8); w.put(0x10, 8); w.put(1, 8); w.put(p, 8); } else { w.put(0xEF, 8); w.put(1, 8); w.put(p, 8); }
       this.send(w.b); }
-    // QiYi: 54 stickers two to a byte (colours 0-5 = L R D U F B), timestamps in 1/1.6 ms, earlier turns repeated at the end
+    // QiYi: 54 stickers two to a byte (colors 0-5 = L R D U F B), timestamps in 1/1.6 ms, earlier turns repeated at the end
     qstate(){ const b = new Uint8Array(27); for (let i = 0; i < 54; i++) b[i >> 1] |= 'LRDUFB'.indexOf(this.fl[i]) << ((i & 1) * 4); return b; }
     qsend(op, batt, mv){ const b = new Uint8Array(op===0x03 ? 92 : 36); b[0] = 0xfe; b[1] = b.length + 2; b[2] = op; const ts = Math.round(this.ct * 1.6);
       b[3] = ts >>> 24 & 0xff; b[4] = ts >>> 16 & 0xff; b[5] = ts >>> 8 & 0xff; b[6] = ts & 0xff; b.set(this.qstate(), 7); b[35] = batt;
       if (op===0x03){ b[34] = mv; this.hist.slice(1, 10).forEach(([code, hts], k) => { const o = 91 - 5 * (k + 1); b[o] = hts >>> 24 & 0xff; b[o+1] = hts >>> 16 & 0xff; b[o+2] = hts >>> 8 & 0xff; b[o+3] = hts & 0xff; b[o+4] = code; }); }
       if (this.drop > 0 && op===0x03){ this.drop--; return; }
       this.send(qframe(b)); }
-    // MoYu32: faces in FBUDLR order, 8 stickers each (no centre), 3 bits per sticker; turns with gaps in ms, newest first
+    // MoYu32: faces in FBUDLR order, 8 stickers each (no center), 3 bits per sticker; turns with gaps in ms, newest first
     moyuState(){ const w = bits(20); w.put(163, 8);
       for (let fi = 0; fi < 6; fi++){ const K = 'URFDLB'.indexOf('FBUDLR'[fi]); for (const p of [0,1,2,3,5,6,7,8]) w.put('FBUDLR'.indexOf(this.fl[K*9 + p]), 3); }
       w.put(this.moyuCnt, 8); this.send(w.b); }

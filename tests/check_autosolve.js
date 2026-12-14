@@ -1,4 +1,4 @@
-// the solve viewer's "Hold … on the bottom" and "Cross (…)" name the colour that really ends up on the bottom
+// the solve viewer's "Hold … on the bottom" and "Cross (…)" name the color that really ends up on the bottom
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const split = html.match(/const splitMoves = [^\n]*\n/)[0];

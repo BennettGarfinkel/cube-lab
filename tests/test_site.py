@@ -730,7 +730,7 @@ def main():
             out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_af2l.js')], capture_output=True, text=True, check=True).stdout)
             check(out['n'] == 35 and not out['bad'], f"Advanced F2L examples: {out}")
             named = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_autosolve.js')], capture_output=True, text=True, check=True).stdout)
-            check(not named, f'solve viewer names the wrong cross colour: {named}')
+            check(not named, f'solve viewer names the wrong cross color: {named}')
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
             pg.goto(site.url + '#learn'); time.sleep(0.8)
             check(pg.locator('#app3 [data-g="Adv F2L"]').count() == 0, 'Advanced F2L should be hidden until it is turned on')

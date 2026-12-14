@@ -2169,7 +2169,7 @@ function makeSV(X){
   // the method the split charts describe: the filter's, or the one in use
   const aggM = () => { const f = mFilt(); return f==='all' ? mNow() : f; };
   const box = $('#sBox');
-  const WCA = {U:'D',D:'U',R:'L',L:'R',F:'F',B:'B'};   // draw the model in white-top, green-front colours
+  const WCA = {U:'D',D:'U',R:'L',L:'R',F:'F',B:'B'};   // draw the model in white-top, green-front colors
   // ---- smart cube (3x3 Cube mode): follow the scramble on the cube; the first turn starts the clock and solved stops it ----
   const SM = X.smart || null, cubeOK = () => !!SM && SM.supported();
   let ctk = null, run = null, cubeBefore = null;   // scramble tracker, this solve's turns, the cube just before the first turn
@@ -4756,13 +4756,13 @@ const Cube = (() => {
     }
     return s;
   };
-  // merge neighbouring turns of the same move (R R → R2, R R' → nothing)
+  // merge neighboring turns of the same move (R R → R2, R R' → nothing)
   const simplify = (alg) => { const out = []; for (const [m, k] of parse(alg)) { const l = out[out.length - 1]; if (l && l[0] === m) { l[1] = (l[1] + k) % 4; if (!l[1]) out.pop(); } else out.push([m, k]); } return fmt(out); };
   const CENTERS = [4, 13, 22, 31, 40, 49];
   // whole-cube rotation that puts the U and F centers back home
   const ROTS = (() => { const out = []; for (const a of ['', 'x', 'x2', "x'", 'z', "z'"]) for (const b of ['', 'y', 'y2', "y'"]) out.push((a + ' ' + b).trim()); return out; })();
   const reorient = (s) => { if (s[4] === 'U' && s[22] === 'F') return { s, rot: '' }; for (const r of ROTS) { const t = apply(s, r); if (t[4] === 'U' && t[22] === 'F') return { s: t, rot: r }; } return { s, rot: '' }; };
-  // every face one colour (in any orientation)
+  // every face one color (in any orientation)
   const isSolved = (s) => { for (let f = 0; f < 6; f++) { const c = s[f * 9]; for (let k = 1; k < 9; k++) if (s[f * 9 + k] !== c) return false; } return true; };
   return { FACES, FN, ST, PERM, MV, solved, parse, fmt, invert, apply, simplify, reorient, isSolved, CENTERS, ROTS };
 })();
@@ -4911,7 +4911,7 @@ function makeAutoSolve(Cube, cases){
   EF.forEach(([a,b])=>{ PARTNER[a]=b; PARTNER[b]=a; });
   const faceOf = i => Math.floor(i/9);
   const FACEL = 'URFDLB';
-  // cross: find the bottom-coloured edges and search for the shortest way home
+  // cross: find the bottom-colored edges and search for the shortest way home
   function crossSearch(s, maxD){
     const D = s[31], es = [];
     for (const [a,b] of EF){ let di = -1; if (s[a]===D) di = a; else if (s[b]===D) di = b; if (di<0) continue; const other = s[PARTNER[di]];
@@ -4970,7 +4970,7 @@ function makeAutoSolve(Cube, cases){
   function solve(start, opts){
     opts = opts || {};
     const steps = [];
-    // pick the bottom colour: the one with the shortest cross (or white unless colour neutral)
+    // pick the bottom color: the one with the shortest cross (or white unless color neutral)
     const ORIENT = { D:'', U:'x2', F:"x'", B:"x", R:"z", L:"z'" };   // the turn that puts that face on the bottom
     let best = null;
     for (const [f, rot] of Object.entries(ORIENT)){
@@ -5046,7 +5046,7 @@ const setLabel = s => SET_NAME[s] || s;
 const SET_INFO = {
   'Edges only':{spot:'Every corner is already in place: each side shows matching corner colors (headlights everywhere). Only edges move.', hold:'A solved side goes to the back for Ua and Ub. H and Z have no solved side.'},
   'Corners only':{spot:'Edges are all solved. Exactly one side shows headlights (A perms), or none at all (E).', hold:'Aa starts with its headlights at the back, Ab with its headlights on the right. E has none.'},
-  'Adjacent swap':{spot:'Exactly one pair of headlights, or a full bar: two neighbouring corners need to trade places.', hold:'Hold it as the picture shows; each card\u2019s Spot it line names the sides.'},
+  'Adjacent swap':{spot:'Exactly one pair of headlights, or a full bar: two neighboring corners need to trade places.', hold:'Hold it as the picture shows; each card\u2019s Spot it line names the sides.'},
   'Diagonal swap':{spot:'No headlights anywhere. Two corners across the top need to trade places.', hold:'Hold it as the picture shows. N perms look the same from the front and the back.'},
   'OCLL':{spot:'All four top edges already show yellow. Only corners are left: count yellow corners on top.', hold:'Sune: yellow corner front-left. Anti-Sune: yellow corner back-right. The others: match the picture.'},
   'T':{spot:'A T of yellow: a bar through the middle plus two corners on one side.', hold:'Hold the T upright, its stem toward you.'},
@@ -5058,8 +5058,8 @@ const SET_INFO = {
   'I-shape':{spot:'A bar of yellow straight through the middle, nothing else.', hold:'Match the bar to the picture.'},
   'Fish':{spot:'A yellow diagonal with one corner sticking out, like a fish.', hold:'Match the fish to the picture.'},
   'Knight move':{spot:'A bar plus one corner offset like a chess knight’s move.', hold:'Match the bar and the corner to the picture.'},
-  'Awkward':{spot:'Two neighbouring corners and their edge up, in an uneven shape.', hold:'Match the picture closely: these are easy to mix up.'},
-  'L-shape':{spot:'A small L: two neighbouring edges up and no corners.', hold:'Match the L to the picture.'},
+  'Awkward':{spot:'Two neighboring corners and their edge up, in an uneven shape.', hold:'Match the picture closely: these are easy to mix up.'},
+  'L-shape':{spot:'A small L: two neighboring edges up and no corners.', hold:'Match the L to the picture.'},
   'Lightning':{spot:'A zigzag of yellow, like a lightning bolt.', hold:'Match the bolt to the picture.'},
   'Dot':{spot:'Only the center is yellow: no top edges show yellow.', hold:'Match the corners to the picture.'},
   'Basic inserts':{spot:'The pair is already joined, or one move from slotting in.', hold:'The slot is front-right throughout.'},
@@ -5747,7 +5747,7 @@ const fitAlg = (c, alg) => { const p = preFor(c.state, alg, c.goal); return p ? 
 const rnd = n => Math.floor(Math.random()*n);
 const shuffle = a => { for (let i=a.length-1; i>0; i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const pickOne = a => a[rnd(a.length)];
-// colour neutral: the 24 ways to hold the cube, each as a map from face label to the colour you see there
+// color neutral: the 24 ways to hold the cube, each as a map from face label to the color you see there
 const CNAME = {U:'yellow', D:'white', F:'green', B:'blue', R:'orange', L:'red'};
 const CN_MAPS = Cube.ROTS.map(r=>{ const t = Cube.apply(S0, r), m = {}; HOME.forEach((f,i)=>{ m[f] = t[i*9+4]; }); m.X = 'X'; return m; });
 const Y_MAPS = CN_MAPS.filter(m=>m.U==='U');
@@ -5955,7 +5955,7 @@ const algOf = c => D.custom[c.id] || c.alg;
 // ---- drawing ----
 const COL = k => `var(--s-${k})`;
 const rect = (x,y,w,h,f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="${f}" stroke="var(--s-edge)" stroke-width="1.1"/>`;
-// which stickers a diagram colours in; the rest are grey
+// which stickers a diagram colors in; the rest are gray
 const isEdgeIdx = k => k===1||k===3||k===5||k===7;
 function topColor(c, s, mode, cmap){ const C = v => COL(cmap ? cmap[v] : v);
   return i => { const v = s[i], f = Math.floor(i/9), k = i%9;
@@ -6531,7 +6531,7 @@ const Scr = (() => {
   const random = () => new Promise(res => whenReady(() => call({t:'rnd'}).then(res, () => res(null))));
   return { start, forState, random, get ready(){ return ready; } };
 })();
-// ---- a fresh position of a case: random top turn, and whatever the rest of the last layer is doesn't matter, so randomise it ----
+// ---- a fresh position of a case: random top turn, and whatever the rest of the last layer is doesn't matter, so randomize it ----
 const byGoal = g => CASES.filter(c=>c.g===g);
 const PLLS = () => byGoal('PLL'), OLLS = () => byGoal('OLL');
 const EPS = () => CASES.filter(c=>c.set==='Permute edges'), OCLLS = () => CASES.filter(c=>c.set==='OCLL');
@@ -6861,7 +6861,7 @@ const SC = (() => {
   const macs = () => { try { const o = JSON.parse(localStorage.getItem(MAC_K)); return o && typeof o==='object' ? o : {}; } catch(e){ return {}; } };
   const keepMac = (n, m) => { try { const o = macs(); if (o[n]===m) return; o[n] = m; localStorage.setItem(MAC_K, JSON.stringify(o)); } catch(e){} };
   const okMac = m => /^([0-9A-F]{2}[:\-]){5}[0-9A-F]{2}$/i.test(String(m||'').trim());
-  // every face one colour, ignoring centres (a slice turn shows up as two face turns, so the centres the cube reports can be off)
+  // every face one color, ignoring centers (a slice turn shows up as two face turns, so the centers the cube reports can be off)
   const solvedAny = s => { for (let f = 0; f < 6; f++){ const c = s[f*9]; for (let k = 1; k < 9; k++) if (k!==4 && s[f*9+k]!==c) return false; } return true; };
   // the same position however the cube is held
   const sameAnyRot = (a, b) => { const B = recolor(b).join(''); return Cube.ROTS.some(r=>recolor(r ? Cube.apply(a, r) : a).join('')===B); };
@@ -7750,7 +7750,7 @@ const makeRoux = (Cube, LSEK, cmllCases) => {
     for (const c of cmllCases()) for (const a of AUF) { const mv = (a + ' ' + c.alg).trim(); let t; try { t = Cube.apply(s, mv); } catch (e) { continue; }
       if (blocksOK(t) && AUF.some(b => { const u = b ? Cube.apply(t, b) : t; return TOPC.every(i => u[i] === S0[i]); })) return { name: c.name, mv, t }; }
     return null; }
-  // the whole cube relabelled so its centers read as solved (taken before any M turn, so it's the solve's own frame)
+  // the whole cube relabeled so its centers read as solved (taken before any M turn, so it's the solve's own frame)
   const relabel = s => { const m = {}; Cube.CENTERS.forEach(i => { m[s[i]] = S0[i]; }); return s.map(c => m[c]); };
   const ORIENT = { D: '', U: 'x2', F: "x'", B: 'x', R: 'z', L: "z'" };   // the turn that puts that face on the bottom
   const NAMES = { U: 'yellow', D: 'white', F: 'green', B: 'blue', R: 'orange', L: 'red' };
@@ -7847,7 +7847,7 @@ const HELP = {
     ['What to work on next',['<b>Learn next</b> picks a case to start: it keeps going in the set you changed most recently, then follows the suggested order.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.']],
     ['The colored dot',['Once a case has some practice, a dot shows how it compares with your other cases: <b style="color:var(--good)">green</b> strong, <b style="color:var(--warn)">yellow</b> about your usual, <b style="color:var(--bad)">red</b> a weak spot.','It combines your recognition (timed flashcards and the recognition drill), how fast you execute the alg (turns per second in the Case timer), DNFs and misses. Alg length does not count against a case. If a weak case has a shorter listed alg, its details say so. Open a case\'s details to see the main reason.']],
     ['Suggested order',['New to CFOP? Start with <b>2-look</b>: ten algs that solve the last layer in four steps.','Then the full <b>PLL</b> (21 algs, usually learned first since they come up every solve), then <b>OLL</b> (57). Learn <b>F2L</b> cases as you meet them: most people solve F2L intuitively first.','Already orient edges before the last layer (ZZ, or edge control)? <b>ZBLL</b> solves the whole last layer in one alg. Turn it on in Settings, then learn it a group of 12 at a time.','Comfortable with regular F2L? Turn on <b>Advanced F2L</b> in Settings: keyhole, pseudoslotting, multislotting and edge control, each shown on real positions next to the usual way and how many turns it saves.']],
-    ['Reading a case',['Diagrams show the cube yellow on top, green in front. Grey stickers don\'t matter for that case.','<b>Spot it</b> describes the starting view: <b>headlights</b> are two matching corners on a side, a <b>bar</b> is a full matching row.','Details also shows each last-layer case as you\'ll see it mid-solve: the top plus two sides.']],
+    ['Reading a case',['Diagrams show the cube yellow on top, green in front. Gray stickers don\'t matter for that case.','<b>Spot it</b> describes the starting view: <b>headlights</b> are two matching corners on a side, a <b>bar</b> is a full matching row.','Details also shows each last-layer case as you\'ll see it mid-solve: the top plus two sides.']],
     ['Make it yours',['Open a case\'s Details to pick an alternate as <b>Mine</b>, type your own alg, see fingertrick hints and add notes. Every alg here was checked on a simulated cube. <b>Show parts</b> splits an alg into the triggers and algs you already know, and the buttons under your own alg insert Sexy, Sledge and the rest.']]]},
   cards:{t:'Flashcards', s:[
     ['Modes',['<b>Self-check</b>: name the case, reveal, then mark Got it or Missed it. Tapped the wrong one? Undo next to the session count takes it back.','<b>Timed recognition</b>: tap Start (or space) to show the case and start the clock; it runs until you tap I know it. Times are only saved when you got it right.','Your last few timed cards show under the card. Tap ✕ on one to delete its time and take back the Got it or Missed it.','<b>Pick the case</b>: tap Start, then pick the case from a list as fast as you can. PLL shows all 21 names; other sets show six options. Cases you mix up come up more, and show under <b>Mixed up most</b>.','<b>Top</b>, <b>Two sides</b> or <b>3D</b> under Options sets how the case is shown. 3D is a whole cube at a random angle: drag to turn it and find the case, like mid-solve. F2L has no top view.']],
@@ -8036,7 +8036,7 @@ const MoreEngine = (() => {
     return P; }
 
   // the 12 face directions of a dodecahedron or the 8 of an octahedron, turned so the first one points up and the
-  // chosen neighbour points to the front
+  // chosen neighbor points to the front
   function orient(dirs, up, front){
     const u = unit(up), ax = cross(u, [0,1,0]), s = Math.hypot(...ax);
     let M = s < 1e-9 ? (u[1] > 0 ? [[1,0,0],[0,1,0],[0,0,1]] : rotM([1,0,0], Math.PI)) : rotM(unit(ax), Math.asin(Math.min(1, s)) * (dot(u,[0,1,0]) < 0 ? -1 : 1));

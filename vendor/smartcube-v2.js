@@ -170,7 +170,7 @@ function moyu32(){ let cnt = -1, devT = 0;
     handle(msg, out){ const rd = reader(msg), type = rd(0, 8), t = now();
       if (type === 161){ let nm = ''; for (let i = 0; i < 8; i++) nm += String.fromCharCode(rd(8 + i*8, 8)); out.info(`hardware ${nm.replace(/\0/g, '').trim()} hw ${rd(72,8)}.${rd(80,8)} sw ${rd(88,8)}.${rd(96,8)}`); }
       else if (type === 163){ const n = rd(152, 8);
-        // faces arrive in FBUDLR order, eight 3 bit colours each (the centre isn't sent)
+        // faces arrive in FBUDLR order, eight 3 bit colors each (the center isn't sent)
         const ORD = [2, 5, 0, 3, 4, 1], f = [];
         for (const fi of ORD) for (let j = 0; j < 8; j++){ f.push('FBUDLR'[rd(8 + fi*24 + j*3, 3)]); if (j === 3) f.push('FBUDLR'[fi]); }
         const st = f.join(''); if (cnt === -1 || n === cnt){ cnt = n; out.facelets(/^[URFDLB]{54}$/.test(st) ? st : null); } }
@@ -193,7 +193,7 @@ function qiyiFrame(body){ const n = body.length + 2, m = new Uint8Array(n); m.se
 function qiyiCrypt(){ const w = AES.expand(QIYI.key);
   return { encrypt(m){ const n = Math.ceil(m.length / 16) * 16, p = new Uint8Array(n); p.set(m); const r = new Uint8Array(n); for (let i = 0; i < n; i += 16) r.set(AES.encBlock(w, p.slice(i, i + 16)), i); return r; },
            decrypt(m){ const r = new Uint8Array(m.length - m.length % 16); for (let i = 0; i < r.length; i += 16) r.set(AES.decBlock(w, m.slice(i, i + 16)), i); return r; } }; }
-// the cube's 54 stickers, two to a byte (low half first), in URFDLB order; colours 0-5 are L R D U F B
+// the cube's 54 stickers, two to a byte (low half first), in URFDLB order; colors 0-5 are L R D U F B
 const qiyiFacelets = b => { const f = []; for (let i = 0; i < 54; i++) f.push('LRDUFB'[(b[i >> 1] >> ((i & 1) * 4)) & 0xf] || '?'); const s = f.join(''); return /^[URFDLB]{54}$/.test(s) ? s : null; };
 function qiyi(mac){
   const setMac = m => { mac = m; };
