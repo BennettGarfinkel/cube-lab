@@ -17,6 +17,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 
 - Learn all 21 PLL, 57 OLL, and 41 F2L cases, plus the 16 cases of 2-look OLL and PLL.
 - All 472 ZBLL cases (turn them on in Settings), sorted into the T, U, L, H, Pi, Sune, and Anti-Sune sets and then into groups of 12 that share a corner case.
+- Advanced F2L (turn it on in Settings): 35 real positions for keyhole, pseudoslotting, multislotting and edge control. Each one shows the trick next to the usual way (one table F2L alg per pair) and how many turns it saves. A small solver made and checked every position (`tests/check_af2l.js` checks them again against the site's own cube).
 - Flashcards with three modes: self-check, timed, and Pick the case (name it from a list). Show each case from the top, from two sides, or on a 3D cube you turn.
 - One-look drill: predict the OLL your last pair leaves, the PLL your OLL leaves, or the ZBLL case, with full or 2-look options. Skip or End shows the answer. Lookahead solves time F2L and how long you take to recognize each case.
 - Case timer with Algs, Cross, and F2L practice. Cross practice lets you pick how many moves the best cross takes and shows that cross after you stop. F2L practice starts each scramble with the cross already solved. Every Cross and F2L time is kept with its scramble and best cross: open one to see them, time it again, watch it in 3D, or delete it, and compare every drill in one table.
