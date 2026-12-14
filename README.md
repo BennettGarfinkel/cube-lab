@@ -50,14 +50,18 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - Import from and export to csTimer. Sessions typed as other events aren't ticked, and importing the same file again only adds solves that aren't already here.
 - Dark mode.
 
-### Smart cubes (Beta, 3x3)
+### Smart cubes (3x3)
 
 - Works where the browser has Web Bluetooth: Chrome or Edge on a computer or Android, or the Bluefy browser on iPhone and iPad. Safari doesn't support it, so nothing about smart cubes shows there.
-- GAN cubes (Gen2, Gen3 and Gen4, like the GAN12 ui, GAN14 ui FreePlay, GAN356 i Carry 2 and i3), the MoYu AI 2023, QiYi cubes (QY-SC, Tornado AI) and older GiiKER cubes. GAN and QiYi cubes need their Bluetooth address: Cube Lab reads it when Chrome allows, guesses it for QiYi, and otherwise asks once and remembers it.
-- Solve has a Cube mode: the scramble checks off each turn as you do it (and shows how to undo a wrong one), your first turn starts the clock, and solving the cube stops it. Splits for CFOP or Roux and any OLL, PLL or CMLL skips fill in on their own, timed by the cube's own clock when it has one. A live 3D cube mirrors yours.
+- GAN cubes (Gen2, Gen3 and Gen4, like the GAN12 ui, GAN14 ui FreePlay, GAN356 i Carry 2 and i3), MoYu cubes (AI 2023 and WeiLong V10 AI), QiYi cubes (QY-SC, Tornado AI) and GiiKER cubes, older and newer (encrypted) firmware. Most of these need the cube's Bluetooth address: Cube Lab reads it when Chrome allows, guesses it from the name for QiYi and MoYu, and otherwise asks once and remembers it. Chrome on Linux and ChromeOS can't read it, so there it asks before connecting.
+- Each brand shows a Beta tag until someone with a real cube of that brand runs the cube check and reports that it works. To clear a brand, add it to `CONFIRMED` in `index.html`.
+- **Check it** asks for R U R' U', then U R U' R', and checks what the cube reports against what it should. It spots a cube held differently or turning backwards, and checks the cube's own copy of its state. Either way, one tap opens a GitHub issue with the cube's name, protocol, browser and a log (the second half of the address is hidden), or copies the same report.
+- If the cube drops out, Cube Lab reconnects on its own (up to three tries). If turns go missing, it asks the cube for its full state and catches up.
+- Solve has a Cube mode: the scramble checks off each turn as you do it, however you hold the cube (and shows how to undo a wrong one), your first turn starts the clock, and solving the cube stops it. Splits for CFOP or Roux and any OLL, PLL or CMLL skips fill in on their own, timed by the cube's own clock when it has one. A live 3D cube mirrors yours.
 - Replay any of these solves turn by turn in the 3D viewer, with each step's time and turns per second. The last 100 replays are kept and go into backups.
 - In the Drill (Algs), once the case is on the cube your first turn starts the clock and finishing the case stops it. The wait between the case appearing and that first turn is kept as your recognition time, apart from the case time.
-- The Bluetooth code (`vendor/smartcube-v1.js`) loads only when you tap Connect. The GAN and MoYu protocol is ported from [gan-web-bluetooth](https://github.com/afedotov/gan-web-bluetooth) (MIT), QiYi follows [Flying-Toast's protocol notes](https://codeberg.org/Flying-Toast/qiyi_smartcube_protocol), and GiiKER follows [giiker](https://github.com/hakatashi/giiker) (MIT).
+- The Bluetooth code (`vendor/smartcube-v2.js`) loads only when you tap Connect. The GAN and MoYu AI 2023 protocol is ported from [gan-web-bluetooth](https://github.com/afedotov/gan-web-bluetooth) (MIT), QiYi follows [Flying-Toast's protocol notes](https://codeberg.org/Flying-Toast/qiyi_smartcube_protocol), and GiiKER follows [giiker](https://github.com/hakatashi/giiker) (MIT). Every protocol was checked against the facts in [csTimer](https://github.com/cs0x7f/cstimer)'s smart cube support, which is also where the WeiLong V10 AI and encrypted GiiKER details come from (no csTimer code is copied; it's GPL). `vendor/smartcube-v1.js` stays for pages that were open before the update.
+- `tests/fakecube.js` pretends to be each kind of cube, so the tests cover every protocol, dropped messages, reconnecting and the cube check.
 
 ### More
 

@@ -710,6 +710,14 @@ body.focus{overscroll-behavior:none}
 .cbscr .done{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
 .cbscr .now{background:var(--accent);color:var(--accent-ink);border-radius:5px;padding:0 3px}
 .cbfix{font-family:var(--f-mono);font-weight:650;color:var(--bad)}
+.cbcheck{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px}
+.cbcheck.ok b:first-child{color:var(--good)}
+.cbcheck.bad b:first-child{color:var(--bad)}
+.cbcheck p{margin:0}
+.cbseen{font-family:var(--f-mono);font-size:16px;letter-spacing:.02em;min-height:24px}
+.cbseen code{background:var(--chip);border-radius:6px;padding:1px 6px}
+.cubebar .cbname .beta{margin-left:4px}
+.cbrep{gap:12px;flex-wrap:wrap}
 .rparts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:2px}
 .rparts span{display:flex;flex-direction:column;gap:2px;background:var(--chip);border-radius:9px;padding:7px 9px}
 .rparts i{font-style:normal;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}
@@ -2158,21 +2166,27 @@ function makeSV(X){
   const SM = X.smart || null, cubeOK = () => !!SM && SM.supported();
   let ctk = null, run = null, cubeBefore = null;   // scramble tracker, this solve's turns, the cube just before the first turn
   const qOf = m => m.endsWith('2') ? [[m[0],1],[m[0],1]] : [[m[0], m.endsWith("'") ? -1 : 1]];
-  // the scramble as quarter-turn steps; a half turn can go either way
+  // the scramble as quarter-turn steps (a half turn can go either way), followed for every way of holding the cube at once:
+  // white on top and green in front is checked first, and whichever way your turns fit best is the one shown
+  const HOLDS = SM ? Cube.ROTS.map(r=>{ const t = r ? Cube.apply(S0, r) : S0, m = {}; 'URFDLB'.split('').forEach((f,i)=>{ m[t[i*9+4]] = f; }); return m; }) : [];   // 3x3 only
+  const fresh = () => HOLDS.map(map=>({map, prog:0, half:0, off:[]}));
   function cubeTrack(force){ if (entry!=='cube' || !SM) return; if (!scr){ ctk = null; renderCubeScr(); return; }
     if (force || !ctk || ctk.scr!==scr){ let toks = []; try { toks = Cube.parse(scr).map(([m,k])=>[m, k===2 ? 2 : k===3 ? -1 : 1]); } catch(e){}
-      ctk = {scr, toks, prog:0, half:0, off:[], target:Cube.apply(S0, scr)}; }
+      ctk = {scr, toks, trk:fresh(), target:Cube.apply(S0, scr)}; }
     renderCubeScr(); }
-  function trackQ(f, q){ const T = ctk; if (!T) return;
-    if (T.off.length){ const l = T.off[T.off.length-1]; if (l[0]===f && l[1]===-q) T.off.pop(); else T.off.push([f, q]); return; }
-    const want = T.toks[T.prog];
-    if (want && want[0]===f){ if (want[1]===2){ if (!T.half) T.half = q; else if (T.half===q){ T.half = 0; T.prog++; } else T.half = 0; return; }
-      if (want[1]===q && !T.half){ T.prog++; return; } }
-    if (T.half){ T.off.push([want[0], T.half]); T.half = 0; } T.off.push([f, q]); }
+  // another way of holding wins only once it's clearly ahead (about three turns), so one wrong turn never looks like progress
+  const best = () => ctk.trk.reduce((b, t, i)=>{ const sc = t.prog*4 + (t.half?2:0) - t.off.length*5 + (i ? 0 : 10); return !b || sc > b.sc ? {t, sc} : b; }, null).t;
+  function trackQ(cf, q){ if (!ctk) return; for (const T of ctk.trk){ const f = T.map[cf];
+    if (T.off.length){ const l = T.off[T.off.length-1]; if (l[0]===f && l[1]===-q) T.off.pop(); else T.off.push([f, q]); continue; }
+    const want = ctk.toks[T.prog];
+    if (want && want[0]===f){ if (want[1]===2){ if (!T.half) T.half = q; else if (T.half===q){ T.half = 0; T.prog++; } else T.half = 0; continue; }
+      if (want[1]===q && !T.half){ T.prog++; continue; } }
+    if (T.half){ T.off.push([want[0], T.half]); T.half = 0; } T.off.push([f, q]); } }
+  const trackReset = () => { if (ctk) ctk.trk = fresh(); };
   const fixOf = off => { try { return Cube.simplify(off.slice().reverse().map(([f,q])=>f+(q===1?"'":'')).join(' ')); } catch(e){ return ''; } };
-  function renderCubeScr(){ if (entry!=='cube' || !scr) return; const T = ctk, el = $('#sScr'), pg = $('#sCubeProg');
+  function renderCubeScr(){ if (entry!=='cube' || !scr) return; const T = ctk && best(), el = $('#sScr'), pg = $('#sCubeProg');
     if (!SM.connected){ if (el.querySelector('.cbscr')) el.textContent = scr; }
-    else if (T && T.toks.length) el.innerHTML = `<span class="cbscr">${T.toks.map(([m,k],i)=>`<span class="${i < T.prog ? 'done' : i===T.prog && (T.half || !T.off.length) && state==='idle' ? 'now' : ''}">${m}${k===2?'2':k===-1?"'":''}</span>`).join(' ')}</span>`;
+    else if (T && ctk.toks.length) el.innerHTML = `<span class="cbscr">${ctk.toks.map(([m,k],i)=>`<span class="${i < T.prog ? 'done' : i===T.prog && (T.half || !T.off.length) && state==='idle' ? 'now' : ''}">${m}${k===2?'2':k===-1?"'":''}</span>`).join(' ')}</span>`;
     if (!pg) return; const st = SM.state;
     pg.innerHTML = !SM.connected || state==='running' ? '' : !st ? '' : state==='inspecting' || state==='cubeReady' ? 'Scrambled. Your first turn starts the clock.'
       : T && T.off.length ? `Off the scramble. Undo with <span class="cbfix">${esc(fixOf(T.off))}</span>` : T && !T.prog && !T.half && !SM.solvedAny(st) ? 'Solve the cube first, then do the scramble, white on top and green in front.'
@@ -2200,8 +2214,9 @@ function makeSV(X){
       if (state==='stopped') setS('idle');
       if (ctk) qOf(a.m).forEach(([f,q])=>trackQ(f, q)); }
     if (!ctk || state!=='idle'){ renderCubeScr(); return; }
-    if (sNow && SM.solvedAny(sNow)){ ctk.prog = 0; ctk.half = 0; ctk.off = []; }
-    if (sNow && ((ctk.prog===ctk.toks.length && !ctk.half && !ctk.off.length && ctk.toks.length) || SM.sameAnyRot(sNow, ctk.target))) cubeReady();
+    if (sNow && SM.solvedAny(sNow)) trackReset();
+    const T = best();
+    if (sNow && ((T.prog===ctk.toks.length && !T.half && !T.off.length && ctk.toks.length) || SM.sameAnyRot(sNow, ctk.target))) cubeReady();
     renderCubeScr(); }
   if (SM){ SM.on(onCube); SM.host('sCube', ()=>`<div class="cblive"><div class="stage3d"></div></div><p class="stats cbmsg" id="sCubeProg" aria-live="polite"></p>`, ()=>renderCubeScr()); }
   // a smart cube solve, turn by turn, in the 3D viewer: each step with its time and turns per second
@@ -6804,16 +6819,20 @@ function setTState(s){ tState=s; CubeLab.focusMode(s==='running', tBox); ['holdi
 function tick(){ $('#tTime').textContent=fmtT(performance.now()-tStart); tRaf=requestAnimationFrame(tick); }
 function holdStart(){ if(tState!=='idle'||!tCase||!tReady) return; dr = null; tBox.classList.remove('ready'); setTState('holding'); $('#tTime').textContent='0.00'; clearTimeout(tHoldT); tHoldT=setTimeout(()=>{ if(tState==='holding') setTState('ready'); }, 300); }
 function holdEnd(){ clearTimeout(tHoldT); if(tState==='ready'){ tStart=performance.now(); setTState('running'); $('#tResult').hidden=true; tick(); } else if(tState==='holding'||tState==='stopped') setTState('idle'); }
-// ---------- smart cubes (Beta): a Bluetooth cube's turns start and stop Solve, fill in its splits and time Drill cases ----------
-// The protocol code (vendor/smartcube-v1.js) loads only when you tap Connect. Everything here works on the cube as the cube
+// ---------- smart cubes: a Bluetooth cube's turns start and stop Solve, fill in its splits and time Drill cases ----------
+// The protocol code (vendor/smartcube-v2.js) loads only when you tap Connect. Everything here works on the cube as the cube
 // reports it (white on top, green in front); checks that don't care how you hold it try every way of holding it.
 const SC = (() => {
   const MAC_K = 'cube-lab-macs', WCA3 = {U:'D', D:'U', R:'L', L:'R', F:'F', B:'B'};
-  let conn = null, busy = false, st = null, bat = null, heard = false, msg = '', msgErr = false, ask = null, quiet = 0, liveFresh = true;
+  // brands a real cube has passed the cube check on (from GitHub reports); the rest show a Beta tag
+  const CONFIRMED = [], BRANDS = ['GAN', 'MoYu AI', 'MoYu WeiLong', 'QiYi', 'GiiKER'];   // MoYu's two cubes talk differently, so each is confirmed on its own
+  const REPO = 'https://github.com/BennettGarfinkel/cube-lab';
+  let conn = null, busy = false, st = null, bat = null, heard = false, msg = '', msgErr = false, ask = null, quiet = 0, liveFresh = true, back = false;
+  let lastLog = [], lastName = '', info = [], ck = null;
   const subs = new Set(), emit = (t, a) => { for (const f of subs) { try { f(t, a); } catch(e){} } };
   const supported = () => !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
   let loadP = null;
-  const load = () => window.SmartCube ? Promise.resolve() : loadP || (loadP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = '/vendor/smartcube-v1.js';
+  const load = () => window.SmartCube ? Promise.resolve() : loadP || (loadP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = '/vendor/smartcube-v2.js';
     sc.onload = () => window.SmartCube ? res() : rej(new Error('load')); sc.onerror = () => { loadP = null; sc.remove(); rej(new Error('load')); }; document.head.appendChild(sc); }));
   const macs = () => { try { const o = JSON.parse(localStorage.getItem(MAC_K)); return o && typeof o==='object' ? o : {}; } catch(e){ return {}; } };
   const keepMac = (n, m) => { try { const o = macs(); if (o[n]===m) return; o[n] = m; localStorage.setItem(MAC_K, JSON.stringify(o)); } catch(e){} };
@@ -6824,42 +6843,103 @@ const SC = (() => {
   const sameAnyRot = (a, b) => { const B = recolor(b).join(''); return Cube.ROTS.some(r=>recolor(r ? Cube.apply(a, r) : a).join('')===B); };
   function heardNow(){ if (heard) return; heard = true; clearTimeout(quiet); if (conn && conn.mac) keepMac(conn.name, conn.mac); msg = ''; msgErr = false; if (ask && ask.retry) ask = null; render(); }
   const H = {
-    onMove(m, t, ct){ heardNow(); const was = st && solvedAny(st); if (st) st = Cube.apply(st, m); emit('move', {m, t, ct}); if (st && solvedAny(st)!==was) render(); else live(); },
-    onFacelets(f){ heardNow(); if (f && f.length===54){ const n = f.split(''); const was = st && st.join(''); st = n; if (was!==f){ emit('state'); live(); } } else if (!st) render(); },
-    onSolved(sv){ if (sv && st && !solvedAny(st)){ st = S0.slice(); emit('state'); live(); } },
-    onBattery(p){ bat = p; render(); },
-    onDisconnect(){ const was = conn; conn = null; st = null; bat = null; heard = false; ask = null; clearTimeout(quiet); if (was){ msg = 'The cube disconnected. Turn it on and connect again.'; msgErr = true; } emit('conn'); render(); },
+    onMove(m, t, ct){ heardNow(); const was = st && solvedAny(st); if (st) st = Cube.apply(st, m);
+      if (ck && ck.step < 3){ checkTurn(m); return; }
+      emit('move', {m, t, ct}); if (st && solvedAny(st)!==was) render(); else live(); },
+    // the cube's own idea of where it is: wins over the turns counted here (a dropped message can't leave them out of step)
+    onFacelets(f){ heardNow(); if (f && f.length===54){ const was = st && st.join('');
+        if (ck && was && was!==f) ck.mismatch = (ck.mismatch||0) + 1;
+        st = f.split(''); if (was!==f){ if (was) logNote('caught up with the cube'); emit('state'); live(); if (!was || solvedAny(st)!==solvedAny(was.split(''))) render(); } }
+      else if (!st) render(); },
+    onBattery(p){ if (p===bat) return; bat = p; render(); },
+    onInfo(s){ info.push(s); if (info.length > 6) info.shift(); },
+    onReconnect(k){ if (k==='trying'){ back = true; msg = 'Lost the cube for a moment. Reconnecting…'; msgErr = false; render(); }
+      else if (k==='back'){ back = false; msg = ''; render(); emit('state'); } },
+    onDisconnect(){ const was = conn; if (was) lastLog = was.log(); conn = null; st = null; bat = null; heard = false; ask = null; ck = null; back = false; clearTimeout(quiet);
+      if (was){ msg = 'The cube disconnected. Turn it on and connect again.'; msgErr = true; } emit('conn'); render(); },
     cachedMac: n => { const m = macs()[n]; return okMac(m) ? m : null; },
     askMac: (name, guess) => new Promise(res => { ask = {name, guess, res}; render(); setTimeout(()=>{ const i = document.querySelector('.cubehost:not([hidden]) .cbmac input'); if (i) i.focus(); }, 50); })};
+  const notes = [];
+  const logNote = s => { notes.push(`${(performance.now()/1000).toFixed(2)} page: ${s}`); if (notes.length > 30) notes.shift(); };
   async function connect(){ if (busy || conn) return; busy = true; msg = 'Opening the cube list…'; msgErr = false; render();
     try { await load(); } catch(e){ busy = false; msg = "Couldn't load the smart cube code. Check your internet, then try again."; msgErr = true; render(); return; }
-    heard = false; st = null; bat = null;
-    try { conn = await window.SmartCube.connect(H); busy = false; if (!heard){ msg = 'Connected. Waiting for the cube to say hello…'; msgErr = false; } emit('conn'); render();
+    heard = false; st = null; bat = null; info = []; ck = null; lastLog = []; notes.length = 0;
+    try { conn = await window.SmartCube.connect(H); lastName = conn.name; busy = false; if (!heard){ msg = 'Connected. Waiting for the cube to say hello…'; msgErr = false; } else if (conn.mac) keepMac(conn.name, conn.mac); emit('conn'); render();
       // nothing heard: usually a wrong address (each message comes out as noise); let them fix it without reconnecting
       clearTimeout(quiet); quiet = setTimeout(()=>{ if (conn && !heard){ msg = "Connected, but the cube isn't making sense yet. If its address below is wrong, fix it."; msgErr = true; ask = {name:conn.name, guess:conn.mac, retry:true, res:m=>{ if (m && conn){ conn.mac = m; conn.setMac(m); } }}; render(); } }, 5000);
-    } catch(e){ busy = false; conn = null; ask = null; const n = e && (e.name || ''), w = e && e.message;
+    } catch(e){ busy = false; conn = null; ask = null; const n = e && (e.name || ''), w = (e && e.message) || ''; lastLog = (e && e.log) || [];
       msg = n==='NotFoundError' && !w.includes('Bluetooth adapter') ? '' : w==='nomac' ? "Cube Lab needs the cube's address to talk to it. Try again and enter it when asked." : w==='unknown' ? "That cube isn't one Cube Lab can talk to yet."
-        : w==='giikerenc' ? "This GiiKER cube's newer firmware isn't supported yet." : n==='SecurityError' || n==='NotAllowedError' ? 'This browser has Bluetooth turned off. A school or work device may block it.'
+        : n==='SecurityError' || n==='NotAllowedError' ? 'This browser has Bluetooth turned off. A school or work device may block it.'
         : n==='NotFoundError' ? 'Bluetooth is off on this device. Turn it on, then try again.' : "Couldn't connect. Make sure the cube is on and close by, then try again.";
       msgErr = !!msg; render(); } }
-  function disconnect(){ if (!conn) return; const c = conn; conn = null; st = null; bat = null; heard = false; msg = ''; c.disconnect(); emit('conn'); render(); }
-  function markSolved(){ if (!conn) return; st = S0.slice(); try { conn.markSolved(); } catch(e){} emit('state'); live(); render(); }
+  function disconnect(){ if (!conn) return; const c = conn; lastLog = c.log(); conn = null; st = null; bat = null; heard = false; msg = ''; ck = null; c.disconnect(); emit('conn'); render(); }
+  function markSolved(){ if (!conn) return; st = S0.slice(); logNote('marked solved'); try { conn.markSolved(); } catch(e){} emit('state'); live(); render(); }
+  // ---- cube check: R U R' U' then back, white on top and green in front; checks the turns come through as made and the cube agrees where it is ----
+  const STEP1 = ['R','U',"R'","U'"], STEP2 = ['U','R',"U'","R'"];
+  const inv = m => m.endsWith("'") ? m[0] : m + "'";
+  const OPP = {U:'D', D:'U', R:'L', L:'R', F:'B', B:'F'};
+  function checkStart(){ if (!conn || !heard || !st) return; ck = {step:1, seen:[], start:st.slice(), held:false, mismatch:0, res:''}; logNote('cube check started'); render(); }
+  function checkTurn(m){ const qs = m.endsWith('2') ? [m[0], m[0]] : [m]; for (const q of qs) ck.seen.push(q);
+    if (ck.seen.length < 4){ render(); return; }
+    const s = ck.seen.slice(0, 4), want = ck.step===1 ? STEP1 : STEP2;
+    if (s.join(' ')===want.join(' ')){ if (ck.step===1){ ck.step = 2; ck.seen = []; } else checkEnd(); render(); return; }
+    // the same pattern on two other side-by-side faces: held another way, which is fine
+    const a = s[0][0], b = s[1][0], cw = !s[0].endsWith("'") && !s[1].endsWith("'"), pat = s[2]===inv(s[0]) && s[3]===inv(s[1]);
+    if (pat && cw && a!==b && OPP[a]!==b){ ck.held = true; if (ck.step===1){ ck.step = 2; ck.seen = []; } else checkEnd(); render(); return; }
+    if (ck.step===1 && pat && !cw && a!==b && OPP[a]!==b){ ck.step = 3; ck.ok = false; ck.res = `The turns came through backwards (${s.join(' ')}). This is a bug in Cube Lab for this cube.`; logNote('check failed: backwards ' + s.join(' ')); render(); return; }
+    ck.step = 3; ck.ok = false; ck.res = `Cube Lab saw ${s.join(' ')} instead of ${want.join(' ')}. If you turned something else, try again. If not, please report it.`; logNote('check failed: saw ' + s.join(' ')); render(); }
+  function checkEnd(){ ck.step = 3; const back = st && st.join('')===ck.start.join('');
+    if (!back){ ck.ok = false; ck.res = "After turning it back, Cube Lab's copy of the cube doesn't match where it started. Please report it."; logNote('check failed: state differs'); return; }
+    // ask the cube where it is, and compare with the turns counted here
+    try { conn.refresh(); } catch(e){}
+    ck.res = 'Checking with the cube…';
+    setTimeout(()=>{ if (!ck || ck.step!==3 || ck.ok!==undefined) return;
+      ck.ok = !ck.mismatch; ck.res = ck.ok ? `${conn ? conn.brand || 'This' : 'This'} cube works with Cube Lab: every turn came through and the cube agrees where it is.${ck.held ? ' (You were holding it a different way, which is fine.)' : ''}`
+        : "The turns came through, but the cube's own state didn't match Cube Lab's. Please report it.";
+      logNote('check ' + (ck.ok ? 'passed' : 'failed: cube state differs')); render(); }, 1500); }
+  // ---- reports: everything needed to fix a cube (no address in full: it's half hidden) ----
+  function reportText(kind){ const c = conn, mac = c && c.mac ? c.mac.replace(/^(.{11}).*$/, '$1:xx:xx') : '';
+    const log = (c ? c.log() : lastLog).concat(notes).slice(-90);
+    return [`Cube Lab ${document.documentElement.dataset.build || 'dev'} (${document.documentElement.dataset.built || ''})`,
+      `What happened: ${kind==='works' ? 'the cube check passed' : ck && ck.res ? ck.res : msg || 'a problem with a smart cube'}`,
+      `Cube: ${c ? c.name : lastName || 'not connected'}${c ? ` (${c.brand || 'unknown brand'}, ${c.proto || 'unknown protocol'})` : ''}${mac ? `, address ${mac}` : ''}${bat!==null ? `, battery ${bat}%` : ''}`,
+      ...info.map(s=>'Cube says: ' + s),
+      `Browser: ${navigator.userAgent}`,
+      '', 'Log:', ...log].join('\n'); }
+  function reportURL(kind){ const name = conn ? conn.name : lastName || 'smart cube';
+    const title = kind==='works' ? `Smart cube works: ${name}` : `Smart cube problem: ${name}`;
+    let body = reportText(kind) + '\n';
+    while (encodeURIComponent(body).length > 6500){ const lines = body.split('\n'); const at = lines.indexOf('Log:'); if (at < 0 || lines.length <= at + 2) break; lines.splice(at + 1, 1); body = lines.join('\n'); }
+    return `${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`; }
+  async function copyReport(kind, el){ const t = reportText(kind), m = el.querySelector('.cbcopied');
+    try { await navigator.clipboard.writeText(t); if (m){ m.textContent = 'Copied.'; } } catch(e){ if (m) m.textContent = "Couldn't copy here."; } }
   // the panel: drawn into every .cubehost on the page that's showing
+  const reportRow = kind => `<div class="row cbrep"><a class="btn alt sm" href="${esc(reportURL(kind))}" target="_blank" rel="noopener" data-sc="gh">${kind==='works' ? 'Report that it works' : 'Report on GitHub'}</a><button class="linkbtn" data-sc="copy" data-kind="${kind}">Copy report</button><span class="stats cbcopied" aria-live="polite"></span></div>`;
+  function checkHTML(){ if (!ck) return '';
+    const seen = ck.seen.map(m=>`<code>${esc(m)}</code>`).join(' ');
+    if (ck.step < 3) return `<div class="cbcheck"><b>Cube check, step ${ck.step} of 2</b><p class="stats">${ck.step===1 ? 'Hold the cube white on top and green in front, then turn <b>R U R\' U\'</b>.' : 'Now turn it back: <b>U R U\' R\'</b>.'}</p><p class="cbseen">${seen || '<span class="stats">Waiting for your turns…</span>'}</p><div class="row"><button class="linkbtn" data-sc="ckoff">Stop the check</button></div></div>`;
+    return `<div class="cbcheck ${ck.ok===true ? 'ok' : ck.ok===false ? 'bad' : ''}"><b>${ck.ok===true ? 'Cube check passed' : ck.ok===false ? 'Cube check found a problem' : 'Cube check'}</b><p class="stats">${esc(ck.res)}</p>
+      ${ck.ok===undefined ? '' : reportRow(ck.ok ? 'works' : 'problem')}<div class="row"><button class="linkbtn" data-sc="ckagain">Check again</button><button class="linkbtn" data-sc="ckoff">Done</button></div></div>`; }
+  // the cube's Bluetooth address, when the browser won't read it (GAN, MoYu32 and some QiYi cubes need it to talk)
+  const macHTML = () => `<div class="cbmac"><label class="label">${esc(ask.name)}'s Bluetooth address</label><div class="row"><input class="textin mono" value="${esc(ask.guess||'')}" placeholder="AB:12:34:56:78:9A" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Cube Bluetooth address"><button class="btn sm" data-sc="mac">Use it</button><button class="linkbtn" data-sc="nomac">Cancel</button></div>
+    <p class="rec">${/CrOS|Linux/.test(navigator.userAgent) ? "This browser can't read it from the cube." : "Chrome doesn't share it with sites."} To find it, open <code>chrome://bluetooth-internals</code> in a new tab and look under Devices for your cube.${/CrOS|Linux/.test(navigator.userAgent) ? '' : ' To skip this step next time, turn on <code>chrome://flags/#enable-experimental-web-platform-features</code>.'} Cube Lab remembers it after this.</p></div>`;
   function barHTML(extra){
-    if (!conn) return `<div class="cubebar"><div class="cbtop"><button class="btn sm" data-sc="on"${busy?' disabled':''}>${busy?'Connecting…':'Connect smart cube'}</button><span class="beta">Beta</span></div>
-      <p class="stats cbmsg${msgErr?' err':''}">${esc(msg || 'GAN, MoYu AI 2023, QiYi and GiiKER cubes. Turn the cube on, then pick it from the list.')}</p></div>`;
-    const known = !!st, sv = known && solvedAny(st);
+    if (!conn) return `<div class="cubebar"><div class="cbtop"><button class="btn sm" data-sc="on"${busy?' disabled':''}>${busy?'Connecting…':'Connect smart cube'}</button>${BRANDS.every(b => CONFIRMED.includes(b)) ? '' : '<span class="beta">Beta</span>'}</div>
+      ${ask ? macHTML() : `<p class="stats cbmsg${msgErr?' err':''}">${esc(msg || 'GAN, MoYu (AI 2023 and WeiLong V10 AI), QiYi and GiiKER cubes. Turn the cube on, then pick it from the list.')}</p>`}${msgErr && lastLog.length && !ask ? reportRow('problem') : ''}</div>`;
+    const known = !!st, sv = known && solvedAny(st), beta = !CONFIRMED.includes(conn.brand);
     const note = msg ? msg : !heard ? 'Waiting for the cube…' : !known ? "Solve the cube, then tap It's solved so Cube Lab knows where it is." : '';
-    return `<div class="cubebar"><div class="cbtop"><span class="cbname"><i class="cbdot ${heard && known ? 'on' : 'wait'}"></i>${esc(conn.name)}${bat!==null ? ` <small>${bat}%</small>` : ''}</span>
-      <span class="row" style="gap:12px">${sv ? '' : `<button class="linkbtn" data-sc="solved" title="Tell Cube Lab the cube is solved right now">It's solved</button>`}<button class="linkbtn" data-sc="off">Disconnect</button></span></div>
-      ${ask ? `<div class="cbmac"><label class="label">${esc(ask.name)}'s Bluetooth address</label><div class="row"><input class="textin mono" value="${esc(ask.guess||'')}" placeholder="AB:12:34:56:78:9A" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Cube Bluetooth address"><button class="btn sm" data-sc="mac">Use it</button><button class="linkbtn" data-sc="nomac">Cancel</button></div>
-        <p class="rec">Chrome doesn't share it with sites. To find it, open <code>chrome://bluetooth-internals</code> in a new tab and look under Devices. To skip this step next time, turn on <code>chrome://flags/#enable-experimental-web-platform-features</code>.</p></div>` : ''}
-      ${note ? `<p class="stats cbmsg${msgErr?' err':''}">${esc(note)}</p>` : ''}${extra || ''}</div>`; }
-  const hosts = new Map();   // container id → function giving extra HTML for that spot
-  function render(){ for (const [id, [fx, after]] of hosts){ const el = $('#'+id); if (!el || el.hidden) continue; el.innerHTML = barHTML(fx ? fx() : ''); const lb = el.querySelector('.cblive .stage3d'); if (lb){ liveBox = lb; liveFresh = true; } if (after) try { after(); } catch(e){} } live(); }
+    return `<div class="cubebar"><div class="cbtop"><span class="cbname"><i class="cbdot ${back ? 'wait' : heard && known ? 'on' : 'wait'}"></i>${esc(conn.name)}${bat!==null ? ` <small>${bat}%</small>` : ''}${beta ? '<span class="beta">Beta</span>' : ''}</span>
+      <span class="row" style="gap:12px">${sv ? '' : `<button class="linkbtn" data-sc="solved" title="Tell Cube Lab the cube is solved right now">It's solved</button>`}${heard && known && !ck ? '<button class="linkbtn" data-sc="check" title="Check that this cube works with Cube Lab">Check it</button>' : ''}<button class="linkbtn" data-sc="off">Disconnect</button></span></div>
+      ${ask ? macHTML() : ''}
+      ${note ? `<p class="stats cbmsg${msgErr?' err':''}">${esc(note)}</p>` : ''}${ck ? checkHTML() : extra || ''}</div>`; }
+  const hosts = new Map();   // container id → [extra HTML for that spot, what to redraw after]
+  function render(){ for (const [id, [fx, after]] of hosts){ const el = $('#'+id); if (!el || el.hidden) continue; el.innerHTML = barHTML(fx ? fx() : ''); const lb = el.querySelector('.cblive .stage3d'); if (lb){ liveBox = lb; liveFresh = true; } if (after && !ck) try { after(); } catch(e){} } live(); }
   function host(id, fx, after){ hosts.set(id, [fx, after]); const el = $('#'+id); if (!el || el.dataset.scOn) return; el.dataset.scOn = '1';
     el.addEventListener('click', e=>{ const b = e.target.closest('[data-sc]'); if (!b) return; const a = b.dataset.sc;
+      if (a==='gh') return;   // the link opens the GitHub issue itself
       if (a==='on') connect(); else if (a==='off') disconnect(); else if (a==='solved') markSolved();
+      else if (a==='check' || a==='ckagain') checkStart(); else if (a==='ckoff'){ ck = null; emit('state'); render(); }
+      else if (a==='copy') copyReport(b.dataset.kind, el);
       else if (a==='mac' || a==='nomac'){ const v = a==='mac' ? (el.querySelector('.cbmac input')||{}).value : null; if (a==='mac' && !okMac(v)){ msg = 'That address should look like AB:12:34:56:78:9A.'; msgErr = true; render(); return; }
         const k = ask; ask = null; msg = ''; msgErr = false; if (k) k.res(v ? v.trim().toUpperCase().replace(/-/g, ':') : null); render(); } });
     el.addEventListener('keydown', e=>{ if (e.key==='Enter' && e.target.matches('.cbmac input')){ e.preventDefault(); const b = el.querySelector('[data-sc="mac"]'); if (b) b.click(); } }); }
@@ -6867,8 +6947,8 @@ const SC = (() => {
   let liveBox = null;
   function live(){ if (!liveBox || !liveBox.isConnected || liveBox.closest('[hidden]')) return; const s = st ? st.map(c=>WCA3[c]) : Array(54).fill('X'); Cube3D.mount(liveBox, s, liveFresh, true, true); liveFresh = false; }
   const setLive = el => { if (el !== liveBox) liveFresh = true; liveBox = el; live(); };
-  return { supported, connect, disconnect, markSolved, host, render, setLive, solvedAny, sameAnyRot, on:f=>subs.add(f), off:f=>subs.delete(f),
-    get state(){ return st; }, get connected(){ return !!conn && heard; }, get known(){ return !!st; }, get name(){ return conn ? conn.name : ''; } };
+  return { supported, connect, disconnect, markSolved, host, render, setLive, solvedAny, sameAnyRot, on:f=>subs.add(f), off:f=>subs.delete(f), reportText, reportURL,
+    get state(){ return st; }, get connected(){ return !!conn && heard; }, get known(){ return !!st; }, get name(){ return conn ? conn.name : ''; }, get checking(){ return !!ck; } };
 })();
 // ---- reading a smart cube solve: the turn each step ended on, from the cube after every turn ----
 const SM_ROT6 = ['', 'x', 'x2', "x'", 'z', "z'"];
@@ -6924,6 +7004,9 @@ const SM_GOALS = ['full','oll','f2l','eo','cp','cmll'];
 // which way of holding the cube shows this case (null if none): the alg must finish it from there, and it isn't finished already
 function smCaseRot(st, c, alg){ if (!SM_GOALS.includes(c.goal)) return null;
   for (const r of Cube.ROTS){ const t = recolor(r ? Cube.apply(st, r) : st); if (!GOAL[c.goal](t) && preFor(t, alg, c.goal)!==null) return r; } return null; }
+// the cube exactly as the setup (or scramble) leaves it, held any way: the case can be on the cube a U turn before the setup ends
+function smSetupState(){ const txt = tKind==='alg' && tPair ? tPair.setup : ($('#tScr').textContent || ''); try { const s = Cube.apply(S0, txt); return s ? recolor(s).join('') : null; } catch(e){ return null; } }
+const smOnSetup = (st, want) => !!want && Cube.ROTS.some(r => recolor(r ? Cube.apply(st, r) : st).join('') === want);
 const smGoalDone = (st, c, r) => c.goal==='full' ? SC.solvedAny(st) : GOAL[c.goal](recolor(r ? Cube.apply(st, r) : st));
 function tCubeShow(){ const el = $('#tCube'); if (!el) return; const on = SC.supported() && tPrac==='algs' && tKind!=='atk'; el.hidden = !on; if (on) SC.render(); tCubeMsg(); if (tState==='idle' && tCase) $('#tHint').textContent = on && SC.connected ? 'Or hold, then let go to time it by hand' : HINTS.idle; }
 function tCubeMsg(){ const m = $('#tCubeMsg'); if (!m) return; const c = tCase;
@@ -6932,12 +7015,16 @@ function tCubeMsg(){ const m = $('#tCubeMsg'); if (!m) return; const c = tCase;
     : !tReady || !c ? '' : `${tKind==='alg' ? 'Do the setup' : 'Do the scramble'} on your cube, from solved, yellow on top and green in front. Your first turn after that starts the clock.`; }
 SC.host('tCube', ()=>'<p class="stats cbmsg" id="tCubeMsg" aria-live="polite"></p>', ()=>tCubeMsg());
 CubeLab.smartCube = SC;   // for the tests: the connected cube's state
+CubeLab.cube3 = {apply:(s, a)=>Cube.apply(s, a), solved:()=>S0.slice()};   // for the tests' pretend cube
 SC.on((t, a)=>{
   if (t==='conn'){ dr = null; tCubeShow(); return; }
   if ($('#v-timer').hidden || tPrac!=='algs' || tKind==='atk' || !tCase || !SC.connected) return;
   const st = SC.state, c = tCase; if (!st){ tCubeMsg(); return; }
   // the case is set up: the first turn starts the clock
-  if (dr && dr.ph==='recog' && tState==='idle' && t==='move'){ dr.ph = 'exec'; dr.tx = a.t; dr.cx = a.ct; dr.moves.push(a.m); tStart = a.t; setTState('running'); $('#tResult').hidden = true; cancelAnimationFrame(tRaf); tick();
+  if (dr && dr.ph==='recog' && tState==='idle' && t==='move'){
+    // until the cube matches the setup exactly, a turn that keeps the case showing (the setup's last U, or both halves of a U2) is still setting up: recognition starts after it
+    if (!dr.set){ const r2 = smCaseRot(st, c, tKind==='alg' && tPair ? tPair.alg : algOf(c)); if (r2!==null){ dr.rot = r2; dr.t0 = a.t; dr.set = smOnSetup(st, dr.want); tCubeMsg(); return; } }
+    dr.ph = 'exec'; dr.tx = a.t; dr.cx = a.ct; dr.moves.push(a.m); tStart = a.t; setTState('running'); $('#tResult').hidden = true; cancelAnimationFrame(tRaf); tick();
     if (smGoalDone(st, c, dr.rot)) stopTimer(30, {r: dr.tx - dr.t0, x: 30, n: 1}); else tCubeMsg(); return; }
   if (dr && tState==='running'){ if (t!=='move') return; dr.moves.push(a.m);
     if (smGoalDone(st, c, dr.rot)){ const turns = dr.moves.reduce((o,m)=>{ const p = o[o.length-1]; if (p && p===m && !m.endsWith('2')) o[o.length-1] = m[0]+'2'; else o.push(m); return o; }, []).length;
@@ -6948,6 +7035,7 @@ SC.on((t, a)=>{
   if (tState==='stopped') setTState('idle');
   const alg = tKind==='alg' && tPair ? tPair.alg : algOf(c), rot = smCaseRot(st, c, alg);
   dr = rot!==null ? {ph:'recog', rot, t0: t==='move' ? a.t : performance.now(), moves:[]} : null;
+  if (dr){ dr.want = smSetupState(); dr.set = !dr.want || smOnSetup(st, dr.want); }
   tBox.classList.toggle('ready', !!dr); if (dr){ $('#tTime').textContent = '0.00'; $('#tHint').textContent = 'Your first turn starts the clock'; }
   tCubeMsg(); });
 
@@ -7754,7 +7842,7 @@ const HELP = {
     ['Practice vs competition',['<b>Practice</b> sessions leave DNFs out: ao5 is your last 5 non-DNF solves, best and worst dropped.','<b>Competition</b> sessions follow WCA rules: DNFs count, inspection is always on, and solves come in rounds of 5 with results. Records are kept separately.','Switch type, rename or start a session from the <b>Session</b> panel.']],
     ['Auto solve',['<b>Auto solve</b> shows the scramble solved CFOP style: cross, four pairs, OLL and PLL, using the algs you\'ve picked as yours. Each step is listed under the 3D cube.','With color neutral on, it picks the cross color with the shortest cross.','With ZBLL on, it uses one ZBLL instead of OLL and PLL when the top edges are already oriented after F2L and the ZBLL is fewer moves.']],
     ['Your solves',['Tap any solve to see its scramble and date, change its penalty, redo it, copy it or auto solve it.','A new best single or average is called out right after the solve.']],
-    ['Smart cube (Beta)',['In Chrome or Edge on a computer or Android (or the Bluefy browser on iPhone and iPad), pick <b>Cube</b> next to Timer and connect a GAN, MoYu AI 2023, QiYi or GiiKER cube.','Do the scramble on the cube, white on top and green in front. Each turn is checked off, and a wrong turn shows how to undo it.','Once it\'s scrambled, your first turn starts the clock (after inspection, if it\'s on) and solving the cube stops it. Cross, F2L, OLL and PLL splits (or the Roux steps) and any skips fill in on their own.','Tap any of these solves and choose <b>Replay</b> to step through it turn by turn, with each step\'s time and turns per second.','In the Drill (Algs), once the case is on the cube your first turn starts the clock and finishing the case stops it. The wait before that first turn is kept as your recognition time.']],
+    ['Smart cube',['In Chrome or Edge on a computer or Android (or the Bluefy browser on iPhone and iPad), pick <b>Cube</b> next to Timer and connect a GAN, MoYu (AI 2023 or WeiLong V10 AI), QiYi or GiiKER cube.','The first time, tap <b>Check it</b> and do the four turns it asks for. It makes sure Cube Lab reads your cube right, and one tap sends a report so that brand can lose its Beta tag (or so a problem can get fixed).','Do the scramble on the cube however you hold it. Each turn is checked off, and a wrong turn shows how to undo it.','Once it\'s scrambled, your first turn starts the clock (after inspection, if it\'s on) and solving the cube stops it. Cross, F2L, OLL and PLL splits (or the Roux steps) and any skips fill in on their own.','Tap any of these solves and choose <b>Replay</b> to step through it turn by turn, with each step\'s time and turns per second.','In the Drill (Algs), once the case is on the cube your first turn starts the clock and finishing the case stops it. The wait before that first turn is kept as your recognition time.','If the cube drops out, Cube Lab reconnects on its own and catches up on any turns it missed. If the 3D cube ever looks wrong, tap <b>It\'s solved</b> with the cube solved to line them back up.']],
     ['Keyboard',['N new scramble · 1 / 2 / 3 sets the last solve to OK / +2 / DNF · Backspace deletes it (with Undo).']],
     ['Splits',['Pick <b>Splits</b> next to Timer. While the clock runs, tap (or press a key) as you finish the cross, F2L and OLL, then once more when the cube is solved.','<b>Where your time goes</b> then shows your average for each step.']],
     ['Targets and trends',['Set a <b>target time</b> in the Session panel to draw it on the chart and count how many recent solves beat it.','<b>Progress over time</b> shows one point per day you practiced, and each time your best single fell.']]]},

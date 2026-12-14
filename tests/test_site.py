@@ -734,19 +734,74 @@ def main():
             def connect(pg, host):
                 visible(pg, f'#{host} [data-sc="on"]').click()
                 pg.wait_for_function(f"() => !!document.querySelector('#app3 #{host} .cbdot.on')", timeout=15000)
-            # every protocol: connect, read the solved cube, follow one turn
-            for kind, name in [('gan2', 'GAN-i3-AB12'), ('gan3', 'GANicV2_1234'), ('gan4', 'GAN12uiM_77'), ('gan2', 'AiCube_88'), ('qiyi', 'QY-QYSC-S-2513')]:
-                ctx = r.context(); mac = 'CC:A3:00:00:25:13' if kind == 'qiyi' else 'AB:12:34:56:78:9A'
-                ctx.add_init_script(f"window.__fakeCube = {{kind:'{kind}', name:'{name}', mac:'{mac}', adv:true}};" + fake)
+            # adverts carry the cube's address on Windows and macOS: the tests pretend to be Windows unless they say otherwise
+            fake = "window.__fakeCube = Object.assign({platform:'Windows'}, window.__fakeCube || {});" + fake
+            # every protocol: connect, read the solved cube, follow turns, recover dropped messages where the cube repeats them
+            ONE = lambda pg, a: pg.evaluate("a => CubeLab.cube3.apply(CubeLab.cube3.solved(), a).join('')", a)
+            for kind, name, mac, extra, bat in [('gan2', 'GAN-i3-AB12', 'AB:12:34:56:78:9A', '', '77%'), ('gan3', 'GANicV2_1234', 'AB:12:34:56:78:9A', '', '77%'), ('gan4', 'GAN12uiM_77', 'AB:12:34:56:78:9A', '', '77%'),
+                                                 ('gan2', 'AiCube_88', 'AB:12:34:56:78:9A', '', '77%'), ('qiyi', 'QY-QYSC-S-2513', 'CC:A3:00:00:25:13', '', '88%'),
+                                                 ('moyu32', 'WCU_MY32_1A2B', 'CF:30:16:00:1A:2B', ', adv:false', '71%'), ('giiker', 'GiC10293', '', '', '66%'), ('giiker', 'GiS20394', '', ', enc:true', '66%')]:
+                ctx = r.context()
+                ctx.add_init_script(f"window.__fakeCube = {{kind:'{kind}', name:'{name}', mac:'{mac}', adv:true{extra}}};" + fake)
                 pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.5)
                 visible(pg, '#sEntry [data-en="cube"]').click(); time.sleep(0.3)
                 connect(pg, 'sCube')
-                check(st(pg) == 'URFDLB'[0]*9 + 'R'*9 + 'F'*9 + 'D'*9 + 'L'*9 + 'B'*9, f'{name}: the cube starts solved')
+                check(st(pg) == 'U'*9 + 'R'*9 + 'F'*9 + 'D'*9 + 'L'*9 + 'B'*9, f'{name}: the cube starts solved')
                 pg.evaluate("() => __fakeCube.turn('R', 100)"); time.sleep(0.4)
                 check(st(pg) == AFTER_R, f'{name}: one R turn matches the standard facelets ({st(pg)})')
-                bat = '88%' if kind == 'qiyi' else '77%'
+                pg.evaluate("() => __fakeCube.turn(\"U F' D2 L\", 100)"); time.sleep(0.6)
+                check(st(pg) == ONE(pg, "R U F' D2 L"), f'{name}: more turns stay in step')
                 check(bat in pg.locator('#app3 #sCube').inner_text(), f'{name}: battery shows')
+                if kind in ('qiyi', 'moyu32'):
+                    # two lost messages: the next one repeats them, so nothing is missed
+                    pg.evaluate("() => { __fakeCube.drop = 2; return __fakeCube.turn(\"B R' U\", 100); }"); time.sleep(0.6)
+                    check(st(pg) == ONE(pg, "R U F' D2 L B R' U"), f'{name}: dropped messages are recovered')
+                if kind == 'qiyi':
+                    acks = pg.evaluate("() => __fakeCube.dev().acks")
+                    check(acks and acks[0][0] == 2 and any(a[0] == 3 for a in acks), f'QiYi gets acknowledgements that repeat the opcode and time: {acks[:3]}')
                 check(not ctx.errors, f'{name} page errors: {ctx.errors}'); ctx.close()
+            # the link drops: the page reconnects on its own and carries on
+            ctx = r.context(); ctx.add_init_script(fake); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.5)
+            visible(pg, '#sEntry [data-en="cube"]').click(); time.sleep(0.3); connect(pg, 'sCube')
+            pg.evaluate("() => __fakeCube.turn('R U', 100)"); time.sleep(0.3)
+            pg.evaluate("() => __fakeCube.lose()"); time.sleep(0.2)
+            check('Reconnecting' in pg.locator('#app3 #sCube').inner_text(), 'a dropped link says it is reconnecting')
+            pg.wait_for_function("() => !!document.querySelector('#app3 #sCube .cbdot.on') && !/Reconnecting/.test(document.querySelector('#app3 #sCube').textContent)", timeout=8000)
+            check(pg.evaluate("() => CubeLab.smartCube.connected"), 'and it comes back on its own')
+            # cube check: R U R' U' then back passes and offers a report that it works; the wrong turns fail and offer a problem report
+            visible(pg, '#sCube [data-sc="solved"]').click(); time.sleep(0.2)
+            visible(pg, '#sCube [data-sc="check"]').click(); time.sleep(0.2)
+            pg.evaluate("() => __fakeCube.turn(\"R U R' U'\", 100)"); time.sleep(0.5)
+            check('step 2 of 2' in pg.locator('#app3 #sCube').inner_text(), 'the check moves on after R U R\' U\'')
+            pg.evaluate("() => __fakeCube.turn(\"U R U' R'\", 100)"); time.sleep(2)
+            txt = pg.locator('#app3 #sCube').inner_text(); href = pg.locator('#app3 #sCube a[data-sc="gh"]').get_attribute('href')
+            check('passed' in txt and href.startswith('https://github.com/BennettGarfinkel/cube-lab/issues/new?title=Smart%20cube%20works'), f'the check passes and links a report: {txt[:200]} {href[:120]}')
+            body = pg.evaluate("h => new URL(h).searchParams.get('body')", href)
+            check('GANicV2_1234 (GAN, GAN Gen3)' in body and 'Log:' in body and 'AB:12:34:56:xx:xx' in body and '78:9A' not in body, f'the report has the cube, protocol and log, and hides half the address: {body[:300]}')
+            visible(pg, '#sCube [data-sc="ckagain"]').click(); time.sleep(0.2)
+            pg.evaluate("() => __fakeCube.turn(\"R U R U\", 100)"); time.sleep(0.5)
+            check('instead of' in pg.locator('#app3 #sCube').inner_text() and pg.locator('#app3 #sCube a[data-sc="gh"]').get_attribute('href').find('Smart%20cube%20problem') > 0, 'wrong turns fail the check and offer a problem report')
+            visible(pg, '#sCube [data-sc="ckoff"]').click(); time.sleep(0.2)
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+            # Chrome on Linux and ChromeOS can't read the address from the cube: the page asks before connecting, then remembers it
+            ctx = r.context(); ctx.add_init_script("window.__fakeCube = {platform:'Linux'};" + fake)
+            pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.5)
+            visible(pg, '#sEntry [data-en="cube"]').click(); time.sleep(0.3); visible(pg, '#sCube [data-sc="on"]').click()
+            pg.wait_for_selector('#app3 #sCube .cbmac input', timeout=8000)
+            pg.locator('#app3 #sCube .cbmac input').fill('ab:12:34:56:78:9a'); visible(pg, '#sCube [data-sc="mac"]').click()
+            pg.wait_for_function("() => !!document.querySelector('#app3 #sCube .cbdot.on')", timeout=8000)
+            pg.evaluate("() => __fakeCube.turn('R', 100)")
+            try: pg.wait_for_function("() => (JSON.parse(localStorage.getItem('cube-lab-macs')) || {})['GANicV2_1234'] === 'AB:12:34:56:78:9A'", timeout=5000); ok = True
+            except Exception: ok = False
+            check(ok, f"the typed address works and is remembered: {pg.evaluate('localStorage.getItem(\"cube-lab-macs\")')} {pg.locator('#app3 #sCube').inner_text()[:200]}")
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+            # a cube Cube Lab can't talk to: the message comes with a report button carrying the log
+            ctx = r.context(); ctx.add_init_script("window.__fakeCube = {kind:'gan3', name:'GAN-Mystery9', svc:'0000fff0-0000-1000-8000-00805f9b34fb', mac:'AB:12:34:56:78:9A', adv:true};" + fake)
+            pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.5)
+            visible(pg, '#sEntry [data-en="cube"]').click(); time.sleep(0.3); visible(pg, '#sCube [data-sc="on"]').click(); time.sleep(1.5)
+            txt = pg.locator('#app3 #sCube').inner_text()
+            check("isn't one Cube Lab can talk to" in txt and pg.locator('#app3 #sCube a[data-sc="gh"]').count() == 1, f'an unknown cube offers a report: {txt[:300]}')
+            ctx.close()
             # a full solve in Cube mode: follow the scramble, the first turn starts the clock, solved stops it, splits and a replay
             SOL = "F2 R U R' R U R' U R U2 R' R U R' U' R' F R2 U' R' U' R U R' F'"   # cross, F2L pair, Sune, T perm
             ctx = r.context(); ctx.add_init_script(fake); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
@@ -779,7 +834,13 @@ def main():
             pg.keyboard.press('Escape'); time.sleep(0.3)
             # straight from F2L to PLL marks the OLL skip on its own
             visible(pg, '#sList [data-sopen="0"]').click(); time.sleep(0.3); visible(pg, '#sList [data-sredo="0"]').click(); time.sleep(0.4)
-            pg.evaluate("s => __fakeCube.turn(s, 90)", scr2); time.sleep(0.6); pg.evaluate("s => __fakeCube.turn(s, 150)", SOL2); time.sleep(1.2)
+            # held another way this time (green on top): the scramble is still followed and still counts
+            HOLD = "{U:'F', F:'D', D:'B', B:'U', R:'R', L:'L'}"
+            pg.evaluate(f"s => __fakeCube.turnHeld(s.split(' ').slice(0, 6).join(' '), 90, {HOLD})", scr2); time.sleep(0.5)
+            check(pg.locator('#app3 #sScr .cbscr .done').count() >= 5, f"a scramble done holding the cube another way is checked off: {pg.locator('#app3 #sScr').inner_text()}")
+            pg.evaluate(f"s => __fakeCube.turnHeld(s.split(' ').slice(6).join(' '), 90, {HOLD})", scr2); time.sleep(0.6)
+            check(pg.locator('#app3 #sBox.ready').count() == 1, 'and it is ready for the first turn')
+            pg.evaluate(f"s => __fakeCube.turnHeld(s, 150, {HOLD})", SOL2); time.sleep(1.2)
             x2 = json.loads(pg.evaluate("localStorage.getItem('cube-lab-333-v1')"))['sessions'][0]['solves'][-1]
             check(len(x2) >= 6 and x2[5] == 4 and x2[4][1] == x2[4][2], f'OLL skip found: {x2[4:]}')
             # the AES-128 inside matches the FIPS-197 test vector, and QiYi's checksum matches CRC-16/MODBUS
@@ -804,9 +865,11 @@ def main():
             connect(pg, 'tCube')
             pg.wait_for_function("() => (document.querySelector('#app3 #tHold code')||{}).textContent", timeout=20000)
             setup = pg.evaluate("document.querySelector('#app3 #tScr').textContent.trim()"); alg = pg.evaluate("document.querySelector('#app3 #tHold code').textContent.trim()")
-            pg.evaluate("s => __fakeCube.turnHeld(s, 80)", setup); time.sleep(0.6)
+            nset = len(pg.evaluate("s => __fakeCube.held(s)", setup).split())
+            pg.evaluate("s => __fakeCube.turnHeld(s, 80)", setup); time.sleep(0.3 + 0.08 * nset)
             check(pg.locator('#app3 #tBox.ready').count() == 1 and pg.locator('#app3 #tBox.running').count() == 0, f'the case on the cube readies the clock without starting it (setup {setup})')
-            time.sleep(0.5); pg.evaluate("s => __fakeCube.turnHeld(s, 110)", alg); time.sleep(1)
+            time.sleep(0.5); nalg = pg.evaluate("s => { const h = __fakeCube.hold, n = __fakeCube.held(s).split(' ').length; __fakeCube.hold = h; return n; }", alg)
+            pg.evaluate("s => __fakeCube.turnHeld(s, 110, __fakeCube.hold)", alg); time.sleep(0.5 + 0.11 * nalg)
             res = pg.locator('#app3 #tResult').inner_text()
             check(pg.locator('#app3 #tBox.running').count() == 0 and 'EXECUTION' in res.upper(), f'doing the alg stops it and shows execution ({alg}): {res[:300]!r}')
             got = json.loads(pg.evaluate("localStorage.getItem('cube-lab-333-v1')"))['times']
