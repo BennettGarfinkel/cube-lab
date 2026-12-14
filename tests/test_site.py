@@ -778,6 +778,29 @@ def main():
             check('X-cross' in res and 'pair' in res, f'X-cross result shows the best X-cross and its pair: {res[:200]}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_2x2_sets():
+            out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_2x2sets.js')], capture_output=True, text=True, check=True).stdout)
+            check(out['n'] == {'TCLL+': 43, 'TCLL-': 43, 'LEG-1': 43} and not out['bad'], f'2x2 extra sets: {out}')
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '2')
+            pg.goto(site.url + '#learn'); time.sleep(0.8)
+            check(pg.locator('#app2 [data-g="TCLL+"]').count() == 0, 'TCLL is hidden until it is turned on')
+            pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gTCLL').check(); visible(pg, '#gLEG').check(); time.sleep(0.4)
+            pg.goto(site.url + '#learn'); time.sleep(0.8)
+            for g in ['TCLL+', 'TCLL-', 'LEG-1']:
+                visible(pg, f'#app2 #groups [data-g="{g}"], #app2 #learnGroup [data-g="{g}"]').click(); time.sleep(0.6)
+                check(pg.locator('#app2 #learnSets .case').count() == 43, f'{g} shows 43 cases')
+            pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cll-lab-v1')); d.prefs.tKind = 'alg'; d.prefs.tG = ['TCLL+','TCLL-']; d.prefs.tSel = []; localStorage.setItem('cll-lab-v1', JSON.stringify(d)); }")
+            pg.reload(); time.sleep(1.2); pg.goto(site.url + '#timer'); time.sleep(1.5)
+            names = set()
+            for _ in range(8):
+                pg.wait_for_function("() => /TCLL/.test((document.querySelector('#app2 #tHold')||{}).textContent || '')", timeout=20000)
+                names.add(pg.evaluate("document.querySelector('#app2 #tHold').textContent.split('then')[0]")); pg.keyboard.press('n'); time.sleep(0.3)
+            check(len(names) >= 4, f'the Drill moves through TCLL cases: {names}')
+            # turning a set off hides it again but keeps progress
+            pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gLEG').uncheck(); time.sleep(0.4); pg.goto(site.url + '#learn'); time.sleep(0.6)
+            check(pg.locator('#app2 [data-g="LEG-1"]').count() == 0, 'LEG-1 hides again when turned off')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_smartcube():
             # Smart cubes (Beta), against a pretend cube that speaks the real Bluetooth protocols (tests/fakecube.js)
             fake = open(os.path.join(ROOT, 'tests', 'fakecube.js')).read()
@@ -1202,7 +1225,7 @@ def main():
             check(s27 and d3['status'].get('2LK-CO-sune') == s27 and d2['status'].get('ORT-OLL-1') == s27, f"linked statuses restored: {s27}, {d3['status'].get('2LK-CO-sune')}, {d2['status'].get('ORT-OLL-1')}")
             check(not ctx2.errors, f'page errors: {ctx2.errors}'); ctx2.close()
 
-        for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l),
+        for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
                          ('drill results keep the scramble, N works in every mode', t_drill_scramble), ('long notes clamp on Learn cards', t_notes_clamp),
