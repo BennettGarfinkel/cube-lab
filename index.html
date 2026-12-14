@@ -506,6 +506,13 @@ body.focus .stage .timer{border-top-color:transparent}
 .lastscr{display:flex;flex-direction:column;gap:6px}
 .lastscr code{font-family:var(--f-mono);font-size:15px;font-weight:600;word-spacing:4px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 /* undo toast, solve details, keyboard hints */
+.totop{position:fixed;right:max(16px, env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:39;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.12);display:grid;place-items:center;cursor:pointer;opacity:0;transform:translateY(8px);pointer-events:none}
+.totop.on{opacity:1;transform:none;pointer-events:auto}
+.totop svg{width:18px;height:18px}
+body.focus .totop{opacity:0;pointer-events:none}
+body:has(> .toast:not([hidden]), > .upd:not([hidden])) .totop{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+.totop{transition:opacity .2s,transform .2s,bottom .2s}
+@media (prefers-reduced-motion:reduce){.totop{transition:none}}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:14px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
 .toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toast button{border:0;background:color-mix(in srgb,var(--bg) 18%,transparent);color:var(--bg);font-weight:700;border-radius:8px;padding:6px 12px}
@@ -8758,6 +8765,19 @@ CubeLab.register('m', {exportData:()=>JSON.parse(JSON.stringify(D)), importData,
     else if (saw(build)) { msg.textContent = 'New version downloaded.'; msg.classList.add('ok'); }
     else { msg.textContent = "You're on the newest version."; msg.classList.add('ok'); }
   });
+})();
+</script>
+<button class="totop" id="toTop" type="button" aria-label="Back to top" title="Back to top" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<script>
+// back to top: fades in once you've scrolled about a screen down, on any page
+(() => {
+  const b = document.getElementById('toTop'); let on = false, tick = false;
+  const upd = () => { tick = false; const want = scrollY > innerHeight * 0.9;
+    if (want !== on){ on = want; b.classList.toggle('on', on); b.tabIndex = on ? 0 : -1; } };
+  addEventListener('scroll', () => { if (!tick){ tick = true; requestAnimationFrame(upd); } }, {passive:true});
+  addEventListener('resize', upd, {passive:true});
+  b.addEventListener('click', () => { const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('noanim');
+    scrollTo({top:0, behavior: still ? 'auto' : 'smooth'}); b.blur(); });
 })();
 </script>
 </body>
