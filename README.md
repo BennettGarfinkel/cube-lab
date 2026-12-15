@@ -9,7 +9,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - Learn every CLL, EG-1, EG-2, and Ortega case. Each case has a diagram, a recognition tip, alternate algorithms, and a 3D cube that plays the algorithm.
 - Mark each case as new, learning, learned, or mastered, and pick the algorithm you use. After timed solves, Cube Lab suggests moving a case up (or back down) when your times support it.
 - Flashcards for recognition, either self-graded or timed, as a diagram or a 3D cube you turn.
-- Case timer with three modes. Scramble times a real scramble into the case, Alg only times the algorithm from a short setup, and Attack times every algorithm in your chosen sets back to back.
+- Case timer with three modes. Scramble times a real scramble into the case, Alg only times the algorithm from a short setup, and Attack times every algorithm in your chosen sets back to back. The list fills the screen while the clock runs, and you can scroll it without stopping the clock.
 - First side practice times a random scramble through the first face or layer and then shows the shortest one. Your times are listed with their scrambles and shortest solutions, so you can replay or delete any of them.
 - One-look drill for reading the case before you start.
 
@@ -44,7 +44,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - More than one alg per case (Settings, for advanced cubers): tap Also on any other alg you use, often for a different angle, or type one and tap Add as another. The case timer's Alg only and Attack modes shuffle through all your algs for a case, setting the case up from the angle each alg is for (great for U perms you do from different sides), and the result shows which alg it was. Times are kept for each alg. Cards show all your algs in the answer. The others also count as algs you know for parts and suggestions, and they're included in backups.
 - Linked statuses: cases that are the very same case in two places move together. 3x3 OCLL, the 2-look corner cases and the 2x2's Ortega OLL share a status, and so do the U, H and Z perms and the 2-look edge cases. Mark one learned and the others follow, keeping the same learned date.
 - Once a case is mastered, its hint line and Suggested tag are hidden.
-- Learn has a search box: type a number, a name like Mounted fish, a set or a few moves to find a case.
+- Learn has a search box: type a number, a name like T perm or Mounted fish, a set or a few moves to find a case. Matches in other groups are listed under the open one.
 - Learn cards show at a glance which algs you've learned are inside each case's alg (for example, Has Shoelaces), or which alternate has them. Names come from the puzzle you're on first, and in Show parts the algs you know are marked.
 - Suggested alts: when a listed alg is mostly made of algs you've learned (in either puzzle), it gets a Suggested tag, and a weak case's tip points to it first. For example, once Shoelaces is learned, Spotted chameleon suggests S' (Shoelaces) U S.
 - Status filters in the case timer, flashcards, and recognition drill, so you can train any mix of unlearned, learning, learned, and mastered cases.

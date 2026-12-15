@@ -99,7 +99,7 @@ class Runner:
         self.results = []
 
     def context(self, **kw):
-        ctx = self.browser.new_context(viewport={'width': 390, 'height': 844}, **kw)
+        ctx = self.browser.new_context(**{'viewport': {'width': 390, 'height': 844}, **kw})
         ctx.errors = []
         return ctx
 
@@ -1225,6 +1225,48 @@ def main():
             check(s27 and d3['status'].get('2LK-CO-sune') == s27 and d2['status'].get('ORT-OLL-1') == s27, f"linked statuses restored: {s27}, {d3['status'].get('2LK-CO-sune')}, {d2['status'].get('ORT-OLL-1')}")
             check(not ctx2.errors, f'page errors: {ctx2.errors}'); ctx2.close()
 
+        def t_review():
+            def ids(pg, app, q):
+                visible(pg, f'{app} #learnQ').fill(q); time.sleep(0.3)
+                return pg.evaluate("a => [...document.querySelectorAll(a + ' .case')].filter(e => e.offsetParent).map(e => e.dataset.id)", app)
+            ctx = r.context(viewport={'width': 1280, 'height': 609}); pg = r.page(ctx, site.url)
+            # Cards start from CLL until a case in another group is started
+            check(pg.evaluate("document.querySelector('#app2 #cardSummary').textContent").startswith('CLL'), '2x2 cards start from CLL')
+            check(ids(pg, '#app2', 'sune 1') == ['CLL-Sune-1', 'EG1-Sune-1', 'EG2-Sune-1'], '2x2 search: sune 1')
+            open_puzzle(pg, '3')
+            for q, want in [('t perm', ['PLL-T']), ('tperm', ['PLL-T']), ('J perm', ['PLL-Ja', 'PLL-Jb']), ('oll 27', ['OLL-27']), ('OLL27', ['OLL-27']), ('f2l 1', ['F2L-1']), ('zzz', [])]:
+                got = ids(pg, '#app3', q); check(got == want, f'search {q}: {got}')
+            check('PLL-T' in ids(pg, '#app3', "R U R' U' R' F"), 'search by moves'); ids(pg, '#app3', '')
+            # a new tab opens at its top
+            pg.evaluate('scrollTo(0, 1500)'); time.sleep(0.3); pg.locator('#app3 nav.tabs a[href="#timer"]').click(); time.sleep(0.8)
+            check(pg.evaluate('scrollY') == 0, 'Drill opens at the top')
+            # the flashcard's buttons are in view on a short laptop window
+            pg.goto(site.url + '#cards'); time.sleep(0.8); visible(pg, '#app3 [data-g="show"]').click(); time.sleep(1.2)
+            check(pg.evaluate("document.querySelector('#app3 [data-g=\"h\"]').getBoundingClientRect().bottom <= innerHeight && scrollY === 0"), 'Got it is in view')
+            # Settings stays open through every puzzle, and Done closes it everywhere
+            view = "() => [...document.querySelectorAll('section.view')].find(e => e.offsetParent).id"
+            visible(pg, '#app3 #gearBtn').click(); time.sleep(0.4); open_puzzle(pg, 'm'); check(pg.evaluate(view) == 'v-mprefs', 'Settings to More')
+            open_puzzle(pg, '2'); check(pg.evaluate(view) == 'v-prefs', 'More settings to 2x2'); open_puzzle(pg, 'm'); visible(pg, '#mSetDone').click(); time.sleep(0.3); open_puzzle(pg, '3')
+            check(pg.evaluate(view) == 'v-cards' or pg.evaluate(view) == 'v-learn', f'Done in More closes Settings: {pg.evaluate(view)}')
+            # typed times in More
+            open_puzzle(pg, 'm'); visible(pg, '[data-men="type"]').click(); box = visible(pg, '#mTypeIn')
+            for t in ['4512', 'abc', '10523+', 'DNF']: box.fill(t); box.press('Enter'); time.sleep(0.3)
+            got = pg.evaluate("JSON.parse(localStorage.getItem('cube-lab-more-v1')).events['444'].sessions[0].solves.map(x => x.slice(0, 2))")
+            check(got == [[45120, 0], [65230, 1], [0, 2]], f'typed times in More: {got}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+            # Attack on a phone: the list scrolls and touching it doesn't stop the clock; touching the clock does
+            ctx = r.context(viewport={'width': 390, 'height': 760}, has_touch=True, is_mobile=True); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            pg.goto(site.url + '#timer'); time.sleep(0.8); visible(pg, '#app3 [data-tk="atk"]').click(); time.sleep(0.5)
+            pg.keyboard.down('Space'); time.sleep(0.6); pg.keyboard.up('Space'); time.sleep(0.6)
+            cdp = ctx.new_cdp_session(pg) if hasattr(ctx, 'new_cdp_session') else pg.context.new_cdp_session(pg)
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': 200, 'y': 400}]})
+            for y in range(380, 100, -20): cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': 200, 'y': y}]}); time.sleep(0.02)
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); time.sleep(0.4)
+            check(pg.evaluate("document.querySelector('#app3 #tBox').classList.contains('running') && document.querySelector('#app3 .atklist').scrollTop > 50"), 'Attack list scrolls while the clock runs')
+            pg.touchscreen.tap(195, 700); time.sleep(0.5)
+            check(pg.evaluate("!document.body.classList.contains('atkrun') && !document.querySelector('#app3 #tResult').hidden"), 'tapping the clock stops Attack')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
@@ -1247,7 +1289,8 @@ def main():
                          ('linked statuses: OCLL, 2-look and Ortega move together', t_linked),
                          ('backup keeps Also algs, switches, custom algs and linked statuses', t_backup_new),
                          ('sweep: full sessions carry on, csTimer imports skip repeats, More import, consistency, held timer, small phones', t_sweep),
-                         ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube)]:
+                         ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),
+                         ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()
