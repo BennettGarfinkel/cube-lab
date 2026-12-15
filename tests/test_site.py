@@ -91,6 +91,15 @@ SNAP = """() => JSON.stringify(['cll-lab-v1','cube-lab-333-v1'].map(k => { const
   return ['status','times','recog','notes','cards','custom','cstat','prac','algt'].map(f => d[f]).concat([(d.sessions||[]).map(s => [s.name, s.solves])]); }))"""
 
 
+def snap_when_saved(pg, want, tries=25):
+    """The saved data, waiting for it to match: saving runs a moment after a restore, longer on a busy machine."""
+    for _ in range(tries):
+        got = pg.evaluate(SNAP)
+        if got == want: break
+        time.sleep(0.2)
+    return got
+
+
 class Runner:
     def __init__(self, pw):
         opts = {'args': ['--no-sandbox']}
@@ -172,7 +181,7 @@ def main():
                 c2 = r.context(); p2 = r.page(c2, site.url)
                 ok = p2.evaluate('async c => { const parts = await CubeLab.parseBackup(c); if (!parts) return false; CubeLab.restoreBackup(parts); return true; }', code)
                 check(ok, f'{label} code did not parse'); time.sleep(0.5)
-                check(p2.evaluate(SNAP) == orig, f'{label} restore did not bring back the same data')
+                check(snap_when_saved(p2, orig) == orig, f'{label} restore did not bring back the same data')
                 check(not c2.errors, f'{label} page errors: {c2.errors}'); c2.close()
             ctx.close()
 
@@ -191,7 +200,7 @@ def main():
             d2.locator('textarea:not([readonly])').fill(code.lower().replace('-', ''))
             d2.locator('#bkRestore').click(); p2.wait_for_function("() => [...document.querySelectorAll('#bkRestore')].some(b => b.offsetParent && /again/i.test(b.textContent))", timeout=20000)
             d2.locator('#bkRestore').click(); p2.wait_for_function("() => [...document.querySelectorAll('#bkMsg')].some(m => m.offsetParent && /Restored/.test(m.textContent))", timeout=20000); time.sleep(1)
-            check(p2.evaluate(SNAP) == orig, 'short code restore did not bring back the same data')
+            check(snap_when_saved(p2, orig) == orig, 'short code restore did not bring back the same data')
             d2.locator('textarea:not([readonly])').fill('ZZZ-ZZZ'); d2.locator('#bkRestore').click(); time.sleep(1.5)
             check('24 hours' in d2.locator('#bkMsg').text_content(), 'unknown code should explain that codes run out')
             check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
@@ -208,7 +217,7 @@ def main():
             d2.locator('.bkOpen').set_input_files(path); time.sleep(1.5)
             d2.locator('#bkRestore').click(); time.sleep(1)
             check('Restored' in d2.locator('#bkMsg').text_content(), 'file restore message')
-            check(p2.evaluate(SNAP) == orig, 'file restore did not bring back the same data')
+            check(snap_when_saved(p2, orig) == orig, 'file restore did not bring back the same data')
             ctx.close(); c2.close()
 
         def t_updates():
@@ -440,7 +449,7 @@ def main():
             code = pg.evaluate('CubeLab.backupCode()')
             c2 = r.context(); p2 = r.page(c2, site.url)
             p2.evaluate('async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))', code); time.sleep(0.6)
-            got2 = p2.evaluate(SNAP)
+            got2 = snap_when_saved(p2, orig)
             if got2 != orig:
                 a, b2 = json.loads(orig), json.loads(got2)
                 for pi in range(2):
@@ -568,7 +577,7 @@ def main():
             code = pg.evaluate('CubeLab.backupCode()')
             c2 = r.context(); p2 = r.page(c2, site.url)
             p2.evaluate('async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))', code); time.sleep(0.6)
-            got2 = p2.evaluate(SNAP)
+            got2 = snap_when_saved(p2, orig)
             if got2 != orig:
                 a, b2 = json.loads(orig), json.loads(got2)
                 for pi in range(len(a)):
@@ -1269,7 +1278,8 @@ def main():
 
         def t_reset():
             ctx = r.context(); pg = r.page(ctx, site.url)
-            get = lambda: {k: json.loads(pg.evaluate("k => localStorage.getItem(k)", k)) for k in ['cll-lab-v1', 'cube-lab-333-v1', 'cube-lab-more-v1']}
+            # pagehide makes the page save right away
+            get = lambda: pg.evaluate("() => { window.dispatchEvent(new Event('pagehide')); }") or {k: json.loads(pg.evaluate("k => localStorage.getItem(k)", k)) for k in ['cll-lab-v1', 'cube-lab-333-v1', 'cube-lab-more-v1']}
             now = int(time.time()) - 500
             pg.evaluate("""now => { const ss = n => [{id:'s1', name:'Mine', solves:Array.from({length:n}, (_, i) => [5000 + i, 0, now, "R U R'"])}];
               const two = {'2': {status:{'CLL-Sune-1':'learned', 'ORT-OLL-1':'learned'}, notes:{'CLL-Sune-1':'hi'}, sessions:ss(3), cur:'s1', prefs:{theme:'dark', insp:true, tcll:true}}};
