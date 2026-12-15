@@ -1267,6 +1267,41 @@ def main():
             check(pg.evaluate("!document.body.classList.contains('atkrun') && !document.querySelector('#app3 #tResult').hidden"), 'tapping the clock stops Attack')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_reset():
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            get = lambda: {k: json.loads(pg.evaluate("k => localStorage.getItem(k)", k)) for k in ['cll-lab-v1', 'cube-lab-333-v1', 'cube-lab-more-v1']}
+            now = int(time.time()) - 500
+            pg.evaluate("""now => { const ss = n => [{id:'s1', name:'Mine', solves:Array.from({length:n}, (_, i) => [5000 + i, 0, now, "R U R'"])}];
+              const two = {'2': {status:{'CLL-Sune-1':'learned', 'ORT-OLL-1':'learned'}, notes:{'CLL-Sune-1':'hi'}, sessions:ss(3), cur:'s1', prefs:{theme:'dark', insp:true, tcll:true}}};
+              CubeLab.restoreBackup({'3': {status:{'PLL-T':'mastered'}, times:{'PLL-T':[1.5, 1.6]}, sessions:ss(4), cur:'s1', prefs:{theme:'dark', insp:true, zbll:true, goals:{s1:9000}}},
+                'm': {ev:'555', events:{'555':{sessions:ss(5), cur:'s1'}}, prefs:{theme:'dark', insp:true}}}); CubeLab.restoreBackup(two); }""", now); time.sleep(0.8)
+            open_puzzle(pg, '3'); pg.evaluate("location.hash = 'prefs'"); time.sleep(0.5); before = get()
+            check(before['cube-lab-333-v1']['status'].get('OLL-27') == 'learned' and before['cll-lab-v1']['status'].get('ORT-OLL-1') == 'learned', 'linked cases start learned in both')
+            visible(pg, '#app3 .rsBox > summary').click(); time.sleep(0.3)
+            what = pg.locator('#app3 .rsWhat').inner_text()
+            check('4 solves' in what and 'learned case' in what and '2 drill times' in what, f'says what goes: {what}')
+            go = pg.locator('#app3 .rsGo'); go.click(); time.sleep(0.2)
+            check(get()['cube-lab-333-v1']['status'] == before['cube-lab-333-v1']['status'] and 'again' in go.inner_text(), 'one tap erases nothing')
+            pg.locator('#app3 [data-rs="all"]').click(); check('again' not in go.inner_text(), 'picking something else starts over'); pg.locator('#app3 [data-rs="3"]').click()
+            go.click(); go.click(); time.sleep(0.7); a = get()
+            check(not a['cube-lab-333-v1']['status'] and not a['cube-lab-333-v1']['times'] and sum(len(x['solves']) for x in a['cube-lab-333-v1']['sessions']) == 0, '3x3 is empty')
+            p3 = a['cube-lab-333-v1']['prefs']; check(p3['theme'] == 'dark' and p3['insp'] and p3['zbll'] and 'goals' not in p3, f'settings stay: {p3}')
+            check(a['cll-lab-v1']['status'] == before['cll-lab-v1']['status'] and a['cube-lab-more-v1']['events'] == before['cube-lab-more-v1']['events'], 'the 2x2 and More are untouched')
+            check(go.is_disabled(), 'nothing left to reset')
+            pg.locator('.toast button').click(); time.sleep(0.7); a = get()
+            check(a['cube-lab-333-v1']['status'] == before['cube-lab-333-v1']['status'] and a['cube-lab-333-v1']['sessions'] == before['cube-lab-333-v1']['sessions'] and a['cube-lab-333-v1']['lrn'] == before['cube-lab-333-v1']['lrn'], 'Undo puts the 3x3 back')
+            check(a['cll-lab-v1']['status'] == before['cll-lab-v1']['status'], 'Undo leaves the 2x2 alone')
+            # after reloading, the 2x2's linked cases don't bring 3x3 statuses back, and stay learned themselves
+            go.click(); go.click(); time.sleep(0.7); pg.reload(); time.sleep(1.2); a = get()
+            check(not a['cube-lab-333-v1']['status'], f"still empty after a reload: {a['cube-lab-333-v1']['status']}"); check(a['cll-lab-v1']['status'].get('ORT-OLL-1') == 'learned', 'the 2x2 keeps its linked case')
+            # everything, from More
+            open_puzzle(pg, 'm'); visible(pg, '#appM .rsBox > summary').click(); time.sleep(0.3); check('5 solves' in pg.locator('#appM .rsWhat').inner_text(), 'More counts its solves')
+            pg.locator('#appM [data-rs="all"]').click(); g = pg.locator('#appM .rsGo'); g.click(); g.click(); time.sleep(0.7); a = get()
+            check(not a['cll-lab-v1']['status'] and not a['cll-lab-v1']['notes'] and not any(x['solves'] for e in a['cube-lab-more-v1']['events'].values() for x in e['sessions']), 'everything is empty')
+            pg.locator('.toast button').click(); time.sleep(0.7); a = get()
+            check(a['cll-lab-v1']['notes'] == {'CLL-Sune-1': 'hi'} and len(a['cube-lab-more-v1']['events']['555']['sessions'][0]['solves']) == 5, 'Undo puts everything back')
+            check(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'fits a phone'); check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
@@ -1290,7 +1325,8 @@ def main():
                          ('backup keeps Also algs, switches, custom algs and linked statuses', t_backup_new),
                          ('sweep: full sessions carry on, csTimer imports skip repeats, More import, consistency, held timer, small phones', t_sweep),
                          ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),
-                         ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review)]:
+                         ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review),
+                         ('reset data: counts, two taps, settings kept, linked cases, undo', t_reset)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()

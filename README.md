@@ -50,6 +50,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - Status filters in the case timer, flashcards, and recognition drill, so you can train any mix of unlearned, learning, learned, and mastered cases.
 - Color neutral mode, which uses every color in case scrambles and practice modes.
 - Backup and restore that moves all of your progress to another device: a 6-character code that lasts 24 hours, a backup file to send by AirDrop or Messages, or a full code to copy (the file and full code work offline).
+- Reset data, in Settings: start the 2x2, the 3x3, More or everything over on this device. It says what will be erased, takes two taps, and can be undone for 10 seconds. Settings are kept, and resetting one puzzle never changes another.
 - Import from and export to csTimer. Sessions typed as other events aren't ticked, and importing the same file again only adds solves that aren't already here.
 - Dark mode.
 
