@@ -1091,6 +1091,7 @@ window.CubeLabHost = {
     <div class="stage">
       <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading sk" role="status">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p><details id="tPrevWrap" hidden><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="seg sm" id="tPrevView" role="group" aria-label="Show the cube as"></div><div class="netwrap" id="tPrev" style="width:100%"></div></div></details></div>
       <div class="timer" id="tBox" role="button" tabindex="0" aria-label="Start or stop the timer"><div class="t" id="tTime">0.00</div><div class="hint" id="tHint">Hold, then let go to start</div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
+      <div class="typebox" id="tTypeBox" hidden><label class="label" for="tTypeIn">Type your time</label><div class="row"><input id="tTypeIn" class="textin mono" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123 = 1.23"><button class="btn sm" id="tTypeGo">Add</button></div><p class="stats" id="tTypeMsg" aria-live="polite">Digits only: 123 is 1.23, 1234 is 12.34. Add + for a +2, or type DNF.</p></div>
     </div>
     <div class="card" id="tResult" hidden></div>
     <div class="panel" id="tRecent"><div class="row" style="justify-content:space-between"><span class="label">Recent solves</span><span class="stats" id="tAvg"></span></div><div class="hist" id="tHist"></div></div>
@@ -1109,7 +1110,7 @@ window.CubeLabHost = {
   </section>
 
   <section class="view" id="v-solve" hidden>
-    <div class="vhead"><div class="ttl"><h2>Solve</h2><button class="qbtn" data-help="solve" aria-label="How this tab works">?</button></div><div class="row" style="gap:8px"><div class="seg sm" id="sEntry" role="group" aria-label="How to record times"></div><select id="sSess" aria-label="Session"></select></div></div>
+    <div class="vhead"><div class="ttl"><h2>Solve</h2><button class="qbtn" data-help="solve" aria-label="How this tab works">?</button></div><div class="row" style="gap:8px"><select id="sSess" aria-label="Session"></select></div></div>
     <details class="drawer" id="sSettings"><summary><span class="dlabel">Session</span><span class="dsum" id="sSummary"></span></summary>
       <div class="dbody">
         <div class="dgroup"><span class="label">Type</span><div class="seg" id="sType" role="group" aria-label="Session type" style="align-self:flex-start"></div><span class="stats" id="sTypeNote"></span></div>
@@ -1175,6 +1176,7 @@ window.CubeLabHost = {
     <div class="vhead"><h2>Settings</h2><button class="btn alt sm" id="setDone">Done</button></div>
     <div class="setgroup">
       <span class="glabel">Practice</span><span class="stats">These settings apply to both the 2x2 and the 3x3.</span>
+      <div class="srow"><span class="slabel">How to record times</span><div class="seg" id="gEntry" role="group" aria-label="How to record times" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="gEntryNote" aria-live="polite"></span></div>
       <div class="srow"><label class="check"><input type="checkbox" class="cnBox"> Color neutral</label><span class="stats">Case timer and One-look put a random color on the bottom.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="sInsp"> 15-second inspection</label><span class="stats" id="sInspNote">For practice solves. Competition sessions always use it.</span></div>
       <div class="srow"><span class="slabel">Solve scramble type</span><div class="seg" id="sMethod" role="group" aria-label="Which method scrambles are built for" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="sMethodNote"></span></div>
@@ -1350,6 +1352,7 @@ window.CubeLabHost = {
     <div class="stage">
       <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading sk" role="status">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p><details id="tPrevWrap" hidden><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="netwrap" id="tPrev" style="width:100%"></div></div></details></div>
       <div class="timer" id="tBox" role="button" tabindex="0" aria-label="Start or stop the timer"><div class="t" id="tTime">0.00</div><div class="hint" id="tHint">Hold, then let go to start</div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
+      <div class="typebox" id="tTypeBox" hidden><label class="label" for="tTypeIn3">Type your time</label><div class="row"><input id="tTypeIn3" class="textin mono" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123 = 1.23"><button class="btn sm" id="tTypeGo">Add</button></div><p class="stats" id="tTypeMsg" aria-live="polite">Digits only: 123 is 1.23, 1234 is 12.34. Add + for a +2, or type DNF.</p></div>
       <div class="cubehost" id="tCube" hidden></div>
     </div>
     <div class="card" id="tResult" hidden></div>
@@ -1369,7 +1372,7 @@ window.CubeLabHost = {
   </section>
 
   <section class="view" id="v-solve" hidden>
-    <div class="vhead"><div class="ttl"><h2>Solve</h2><button class="qbtn" data-help="solve" aria-label="How this tab works">?</button></div><div class="row" style="gap:8px"><div class="seg sm" id="sEntry" role="group" aria-label="How to record times"></div><select id="sSess" aria-label="Session"></select></div></div>
+    <div class="vhead"><div class="ttl"><h2>Solve</h2><button class="qbtn" data-help="solve" aria-label="How this tab works">?</button></div><div class="row" style="gap:8px"><select id="sSess" aria-label="Session"></select></div></div>
     <details class="drawer" id="sSettings"><summary><span class="dlabel">Session</span><span class="dsum" id="sSummary"></span></summary>
       <div class="dbody">
         <div class="dgroup"><span class="label">Type</span><div class="seg" id="sType" role="group" aria-label="Session type" style="align-self:flex-start"></div><span class="stats" id="sTypeNote"></span></div>
@@ -1439,11 +1442,13 @@ window.CubeLabHost = {
     <div class="vhead"><h2>Settings</h2><button class="btn alt sm" id="setDone">Done</button></div>
     <div class="setgroup">
       <span class="glabel">Practice</span><span class="stats">These settings apply to both the 2x2 and the 3x3.</span>
+      <div class="srow"><span class="slabel">How to record times</span><div class="seg" id="gEntry" role="group" aria-label="How to record times" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="gEntryNote" aria-live="polite"></span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gCN"> Color neutral</label><span class="stats">Any color can be the cross. Drills, flashcards and auto solve all follow it.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="sInsp"> 15-second inspection</label><span class="stats" id="sInspNote">For practice solves. Competition sessions always use it.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gAlerts"> Inspection calls at 8 and 12 seconds</label><span class="stats">A beep and a vibration at 8 and 12 seconds, like a judge. Needs inspection on; competition sessions always call.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gHideT"> Hide the time while solving</label><span class="stats">The timer shows Solving until you stop it, so the clock can't rush you. Inspection still counts down.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gWake"> Keep the screen on while practicing</label></div>
+      <div class="srow" id="gSCRow" hidden><label class="check"><input type="checkbox" id="gSC"> Show the smart cube panel</label><span class="stats">The Connect smart cube panel under the Case timer. Hide it there anytime, or pick Smart cube above to always have it.</span></div>
     </div>
     <div class="setgroup">
       <span class="glabel">3x3 method</span>
@@ -1562,7 +1567,7 @@ window.CubeLabHost = {
 
   <section class="view" id="v-more">
     <div class="chips mevents" id="mEv" role="group" aria-label="Event"></div>
-    <div class="vhead"><div class="ttl"><h2 id="mTitle">4x4</h2></div><div class="row" style="gap:8px"><div class="seg sm" id="mEntry" role="group" aria-label="How to record times"></div><select id="mSess" aria-label="Session"></select></div></div>
+    <div class="vhead"><div class="ttl"><h2 id="mTitle">4x4</h2></div><div class="row" style="gap:8px"><select id="mSess" aria-label="Session"></select></div></div>
     <details class="drawer" id="mSettings"><summary><span class="dlabel">Session</span><span class="dsum" id="mSummary"></span></summary>
       <div class="dbody">
         <div class="dgroup"><span class="label">New session</span><div class="row"><button class="btn alt sm" id="mNew">Practice</button><button class="btn alt sm" id="mNewComp">Competition</button></div><span class="stats" id="mTypeNote"></span></div>
@@ -1589,6 +1594,7 @@ window.CubeLabHost = {
     <div class="vhead"><h2>Settings</h2><button class="btn alt sm" id="mSetDone">Done</button></div>
     <div class="setgroup">
       <span class="glabel">Practice</span><span class="stats">These settings apply to every puzzle.</span>
+      <div class="srow"><span class="slabel">How to record times</span><div class="seg" id="mEntry" role="group" aria-label="How to record times" style="align-self:flex-start"></div><span class="stats">Shared with the 2x2 and 3x3. Splits and Smart cube time More puzzles with the timer.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="mInsp"> 15-second inspection</label><span class="stats">For practice solves. Competition sessions always use it.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="mAlerts"> Inspection calls at 8 and 12 seconds</label><span class="stats">A beep and a vibration (where your device allows it), like a judge calling the time. Needs inspection on; competition sessions always call.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="mHideT"> Hide the time while solving</label><span class="stats">The timer shows Solving until you stop it, so the clock can't rush you. Inspection still counts down.</span></div>
@@ -1968,7 +1974,7 @@ const CubeLab = (() => {
   function watch(){ for (const r of Object.values(roots)){ r.querySelectorAll('.timer').forEach(t => timerObs.observe(t, {attributes:true, attributeFilter:['class'], attributeOldValue:true})); const sl = r.querySelector('#sLast'); if (sl) lastObs.observe(sl, {childList:true, subtree:true, characterData:true}); } }
 
   // practice settings are shared: the most recently changed value wins and is copied to the other puzzle
-  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim', 'multi', 'parts', 'hideT'];
+  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim', 'multi', 'parts', 'hideT', 'entry', 'scHide'];
   function syncShared(){ const list = Object.entries(apps); if (list.length < 2) return; const dirty = new Set();
     for (const k of SHARED){ let best = null;
       for (const [pz, a] of list){ const p = a.prefs(), t = (p.sharedT || {})[k] || 0; if (!best || t > best.t || (t === best.t && pz === cur)) best = {t, v:p[k], pz}; }
@@ -2236,6 +2242,22 @@ function parseTyped(raw){ let t = raw.trim().toLowerCase().replace(/\s+/g,''); i
   if (/^\d+$/.test(t)){ const d = t.padStart(3,'0'), cs = +d.slice(-2), sec = +d.slice(-4,-2) || 0, min = +d.slice(0,-4) || 0; if (sec >= 60 && min) return null; ms = ((min*60 + sec)*100 + cs)*10; }
   else { const m = t.match(/^(?:(\d+):)?(\d+(?:\.\d{1,3})?|\.\d{1,3})$/); if (!m) return null; const sec = parseFloat(m[2]); if (m[1] && sec >= 60) return null; ms = Math.round(((+m[1]||0)*60 + sec)*1000); }
   if (!(ms > 0) || ms > 3600000) return null; return {ms, pen}; }
+// How to record times (Settings): one choice shared by every puzzle. Where a choice can't be used, that spot uses the timer.
+const entryOpts = (splits, cube) => [['timer','Timer'], ...(splits ? [['split','Splits']] : []), ['type','Type'], ...(cube ? [['cube','Smart cube']] : [])];
+const entryOn = (opts, v) => opts.some(([k])=>k===v) ? v : 'timer';
+const entrySeg = (opts, v) => opts.map(([k,l])=>`<button aria-pressed="${entryOn(opts, v)===k}" data-en="${k}">${l}</button>`).join('');
+const ENTRY_NOTE = {timer:'Hold, then let go to start. Tap or press any key to stop.',
+  split:'Tap as each step of a solve ends, to see where your time goes. The Case timer and drills use the plain timer.',
+  type:'Type times from your own timer, on Solve, the Case timer and drills.',
+  cube:'A Bluetooth smart cube starts and stops Solve and times Case timer algs. Drills use the timer.'};
+// a typed time in the Case timer or a drill: counts like a timed one, with any +2 or DNF put on after
+function caseTyped(o){ const i = o.input, m = o.msg, v = parseTyped(i.value);
+  if (!o.ready()){ m.textContent = 'Wait for the case, then add your time.'; return; }
+  if (!v){ m.textContent = "That isn't a time. Try 123 for 1.23, 1234 for 12.34, 1.23+ for a +2, or DNF."; return; }
+  if (v.pen===2 && !o.pens()){ m.textContent = "Drills don't keep DNFs. Tap New scramble to skip this one."; return; }
+  if (v.pen===2 && !v.ms){ m.textContent = 'Type the time with it, like DNF 1.85, so it still counts if you change it to OK.'; return; }
+  i.value = ''; o.add(v.pen===1 && !o.pens() ? v.ms + 2000 : v.ms, o.pens() ? ['', '+2', 'DNF'][v.pen] : '');
+  m.textContent = 'Added. Digits only: 123 is 1.23, 1234 is 12.34. Add + for a +2, or type DNF.'; i.focus(); }
 // round gridlines for a chart from lo to hi (ms), at most five of them
 function gridAt(lo, hi){ const step = [100,200,250,500,1000,2000,5000,10000,20000,30000,60000].find(s=>(hi-lo)/s <= 4) || 120000, out = []; for (let v = Math.ceil(lo/step)*step; v <= hi; v += step) out.push(v); return out; }
 function makeSV(X){
@@ -2501,7 +2523,9 @@ function makeSV(X){
     const tick = () => { $('#sTime').textContent = fmt(performance.now()-t0); raf = requestAnimationFrame(tick); }; tick(); }
   function stop(){ cancelAnimationFrame(raf); $('#sTime').classList.remove('hidet'); const ms = Math.floor((performance.now()-t0)/10)*10, sp = entry==='split' && HAS_SPLITS && splits.length===stepsOf(mNow()).length-1 ? splits.slice() : null; setS('stopped'); add(ms, pen, sp); }
   // typed times, csTimer style: digits only (1234 = 12.34, 10523 = 1:05.23), or 12.34 / 1:05.23; + for a +2; DNF
-  let entry = D.prefs.entry==='type' ? 'type' : (D.prefs.entry==='split' && HAS_SPLITS) ? 'split' : (D.prefs.entry==='cube' && cubeOK()) ? 'cube' : 'timer', splits = [];
+  // how times are recorded is picked in Settings (shared by every puzzle); Solve follows it whenever it isn't mid-solve
+  const pickEntry = () => D.prefs.entry==='type' ? 'type' : (D.prefs.entry==='split' && HAS_SPLITS) ? 'split' : (D.prefs.entry==='cube' && cubeOK()) ? 'cube' : 'timer';
+  let entry = pickEntry(), splits = [];
   const splitHint = () => `Tap when ${sayOf(mNow())[splits.length]} is done` + (splits.length===stepsOf(mNow()).length-1 ? ' to stop' : '');
   // a tap or key while running: the next split, or the stop
   // taps under 0.15s apart are one tap (both hands, two keys, an accidental double tap), so a slap on the last split can't also stop the timer.
@@ -2517,10 +2541,11 @@ function makeSV(X){
     if (now - lastTap < (split && !canSkip(m, i) ? 400 : 150)) return; lastTap = now;
     if (split && splits.length < stepsOf(m).length-1){ splits.push(Math.floor((now-t0)/10)*10); $('#sHint').textContent = splitHint(); renderSteps(); tapFlash(); return; }
     stop(); }
-  function renderEntry(){ if (entry==='cube' && !cubeOK()) entry = 'timer'; $('#sEntry').innerHTML = [['timer','Timer'],...(HAS_SPLITS ? [['split','Splits']] : []),['type','Type'],...(cubeOK() ? [['cube','Cube']] : [])].map(([v,l])=>`<button aria-pressed="${entry===v}" data-en="${v}">${l}</button>`).join('');
+  function renderEntry(){ const want = pickEntry();
+    if (want!==entry && (state==='idle' || state==='stopped' || state==='cubeReady')){ if (state==='cubeReady') setS('idle'); entry = want; if (state==='idle') setTimeout(()=>{ if (state==='idle') setS('idle'); }); setTimeout(renderSplits); }
+    if (entry==='cube' && !cubeOK()) entry = 'timer';
     const typing = entry==='type'; $('#sTypeBox').hidden = !typing; box.hidden = typing; if (typing) $('#sCancelRow').hidden = true;
     const cb = $('#sCube'); if (cb){ cb.hidden = entry!=='cube'; if (entry==='cube'){ SM.render(); cubeTrack(); } else if (scr && $('#sScr .cbscr')) $('#sScr').textContent = scr; } }
-  $('#sEntry').addEventListener('click', e=>{ const b = e.target.closest('[data-en]'); if (!b || (state!=='idle' && state!=='stopped' && state!=='cubeReady')) return; if (state==='cubeReady') setS('idle'); entry = b.dataset.en; if (state==='idle') setTimeout(()=>{ if (state==='idle') setS('idle'); }); D.prefs.entry = entry; save(); renderEntry(); renderSplits(); if (entry==='type') $('#sTypeIn'+SFX).focus(); });
   const addTyped = () => { const m = $('#sTypeMsg'), v = parseTyped($('#sTypeIn'+SFX).value);
     if (!scr){ m.textContent = 'Wait for the scramble, then add your time.'; return; }
     if (!v){ m.textContent = "That isn't a time. Try 1234 for 12.34, 10523 for 1:05.23, 12.34+ for a +2, or DNF."; return; }
@@ -4168,9 +4193,9 @@ const HINTS = {idle:'Hold, then let go to start', holding:'Keep holding… (slid
 const atkOn = () => tKind==='atk' && tPrac==='algs';
 function setTState(s){ tState=s; CubeLab.focusMode(s==='running', tBox); { const on = s==='running' && atkOn(), was = document.body.classList.contains('atkrun'); document.body.classList.toggle('atkrun', on); if (on && !was){ const l = $('#tHold .atklist'); if (l) l.scrollTop = 0; } } ['holding','ready','running'].forEach(k=>tBox.classList.toggle(k, s===k)); $('#tHint').textContent = s==='idle' && !tCase ? 'Nothing to time yet. Check Options.' : s==='running' && atkOn() ? 'Tap here or press any key to stop' : HINTS[s]; }
 function tick(){ $('#tTime').textContent=fmtT(performance.now()-tStart); tRaf=requestAnimationFrame(tick); }
-function holdStart(){ if(tState!=='idle'||!tCase) return; setTState('holding'); $('#tTime').textContent='0.00'; clearTimeout(tHoldT); tHoldT=setTimeout(()=>{ if(tState==='holding') setTState('ready'); }, 300); }
+function holdStart(){ if(tState!=='idle'||!tCase||tTyping()) return; setTState('holding'); $('#tTime').textContent='0.00'; clearTimeout(tHoldT); tHoldT=setTimeout(()=>{ if(tState==='holding') setTState('ready'); }, 300); }
 function holdEnd(){ clearTimeout(tHoldT); if(tState==='ready'){ tStart=performance.now(); setTState('running'); $('#tResult').hidden=true; tick(); } else if(tState==='holding'||tState==='stopped') setTState('idle'); }
-function stopTimer(){ if(tState!=='running') return false; cancelAnimationFrame(tRaf); const ms=Math.floor((performance.now()-tStart)/10)*10; $('#tTime').textContent=fmtT(ms); setTState('stopped');
+function stopTimer(msIn){ if(tState!=='running') return false; cancelAnimationFrame(tRaf); const ms = typeof msIn==='number' ? Math.max(10, Math.round(msIn/10)*10) : Math.floor((performance.now()-tStart)/10)*10; $('#tTime').textContent=fmtT(ms); setTState('stopped');
   if(tPrac!=='algs'){ fsStop(ms); return true; }
   if(tKind==='atk'){ atkStop(ms); return true; }
   touchDay();
@@ -4248,6 +4273,13 @@ tBox.querySelector('.tcancel').addEventListener('pointerdown', e=>{ e.preventDef
 tBox.addEventListener('pointercancel', ()=>{ clearTimeout(tHoldT); if(tState!=='running') setTState('idle'); });
 { const drop = () => { if (tState==='holding'||tState==='ready'){ clearTimeout(tHoldT); setTState('idle'); } };
   window.addEventListener('blur', drop); document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='hidden') drop(); }); }
+// Type (Settings → How to record times): a box takes the place of the timer
+function tTyping(){ return D.prefs.entry==='type'; }
+function tEntryShow(){ const ty = tTyping(); $('#tTypeBox').hidden = !ty; tBox.hidden = ty; }
+const tTypeIn = $('#tTypeIn'), tTypeGo = () => caseTyped({input:tTypeIn, msg:$('#tTypeMsg'), ready:()=>!!tCase && (tState==='idle' || tState==='stopped'), pens:()=>tPrac==='algs' && tKind!=='atk',
+  add:(ms, pen)=>{ tState = 'running'; $('#tResult').hidden = true; stopTimer(ms); setTState('idle'); if (pen && tSess[0]) setPen(tSess[0], pen); }});
+$('#tTypeGo').addEventListener('click', tTypeGo);
+tTypeIn.addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); tTypeGo(); } });
 tBox.addEventListener('contextmenu', e=>e.preventDefault());
 // while the timer runs the rest of the page is hidden, so a tap anywhere stops it
 document.addEventListener('pointerdown', e=>{ if(tState!=='running' || $('#v-timer').hidden || tBox.contains(e.target) || (atkOn() && e.target.closest && e.target.closest('.scrbox'))) return; e.preventDefault(); CubeLab.eatClick(); stopTimer(); if(tState==='stopped') setTState('idle'); });
@@ -4729,7 +4761,7 @@ function route(){ leaveRun(location.hash.slice(1)); if(!$('#sheet').hidden) View
   $('#gearBtn').setAttribute('aria-current', v==='prefs' ? 'page' : 'false'); if (!$('#helpSheet').hidden) Help.close();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.setAttribute('aria-current', a.getAttribute('href')==='#'+(v==='case'?'learn':v)?'page':'false'));
   if(v==='cards'){ if(!cardCur) nextCard(); else if(!cardShown) renderCard(); }
-  if(v==='timer'){ if(tKind==='alg' && tCase && tPair && !myAlgs(tCase).includes(tPair.ak) && tState==='idle') tCase=null; renderCaseStats(); if(tPrac!=='algs') renderPrac(); if(!tCase || (tPrac!=='algs' && fsCur && fsCur.key!==fsKey())) newScramble(); }
+  if(v==='timer'){ tEntryShow(); if(tKind==='alg' && tCase && tPair && !myAlgs(tCase).includes(tPair.ak) && tState==='idle') tCase=null; renderCaseStats(); if(tPrac!=='algs') renderPrac(); if(!tCase || (tPrac!=='algs' && fsCur && fsCur.key!==fsKey())) newScramble(); }
   if(v==='onelook') { renderOl(); olStats(); }
   if(v==='solve') SV.show();
   if(v==='learn'){ renderLearn(); if (learnScroll){ const y = learnScroll; learnScroll = 0; window.scrollTo(0, y); } }
@@ -4741,6 +4773,7 @@ window.addEventListener('hashchange', () => CubeLab.navigate(route, $('#v-learn'
 const applyTheme = () => { const t = D.prefs.theme; if (t==='light' || t==='dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
 applyTheme();
 function renderSettings(){ $('#gTCLL').checked = !!D.prefs.tcll; $('#gLEG').checked = !!D.prefs.leg;
+  { const o = entryOpts(true, false); $('#gEntry').innerHTML = entrySeg(o, D.prefs.entry); $('#gEntryNote').textContent = ENTRY_NOTE[entryOn(o, D.prefs.entry)]; }
   $('#gTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
   $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gMulti').checked = !!D.prefs.multi; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#gHideT').checked = !!D.prefs.hideT;
   const comp = !!((D.sessions||[]).find(x=>x.id===D.cur)||{}).comp, ib = $('#sInsp');
@@ -4755,6 +4788,7 @@ $('#gTCLL').addEventListener('change', ()=>{ D.prefs.tcll=$('#gTCLL').checked; s
 $('#gLEG').addEventListener('change', ()=>{ D.prefs.leg=$('#gLEG').checked; save(); tCase=null; cardCur=null; refreshAll(); });
 $('#gAlerts').addEventListener('change', ()=>{ D.prefs.alerts=$('#gAlerts').checked; shareSet('alerts'); });
 $('#gHideT').addEventListener('change', ()=>{ D.prefs.hideT=$('#gHideT').checked; shareSet('hideT'); });
+$('#gEntry').addEventListener('click', e=>{ const b=e.target.closest('[data-en]'); if(!b) return; D.prefs.entry=b.dataset.en; shareSet('entry'); renderSettings(); tEntryShow(); });
 $('#setDone').addEventListener('click', ()=>{ location.hash = '#' + (lastTab || 'learn'); });
 // ---------- per-tab help ----------
 const HELP = {
@@ -4779,13 +4813,14 @@ const HELP = {
     ['Options',['Pick sets, how cases are chosen (<b>Weak first</b>, <b>Shuffled deck</b>, <b>Random</b> or <b>Daily</b>: 12 cases a day from your slowest and least-practiced), and which statuses to include.','<b>Weak first</b> uses everything the app knows about a case: recognition, execution speed (TPS), DNFs, misses and whether you\'re improving.']],
     ['Comparing algs',['Times are also saved per alg. Set an alternate as <b>Mine</b> in Learn, time it, and both averages show next to each alg in the card\'s details.']],
     ['Case stats',['Tap a column to sort, or a case to drill just that one.','<b>Avg</b> is your last 12 solves. <b>Recog</b> comes from timed flashcards. <b>TPS</b> is your alg\'s moves over your average with it.']],
+    ['Typing times',['To use your own timer, set <b>How to record times</b> to <b>Type</b> in Settings. A box takes the place of the clock: 123 is 1.23, add + for a +2, or type DNF with the time (DNF 1.85).']],
     ['Keyboard',['N new scramble · 1 / 2 / 3 sets the last solve to OK / +2 / DNF · Backspace deletes it (with Undo).']]]},
   solve:{t:'Solve', s:[
     ['Each solve',['Hold <b>white on top, green in front</b>, then scramble. Scrambles are random-state, like WCA; the scramble type in Settings can build them for CLL or EG.','With inspection on (Settings), you get 15 seconds: +2 after 15, DNF after 17. Esc or <b>Cancel inspection</b> throws the attempt away.']],
     ['Practice vs competition',['<b>Practice</b> sessions leave DNFs out: ao5 is your last 5 non-DNF solves, best and worst dropped.','<b>Competition</b> sessions follow WCA rules: DNFs count, inspection is always on, and solves come in rounds of 5 with results. Records are kept separately.','Switch type, rename or start a session from the <b>Session</b> panel.']],
     ['Your solves',['Tap any solve to see its scramble and date, change its penalty, redo it, copy it or auto solve it.','<b>Auto solve</b> shows the current scramble solved step by step: first side, then your CLL or EG alg.']],
     ['Keyboard',['N new scramble · 1 / 2 / 3 sets the last solve to OK / +2 / DNF · Backspace deletes it (with Undo).']],
-    ['Splits',['Pick <b>Splits</b> next to Timer. While the clock runs, tap (or press a key) when the first side is done, then once more when the cube is solved.','<b>Where your time goes</b> then shows how long each part takes on average.']],
+    ['Splits',['Set <b>How to record times</b> to <b>Splits</b> in Settings. While the clock runs, tap (or press a key) when the first side is done, then once more when the cube is solved.','<b>Where your time goes</b> then shows how long each part takes on average.']],
     ['Targets and trends',['Set a <b>target time</b> in the Session panel to draw it on the chart and count how many recent solves beat it.','<b>Progress over time</b> shows one point per day you practiced, and each time your best single fell.']]]},
   onelook:{t:'One-look drill', s:[
     ['The idea',['The cube is a few moves from a solved first side: 1–2 on Easy, 3 on Medium, 4–5 on Hard. Easy to Hard use the sets you pick under <b>Cases from</b>. <b>Full</b> starts from a real random scramble instead, like inspection in a real solve, so any CLL or EG case can come up.','Before time runs out (10, 15 or 20 seconds), plan your first side, predict the last-layer case it leaves, then pick it.']],
@@ -7052,7 +7087,7 @@ const HINTS = {idle:'Hold, then let go to start', holding:'Keep holding… (slid
 const atkOn = () => tKind==='atk' && tPrac==='algs';
 function setTState(s){ tState=s; CubeLab.focusMode(s==='running', tBox); { const on = s==='running' && atkOn(), was = document.body.classList.contains('atkrun'); document.body.classList.toggle('atkrun', on); if (on && !was){ const l = $('#tHold .atklist'); if (l) l.scrollTop = 0; } } ['holding','ready','running'].forEach(k=>tBox.classList.toggle(k, s===k)); $('#tHint').textContent = s==='idle' && !tCase ? 'Nothing to time yet. Check Options.' : s==='running' && atkOn() ? 'Tap here or press any key to stop' : HINTS[s]; }
 function tick(){ $('#tTime').textContent=fmtT(performance.now()-tStart); tRaf=requestAnimationFrame(tick); }
-function holdStart(){ if(tState!=='idle'||!tCase||!tReady) return; dr = null; tBox.classList.remove('ready'); setTState('holding'); $('#tTime').textContent='0.00'; clearTimeout(tHoldT); tHoldT=setTimeout(()=>{ if(tState==='holding') setTState('ready'); }, 300); }
+function holdStart(){ if(tState!=='idle'||!tCase||!tReady||tTyping()) return; dr = null; tBox.classList.remove('ready'); setTState('holding'); $('#tTime').textContent='0.00'; clearTimeout(tHoldT); tHoldT=setTimeout(()=>{ if(tState==='holding') setTState('ready'); }, 300); }
 function holdEnd(){ clearTimeout(tHoldT); if(tState==='ready'){ tStart=performance.now(); setTState('running'); $('#tResult').hidden=true; tick(); } else if(tState==='holding'||tState==='stopped') setTState('idle'); }
 // ---------- smart cubes: a Bluetooth cube's turns start and stop Solve, fill in its splits and time Drill cases ----------
 // The protocol code (vendor/smartcube-v2.js) loads only when you tap Connect. Everything here works on the cube as the cube
@@ -7158,8 +7193,8 @@ const SC = (() => {
   // the cube's Bluetooth address, when the browser won't read it (GAN, MoYu32 and some QiYi cubes need it to talk)
   const macHTML = () => `<div class="cbmac"><label class="label">${esc(ask.name)}'s Bluetooth address</label><div class="row"><input class="textin mono" value="${esc(ask.guess||'')}" placeholder="AB:12:34:56:78:9A" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Cube Bluetooth address"><button class="btn sm" data-sc="mac">Use it</button><button class="linkbtn" data-sc="nomac">Cancel</button></div>
     <p class="rec">${/CrOS|Linux/.test(navigator.userAgent) ? "This browser can't read it from the cube." : "Chrome doesn't share it with sites."} To find it, open <code>chrome://bluetooth-internals</code> in a new tab and look under Devices for your cube.${/CrOS|Linux/.test(navigator.userAgent) ? '' : ' To skip this step next time, turn on <code>chrome://flags/#enable-experimental-web-platform-features</code>.'} Cube Lab remembers it after this.</p></div>`;
-  function barHTML(extra){
-    if (!conn) return `<div class="cubebar"><div class="cbtop"><button class="btn sm" data-sc="on"${busy?' disabled':''}>${busy?'Connecting…':'Connect smart cube'}</button>${BRANDS.every(b => CONFIRMED.includes(b)) ? '' : '<span class="beta">Beta</span>'}</div>
+  function barHTML(extra, canHide){
+    if (!conn) return `<div class="cubebar"><div class="cbtop"><button class="btn sm" data-sc="on"${busy?' disabled':''}>${busy?'Connecting…':'Connect smart cube'}</button><span class="row" style="gap:12px">${BRANDS.every(b => CONFIRMED.includes(b)) ? '' : '<span class="beta">Beta</span>'}${canHide && !busy ? '<button class="linkbtn" data-sc="hide" title="Hide this panel. Turn it back on in Settings.">Hide</button>' : ''}</span></div>
       ${ask ? macHTML() : `<p class="stats cbmsg${msgErr?' err':''}">${esc(msg || 'GAN, MoYu (AI 2023 and WeiLong V10 AI), QiYi and GiiKER cubes. Turn the cube on, then pick it from the list.')}</p>`}${msgErr && lastLog.length && !ask ? reportRow('problem') : ''}</div>`;
     const known = !!st, sv = known && solvedAny(st), beta = !CONFIRMED.includes(conn.brand);
     const note = msg ? msg : !heard ? 'Waiting for the cube…' : !known ? "Solve the cube, then tap It's solved so Cube Lab knows where it is." : '';
@@ -7167,11 +7202,12 @@ const SC = (() => {
       <span class="row" style="gap:12px">${sv ? '' : `<button class="linkbtn" data-sc="solved" title="Tell Cube Lab the cube is solved right now">It's solved</button>`}${heard && known && !ck ? '<button class="linkbtn" data-sc="check" title="Check that this cube works with Cube Lab">Check it</button>' : ''}<button class="linkbtn" data-sc="off">Disconnect</button></span></div>
       ${ask ? macHTML() : ''}
       ${note ? `<p class="stats cbmsg${msgErr?' err':''}">${esc(note)}</p>` : ''}${ck ? checkHTML() : extra || ''}</div>`; }
-  const hosts = new Map();   // container id → [extra HTML for that spot, what to redraw after]
-  function render(){ for (const [id, [fx, after]] of hosts){ const el = $('#'+id); if (!el || el.hidden) continue; el.innerHTML = barHTML(fx ? fx() : ''); const lb = el.querySelector('.cblive .stage3d'); if (lb){ liveBox = lb; liveFresh = true; } if (after && !ck) try { after(); } catch(e){} } live(); }
-  function host(id, fx, after){ hosts.set(id, [fx, after]); const el = $('#'+id); if (!el || el.dataset.scOn) return; el.dataset.scOn = '1';
+  const hosts = new Map();   // container id → [extra HTML for that spot, what to redraw after, what Hide does there (if it can be hidden)]
+  function render(){ for (const [id, [fx, after, hide]] of hosts){ const el = $('#'+id); if (!el || el.hidden) continue; el.innerHTML = barHTML(fx ? fx() : '', !!hide); const lb = el.querySelector('.cblive .stage3d'); if (lb){ liveBox = lb; liveFresh = true; } if (after && !ck) try { after(); } catch(e){} } live(); }
+  function host(id, fx, after, hide){ hosts.set(id, [fx, after, hide]); const el = $('#'+id); if (!el || el.dataset.scOn) return; el.dataset.scOn = '1';
     el.addEventListener('click', e=>{ const b = e.target.closest('[data-sc]'); if (!b) return; const a = b.dataset.sc;
       if (a==='gh') return;   // the link opens the GitHub issue itself
+      if (a==='hide'){ const h = (hosts.get(id) || [])[2]; if (h) h(); return; }
       if (a==='on') connect(); else if (a==='off') disconnect(); else if (a==='solved') markSolved();
       else if (a==='check' || a==='ckagain') checkStart(); else if (a==='ckoff'){ ck = null; emit('state'); render(); }
       else if (a==='copy') copyReport(b.dataset.kind, el);
@@ -7243,12 +7279,12 @@ function smCaseRot(st, c, alg){ if (!SM_GOALS.includes(c.goal)) return null;
 function smSetupState(){ const txt = tKind==='alg' && tPair ? tPair.setup : ($('#tScr').textContent || ''); try { const s = Cube.apply(S0, txt); return s ? recolor(s).join('') : null; } catch(e){ return null; } }
 const smOnSetup = (st, want) => !!want && Cube.ROTS.some(r => recolor(r ? Cube.apply(st, r) : st).join('') === want);
 const smGoalDone = (st, c, r) => c.goal==='full' ? SC.solvedAny(st) : GOAL[c.goal](recolor(r ? Cube.apply(st, r) : st));
-function tCubeShow(){ const el = $('#tCube'); if (!el) return; const on = SC.supported() && tPrac==='algs' && tKind!=='atk'; el.hidden = !on; if (on) SC.render(); tCubeMsg(); if (tState==='idle' && tCase) $('#tHint').textContent = on && SC.connected ? 'Or hold, then let go to time it by hand' : HINTS.idle; }
+function tCubeShow(){ tEntryShow(); const el = $('#tCube'); if (!el) return; const on = SC.supported() && tPrac==='algs' && tKind!=='atk' && !tTyping() && (SC.connected || D.prefs.entry==='cube' || !D.prefs.scHide); el.hidden = !on; if (on) SC.render(); tCubeMsg(); if (tState==='idle' && tCase) $('#tHint').textContent = on && SC.connected ? 'Or hold, then let go to time it by hand' : HINTS.idle; }
 function tCubeMsg(){ const m = $('#tCubeMsg'); if (!m) return; const c = tCase;
   m.textContent = !SC.connected ? '' : !SC.known ? "Tap It's solved once the cube is solved." : c && !SM_GOALS.includes(c.goal) ? "The smart cube can't time this set yet. Use the timer."
     : dr && dr.ph==='recog' ? 'The case is on your cube. Your first turn starts the clock.' : dr && dr.ph==='exec' ? 'It stops when the case is done (or tap to stop).'
     : !tReady || !c ? '' : `${tKind==='alg' ? 'Do the setup' : 'Do the scramble'} on your cube, from solved, yellow on top and green in front. Your first turn after that starts the clock.`; }
-SC.host('tCube', ()=>'<p class="stats cbmsg" id="tCubeMsg" aria-live="polite"></p>', ()=>tCubeMsg());
+SC.host('tCube', ()=>'<p class="stats cbmsg" id="tCubeMsg" aria-live="polite"></p>', ()=>tCubeMsg(), ()=>{ D.prefs.scHide = true; shareSet('scHide'); tCubeShow(); });
 CubeLab.smartCube = SC;   // for the tests: the connected cube's state
 CubeLab.cube3 = {apply:(s, a)=>Cube.apply(s, a), solved:()=>S0.slice()};   // for the tests' pretend cube
 SC.on((t, a)=>{
@@ -7266,7 +7302,7 @@ SC.on((t, a)=>{
       // the cube's own clock when it has one (steadier than Bluetooth), else when the turns arrived here
       const r = dr.tx - dr.t0, x = typeof a.ct==='number' && typeof dr.cx==='number' && a.ct >= dr.cx ? a.ct - dr.cx : a.t - dr.tx; stopTimer(x, {r, x, n:turns}); }
     else tCubeMsg(); return; }
-  if ((tState!=='idle' && tState!=='stopped') || !tReady) return;
+  if ((tState!=='idle' && tState!=='stopped') || !tReady || tTyping()) return;
   if (tState==='stopped') setTState('idle');
   const alg = tKind==='alg' && tPair ? tPair.alg : algOf(c), rot = smCaseRot(st, c, alg);
   dr = rot!==null ? {ph:'recog', rot, t0: t==='move' ? a.t : performance.now(), moves:[]} : null;
@@ -7346,6 +7382,13 @@ tBox.querySelector('.tcancel').addEventListener('pointerdown', e=>{ e.preventDef
 tBox.addEventListener('pointercancel', ()=>{ clearTimeout(tHoldT); if(tState!=='running') setTState('idle'); });
 { const drop = () => { if (tState==='holding'||tState==='ready'){ clearTimeout(tHoldT); setTState('idle'); } };
   window.addEventListener('blur', drop); document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='hidden') drop(); }); }
+// Type (Settings → How to record times): a box takes the place of the timer
+function tTyping(){ return D.prefs.entry==='type'; }
+function tEntryShow(){ const ty = tTyping(); $('#tTypeBox').hidden = !ty; tBox.hidden = ty; }
+const tTypeIn = $('#tTypeIn3'), tTypeGo = () => caseTyped({input:tTypeIn, msg:$('#tTypeMsg'), ready:()=>!!tCase && tReady && (tState==='idle' || tState==='stopped'), pens:()=>tPrac==='algs' && tKind!=='atk',
+  add:(ms, pen)=>{ tState = 'running'; $('#tResult').hidden = true; stopTimer(ms); setTState('idle'); if (pen && tSess[0]) setPen(tSess[0], pen); }});
+$('#tTypeGo').addEventListener('click', tTypeGo);
+tTypeIn.addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); tTypeGo(); } });
 tBox.addEventListener('contextmenu', e=>e.preventDefault());
 // while the timer runs the rest of the page is hidden, so a tap anywhere stops it
 document.addEventListener('pointerdown', e=>{ if(tState!=='running' || $('#v-timer').hidden || tBox.contains(e.target) || (atkOn() && e.target.closest && e.target.closest('.scrbox'))) return; e.preventDefault(); CubeLab.eatClick(); stopTimer(); if(tState==='stopped') setTState('idle'); });
@@ -8035,6 +8078,7 @@ window.addEventListener('hashchange', () => CubeLab.navigate(route, $('#v-learn'
 const applyTheme = () => { const t = D.prefs.theme; if (t==='light' || t==='dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
 applyTheme();
 function renderSettings(){
+  { const o = entryOpts(true, SC.supported()); $('#gEntry').innerHTML = entrySeg(o, D.prefs.entry); $('#gEntryNote').textContent = ENTRY_NOTE[entryOn(o, D.prefs.entry)]; $('#gSCRow').hidden = !SC.supported(); $('#gSC').checked = !D.prefs.scHide; }
   $('#gTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
   $('#gCN').checked = cnOn(); $('#gZB').checked = zbOn(); $('#gAF').checked = afOn(); $('#gCOLL').checked = !!D.prefs.coll; $('#gWV').checked = !!D.prefs.wv; $('#gXSets').hidden = isRoux(); $('#gEOLRRow').hidden = !isRoux(); $('#gEOLR').checked = !!D.prefs.eolr;
   $('#gMethod').innerHTML = [['cfop','CFOP'],['roux','Roux']].map(([v,l])=>`<button aria-pressed="${(isRoux()?'roux':'cfop')===v}" data-gm="${v}">${l}</button>`).join('');
@@ -8049,6 +8093,8 @@ $('#gMulti').addEventListener('change', ()=>{ D.prefs.multi=$('#gMulti').checked
 $('#gCN').addEventListener('change', ()=>{ D.prefs.cn=$('#gCN').checked; shareSet('cn'); tCase=null; rd=null; cardCur=null; });
 $('#gAlerts').addEventListener('change', ()=>{ D.prefs.alerts=$('#gAlerts').checked; shareSet('alerts'); });
 $('#gHideT').addEventListener('change', ()=>{ D.prefs.hideT=$('#gHideT').checked; shareSet('hideT'); });
+$('#gEntry').addEventListener('click', e=>{ const b=e.target.closest('[data-en]'); if(!b) return; D.prefs.entry=b.dataset.en; shareSet('entry'); renderSettings(); tCubeShow(); });
+$('#gSC').addEventListener('change', ()=>{ D.prefs.scHide=!$('#gSC').checked; shareSet('scHide'); tCubeShow(); });
 $('#gMethod').addEventListener('click', e=>{ const b=e.target.closest('[data-gm]'); if(!b || b.dataset.gm===(isRoux()?'roux':'cfop') || busy()) return; D.prefs.method=b.dataset.gm; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 $('#gEOLR').addEventListener('change', ()=>{ D.prefs.eolr=$('#gEOLR').checked; save(); refreshAll(); });
 $('#gZB').addEventListener('change', ()=>{ D.prefs.zbll=$('#gZB').checked; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
@@ -8077,15 +8123,16 @@ const HELP = {
     ['Options',['Pick sets, how cases are chosen (<b>Weak first</b>, <b>Shuffled deck</b>, <b>Random</b> or <b>Daily</b>: 12 cases a day from your slowest and least-practiced), and which statuses to include.']],
     ['Comparing algs',['Times are also saved per alg. Set an alternate as <b>Mine</b> in Learn, time it, and both averages show next to each alg in the case\'s details.']],
     ['Case stats',['Tap a column to sort, or a case to drill just that one.','<b>Avg</b> is your last 12 solves. <b>Recog</b> comes from timed flashcards and Pick the case. <b>TPS</b> is your alg\'s moves over your average with it.']],
+    ['Typing times',['To use your own timer, set <b>How to record times</b> to <b>Type</b> in Settings. A box takes the place of the clock: 123 is 1.23, add + for a +2, or type DNF with the time (DNF 1.85).']],
     ['Keyboard',['N new scramble · 1 / 2 / 3 sets the last solve to OK / +2 / DNF · Backspace deletes it (with Undo).']]]},
   solve:{t:'Solve', s:[
     ['Each solve',['Hold <b>white on top, green in front</b>, then scramble. Scrambles are random-state, like WCA.','With inspection on (Settings), you get 15 seconds: +2 after 15, DNF after 17. With inspection calls on, it beeps once at 8 seconds and twice at 12. Esc or <b>Cancel inspection</b> throws the attempt away.']],
     ['Practice vs competition',['<b>Practice</b> sessions leave DNFs out: ao5 is your last 5 non-DNF solves, best and worst dropped.','<b>Competition</b> sessions follow WCA rules: DNFs count, inspection is always on, and solves come in rounds of 5 with results. Records are kept separately.','Switch type, rename or start a session from the <b>Session</b> panel.']],
     ['Auto solve',['<b>Auto solve</b> shows the scramble solved CFOP style: cross, four pairs, OLL and PLL, using the algs you\'ve picked as yours. Each step is listed under the 3D cube.','With color neutral on, it picks the cross color with the shortest cross.','With ZBLL on, it uses one ZBLL instead of OLL and PLL when the top edges are already oriented after F2L and the ZBLL is fewer moves.']],
     ['Your solves',['Tap any solve to see its scramble and date, change its penalty, redo it, copy it or auto solve it.','A new best single or average is called out right after the solve.']],
-    ['Smart cube',['In Chrome or Edge on a computer or Android (or the Bluefy browser on iPhone and iPad), pick <b>Cube</b> next to Timer and connect a GAN, MoYu (AI 2023 or WeiLong V10 AI), QiYi or GiiKER cube.','The first time, tap <b>Check it</b> and do the four turns it asks for. It makes sure Cube Lab reads your cube right, and one tap sends a report so that brand can lose its Beta tag (or so a problem can get fixed).','Do the scramble on the cube however you hold it. Each turn is checked off, and a wrong turn shows how to undo it.','Once it\'s scrambled, your first turn starts the clock (after inspection, if it\'s on) and solving the cube stops it. Cross, F2L, OLL and PLL splits (or the Roux steps) and any skips fill in on their own.','Tap any of these solves and choose <b>Replay</b> to step through it turn by turn, with each step\'s time and turns per second.','In the Drill (Algs), once the case is on the cube your first turn starts the clock and finishing the case stops it. The wait before that first turn is kept as your recognition time.','If the cube drops out, Cube Lab reconnects on its own and catches up on any turns it missed. If the 3D cube ever looks wrong, tap <b>It\'s solved</b> with the cube solved to line them back up.']],
+    ['Smart cube',['In Chrome or Edge on a computer or Android (or the Bluefy browser on iPhone and iPad), set <b>How to record times</b> to <b>Smart cube</b> in Settings and connect a GAN, MoYu (AI 2023 or WeiLong V10 AI), QiYi or GiiKER cube.','The first time, tap <b>Check it</b> and do the four turns it asks for. It makes sure Cube Lab reads your cube right, and one tap sends a report so that brand can lose its Beta tag (or so a problem can get fixed).','Do the scramble on the cube however you hold it. Each turn is checked off, and a wrong turn shows how to undo it.','Once it\'s scrambled, your first turn starts the clock (after inspection, if it\'s on) and solving the cube stops it. Cross, F2L, OLL and PLL splits (or the Roux steps) and any skips fill in on their own.','Tap any of these solves and choose <b>Replay</b> to step through it turn by turn, with each step\'s time and turns per second.','In the Drill (Algs), once the case is on the cube your first turn starts the clock and finishing the case stops it. The wait before that first turn is kept as your recognition time.','If the cube drops out, Cube Lab reconnects on its own and catches up on any turns it missed. If the 3D cube ever looks wrong, tap <b>It\'s solved</b> with the cube solved to line them back up.','No smart cube? Tap <b>Hide</b> on the panel under the Case timer. <b>Show the smart cube panel</b> in Settings brings it back.']],
     ['Keyboard',['N new scramble · 1 / 2 / 3 sets the last solve to OK / +2 / DNF · Backspace deletes it (with Undo).']],
-    ['Splits',['Pick <b>Splits</b> next to Timer. While the clock runs, tap (or press a key) as you finish the cross, F2L and OLL, then once more when the cube is solved.','<b>Where your time goes</b> then shows your average for each step.']],
+    ['Splits',['Set <b>How to record times</b> to <b>Splits</b> in Settings. While the clock runs, tap (or press a key) as you finish the cross, F2L and OLL, then once more when the cube is solved.','<b>Where your time goes</b> then shows your average for each step.']],
     ['Targets and trends',['Set a <b>target time</b> in the Session panel to draw it on the chart and count how many recent solves beat it.','<b>Progress over time</b> shows one point per day you practiced, and each time your best single fell.']]]},
   onelook:{t:'One-look drill', s:[
     ['Prediction rounds',['<b>Pair → OLL</b>: F2L is done except the last pair, in the front-right slot. Plan the insert, then predict the OLL case it leaves and pick it before time runs out (10, 15 or 20 seconds).','<b>OLL → PLL</b>: an OLL case with F2L solved. Predict the PLL you get after your OLL alg.','<b>Pair → ZBLL</b> (with ZBLL on in Settings): the pair goes in with the edges already oriented, so predict the ZBLL case.','Predictions use <b>your</b> alg from Learn. If another listed alg for that case leaves a different case, that answer counts too.','<b>2-look</b> asks for the first look only: which edge shape after the pair, or which corner swap after the corners are oriented.']],
@@ -8691,8 +8738,8 @@ box.addEventListener('contextmenu', e=>e.preventDefault());
 // while the timer runs the rest of the page is hidden, so a tap anywhere stops it
 document.addEventListener('pointerdown', e=>{ if (state!=='running' || box.contains(e.target)) return; e.preventDefault(); CubeLab.eatClick(); stop(); if (state==='stopped') setS('idle'); });
 // Timer or Type, for people who time with something else
-function renderEntry(){ $('#mEntry').innerHTML = [['timer','Timer'],['type','Type']].map(([v,l])=>`<button aria-pressed="${typing()===(v==='type')}" data-men="${v}">${l}</button>`).join(''); $('#mTypeBox').hidden = !typing(); box.hidden = typing(); }
-$('#mEntry').addEventListener('click', e=>{ const b = e.target.closest('[data-men]'); if (!b || !idle()) return; D.prefs.entry = b.dataset.men; save(); renderEntry(); if (typing()) $('#mTypeIn').focus(); else setS('idle'); });
+function renderEntry(){ $('#mEntry').innerHTML = [['timer','Timer'],['type','Type']].map(([v,l])=>`<button aria-pressed="${typing()===(v==='type')}" data-men="${v}">${l}</button>`).join(''); if (idle()){ $('#mTypeBox').hidden = !typing(); box.hidden = typing(); } }
+$('#mEntry').addEventListener('click', e=>{ const b = e.target.closest('[data-men]'); if (!b || !idle()) return; D.prefs.entry = b.dataset.men; shareSet('entry'); renderEntry(); if (!typing()) setS('idle'); });
 const TYPE_HOW = 'Digits only: 1234 is 12.34, 10523 is 1:05.23. Add + for a +2, or type DNF.';
 function addTyped(){ const i = $('#mTypeIn'), m = $('#mTypeMsg'), v = parseTyped(i.value);
   if (!scr){ m.textContent = 'Wait for the scramble, then add your time.'; return; }
@@ -8843,7 +8890,7 @@ const days = () => { const set = new Set(Object.keys(D.act||{})); for (const e o
 let started = false;
 function start(){ if (started) return; started = true; render(false); newScramble(); }
 CubeLab.register('m', {exportData:()=>JSON.parse(JSON.stringify(D)), importData, cstSessions, days, leave(){ if (state==='running') stop(); cancelInsp(); cancelHold(); Wake.set(false); }, prefs:()=>D.prefs, save,
-  afterShared(){ applyTheme(); CubeLab.applyAnim(); if (started){ if (view==='prefs') renderSettings(); else renderSessions(); } }, show(){ start(); const want = location.hash==='#prefs' ? 'prefs' : 'more'; if (view!==want) showView(want); Wake.set(view==='more' && D.prefs.wake!==false); if (state==='idle') setS('idle'); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
+  afterShared(){ applyTheme(); CubeLab.applyAnim(); if (started){ renderEntry(); if (view==='prefs') renderSettings(); else renderSessions(); } }, show(){ start(); const want = location.hash==='#prefs' ? 'prefs' : 'more'; if (view!==want) showView(want); Wake.set(view==='more' && D.prefs.wake!==false); if (state==='idle') setS('idle'); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
 })();
 </script>
 <script>CubeLab.ready();</script>

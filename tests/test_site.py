@@ -141,6 +141,12 @@ def open_puzzle(pg, pz):
     visible(pg, f'button[data-pz="{pz}"]').click(); time.sleep(0.8)
 
 
+def set_entry(pg, url, v, back='#solve'):
+    """How to record times lives in Settings and is shared by every puzzle."""
+    pg.goto(url + '#prefs'); time.sleep(0.6); visible(pg, f'#gEntry [data-en="{v}"]').click(); time.sleep(0.3)
+    pg.goto(url + back); time.sleep(0.8)
+
+
 def seeded(r, site, ctx=None):
     ctx = ctx or r.context()
     pg = r.page(ctx, site.url)
@@ -545,7 +551,7 @@ def main():
             check('CMLL' in pg.evaluate("[...document.querySelectorAll('#o3Summary')].find(x => x.closest('#app3')).textContent"), 'Roux One-look should be Pair → CMLL')
             visible(pg, '#o3Go').click(); time.sleep(3)
             check(pg.evaluate("!![...document.querySelectorAll('#o3Arm')].find(x => x.offsetParent)"), 'a Roux One-look round should start')
-            pg.goto(site.url + '#solve'); time.sleep(1.2); visible(pg, '#sEntry [data-en="split"]').click(); time.sleep(0.3)
+            set_entry(pg, site.url, 'split')
             def press(): pg.keyboard.down('Space'); pg.keyboard.up('Space')
             def split_solve(gaps):
                 pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space')
@@ -692,7 +698,7 @@ def main():
               for (let i=0;i<1500;i++) so.push([20000+i, 0, now-100000+i*10, 'R U']); d.sessions = [{id:'s1', name:'Session 1', solves:so}]; d.cur = 's1';
               d.prefs.goals = {s1:18000}; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }""")
             pg.reload(); time.sleep(1.2); pg.goto(site.url + '#solve'); time.sleep(3)
-            visible(pg, '#sEntry [data-en="type"]').click(); time.sleep(0.2)
+            set_entry(pg, site.url, 'type')
             visible(pg, '[id^="sTypeIn"]').fill('2345'); visible(pg, '#sTypeGo').click(); time.sleep(0.6)
             d = json.loads(pg.evaluate("localStorage.getItem('cube-lab-333-v1')"))
             check([(s['name'], len(s['solves'])) for s in d['sessions']] == [('Session 1', 1500), ('Session 1 (2)', 1)], f"full session carries on: {[(s['name'], len(s['solves'])) for s in d['sessions']]}")
@@ -702,6 +708,7 @@ def main():
                 visible(pg, '[id^="sTypeIn"]').fill(t); visible(pg, '#sTypeGo').click(); time.sleep(0.25)
             pg.evaluate("() => { const a = document.getElementById('app3'); a.querySelector('#sTrend').open = true; a.querySelector('#sCons').open = true; }"); time.sleep(0.5)
             check(pg.locator('#app3 #sConsBody svg rect').count() >= 2 and 'σ' in pg.locator('#app3 #sConsSum').inner_text(), 'consistency histogram and spread show')
+            set_entry(pg, site.url, 'timer')   # how times are recorded is shared, so More times with the clock again
             # csTimer: a 3x3 session and a 4x4 one; importing twice adds nothing the second time
             cst = json.dumps({'session1': [[[0, 25120], 'R U F', '', 1700000000], [[2000, 30110], 'R U F', '', 1700000100]],
                               'session2': [[[0, 61000], 'Rw U', '', 1700000300], [[-1, 62000], 'Rw U', '', 1700000400]],
@@ -828,7 +835,7 @@ def main():
                 ctx = r.context()
                 ctx.add_init_script(f"window.__fakeCube = {{kind:'{kind}', name:'{name}', mac:'{mac}', adv:true{extra}}};" + fake)
                 pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.5)
-                visible(pg, '#sEntry [data-en="cube"]').click(); time.sleep(0.3)
+                set_entry(pg, site.url, 'cube')
                 connect(pg, 'sCube')
                 check(st(pg) == 'U'*9 + 'R'*9 + 'F'*9 + 'D'*9 + 'L'*9 + 'B'*9, f'{name}: the cube starts solved')
                 pg.evaluate("() => __fakeCube.turn('R', 100)"); time.sleep(0.4)
@@ -846,7 +853,7 @@ def main():
                 check(not ctx.errors, f'{name} page errors: {ctx.errors}'); ctx.close()
             # the link drops: the page reconnects on its own and carries on
             ctx = r.context(); ctx.add_init_script(fake); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.5)
-            visible(pg, '#sEntry [data-en="cube"]').click(); time.sleep(0.3); connect(pg, 'sCube')
+            set_entry(pg, site.url, 'cube'); connect(pg, 'sCube')
             pg.evaluate("() => __fakeCube.turn('R U', 100)"); time.sleep(0.3)
             pg.evaluate("() => __fakeCube.lose()"); time.sleep(0.2)
             check('Reconnecting' in pg.locator('#app3 #sCube').inner_text(), 'a dropped link says it is reconnecting')
@@ -870,7 +877,7 @@ def main():
             # Chrome on Linux and ChromeOS can't read the address from the cube: the page asks before connecting, then remembers it
             ctx = r.context(); ctx.add_init_script("window.__fakeCube = {platform:'Linux'};" + fake)
             pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.5)
-            visible(pg, '#sEntry [data-en="cube"]').click(); time.sleep(0.3); visible(pg, '#sCube [data-sc="on"]').click()
+            set_entry(pg, site.url, 'cube'); visible(pg, '#sCube [data-sc="on"]').click()
             pg.wait_for_selector('#app3 #sCube .cbmac input', timeout=8000)
             pg.locator('#app3 #sCube .cbmac input').fill('ab:12:34:56:78:9a'); visible(pg, '#sCube [data-sc="mac"]').click()
             pg.wait_for_function("() => !!document.querySelector('#app3 #sCube .cbdot.on')", timeout=8000)
@@ -882,7 +889,7 @@ def main():
             # a cube Cube Lab can't talk to: the message comes with a report button carrying the log
             ctx = r.context(); ctx.add_init_script("window.__fakeCube = {kind:'gan3', name:'GAN-Mystery9', svc:'0000fff0-0000-1000-8000-00805f9b34fb', mac:'AB:12:34:56:78:9A', adv:true};" + fake)
             pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.5)
-            visible(pg, '#sEntry [data-en="cube"]').click(); time.sleep(0.3); visible(pg, '#sCube [data-sc="on"]').click(); time.sleep(1.5)
+            set_entry(pg, site.url, 'cube'); visible(pg, '#sCube [data-sc="on"]').click(); time.sleep(1.5)
             txt = pg.locator('#app3 #sCube').inner_text()
             check("isn't one Cube Lab can talk to" in txt and pg.locator('#app3 #sCube a[data-sc="gh"]').count() == 1, f'an unknown cube offers a report: {txt[:300]}')
             ctx.close()
@@ -963,16 +970,55 @@ def main():
             # a QiYi cube whose address isn't the usual one: the page asks, and the right address gets it talking
             ctx = r.context(); ctx.add_init_script("window.__fakeCube = {kind:'qiyi', name:'QY-QYSC-S-9999', mac:'CC:A3:00:00:25:13', adv:false};" + fake)
             pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.5)
-            visible(pg, '#sEntry [data-en="cube"]').click(); time.sleep(0.3); visible(pg, '#sCube [data-sc="on"]').click()
+            set_entry(pg, site.url, 'cube'); visible(pg, '#sCube [data-sc="on"]').click()
             pg.wait_for_selector('#app3 #sCube .cbmac input', timeout=12000)
             pg.locator('#app3 #sCube .cbmac input').fill('CC:A3:00:00:25:13'); visible(pg, '#sCube [data-sc="mac"]').click()
             pg.wait_for_function("() => !!document.querySelector('#app3 #sCube .cbdot.on')", timeout=8000)
             check(pg.evaluate("JSON.parse(localStorage.getItem('cube-lab-macs'))['QY-QYSC-S-9999']") == 'CC:A3:00:00:25:13', 'the address is remembered for next time')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+            # no smart cube: Hide takes the panel off the Case timer, it stays off, and Settings brings it back
+            ctx = r.context(); ctx.add_init_script("window.__fakeCube = {kind:'qiyi', name:'QY-QYSC-S-2513', mac:'CC:A3:00:00:25:13', adv:false};" + fake)
+            pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#timer'); time.sleep(1.5)
+            check(pg.locator('#app3 #tCube:visible').count() == 1, 'the smart cube panel shows on the Case timer')
+            visible(pg, '#tCube [data-sc="hide"]').click(); time.sleep(0.3)
+            check(pg.locator('#app3 #tCube:visible').count() == 0, 'Hide takes the smart cube panel away')
+            pg.reload(); time.sleep(1.2); pg.goto(site.url + '#timer'); time.sleep(1)
+            check(pg.locator('#app3 #tCube:visible').count() == 0, 'and it stays hidden')
+            pg.goto(site.url + '#prefs'); time.sleep(0.6); visible(pg, '#app3 #gSC').check(); time.sleep(0.3); pg.goto(site.url + '#timer'); time.sleep(0.8)
+            check(pg.locator('#app3 #tCube:visible').count() == 1, 'Show the smart cube panel brings it back')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
             # no Bluetooth (Safari on iPhone): no Cube choice, nothing extra on the page
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1)
-            check(pg.locator('#app3 #sEntry [data-en="cube"]').count() == 0 and pg.locator('#app3 #sCube:visible').count() == 0, 'no Bluetooth, no Cube mode')
+            pg.goto(site.url + '#prefs'); time.sleep(0.6)
+            check(pg.locator('#app3 #gEntry [data-en="cube"]').count() == 0 and pg.locator('#app3 #gSCRow:visible').count() == 0, 'no Bluetooth, no Smart cube choice'); pg.goto(site.url + '#solve'); time.sleep(0.6)
+            check( pg.locator('#app3 #sCube:visible').count() == 0, 'no Bluetooth, no Cube mode')
             ctx.close()
+
+        def t_case_typed():
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            open_puzzle(pg, '2'); open_puzzle(pg, '3')
+            pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.prefs.tKind = 'alg'; d.prefs.tG = ['PLL']; localStorage.setItem(k, JSON.stringify(d)); }", ST3)
+            pg.reload(); time.sleep(1.2)
+            check(pg.locator('#app3 .vhead [data-en]').count() == 0, 'no time entry switch on the Solve header')
+            for pz, key in (('3', ST3), ('2', ST2)):
+                open_puzzle(pg, pz); set_entry(pg, site.url, 'type', '#timer'); time.sleep(1.5)
+                check(pg.locator(f'#app{pz} #tBox:visible').count() == 0 and pg.locator(f'#app{pz} #tTypeBox:visible').count() == 1, f'{pz}: Type swaps the timer for a box')
+                pg.wait_for_function(f"() => {{ const e = document.querySelector('#app{pz} #tScr'); return e && e.textContent.trim() && !e.querySelector('.loading'); }}", timeout=20000)
+                box = visible(pg, '#tTypeBox input')
+                box.fill('123'); box.press('Enter'); time.sleep(0.4)
+                box.fill('2.5+'); box.press('Enter'); time.sleep(0.4)
+                box.fill('DNF 3'); box.press('Enter'); time.sleep(0.4)
+                box.fill('abc'); box.press('Enter'); time.sleep(0.4)
+                check("isn't a time" in pg.locator(f'#app{pz} #tTypeMsg').inner_text(), f'{pz}: a bad time is refused')
+                time.sleep(0.6); d = json.loads(pg.evaluate(f"localStorage.getItem('{key}')"))
+                vals = [v for t in d['times'].values() for v in t]
+                check(1.23 in vals and 4.5 in vals and 3.0 not in vals, f'{pz}: typed times count, +2 adds 2, DNF stays out: {vals}')
+                check(sum(c.get('d', 0) for c in d['cstat'].values()) == 1, f'{pz}: the DNF is counted')
+                pg.keyboard.press('Space'); time.sleep(0.4)
+                check(pg.locator(f'#app{pz} #tBox.running').count() == 0, f'{pz}: space does not start a hidden timer')
+            set_entry(pg, site.url, 'timer', '#timer'); time.sleep(0.6)
+            check(pg.locator('#app2 #tBox:visible').count() == 1, 'Timer brings the clock back')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_onelook():
             # Mixed deals one of each tier every 3 rounds; OLL → PLL picks a time; Skip and End show the answer
@@ -1258,7 +1304,7 @@ def main():
             open_puzzle(pg, '2'); check(pg.evaluate(view) == 'v-prefs', 'More settings to 2x2'); open_puzzle(pg, 'm'); visible(pg, '#mSetDone').click(); time.sleep(0.3); open_puzzle(pg, '3')
             check(pg.evaluate(view) == 'v-cards' or pg.evaluate(view) == 'v-learn', f'Done in More closes Settings: {pg.evaluate(view)}')
             # typed times in More
-            open_puzzle(pg, 'm'); visible(pg, '[data-men="type"]').click(); box = visible(pg, '#mTypeIn')
+            open_puzzle(pg, 'm'); pg.goto(site.url + '#prefs'); time.sleep(0.6); visible(pg, '[data-men="type"]').click(); visible(pg, '#mSetDone').click(); time.sleep(0.6); box = visible(pg, '#mTypeIn')
             for t in ['4512', 'abc', '10523+', 'DNF']: box.fill(t); box.press('Enter'); time.sleep(0.3)
             got = pg.evaluate("JSON.parse(localStorage.getItem('cube-lab-more-v1')).events['444'].sessions[0].solves.map(x => x.slice(0, 2))")
             check(got == [[45120, 0], [65230, 1], [0, 2]], f'typed times in More: {got}')
@@ -1336,7 +1382,8 @@ def main():
                          ('sweep: full sessions carry on, csTimer imports skip repeats, More import, consistency, held timer, small phones', t_sweep),
                          ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),
                          ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review),
-                         ('reset data: counts, two taps, settings kept, linked cases, undo', t_reset)]:
+                         ('reset data: counts, two taps, settings kept, linked cases, undo', t_reset),
+                         ('typed times in the Case timer, both puzzles; entry in Settings', t_case_typed)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()
