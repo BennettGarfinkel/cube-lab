@@ -890,6 +890,9 @@ body.noanim .chartwrap path.draw{stroke-dasharray:none;stroke-dashoffset:0}body.
 .mevents{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px}
 .mevents::-webkit-scrollbar{display:none}
 .mevents .chip{flex:none;cursor:pointer}
+/* which way Solve records times; tapping it opens that setting */
+.echip{cursor:pointer;padding:5px 10px;font-size:12.5px;white-space:nowrap}
+.echip:hover{color:var(--ink)}
 .mscr.long{font-size:17px;word-spacing:3px}
 .mscr.xlong{font-size:14.5px;line-height:1.55;word-spacing:2px}
 .mscr.lines,.sdet code.lines{white-space:pre-line}
@@ -1111,7 +1114,7 @@ window.CubeLabHost = {
   </section>
 
   <section class="view" id="v-solve" hidden>
-    <div class="vhead"><div class="ttl"><h2>Solve</h2><button class="qbtn" data-help="solve" aria-label="How this tab works">?</button></div><div class="row" style="gap:8px"><select id="sSess" aria-label="Session"></select></div></div>
+    <div class="vhead"><div class="ttl"><h2>Solve</h2><button class="qbtn" data-help="solve" aria-label="How this tab works">?</button></div><div class="row" style="gap:8px"><button class="chip echip" id="sEntryChip" type="button"></button><select id="sSess" aria-label="Session"></select></div></div>
     <details class="drawer" id="sSettings"><summary><span class="dlabel">Session</span><span class="dsum" id="sSummary"></span></summary>
       <div class="dbody">
         <div class="dgroup"><span class="label">Type</span><div class="seg" id="sType" role="group" aria-label="Session type" style="align-self:flex-start"></div><span class="stats" id="sTypeNote"></span></div>
@@ -1373,7 +1376,7 @@ window.CubeLabHost = {
   </section>
 
   <section class="view" id="v-solve" hidden>
-    <div class="vhead"><div class="ttl"><h2>Solve</h2><button class="qbtn" data-help="solve" aria-label="How this tab works">?</button></div><div class="row" style="gap:8px"><select id="sSess" aria-label="Session"></select></div></div>
+    <div class="vhead"><div class="ttl"><h2>Solve</h2><button class="qbtn" data-help="solve" aria-label="How this tab works">?</button></div><div class="row" style="gap:8px"><button class="chip echip" id="sEntryChip" type="button"></button><select id="sSess" aria-label="Session"></select></div></div>
     <details class="drawer" id="sSettings"><summary><span class="dlabel">Session</span><span class="dsum" id="sSummary"></span></summary>
       <div class="dbody">
         <div class="dgroup"><span class="label">Type</span><div class="seg" id="sType" role="group" aria-label="Session type" style="align-self:flex-start"></div><span class="stats" id="sTypeNote"></span></div>
@@ -2545,8 +2548,10 @@ function makeSV(X){
   function renderEntry(){ const want = pickEntry();
     if (want!==entry && (state==='idle' || state==='stopped' || state==='cubeReady')){ if (state==='cubeReady') setS('idle'); entry = want; if (state==='idle') setTimeout(()=>{ if (state==='idle') setS('idle'); }); setTimeout(renderSplits); }
     if (entry==='cube' && !cubeOK()) entry = 'timer';
+    { const c = $('#sEntryChip'), n = {timer:'Timer', split:'Splits', type:'Type', cube:'Smart cube'}[entry]; if (c){ c.textContent = n; c.setAttribute('aria-label', `Recording times with ${n}. Change it in Settings`); c.title = 'How to record times. Tap to change it in Settings.'; } }
     const typing = entry==='type'; $('#sTypeBox').hidden = !typing; box.hidden = typing; if (typing) $('#sCancelRow').hidden = true;
     const cb = $('#sCube'); if (cb){ cb.hidden = entry!=='cube'; if (entry==='cube'){ SM.render(); cubeTrack(); } else if (scr && $('#sScr .cbscr')) $('#sScr').textContent = scr; } }
+  $('#sEntryChip').addEventListener('click', ()=>{ location.hash = '#prefs'; setTimeout(()=>{ const g = $('#gEntry'); if (g){ g.scrollIntoView({block:'center', behavior:'smooth'}); (g.querySelector('[aria-pressed="true"]') || g).focus({preventScroll:true}); } }, 150); });
   const addTyped = () => { const m = $('#sTypeMsg'), v = parseTyped($('#sTypeIn'+SFX).value);
     if (!scr){ m.textContent = 'Wait for the scramble, then add your time.'; return; }
     if (!v){ m.textContent = "That isn't a time. Try 1234 for 12.34, 10523 for 1:05.23, 12.34+ for a +2, or DNF."; return; }
