@@ -741,6 +741,9 @@ body.focus{overscroll-behavior:none}
 .linkbtn{-webkit-appearance:none;appearance:none;background:none;border:0;padding:2px 0;font:inherit;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer;align-self:flex-start}
 .linkbtn:hover{color:var(--ink)}
 .nxrow .dbtn{width:84px;flex:none}
+/* up to 3 cases to learn next, split by a hairline */
+.nxlist{display:flex;flex-direction:column}
+.nxlist > .nxrow + .nxrow{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .nxrow>div{min-width:0;display:flex;flex-direction:column;gap:6px;flex:1}
 .nextup a.btn{text-decoration:none;display:inline-block}
 .sgoal{max-width:150px}
@@ -1805,7 +1808,7 @@ const AlgParts = (() => {
       if (k.cov >= .5 && k.cov >= base + .25 && m <= mm + 2 && (!best || k.cov > best.cov || (k.cov === best.cov && m < best.m))) best = {n:x.n, alg:x.alg, cov:k.cov, names:k.names, m}; });
     return best; }
   const sugText = s => { const nm = s.names.slice(0,2); return s.cov >= .99 && nm.length === 1 ? `It's the same as ${nm[0]}, which you know` : `Built from ${nm.join(' and ')}${s.names.length>2?' and more':''}, which you know`; };
-  return { toks, add, hand, mk, knownCov, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
+  return { toks, add, hand, mk, knownCov, known: pz => knownAll(pz), suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
 })();
 // Did you mean: when a typed alg doesn't solve its case, try the small typos (one move's direction, one wrong move,
 // two moves swapped, one missing or extra move, or two directions wrong) and offer the closest ones that do solve it.
@@ -6262,8 +6265,21 @@ document.addEventListener('click', e=>{ const b=e.target.closest('[data-st]'); i
   document.querySelectorAll(`[data-stid="${id}"] [data-st]`).forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.st===b.dataset.st))); renderProgress(); });
 // ---- what to work on next ----
 // With 4+ cases in progress and one not solid yet, practice that one (least-timed, then weakest).
-// Otherwise learn a new case: finish sets you've started first; then the usual order (PLL, OLL) or the shortest alg.
+// Otherwise suggest 3 new cases to learn: ones built from algs you know come first, then the common ones,
+// with the set you're working on and the usual order (PLL, OLL) or the shortest alg breaking ties.
 let nxNew = false;
+// how often a last-layer case comes up: count the distinct ways it can look with a U turn before and after,
+// against the same count for every case in its group plus the skip. Groups that aren't last-layer cases get none.
+const FREQ_G = ['PLL','OLL','2-look','ZBLL','COLL','CMLL'], freqC = new Map(), freqT = new Map(), freqM = new Map(), AUF4 = ['', 'U', 'U2', "U'"];
+const TOPI = Cube.ST.map((_,i)=>i).filter(i=>{ const f = Math.floor(i/9); return f===0 || ([1,2,4,5].includes(f) && i%9 < 3); });
+// from the case as stored: turning the whole cube (and renaming the colors back) gives the other angles, a U turn the other AUFs
+const Y4 = ['', 'y', 'y2', "y'"];
+function orbit(c, st){ const mode = c.g==='COLL' ? 'coll' : modeOf(c), seen = new Set();
+  try { for (const r of Y4){ const x = r ? recolor(Cube.apply(st, r)) : st; for (const a of AUF4){ const f = topColor(c, a ? Cube.apply(x, a) : x, mode); seen.add(TOPI.map(f).join('')); } } } catch(e){ return 0; }
+  return seen.size; }
+function freqOf(c){ if (!FREQ_G.includes(c.g)) return null; const pool = c.g + '|' + (c.g==='COLL' ? 'coll' : modeOf(c));
+  if (!freqT.has(pool)){ let t = orbit(c, S0); for (const x of ALL_CASES) if (x.g===c.g && (x.g==='COLL' ? 'coll' : modeOf(x))===pool.split('|')[1]){ const n = orbit(x, x.state); freqC.set(x.id, n); t += n; freqM.set(pool, Math.max(freqM.get(pool)||0, n)); } freqT.set(pool, t); }
+  const n = freqC.get(c.id), t = freqT.get(pool); return n && t ? {n, t, pool, one: Math.round(t/n), common: n >= freqM.get(pool)} : null; }
 function nextPick(){ const cs = CASES.filter(c=>c.g===learnGroup), st = c => status(c.id);
   // a "set" for finishing what you started; ZBLL goes one corner group of 12 at a time
   const unit = c => c.g==='ZBLL' ? c.set+'#'+c.sub : c.set, unitName = c => c.g==='ZBLL' ? `${SET_SHORT[c.set]||c.set} group ${c.sub+1}` : `${SET_NAME[c.set]||c.set} set`;
@@ -6277,13 +6293,23 @@ function nextPick(){ const cs = CASES.filter(c=>c.g===learnGroup), st = c => sta
   let cur = null, curT = 0; for (const c of cs) if (st(c)!=='new' && when(c) > curT){ curT = when(c); cur = unit(c); }
   const fresh = cs.filter(c=>st(c)==='new').map(c=>({c, k:[unit(c)===cur?0:1, ...order(c)]}))
     .sort((x,y)=>x.k[0]-y.k[0] || x.k[1]-y.k[1] || x.k[2]-y.k[2]);
-  const f0 = fresh[0];
-  const learn = f0 ? {c:f0.c, why: f0.k[0]===0 ? `Next in the ${unitName(f0.c)} you're working on` : byLen ? `Short alg, ${moveCount(algOf(f0.c))} moves` : 'Next in the suggested order'} : null;
+  // similarity counts most (a case whose alg is mostly algs you know is quick to learn), then how common it is
+  const K = byLen ? [] : AlgParts.known('3').filter(e=>e.t.length >= 5);
+  const scored = fresh.map((x, r) => { const c = x.c, k = K.length ? AlgParts.knownCov(algOf(c), K.filter(e=>e.id!==canon(c))) : {cov:0, names:[]}, sim = k.names.length ? k.cov : 0, fr = byLen ? null : freqOf(c);
+    return {...x, k2:k, sim, fr, score: .6*sim + (fr ? .3*fr.n/freqM.get(fr.pool) : 0) + (x.k[0]===0 ? .12 : 0) - r*.0005}; });
+  if (!byLen) scored.sort((a,b)=>b.score-a.score);
+  // ZBLL cases are all about as common as each other, so there the group you're in says more
+  const whyOf = x => { const c = x.c, nm = x.k2.names, fr = c.g==='ZBLL' ? null : x.fr;
+    if (x.sim >= .3) return (x.sim >= .99 && nm.length===1 ? `Same as your ${nm[0]}` : `Uses your ${nm.slice(0,2).join(' and ')}`) + (fr ? (fr.common ? ', common' : ', rare') : '');
+    if (fr) return `${fr.common ? 'Common' : 'Less common'}, 1 in ${fr.one} solves`;
+    return x.k[0]===0 ? `Next in the ${unitName(c)} you're working on` : byLen ? `Short alg, ${moveCount(algOf(c))} moves` : 'Next in the suggested order'; };
+  const learns = scored.slice(0, 3).map(x=>({c:x.c, why:whyOf(x)}));
+  const learn = learns[0] || null;
   const tries = c => (D.times[c.id]||[]).length + (D.recog[c.id]||[]).length;
   const prac = learning.map(c=>({c, nd:need(c), n:tries(c)})).sort((x,y)=>(x.n<5?0:1)-(y.n<5?0:1) || (y.nd.score||0)-(x.nd.score||0))[0];
   const practice = prac && learning.length >= 4 && (prac.n < 5 || prac.nd.tier !== 'strong')
     ? {c:prac.c, why: prac.n < 5 ? (prac.n ? `Only ${prac.n} timed so far` : 'Not timed yet') : prac.nd.tier==='weak' ? `Weak spot: ${prac.nd.why}` : 'Your slowest case in progress'} : null;
-  return {learn, practice, nLearning: learning.length}; }
+  return {learn, learns, practice, nLearning: learning.length}; }
 function renderNext(){ const box=$('#nextUp'); if(!box) return; const p = nextPick();
   const atkBest = () => { let b = null; for (const [k, a] of Object.entries(D.atk||{})){ if (k.split('|')[0]!==learnGroup || !a.length) continue; const n = a[a.length-1][1], t = Math.min(...a.map(x=>x[0])); if (!b || n > b.n || (n===b.n && t < b.t)) b = {n, t}; }
     if (!b) return ''; const f = b.t<60 ? b.t.toFixed(2) : Math.floor(b.t/60)+':'+(b.t%60).toFixed(2).padStart(5,'0'); return `<span class="stats" title="Your best Attack time in the Case timer">Attack best ${f} · ${b.n} algs</span>`; };
@@ -6303,7 +6329,7 @@ function renderNext(){ const box=$('#nextUp'); if(!box) return; const p = nextPi
       : known===n ? `You've learned all ${n} ${esc(learnGroup)} cases, ${mst} mastered. Keep drilling them to master the rest.`
       : `You've started every ${esc(learnGroup)} case. ${known} of ${n} learned so far; mark each one Learned once it sticks.`;
     box.innerHTML=`${head(known===n ? esc(learnGroup)+' done' : 'Learn next')}<p class="rec">${msg}</p>${known===n ? go : ''}`; return; }
-  box.innerHTML = head('Learn next in '+esc(learnGroup)) + row(p.learn.c, p.learn.why, `<button class="btn sm" data-nxstart="${p.learn.c.id}">Start learning</button>`)
+  box.innerHTML = head('Learn next in '+esc(learnGroup)) + `<div class="nxlist">${p.learns.map(x=>row(x.c, x.why, `<button class="btn sm" data-nxstart="${x.c.id}">Start learning</button>`)).join('')}</div>`
     + (p.practice ? `<button class="linkbtn" data-nxprac>Back to practicing</button>` : ''); }
 $('#nextUp').addEventListener('click', e=>{
   { const g = e.target.closest('[data-nxgroup]'); if (g){ const b = $('#groups [data-g="'+g.dataset.nxgroup+'"]'); if (b) b.click(); return; } }
@@ -8107,7 +8133,7 @@ const HELP = {
   learn:{t:'Learn', s:[
     ['Track your progress',['Tap a group at the top to switch to it.','Tap a case\'s status to cycle <b>New → Learning → Learned → Mastered</b>.','Tap any diagram to watch the alg on a 3D cube.','Arrows on PLL diagrams show where each piece goes.']],
     ['Status suggestions',['After solves in the Case timer, Cube Lab offers to move a case up: to <b>Learned</b> after 5 clean solves in a row, and to <b>Mastered</b> after 10 clean in a row that average at or under your usual for the learned cases in that group (it needs 3 timed ones to compare).','A mastered case that starts slipping (2 DNFs in its last 10, or clearly slower times) gets an offer to move back. <b>Not yet</b> hides the offer for 10 more solves.']],
-    ['What to work on next',['<b>Learn next</b> picks a case to start: it keeps going in the set you changed most recently, then follows the suggested order.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.']],
+    ['What to work on next',['<b>Learn next</b> suggests 3 cases to start. Cases whose alg is mostly algs you know come first (an Na has your Jb inside it), then common ones, then the set you changed most recently. Each one says why.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.']],
     ['The colored dot',['Once a case has some practice, a dot shows how it compares with your other cases: <b style="color:var(--good)">green</b> strong, <b style="color:var(--warn)">yellow</b> about your usual, <b style="color:var(--bad)">red</b> a weak spot.','It combines your recognition (timed flashcards and the recognition drill), how fast you execute the alg (turns per second in the Case timer), DNFs and misses. Alg length does not count against a case. If a weak case has a shorter listed alg, its details say so. Open a case\'s details to see the main reason.']],
     ['Suggested order',['New to CFOP? Start with <b>2-look</b>: ten algs that solve the last layer in four steps.','Then the full <b>PLL</b> (21 algs, usually learned first since they come up every solve), then <b>OLL</b> (57). Learn <b>F2L</b> cases as you meet them: most people solve F2L intuitively first.','Already orient edges before the last layer (ZZ, or edge control)? <b>ZBLL</b> solves the whole last layer in one alg. Turn it on in Settings, then learn it a group of 12 at a time.','Comfortable with regular F2L? Turn on <b>Advanced F2L</b> under Extra sets in Settings: keyhole, pseudoslotting, multislotting, edge control and back-slot inserts, each shown on real positions next to the usual way and how many turns it saves.','Orienting edges in the last slot? <b>COLL</b> (40 algs) solves the top corners so only an edges PLL is left, and <b>Winter Variation</b> (27) orients the top corners as the last pair goes in. Both are under Extra sets in Settings.','Planning in inspection? The Cross drill has an <b>X-cross</b> switch: plan the cross plus one pair, then see the shortest X-cross.']],
     ['Reading a case',['Diagrams show the cube yellow on top, green in front. Gray stickers don\'t matter for that case.','<b>Spot it</b> describes the starting view: <b>headlights</b> are two matching corners on a side, a <b>bar</b> is a full matching row.','Details also shows each last-layer case as you\'ll see it mid-solve: the top plus two sides.']],

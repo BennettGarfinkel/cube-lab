@@ -1028,6 +1028,18 @@ def main():
             check(pg.locator('#app2 #tBox:visible').count() == 1, 'Timer brings the clock back')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_learn_next3():
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = Object.assign(d.status||{}, {'PLL-Jb':'learned','PLL-T':'learned'}); localStorage.setItem(k, JSON.stringify(d)); }", ST3)
+            pg.reload(); time.sleep(1.2); pg.goto(site.url + '#learn'); time.sleep(0.8); visible(pg, '#groups [data-g="PLL"]').click(); time.sleep(1)
+            rows = pg.locator('#app3 #nextUp .nxrow'); txt = pg.locator('#app3 #nextUp').inner_text()
+            check(rows.count() == 3, f'3 cases to learn next, got {rows.count()}')
+            check('Na perm' in rows.nth(0).inner_text() and 'Uses your Jb' in rows.nth(0).inner_text(), f'a case built from an alg you know comes first: {txt[:200]}')
+            check('1 in 18 solves' in txt, 'common cases say how often they come up')
+            visible(pg, '#groups [data-g="OLL"]').click(); time.sleep(0.8)
+            check('1 in 54 solves' in pg.locator('#app3 #nextUp').inner_text(), 'OLL frequencies')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_onelook():
             # Mixed deals one of each tier every 3 rounds; OLL → PLL picks a time; Skip and End show the answer
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#onelook'); time.sleep(0.6)
@@ -1391,7 +1403,8 @@ def main():
                          ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),
                          ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review),
                          ('reset data: counts, two taps, settings kept, linked cases, undo', t_reset),
-                         ('typed times in the Case timer, both puzzles; entry in Settings', t_case_typed)]:
+                         ('typed times in the Case timer, both puzzles; entry in Settings', t_case_typed),
+                         ('learn next: 3 picks by what you know and how common', t_learn_next3)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()
