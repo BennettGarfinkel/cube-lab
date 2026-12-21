@@ -6280,6 +6280,8 @@ function orbit(c, st){ const mode = c.g==='COLL' ? 'coll' : modeOf(c), seen = ne
 function freqOf(c){ if (!FREQ_G.includes(c.g)) return null; const pool = c.g + '|' + (c.g==='COLL' ? 'coll' : modeOf(c));
   if (!freqT.has(pool)){ let t = orbit(c, S0); for (const x of ALL_CASES) if (x.g===c.g && (x.g==='COLL' ? 'coll' : modeOf(x))===pool.split('|')[1]){ const n = orbit(x, x.state); freqC.set(x.id, n); t += n; freqM.set(pool, Math.max(freqM.get(pool)||0, n)); } freqT.set(pool, t); }
   const n = freqC.get(c.id), t = freqT.get(pool); return n && t ? {n, t, pool, one: Math.round(t/n), common: n >= freqM.get(pool)} : null; }
+// for a case page: how often it comes up (ZBLL cases are all about the same, so just the odds there)
+const freqText = c => { const f = freqOf(c); return !f ? '' : c.g==='ZBLL' ? `1 in ${f.one} solves` : `${f.common ? 'Common' : 'Less common'}, 1 in ${f.one} solves`; };
 function nextPick(){ const cs = CASES.filter(c=>c.g===learnGroup), st = c => status(c.id);
   // a "set" for finishing what you started; ZBLL goes one corner group of 12 at a time
   const unit = c => c.g==='ZBLL' ? c.set+'#'+c.sub : c.set, unitName = c => c.g==='ZBLL' ? `${SET_SHORT[c.set]||c.set} group ${c.sub+1}` : `${SET_NAME[c.set]||c.set} set`;
@@ -6533,7 +6535,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}
       <div class="chead"><div class="ctitle"><h2>${needDot(c)}${esc(c.full)}</h2><button class="status ${st}" data-act="status" aria-label="Status for ${esc(c.full)}: ${st}">${st}</button></div>
-        <span class="gbadge">${esc(c.g)} · ${esc(setLabel(c.set))}</span>${c.cll ? `<span class="stats">Same corners as 2x2 CLL ${esc(c.cll)}.</span>` : ''}
+        <span class="gbadge">${esc(c.g)} · ${esc(setLabel(c.set))}</span>${freqText(c) ? `<span class="stats cfreq" title="How often this case comes up in a solve">${freqText(c)}</span>` : ''}${c.cll ? `<span class="stats">Same corners as 2x2 CLL ${esc(c.cll)}.</span>` : ''}
         ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
         ${pv(algOf(c), 'alg')}${mainP ? togB : ''}
         <p class="rec setup">Setup: <code>${esc(setupOf(c))}</code></p>${suggBox(c)}</div></div>

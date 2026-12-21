@@ -1038,6 +1038,8 @@ def main():
             check('1 in 18 solves' in txt, 'common cases say how often they come up')
             visible(pg, '#groups [data-g="OLL"]').click(); time.sleep(0.8)
             check('1 in 54 solves' in pg.locator('#app3 #nextUp').inner_text(), 'OLL frequencies')
+            pg.goto(site.url + '#case-PLL-Na'); time.sleep(0.8)
+            check(pg.locator('#app3 .cfreq').inner_text() == 'Less common, 1 in 72 solves', 'a case page says how often it comes up')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_onelook():
