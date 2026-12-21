@@ -6265,8 +6265,8 @@ document.addEventListener('click', e=>{ const b=e.target.closest('[data-st]'); i
   document.querySelectorAll(`[data-stid="${id}"] [data-st]`).forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.st===b.dataset.st))); renderProgress(); });
 // ---- what to work on next ----
 // With 4+ cases in progress and one not solid yet, practice that one (least-timed, then weakest).
-// Otherwise suggest 3 new cases to learn: ones built from algs you know come first, then the common ones,
-// with the set you're working on and the usual order (PLL, OLL) or the shortest alg breaking ties.
+// Otherwise suggest 3 new cases to learn: ones built from algs you know come first, then the common ones
+// and the ones that help your other algs most, with the set you're working on and the usual order (PLL, OLL) or the shortest alg breaking ties.
 let nxNew = false;
 // how often a last-layer case comes up: count the distinct ways it can look with a U turn before and after,
 // against the same count for every case in its group plus the skip. Groups that aren't last-layer cases get none.
@@ -6285,6 +6285,29 @@ function freqOf(c){ if (!FREQ_G.includes(c.g)) return null; const pool = c.g + '
   const n = freqC.get(c.id), t = freqT.get(pool); return n && t ? {n, t, pool, one: Math.round(t/n), common: n >= freqM.get(pool)} : null; }
 // for a case page: how often it comes up (ZBLL cases are all about the same, so just the odds there)
 const freqText = c => { const f = freqOf(c); return !f ? '' : c.g==='ZBLL' ? `1 in ${f.one} solves` : `${f.common ? 'Common' : 'Less common'}, 1 in ${f.one} solves`; };
+// how much one more alg helps the algs you already have work together. There are 7,776 last layers with edges oriented;
+// a U turn before or after doesn't change how many algs one needs, which leaves 494 to check. For each, find the fewest
+// algs that solve it with what you know, then see how far the average falls with the new alg. It only nudges Learn next.
+const Helps = (() => {
+  const GS = ['PLL','OLL','2-look','COLL'], NOPE = 7;   // NOPE: what a last layer you can't solve yet counts as
+  const cls = new Map(), rep = [], wt = [], P = new Map(), TB = new Map(); let ready = false;
+  const id = Cube.ST.map((_,i)=>i), code = s => { let k = ''; for (const i of TOPI) k += String.fromCharCode(48 + s[i]); return k; }, by = (s, g) => g.map(i=>s[i]);
+  const ctr = s => HOME.every((_,i)=>s[i*9+4]===i*9+4);
+  // an alg as a rearrangement of stickers, with the cube turned back upright if the alg leaves it tipped
+  const perm = alg => { if (!P.has(alg)){ let r = null; try { const x = Cube.apply(id, alg); out: for (const a of ['','x','x2',"x'",'z',"z'"]) for (const b of Y4){ const t = Cube.apply(x, (a+' '+b).trim()); if (ctr(t)){ r = t; break out; } } } catch(e){} P.set(alg, r); } return P.get(alg); };
+  const add = s => { const k0 = code(s); if (cls.has(k0)) return; const u = AUF4.map(a=>a ? perm(a) : id), seen = new Set(); for (const a of u) for (const b of u) seen.add(code(by(by(a, s), b))); for (const k of seen) cls.set(k, rep.length); rep.push(s); wt.push(seen.size); };
+  function init(){ ready = true; add(id); const g = ["R U2 R2 U' R2 U' R2 U2 R", "r U R' U' r' F R F'"].map(perm), u = AUF4.map(a=>a ? perm(a) : id); for (let i = 0; i < rep.length; i++) for (const a of u) for (const x of g) add(by(by(rep[i], a), x)); }
+  // where an alg takes each last layer, from each of the 4 angles (null if it flips edges or touches the first two layers)
+  function table(alg){ if (!TB.has(alg)){ const g = perm(alg); let t = null; if (g && cls.has(code(g)) && g.every((v,i)=>v===i || TOPI.includes(i))){ const u = AUF4.map(a=>a ? perm(a) : id); t = new Int16Array(rep.length*4); rep.forEach((s,i)=>u.forEach((a,k)=>{ t[i*4+k] = cls.get(code(by(by(s, a), g))); })); } TB.set(alg, t); } return TB.get(alg); }
+  function avg(ts){ const n = rep.length, d = new Uint8Array(n).fill(NOPE); d[0] = 0;
+    for (let L = 1, more = true; more && L < NOPE; L++){ more = false; for (let i = 0; i < n; i++) if (d[i]===NOPE) out: for (const t of ts) for (let k = i*4; k < i*4+4; k++) if (d[t[k]]===L-1){ d[i] = L; more = true; break out; } }
+    let a = 0; for (let i = 0; i < n; i++) a += d[i]*wt[i]; return a/7776; }
+  // case id → 0 to 1, against the most helpful of these cases (all near 0 once nothing helps much)
+  return cs => { const out = new Map(); if (!cs.length || !GS.includes(cs[0].g)) return out;
+    try { if (!ready) init(); const have = [...new Set(ALL_CASES.filter(c=>GS.includes(c.g) && ['learned','mastered'].includes(status(c.id))).map(algOf))].map(table).filter(Boolean), a0 = avg(have);
+      let mx = .1; for (const c of cs){ const t = table(algOf(c)), g = t ? a0 - avg([...have, t]) : 0; out.set(c.id, g); mx = Math.max(mx, g); } for (const [k, g] of out) out.set(k, g/mx); } catch(e){ out.clear(); }
+    return out; };
+})();
 function nextPick(){ const cs = CASES.filter(c=>c.g===learnGroup), st = c => status(c.id);
   // a "set" for finishing what you started; ZBLL goes one corner group of 12 at a time
   const unit = c => c.g==='ZBLL' ? c.set+'#'+c.sub : c.set, unitName = c => c.g==='ZBLL' ? `${SET_SHORT[c.set]||c.set} group ${c.sub+1}` : `${SET_NAME[c.set]||c.set} set`;
@@ -6299,9 +6322,11 @@ function nextPick(){ const cs = CASES.filter(c=>c.g===learnGroup), st = c => sta
   const fresh = cs.filter(c=>st(c)==='new').map(c=>({c, k:[unit(c)===cur?0:1, ...order(c)]}))
     .sort((x,y)=>x.k[0]-y.k[0] || x.k[1]-y.k[1] || x.k[2]-y.k[2]);
   // similarity counts most (a case whose alg is mostly algs you know is quick to learn), then how common it is
+  // and how much it helps the algs you know solve more last layers in fewer algs
+  const help = Helps(fresh.map(x=>x.c));
   const K = byLen ? [] : AlgParts.known('3').filter(e=>e.t.length >= 5);
   const scored = fresh.map((x, r) => { const c = x.c, k = K.length ? AlgParts.knownCov(algOf(c), K.filter(e=>e.id!==canon(c))) : {cov:0, names:[]}, sim = k.names.length ? k.cov : 0, fr = byLen ? null : freqOf(c);
-    return {...x, k2:k, sim, fr, score: .6*sim + (fr ? .3*fr.n/freqM.get(fr.pool) : 0) + (x.k[0]===0 ? .12 : 0) - r*.0005}; });
+    return {...x, k2:k, sim, fr, score: .6*sim + (fr ? .3*fr.n/freqM.get(fr.pool) : 0) + .15*(help.get(c.id)||0) + (x.k[0]===0 ? .12 : 0) - r*.0005}; });
   if (!byLen) scored.sort((a,b)=>b.score-a.score);
   // ZBLL cases are all about as common as each other, so there the group you're in says more
   const whyOf = x => { const c = x.c, nm = x.k2.names, fr = c.g==='ZBLL' ? null : x.fr;
