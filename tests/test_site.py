@@ -1050,6 +1050,31 @@ def main():
                 f = pg.locator('#app3 .cfreq'); check(f.count() and want in f.inner_text(), f'{cid}: {f.inner_text() if f.count() else "no line"}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_workers():
+            """the solver tables and scrambles are built off the page: every worker answers, none crash, and nothing falls back to the page"""
+            ctx = r.context(); ctx.add_init_script("(() => { const W = Worker; window.__w = []; window.Worker = function(u, o){ const w = new W(u, o), e = {err: null, msgs: 0}; __w.push(e); w.addEventListener('error', x => { e.err = x.message || 'error'; }); w.addEventListener('message', () => { e.msgs++; }); return w; }; })()")
+            pg = r.page(ctx, site.url)
+            for pz in ('2', '3'):
+                open_puzzle(pg, pz); pg.goto(site.url + '#solve'); time.sleep(4); w = pg.evaluate('window.__w')
+                check(w and all(x['err'] is None and x['msgs'] for x in w), f'{pz}: workers run: {w}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_review():
+            """a learned case not practiced in 3 weeks comes back as a quick review, until it's drilled or marked still known"""
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '2'); open_puzzle(pg, '3')
+            for pz, key, g, a, b in (('3', ST3, 'PLL', 'PLL-Jb', 'PLL-T'), ('2', ST2, 'CLL', 'CLL-Sune-1', 'CLL-Sune-2')):
+                open_puzzle(pg, pz); pg.goto(site.url + '#prefs'); time.sleep(0.5)
+                pg.evaluate("""([k, a, b]) => { const d = JSON.parse(localStorage.getItem(k)), old = n => Date.now() - n*864e5; d.status = {[a]:'learned', [b]:'learned'}; d.rev = {}; d.stamp = {['status:'+a]: old(40), ['status:'+b]: old(5)};
+                    addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); }""", [key, a, b])
+                pg.reload(); time.sleep(1.2); pg.goto(site.url + '#learn'); time.sleep(0.6); visible(pg, f'#groups [data-g="{g}"]').click(); time.sleep(0.8)
+                box = pg.locator(f'#app{pz} #nextUp'); txt = box.inner_text()
+                check('Not practiced in 5 weeks' in txt and box.locator('[data-nxknow]').get_attribute('data-nxknow') == a, f'{pz}: the stale case comes back: {txt[:300]}')
+                check(box.locator('.nxrow').count() == (3 if pz == '3' else 2), f'{pz}: the card stays the same size')
+                box.locator('[data-nxknow]').click(); time.sleep(0.6)
+                check('Not practiced' not in box.inner_text(), f'{pz}: Still know it puts it away')
+                pg.reload(); time.sleep(1.2); check('Not practiced' not in box.inner_text(), f'{pz}: and it stays away')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_onelook():
             # Mixed deals one of each tier every 3 rounds; OLL → PLL picks a time; Skip and End show the answer
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#onelook'); time.sleep(0.6)
@@ -1414,7 +1439,9 @@ def main():
                          ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review),
                          ('reset data: counts, two taps, settings kept, linked cases, undo', t_reset),
                          ('typed times in the Case timer, both puzzles; entry in Settings', t_case_typed),
-                         ('learn next: 3 picks by what you know and how common', t_learn_next3)]:
+                         ('learn next: 3 picks by what you know and how common', t_learn_next3),
+                         ('background workers run, no fallback to the page', t_workers),
+                         ('quick review: learned cases not practiced in 3 weeks', t_review)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()
