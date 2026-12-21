@@ -6270,6 +6270,9 @@ document.addEventListener('click', e=>{ const b=e.target.closest('[data-st]'); i
 let nxNew = false;
 // how often a last-layer case comes up: count the distinct ways it can look with a U turn before and after,
 // against the same count for every case in its group plus the skip. Groups that aren't last-layer cases get none.
+// ZBLL and COLL leave out the states where the corners are already oriented (those are PLLs), so their odds are out of
+// everything that can come up: 27 corner twists x 288 arrangements with edges oriented, or 27 x 24 corner states for COLL
+const FREQ_ALL = {'ZBLL|zb': 7776, 'COLL|coll': 648};
 const FREQ_G = ['PLL','OLL','2-look','ZBLL','COLL','CMLL'], freqC = new Map(), freqT = new Map(), freqM = new Map(), AUF4 = ['', 'U', 'U2', "U'"];
 const TOPI = Cube.ST.map((_,i)=>i).filter(i=>{ const f = Math.floor(i/9); return f===0 || ([1,2,4,5].includes(f) && i%9 < 3); });
 // from the case as stored: turning the whole cube (and renaming the colors back) gives the other angles, a U turn the other AUFs
@@ -6278,7 +6281,7 @@ function orbit(c, st){ const mode = c.g==='COLL' ? 'coll' : modeOf(c), seen = ne
   try { for (const r of Y4){ const x = r ? recolor(Cube.apply(st, r)) : st; for (const a of AUF4){ const f = topColor(c, a ? Cube.apply(x, a) : x, mode); seen.add(TOPI.map(f).join('')); } } } catch(e){ return 0; }
   return seen.size; }
 function freqOf(c){ if (!FREQ_G.includes(c.g)) return null; const pool = c.g + '|' + (c.g==='COLL' ? 'coll' : modeOf(c));
-  if (!freqT.has(pool)){ let t = orbit(c, S0); for (const x of ALL_CASES) if (x.g===c.g && (x.g==='COLL' ? 'coll' : modeOf(x))===pool.split('|')[1]){ const n = orbit(x, x.state); freqC.set(x.id, n); t += n; freqM.set(pool, Math.max(freqM.get(pool)||0, n)); } freqT.set(pool, t); }
+  if (!freqT.has(pool)){ let t = orbit(c, S0); for (const x of ALL_CASES) if (x.g===c.g && (x.g==='COLL' ? 'coll' : modeOf(x))===pool.split('|')[1]){ const n = orbit(x, x.state); freqC.set(x.id, n); t += n; freqM.set(pool, Math.max(freqM.get(pool)||0, n)); } freqT.set(pool, FREQ_ALL[pool] || t); }
   const n = freqC.get(c.id), t = freqT.get(pool); return n && t ? {n, t, pool, one: Math.round(t/n), common: n >= freqM.get(pool)} : null; }
 // for a case page: how often it comes up (ZBLL cases are all about the same, so just the odds there)
 const freqText = c => { const f = freqOf(c); return !f ? '' : c.g==='ZBLL' ? `1 in ${f.one} solves` : `${f.common ? 'Common' : 'Less common'}, 1 in ${f.one} solves`; };

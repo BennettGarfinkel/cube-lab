@@ -1040,6 +1040,10 @@ def main():
             check('1 in 54 solves' in pg.locator('#app3 #nextUp').inner_text(), 'OLL frequencies')
             pg.goto(site.url + '#case-PLL-Na'); time.sleep(0.8)
             check(pg.locator('#app3 .cfreq').inner_text() == 'Less common, 1 in 72 solves', 'a case page says how often it comes up')
+            pg.goto(site.url + '#prefs'); time.sleep(0.6); visible(pg, '#app3 #gZB').check(); visible(pg, '#app3 #gCOLL').check(); time.sleep(0.3)
+            for cid, want in (('COLL-Sune-1', '1 in 41 solves'), ('ZB-T-1', '1 in 486 solves')):
+                pg.goto(site.url + '#case-' + cid); time.sleep(0.8)
+                f = pg.locator('#app3 .cfreq'); check(f.count() and want in f.inner_text(), f'{cid}: {f.inner_text() if f.count() else "no line"}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_onelook():
