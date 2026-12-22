@@ -887,6 +887,7 @@ body.noanim .chartwrap path.draw{stroke-dasharray:none;stroke-dashoffset:0}body.
 .pz::before{width:calc((100% - 10px)/3)}
 .pz[data-on="3"]::before{transform:translateX(calc(100% + 2px))}
 .pz[data-on="m"]::before{transform:translateX(calc(200% + 4px))}
+.mblind{grid-template-columns:auto minmax(0,1fr);border-top:1px solid var(--line);padding-top:12px}.mblind[hidden]{display:none}
 .mevents{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px}
 .mevents::-webkit-scrollbar{display:none}
 .mevents .chip{flex:none;cursor:pointer}
@@ -1588,7 +1589,7 @@ window.CubeLabHost = {
       <div class="stagefoot" id="mCancelRow" hidden><button class="linkbtn" id="mCancel">Cancel inspection</button></div>
     </div>
     <div class="card" id="mLast" hidden></div>
-    <div class="panel"><span class="label">Stats</span><div class="sgrid" id="mStats"></div></div>
+    <div class="panel"><span class="label">Stats</span><div class="sgrid" id="mStats"></div><div class="sgrid mblind" id="mBlind" hidden></div></div>
     <details class="drawer" id="mCons"><summary><span class="dlabel">Consistency</span><span class="dsum" id="mConsSum"></span></summary><div class="dbody" id="mConsBody"></div></details>
     <div class="panel"><div class="row" style="justify-content:space-between"><span class="label">Solves</span><span class="stats" id="mCount"></span></div><div class="hist" id="mList"></div></div>
   </section>
@@ -1601,6 +1602,11 @@ window.CubeLabHost = {
       <div class="srow"><label class="check"><input type="checkbox" id="mAlerts"> Inspection calls at 8 and 12 seconds</label><span class="stats">A beep and a vibration, like a judge calling the time. Needs inspection on; competition sessions always call.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="mHideT"> Hide the time while solving</label><span class="stats">The timer shows Solving until you stop it, so the clock can't rush you. Inspection still counts down.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="mWake"> Keep the screen on while practicing</label></div>
+    </div>
+    <div class="setgroup">
+      <span class="glabel">Blindfolded</span>
+      <div class="srow"><label class="check"><input type="checkbox" id="mBld"> Blindfolded events</label><span class="stats">Adds 3x3 Blind and 4x4 Blind to More, each with its own sessions and stats. Turning it off hides them and keeps your solves.</span></div>
+      <div class="srow" id="mMemoRow"><label class="check"><input type="checkbox" id="mMemo"> Time memo separately</label><span class="stats">Tap once when your blindfold is on and again when you're done. Off, one tap stops the timer.</span></div>
     </div>
     <div class="setgroup">
       <span class="glabel">Appearance</span>
@@ -8356,16 +8362,19 @@ const MoreEngine = (() => {
   const CUBE_FACES = ['U','R','F','D','L','B'];
   const CUBE_COLORS = ['#FFFFFF','#D6322E','#1FA34A','#F5D80F','#F2851D','#2463D6'];   // white top, green front, red right
   const CUBE_NET = {root:2, edges:[[2,0],[2,3],[2,4],[2,1],[1,5]]};
-  function cube(n){ const cuts = [], turns = {}, names = [];
+  // blind: the scramble ends with wide turns that leave the cube in a random orientation, as at a competition
+  function cube(n, blind){ const cuts = [], turns = {}, names = [], wide = (n===3 ? '' : n-1);
     for (const e of [[1,0,0],[0,1,0],[0,0,1]]) for (let k=1;k<n;k++) cuts.push([e, -1 + 2*k/n]);
     const maxD = Math.floor(n/2);
     for (const f of 'RUFLDB') for (let k=1;k<=maxD;k++){ if (n%2===0 && k===n/2 && 'LDB'.includes(f)) continue;
       const nm = k===1 ? f : (k===2 ? '' : k) + f + 'w'; names.push({nm, f, k}); turns[nm] = [AX[f], 1 - 2*k/n - 1e-6, .25, 1]; }
+    if (blind) for (const f of 'RFU') turns[wide+f+'w'] = [AX[f], 1 - 2*(n-1)/n - 1e-6, .25, 1];
     const P = twisty({normals: CUBE_FACES.map(f=>AX[f]), d:1, cuts, turns, colors: CUBE_COLORS, netTree: CUBE_NET, netBasis: [[1,0,0],[0,1,0]]});
-    const AXIS = {R:0,L:0,U:1,D:1,F:2,B:2}, LEN = {4:40, 5:60, 6:80, 7:100}[n];
+    const AXIS = {R:0,L:0,U:1,D:1,F:2,B:2}, LEN = {3:25, 4:40, 5:60, 6:80, 7:100}[n];
     P.scramble = () => { const out = []; let axis = -1, used = new Set();
       while (out.length < LEN){ const m = pick(names); if (AXIS[m.f]===axis && used.has(m.nm)) continue;
         if (AXIS[m.f]!==axis){ axis = AXIS[m.f]; used = new Set(); } used.add(m.nm); out.push(m.nm + pick(['', "'", '2'])); }
+      if (blind) out.push(...[pick(['', 'Rw', 'Rw2', "Rw'", 'Fw', "Fw'"]), pick(['', 'Uw', 'Uw2', "Uw'"])].filter(Boolean).map(m=>wide+m));
       return out.join(' '); };
     P.parse = tok => { const m = /^(\d*)([RUFLDB])(w?)(2|'|2')?$/.exec(tok); if (!m) return null; const k = m[3] ? (+m[1] || 2) : 1; if (m[1] && !m[3]) return null;
       const nm = k===1 ? m[2] : (k===2 ? '' : k) + m[2] + 'w'; if (!turns[nm]) return null; return [nm, m[4]==='2' || m[4]==="2'" ? 2 : m[4]==="'" ? 3 : 1]; };
@@ -8650,9 +8659,12 @@ const E = MoreEngine, Dr = MoreDraw;
 const EVENTS = [
   ['444','4x4','444wca', () => E.cube(4)], ['555','5x5','555wca', () => E.cube(5)], ['666','6x6','666wca', () => E.cube(6)], ['777','7x7','777wca', () => E.cube(7)],
   ['pyram','Pyraminx','pyrso', () => E.pyraminx()], ['skewb','Skewb','skbso', () => E.skewb()], ['minx','Megaminx','mgmp', () => E.megaminx()],
-  ['sq1','Square-1','sqrs', null], ['clock','Clock','clkwca', null], ['fto','FTO','fto', () => E.fto()]];
+  ['sq1','Square-1','sqrs', null], ['clock','Clock','clkwca', null], ['fto','FTO','fto', () => E.fto()],
+  // blindfolded: shown once Blindfolded events is on in Settings
+  ['333bf','3x3 Blind','333ni', () => E.cube(3, true)], ['444bf','4x4 Blind','444bld', () => E.cube(4, true)]];
+const BLIND = {'333bf':1, '444bf':1};
 const EV = Object.fromEntries(EVENTS.map(([id, name, cst, make]) => [id, {id, name, cst, make}]));
-const HOLD = {'444':'White on top, green in front.', '555':'White on top, green in front.', '666':'White on top, green in front.', '777':'White on top, green in front.',
+const HOLD = {'333bf':'White on top, green in front.', '444bf':'White on top, green in front.', '444':'White on top, green in front.', '555':'White on top, green in front.', '666':'White on top, green in front.', '777':'White on top, green in front.',
   pyram:'Green face toward you, yellow on the bottom.', skewb:'White on top, green in front.', minx:'White on top, green in front.',
   sq1:'White on top, green in front, with the slice on the right.', clock:'Start with 12 o\'clock on the top.', fto:'White on top, green in front.'};
 const models = {};
@@ -8668,11 +8680,12 @@ const fixData = () => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.pref
   for (const [k,v] of Object.entries(D.act)) if (!num(v)) delete D.act[k];
   for (const [k,v] of Object.entries(D.prefs)) if (k==='sharedT' ? !isObj(v) : (v!==null && !(typeof v==='string' && v.length <= 100) && typeof v!=='number' && typeof v!=='boolean')) delete D.prefs[k];
   if (isObj(D.prefs.sharedT)) for (const [k,v] of Object.entries(D.prefs.sharedT)) if (!num(v)) delete D.prefs.sharedT[k];
+  if (BLIND[D.ev] && !D.prefs.blind) D.ev = '444';
   const ev = isObj(D.events) ? D.events : {}; D.events = {};
   for (const id of Object.keys(EV)){ const e = ev[id]; if (!isObj(e) || !Array.isArray(e.sessions)) continue; const seen = new Set();
     const ss = e.sessions.filter(s=>isObj(s) && typeof s.id==='string' && /^[A-Za-z0-9_-]{1,64}$/.test(s.id) && !seen.has(s.id) && seen.add(s.id)).map(s=>{
       const o = {id:s.id, name:(typeof s.name==='string' && s.name ? s.name : 'Session').slice(0, 40), solves:(Array.isArray(s.solves) ? s.solves : [])
-        .filter(x=>Array.isArray(x) && num(x[0]) && x[0] >= 0).map(x=>[x[0], x[1]===1 || x[1]===2 ? x[1] : 0, num(x[2]) ? x[2] : 0, typeof x[3]==='string' ? x[3].slice(0, 2000) : ''])};
+        .filter(x=>Array.isArray(x) && num(x[0]) && x[0] >= 0).map(x=>[x[0], x[1]===1 || x[1]===2 ? x[1] : 0, num(x[2]) ? x[2] : 0, typeof x[3]==='string' ? x[3].slice(0, 2000) : '', ...(BLIND[id] && num(x[4]) && x[4] > 0 && x[4] <= x[0] ? [x[4]] : [])])};   // blind: memo time last
       if (s.comp) o.comp = true; return o; });
     if (ss.length) D.events[id] = {sessions:ss, cur: typeof e.cur==='string' ? e.cur : ss[0].id}; } };
 fixData();
@@ -8684,7 +8697,8 @@ function evData(ev){ let e = D.events[ev]; if (!e || !Array.isArray(e.sessions) 
   if (!e.sessions.some(s=>s.id===e.cur)) e.cur = e.sessions[e.sessions.length-1].id; return e; }
 const cur = () => { const e = evData(D.ev); return e.sessions.find(s=>s.id===e.cur); };
 const isComp = () => !!cur().comp;
-const inspOn = () => isComp() || !!D.prefs.insp;
+const blind = () => !!BLIND[D.ev], memoOn = () => blind() && D.prefs.memo!==false;
+const inspOn = () => !blind() && (isComp() || !!D.prefs.insp);   // blind has no inspection: memo is part of the solve
 
 // ---- times and averages (same rules as the 2x2 and 3x3 timers) ----
 const fmt = ms => { if (ms===null || ms===undefined) return '–'; if (!isFinite(ms)) return 'DNF'; const s = ms/1000; if (s < 60) return s.toFixed(2); const m = Math.floor(s/60); return m + ':' + (s - m*60).toFixed(2).padStart(5,'0'); };
@@ -8697,7 +8711,7 @@ const need = n => n==='mo3' ? 3 : n;
 function aoAt(so, i, n, comp){ if (i < 0) return null;
   if (comp){ const k = need(n); if (i+1 < k) return null; const w = so.slice(i+1-k, i+1); return n==='mo3' ? meanOf(w) : avgOf(w); }
   const k = need(n), w = []; for (let j=i; j>=0 && w.length<k; j--) if (so[j][1]!==2) w.unshift(so[j]); if (w.length < k) return null; return n==='mo3' ? meanOf(w) : avgOf(w); }
-const STATS = [['s','Single'],['mo3','mo3'],[5,'ao5'],[12,'ao12'],[50,'ao50'],[100,'ao100']];
+const STATS = [['s','Single'],['mo3','mo3'],[5,'ao5'],[12,'ao12'],[50,'ao50'],[100,'ao100']], stats = () => blind() ? STATS.slice(0, 4) : STATS;
 function bestOf(so, k, comp){ if (k==='s'){ let b = null; for (const x of so){ const v = val(x); if (isFinite(v) && (b===null || v<b)) b = v; } return b; }
   const src = comp ? so : so.filter(x=>x[1]!==2); let b = null; for (let i=need(k)-1; i<src.length; i++){ const a = aoAt(src, i, k, true); if (a!==null && isFinite(a) && (b===null || a<b)) b = a; } return b; }
 // best over every session of this event and type
@@ -8734,7 +8748,8 @@ let state = 'idle', inInsp = false, t0 = 0, raf = 0, holdT = 0, inspT0 = 0, insp
 const HINT = { armed:'Let go to start inspection', inspecting:'Hold until green, then let go', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go' };
 function setS(s){ state = s; CubeLab.focusMode(s==='running' || (inInsp && ['inspecting','holding','ready'].includes(s)), box);
   ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k)); box.classList.toggle('insp', inInsp && s!=='running'); if (s!=='running') $('#mTime').classList.remove('hidet');
-  $('#mHint').textContent = s==='idle' ? (!scr ? 'Waiting for a scramble' : inspOn() ? 'Tap or press space to start inspection' : 'Hold, then let go to start') : (HINT[s]||'');
+  $('#mHint').textContent = s==='idle' ? (!scr ? 'Waiting for a scramble' : inspOn() ? 'Tap or press space to start inspection' : blind() ? 'Hold, then let go to start. Memo counts.' : 'Hold, then let go to start')
+    : s==='running' && memoOn() ? 'Memo. Tap when your blindfold is on' : (HINT[s]||'');
   $('#mCancelRow').hidden = !(inInsp && s!=='running'); }
 let actx = null, call8 = false, call12 = false; const alertsOn = () => isComp() || (!!D.prefs.insp && D.prefs.alerts!==false);
 function primeAudio(){ if (!alertsOn()) return; try { actx = actx || new (window.AudioContext||window.webkitAudioContext)(); if (actx.state==='suspended') actx.resume(); } catch(e){ actx = null; } }
@@ -8749,7 +8764,7 @@ function inspTick(){ if (!inInsp) return; const el = (performance.now()-inspT0)/
   if (el >= 17){ inInsp = false; clearTimeout(holdT); add(0, 2); return; }
   inspRaf = requestAnimationFrame(inspTick); }
 function holdBegin(){ setS('holding'); if (!inInsp) $('#mTime').textContent = '0.00'; clearTimeout(holdT); holdT = setTimeout(()=>{ if (state==='holding') setS('ready'); }, 300); }
-function press(){ if (state==='running'){ stop(); return; }
+function press(){ if (state==='running'){ tap(); return; }
   if (typing()) return;
   if (state==='idle'){ if (!scr) return; if (inspOn()) setS('armed'); else holdBegin(); return; }
   if (state==='inspecting') holdBegin(); }
@@ -8760,10 +8775,15 @@ function release(){ clearTimeout(holdT);
   else if (state==='stopped') setS('idle'); }
 function go(){ const now = performance.now(); pen = 0;
   if (inInsp){ const el = now - inspT0; pen = el > 17000 ? 2 : el > 15000 ? 1 : 0; inInsp = false; cancelAnimationFrame(inspRaf); }
-  t0 = now; setS('running'); $('#mLast').hidden = true;
-  if (D.prefs.hideT){ const t = $('#mTime'); t.classList.add('hidet'); t.textContent = 'Solving'; return; }
+  t0 = now; memo = 0; setS('running'); $('#mLast').hidden = true;
+  if (D.prefs.hideT){ const t = $('#mTime'); t.classList.add('hidet'); t.textContent = memoOn() ? 'Memo' : 'Solving'; return; }
   const tick = () => { $('#mTime').textContent = fmt(performance.now()-t0); raf = requestAnimationFrame(tick); }; tick(); }
-function stop(){ if (state!=='running') return; cancelAnimationFrame(raf); $('#mTime').classList.remove('hidet'); const ms = Math.floor((performance.now()-t0)/10)*10; setS('stopped'); add(ms, pen); }
+// blind, with the memo split on: the first tap ends memo, the next one ends the solve (a double tap within half a second counts once)
+let memo = 0;
+function tap(){ if (!memoOn()){ stop(); return; } const el = performance.now()-t0;
+  if (memo){ if (el - memo > 500) stop(); return; }
+  if (el < 500) return; memo = Math.floor(el/10)*10; $('#mHint').textContent = `Memo ${fmt(memo)}. Tap when you're done`; if (D.prefs.hideT) $('#mTime').textContent = 'Solving'; }
+function stop(){ if (state!=='running') return; cancelAnimationFrame(raf); $('#mTime').classList.remove('hidet'); const ms = Math.floor((performance.now()-t0)/10)*10; setS('stopped'); add(ms, pen, memo); memo = 0; }
 function cancelHold(){ if (state!=='holding' && state!=='ready') return false; clearTimeout(holdT); setS(inInsp ? 'inspecting' : 'idle'); return true; }
 
 // ---- solves ----
@@ -8771,11 +8791,11 @@ function cancelHold(){ if (state!=='holding' && state!=='ready') return false; c
 function rollOver(s){ const e = evData(D.ev), base = s.name.replace(/ \(\d+\)$/, '').slice(0, 34); let k = 2; while (e.sessions.some(z=>z.name===`${base} (${k})`)) k++;
   const n = {id:'s'+Date.now(), name:`${base} (${k})`, solves:[]}; if (s.comp) n.comp = true; e.sessions.push(n); e.cur = n.id; open = null;
   Toast.show(`${s.name} is full (${SESS_CAP.toLocaleString()} solves), so this one started ${n.name}. Nothing was deleted.`); return n; }
-function add(ms, p){ cancelAnimationFrame(inspRaf); const before = STATS.map(([k])=>eventBest(k)), s0 = cur(), s = s0.solves.length >= SESS_CAP ? rollOver(s0) : s0;
-  s.solves.push([ms, p, Math.round(Date.now()/1000), scr||'']);
+function add(ms, p, mm){ cancelAnimationFrame(inspRaf); const before = stats().map(([k])=>eventBest(k)), s0 = cur(), s = s0.solves.length >= SESS_CAP ? rollOver(s0) : s0;
+  s.solves.push([ms, p, Math.round(Date.now()/1000), scr||'', ...(mm ? [mm] : [])]);
   const k = dayKey(Date.now()); D.act[k] = (D.act[k]||0) + 1;
-  const after = STATS.map(([k])=>eventBest(k)), msgs = [];
-  STATS.forEach(([,l], i) => { if (before[i]!==null && after[i]!==null && after[i] < before[i]) msgs.push(l==='Single' ? 'single' : l); });
+  const after = stats().map(([k])=>eventBest(k)), msgs = [];
+  stats().forEach(([,l], i) => { if (before[i]!==null && after[i]!==null && after[i] < before[i]) msgs.push(l==='Single' ? 'single' : l); });
   pbNote = msgs.length ? 'New best ' + msgs.join(', ') + '!' : '';
   $('#mTime').textContent = p===2 ? 'DNF' : fmt(ms + (p===1?2000:0));
   if (state!=='stopped') setS('idle');
@@ -8786,33 +8806,38 @@ function del(i){ const s = cur(), x = s.solves[i]; if (!x) return; s.solves.spli
   Toast.show(`Deleted solve ${i+1}, ${showSolve(x)}`, ()=>{ s.solves.splice(Math.min(i, s.solves.length), 0, x); save(); render(false); }); }
 
 // ---- rendering ----
+// a blind solve's two halves
+const halves = x => x[4] ? `Memo ${fmt(x[4])}, solving ${fmt(x[0] - x[4])}` : '';
 let open = null, all = false, delArm = null;
 const penSeg = (x, attr) => `<div class="seg sm" role="group" aria-label="Penalty">${[0,1,2].map(p=>`<button aria-pressed="${x[1]===p}" ${attr}="${p}">${['OK','+2','DNF'][p]}</button>`).join('')}</div>`;
-function renderEvents(){ $('#mEv').innerHTML = EVENTS.map(([id, name]) => `<button class="chip" aria-pressed="${D.ev===id}" data-mev="${id}">${name}</button>`).join(''); }
+function renderEvents(){ $('#mEv').innerHTML = EVENTS.filter(([id])=>D.prefs.blind || !BLIND[id]).map(([id, name]) => `<button class="chip" aria-pressed="${D.ev===id}" data-mev="${id}">${name}</button>`).join(''); }
 function renderSessions(){ const e = evData(D.ev), ss = e.sessions, c = isComp(), n = cur().solves.length;
   $('#mTitle').textContent = EV[D.ev].name;
   $('#mSummary').textContent = `${c ? 'Competition' : 'Practice'}, ${n} solve${n===1?'':'s'}`;
   $('#mSess').innerHTML = ss.map(s=>`<option value="${s.id}">${esc(s.name)} (${s.comp?'Comp, ':''}${s.solves.length})</option>`).join(''); $('#mSess').value = e.cur;
-  $('#mTypeNote').textContent = c ? 'WCA rules: DNFs count in averages and inspection is on.' : 'DNFs are left out of averages.';
+  $('#mTypeNote').textContent = c ? `WCA rules: DNFs count in averages${blind() ? ' and there is no inspection' : ' and inspection is on'}.` : 'DNFs are left out of averages.';
   const d = $('#mDel'), only = ss.length < 2; d.disabled = only; if (delArm!==e.cur){ delArm = null; d.textContent = 'Delete this session'; }
   $('#mDelNote').textContent = only ? "You need at least one session, so the only one can't be deleted." : ''; }
 function renderLast(show){ const so = cur().solves, x = so[so.length-1], el = $('#mLast');
   if (!show || !x){ el.hidden = true; return; } el.hidden = false;
-  el.innerHTML = `<div class="row" style="justify-content:space-between"><span class="big">${showSolve(x)}</span>${pbNote?`<span class="pbmsg">${pbNote}</span>`:''}</div>
+  el.innerHTML = `<div class="row" style="justify-content:space-between"><span class="big">${showSolve(x)}</span>${pbNote?`<span class="pbmsg">${pbNote}</span>`:''}</div>${halves(x) ? `<span class="stats">${halves(x)}</span>` : ''}
     <div class="ractions"><div class="rgroup">${penSeg(x, 'data-mpen')}</div><button class="linkbtn ghost" data-mdel="${so.length-1}">Delete</button></div>`; }
 function renderStats(){ const so = cur().solves, n = so.length, c = isComp();
   const cell = (v, mut) => `<span class="v${mut?' mut':''}">${fmt(v)}</span>`;
-  $('#mStats').innerHTML = `<span></span><span class="h">Current</span><span class="h">Session best</span><span class="h">All-time ${c?'comp':'practice'}</span>` + STATS.map(([k,l])=>{
+  $('#mStats').innerHTML = `<span></span><span class="h">Current</span><span class="h">Session best</span><span class="h">All-time ${c?'comp':'practice'}</span>` + stats().map(([k,l])=>{
     const curV = k==='s' ? null : aoAt(so, n-1, k, c), sb = bestOf(so, k, c), ab = eventBest(k), short = k==='s' ? !n : (c ? n : so.filter(x=>x[1]!==2).length) < need(k);
     return `<span class="h">${l}</span>${k==='s' ? (n?`<span class="v">${showSolve(so[n-1])}</span>`:cell(null,1)) : cell(curV, short)}${cell(sb, sb===null)}${cell(ab, ab===null)}`; }).join('');
   const ok = so.filter(x=>x[1]!==2).map(val), mean = ok.length ? ok.reduce((a,b)=>a+b,0)/ok.length : null;
+  // blind: how often it works out, and where the time goes when it does
+  const bs = $('#mBlind'); bs.hidden = !blind() || !n; if (!bs.hidden){ const sp = so.filter(x=>x[1]!==2 && x[4]), av = f => sp.reduce((a,x)=>a+f(x),0)/sp.length;
+    bs.innerHTML = [['Success rate', `${ok.length} of ${n} (${Math.round(100*ok.length/n)}%)`], ['Average success', fmt(mean)], ...(sp.length ? [['Average memo', fmt(av(x=>x[4]))], ['Average solving', fmt(av(x=>x[0]-x[4]))]] : [])].map(([l,v])=>`<span class="h">${l}</span><span class="v">${v}</span>`).join(''); }
   $('#mCount').textContent = n ? `${n} solve${n>1?'s':''}, mean ${fmt(mean)}${n-ok.length ? `, ${n-ok.length} DNF` : ''}` : ''; }
 function renderList(){ const so = cur().solves, c = isComp(), el = $('#mList');
   if (!so.length){ el.innerHTML = '<p class="rec">No solves in this session yet.</p>'; return; }
   const lim = all ? 100 : 12, rows = [];
   for (let i=so.length-1; i>=Math.max(0, so.length-lim); i--){ const x = so[i], a5 = aoAt(so, i, 5, c), o = open===i;
     rows.push(`<div data-mopen="${i}" role="button" tabindex="0" aria-expanded="${o}" aria-label="Solve ${i+1}: show its scramble"><span><span class="num">${i+1}.</span><span class="mono">${showSolve(x)}</span></span><span class="row" style="gap:10px"><span class="stats">${a5===null?'':'ao5 '+fmt(a5)}</span><button class="x sm" data-mdel="${i}" aria-label="Delete solve ${i+1}">×</button></span></div>`);
-    if (o) rows.push(`<section class="sdet">${penSeg(x, `data-mpi="${i}" data-p`)}<span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${x[3] ? `<code class="${D.ev==='minx'?'lines':''}">${esc(x[3])}</code><span class="row" style="gap:6px"><button class="linkbtn" data-mredo="${i}">Do it again</button><button class="linkbtn" data-mcopy="${i}">Copy</button><span class="msg smsg" aria-live="polite"></span></span>` : ''}</section>`); }
+    if (o) rows.push(`<section class="sdet">${penSeg(x, `data-mpi="${i}" data-p`)}<span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${halves(x) ? `<span class="stats">${halves(x)}</span>` : ''}${x[3] ? `<code class="${D.ev==='minx'?'lines':''}">${esc(x[3])}</code><span class="row" style="gap:6px"><button class="linkbtn" data-mredo="${i}">Do it again</button><button class="linkbtn" data-mcopy="${i}">Copy</button><span class="msg smsg" aria-live="polite"></span></span>` : ''}</section>`); }
   const more = so.length > 12 ? (all ? `<button class="linkbtn sall" data-mall="0">Show fewer</button>` : `<button class="linkbtn sall" data-mall="1">Show all ${Math.min(so.length,100)}${so.length>100?' latest':''}</button>`) : '';
   el.innerHTML = rows.join('') + more; }
 function render(showLast){ renderEvents(); renderEntry(); renderSessions(); renderLast(!!showLast); renderStats(); renderCons(); renderList(); if (state==='idle') setS('idle'); }
@@ -8835,7 +8860,7 @@ box.addEventListener('pointercancel', ()=>{ clearTimeout(holdT); if (state==='ho
     window.addEventListener('blur', drop); document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='hidden') drop(); }); }
 box.addEventListener('contextmenu', e=>e.preventDefault());
 // while the timer runs the rest of the page is hidden, so a tap anywhere stops it
-document.addEventListener('pointerdown', e=>{ if (state!=='running' || box.contains(e.target)) return; e.preventDefault(); CubeLab.eatClick(); stop(); if (state==='stopped') setS('idle'); });
+document.addEventListener('pointerdown', e=>{ if (state!=='running' || box.contains(e.target)) return; e.preventDefault(); CubeLab.eatClick(); tap(); if (state==='stopped') setS('idle'); });
 // Timer or Type, for people who time with something else
 function renderEntry(){ $('#mEntry').innerHTML = [['timer','Timer'],['type','Type']].map(([v,l])=>`<button aria-pressed="${typing()===(v==='type')}" data-men="${v}">${l}</button>`).join(''); if (idle()){ $('#mTypeBox').hidden = !typing(); box.hidden = typing(); } }
 $('#mEntry').addEventListener('click', e=>{ const b = e.target.closest('[data-men]'); if (!b || !idle()) return; D.prefs.entry = b.dataset.men; shareSet('entry'); renderEntry(); if (!typing()) setS('idle'); });
@@ -8850,7 +8875,7 @@ const keysOn = e => view==='more' && !e.target.matches('input:not([type=checkbox
 document.addEventListener('keydown', e=>{ if (!keysOn(e)) return;
   if (e.key==='Escape' && cancelHold()){ e.preventDefault(); return; }
   if (e.key==='Escape' && (inInsp || state==='armed') && state!=='running'){ e.preventDefault(); cancelInsp(); return; }
-  if (state==='running'){ e.preventDefault(); if (!e.repeat) stop(); return; }
+  if (state==='running'){ e.preventDefault(); if (!e.repeat) tap(); return; }
   if (e.code==='Space'){ e.preventDefault(); const a = document.activeElement; if (a && a!==document.body && a.blur) a.blur();
     // on a keyboard, inspection starts the moment space goes down (a touch still starts it on lift, so a scroll that begins on the timer can't)
     if (!e.repeat){ press(); if (state==='armed') release(); } return; }
@@ -8900,18 +8925,23 @@ function showView(v){ if (!idle()) return; view = v;
   if (v==='prefs'){ if (location.hash!=='#prefs'){ backHash = location.hash || '#learn'; history.replaceState(null, '', '#prefs'); } }
   else if (location.hash==='#prefs') history.replaceState(null, '', backHash); $('#v-more').hidden = v!=='more'; $('#v-mprefs').hidden = v!=='prefs'; $('#mGear').setAttribute('aria-current', v==='prefs' ? 'page' : 'false');
   document.body.classList.remove('focus'); Wake.set(v==='more' && D.prefs.wake!==false); Toast.hide();
-  if (v==='prefs') renderSettings(); else render(false);
+  if (v==='prefs') renderSettings(); else { render(false); const c = $('#mEv [aria-pressed="true"]'); if (c) c.scrollIntoView({block:'nearest', inline:'nearest'}); }
   window.scrollTo(0, 0); const sec = $('#v-' + (v==='prefs' ? 'mprefs' : 'more')); if (!document.body.classList.contains('noanim')){ sec.classList.remove('vin'); void sec.offsetWidth; sec.classList.add('vin'); } }
 function renderSettings(){
   $('#mTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
   $('#mInsp').checked = !!D.prefs.insp; $('#mAlerts').disabled = !D.prefs.insp; $('#mAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#mHideT').checked = !!D.prefs.hideT;
-  $('#mWake').checked = D.prefs.wake!==false; $('#mAnim').checked = D.prefs.anim!==false; }
+  $('#mWake').checked = D.prefs.wake!==false; $('#mAnim').checked = D.prefs.anim!==false;
+  $('#mBld').checked = !!D.prefs.blind; $('#mMemoRow').hidden = !D.prefs.blind; $('#mMemo').checked = D.prefs.memo!==false; }
+const setEvent = ev => { D.ev = ev; open = null; all = false; pbNote = ''; save(); newScramble(); };
 window.addEventListener('hashchange', ()=>{ if ($('#v-more').closest('#appM').hidden) return; const want = location.hash==='#prefs' ? 'prefs' : 'more'; if (view!==want) showView(want); });
 $('#mGear').addEventListener('click', ()=>showView(view==='prefs' ? 'more' : 'prefs'));
 $('#mSetDone').addEventListener('click', ()=>showView('more'));
 $('#mInsp').addEventListener('change', ()=>{ D.prefs.insp = $('#mInsp').checked; shareSet('insp'); renderSettings(); });
 $('#mHideT').addEventListener('change', ()=>{ D.prefs.hideT = $('#mHideT').checked; shareSet('hideT'); });
 $('#mAlerts').addEventListener('change', ()=>{ D.prefs.alerts = $('#mAlerts').checked; shareSet('alerts'); });
+// turning blind on opens 3x3 Blind, so it's there when you tap Done
+$('#mBld').addEventListener('change', ()=>{ D.prefs.blind = $('#mBld').checked; if (D.prefs.blind) setEvent('333bf'); else if (blind()) setEvent('444'); else save(); renderSettings(); });
+$('#mMemo').addEventListener('change', ()=>{ D.prefs.memo = $('#mMemo').checked; save(); });
 $('#mWake').addEventListener('change', ()=>{ D.prefs.wake = $('#mWake').checked; shareSet('wake'); });
 $('#mAnim').addEventListener('change', ()=>{ D.prefs.anim = $('#mAnim').checked; shareSet('anim'); CubeLab.applyAnim(); });
 $('#mTheme').addEventListener('click', e=>{ const b = e.target.closest('[data-th]'); if (!b) return; D.prefs.theme = b.dataset.th; shareSet('theme'); applyTheme(); renderSettings(); });
@@ -8937,9 +8967,9 @@ $('#ctExport').addEventListener('click', async ()=>{ const txt = CubeLab.cstFile
 
 // ---- csTimer import: each csTimer session comes in as a new session of the event picked for it ----
 // a csTimer solve is [[penalty, ms], scramble, comment, unix seconds]; the session's scramble type says which event it was
-const CST_EV = {'444wca':'444','444':'444','444o':'444','444m':'444','444bld':'444','555wca':'555','555':'555','555bld':'555','666wca':'666','666si':'666','666p':'666','777wca':'777','777si':'777','777p':'777',
+const CST_EV = {'444wca':'444','444':'444','444o':'444','444m':'444','444bld':'444bf','333ni':'333bf','555wca':'555','555':'555','555bld':'555','666wca':'666','666si':'666','666p':'666','777wca':'777','777si':'777','777p':'777',
   pyrso:'pyram',pyrm:'pyram',pyrl4e:'pyram',skbso:'skewb',skb:'skewb',mgmp:'minx',mgmc:'minx',mgmo:'minx',sqrs:'sq1',sq1h:'sq1',sq1t:'sq1',clkwca:'clock',clk:'clock',clkwcab:'clock',fto:'fto',ftoso:'fto'};
-const CST_NAME = [[/4x4|444/i,'444'],[/5x5|555/i,'555'],[/6x6|666/i,'666'],[/7x7|777/i,'777'],[/pyra/i,'pyram'],[/skewb|skb/i,'skewb'],[/mega|minx/i,'minx'],[/sq(uare)?[- ]?1/i,'sq1'],[/clock|clk/i,'clock'],[/fto|face.turning/i,'fto']];
+const CST_NAME = [[/(4x4|444).*(bl|bf)|4bld/i,'444bf'],[/3bld|(3x3|333).*(bl|bf)/i,'333bf'],[/4x4|444/i,'444'],[/5x5|555/i,'555'],[/6x6|666/i,'666'],[/7x7|777/i,'777'],[/pyra/i,'pyram'],[/skewb|skb/i,'skewb'],[/mega|minx/i,'minx'],[/sq(uare)?[- ]?1/i,'sq1'],[/clock|clk/i,'clock'],[/fto|face.turning/i,'fto']];
 let ctFound = [];
 function parseCst(text){ const o = JSON.parse(text); if (!o || typeof o!=='object' || Array.isArray(o)) throw 0;
   let meta = {}; const pr = o.properties || {}; try { meta = typeof pr.sessionData==='string' ? JSON.parse(pr.sessionData) : (pr.sessionData||{}); } catch(e){}
@@ -8947,7 +8977,7 @@ function parseCst(text){ const o = JSON.parse(text); if (!o || typeof o!=='objec
   for (const k of Object.keys(o)){ const m = /^session(\d+)$/.exec(k); if (!m) continue; let list = o[k]; if (typeof list==='string'){ try { list = JSON.parse(list); } catch(e){ continue; } } if (!Array.isArray(list)) continue;
     const md = (meta && meta[m[1]]) || {}, type = String((md.opt && md.opt.scrType) || ''), name = md.name!=null && md.name!=='' ? String(md.name) : String(m[1]);
     const solves = list.filter(x=>Array.isArray(x) && Array.isArray(x[0])).map(x=>{ const pen = +x[0][0], ms = Math.round(+x[0][1]);
-      return [ms, pen===-1 ? 2 : pen>0 ? 1 : 0, Math.round(+x[3]) || Math.round(Date.now()/1000), typeof x[1]==='string' ? x[1].slice(0, 2000) : '']; }).filter(x=>isFinite(x[0]) && x[0]>=0 && x[0] < 36e6);
+      return [ms, pen===-1 ? 2 : pen>0 ? 1 : 0, Math.round(+x[3]) || Math.round(Date.now()/1000), typeof x[1]==='string' ? x[1].slice(0, 2000) : '', ...(x[0].length===3 && +x[0][2] > 0 && +x[0][2] < ms ? [Math.round(+x[0][2])] : [])]; }).filter(x=>isFinite(x[0]) && x[0]>=0 && x[0] < 36e6);   // a third number is where a two-phase solve was split (blind: memo)
     const ev = CST_EV[type] || (!type || type==='333' ? (CST_NAME.find(([r])=>r.test(name))||[])[1] : null) || '';
     out.push({rank:+md.rank||+m[1], name, type, ev, solves}); }
   if (!out.length) throw 0;
@@ -8971,9 +9001,9 @@ $('#ctPick').addEventListener('click', e=>{ if (!e.target.closest('#ctImport')) 
   for (const [f, ev] of pick){ const h = evKeys(ev), so = f.solves.filter(x=>!h.has(x[0]+'|'+x[2])).sort((a,b)=>a[2]-b[2]), base = ('csTimer '+f.name).slice(0, 34); if (!so.length) continue;
     const e = evData(ev);
     // a csTimer session bigger than one session here comes in as parts: csTimer 4x4, csTimer 4x4 (2), ...
-    for (let i=0, part=1; i<so.length; i+=SESS_CAP, part++){ const id = 's'+(t++); e.sessions.push({id, name: part===1 ? ('csTimer '+f.name).slice(0,40) : `${base} (${part})`, solves:so.slice(i, i+SESS_CAP)}); e.cur = id; made++; }
+    for (let i=0, part=1; i<so.length; i+=SESS_CAP, part++){ const id = 's'+(t++); e.sessions.push({id, name: part===1 ? ('csTimer '+f.name).slice(0,40) : `${base} (${part})`, solves:so.slice(i, i+SESS_CAP).map(x=>BLIND[ev] ? x : x.slice(0, 4))}); e.cur = id; made++; }
     n += so.length; evs.add(EV[ev].name); last = ev; }
-  if (last) D.ev = last;
+  if (last){ D.ev = last; if (Object.keys(BLIND).some(b=>evs.has(EV[b].name))) D.prefs.blind = true; }
   open = null; pbNote = ''; save(); if (started) render(false); $('#ctPick').innerHTML = ''; ctFound = []; $('#ctPaste').value = '';
   $('#ctMsg').className = 'msg ok'; $('#ctMsg').textContent = n ? `Imported ${n} solve${n===1?'':'s'} into ${made} new session${made>1?'s':''} (${[...evs].join(', ')}).` : 'Those solves are already here, so nothing new was imported.'; });
 
@@ -8983,7 +9013,7 @@ function importData(d){ if (!d || typeof d!=='object' || !d.events || typeof d.e
 // a csTimer solve is [[penalty, ms], scramble, comment, unix seconds]; penalty 0 ok, 2000 for +2, -1 for DNF
 const cstSessions = () => { const out = [];
   for (const [id, name, cst] of EVENTS){ const e = D.events[id]; if (!e || !Array.isArray(e.sessions)) continue;
-    for (const s of e.sessions) if (s.solves.length) out.push({name: name + ' ' + s.name, type: cst, solves: s.solves.map(x => [[x[1]===2 ? -1 : x[1]===1 ? 2000 : 0, x[0]], x[3]||'', '', x[2]])}); }
+    for (const s of e.sessions) if (s.solves.length) out.push({name: name + ' ' + s.name, type: cst, solves: s.solves.map(x => [[x[1]===2 ? -1 : x[1]===1 ? 2000 : 0, x[0], ...(x[4] ? [x[4]] : [])], x[3]||'', '', x[2]])}); }
   return out; };
 const days = () => { const set = new Set(Object.keys(D.act||{})); for (const e of Object.values(D.events||{})) for (const s of (e.sessions||[])) for (const x of (s.solves||[])) if (x[2]) set.add(dayKey(x[2]*1000)); return [...set]; };
 let started = false;

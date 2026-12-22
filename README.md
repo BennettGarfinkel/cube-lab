@@ -78,6 +78,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - Show the scrambled puzzle as a flat net or as a 3D model you can drag.
 - Each puzzle keeps its own practice and competition sessions, with WCA inspection, penalties, ao5 through ao100, and best times. The solves are included in backups and in the csTimer export.
 - csTimer import: each session in a csTimer file comes in as a new session of the event you pick for it (matched for you when csTimer says which event it was).
+- Blindfolded events (turn them on in More's Settings): 3x3 Blind and 4x4 Blind, with scrambles that end in a random orientation and no inspection. Tap once when the blindfold goes on to time memo separately. Stats show best single, mean of 3, ao5, ao12, success rate, and average success, memo and solving times.
 - A Consistency drawer with the spread and a histogram of your recent solves.
 
 ## Install and offline use

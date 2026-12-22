@@ -1106,6 +1106,48 @@ def main():
             check(not rem.is_visible(), 'Not now hides it'); pg.reload(); time.sleep(1); check(not rem.is_visible(), 'and it stays hidden')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_blind():
+            """3x3 and 4x4 Blind: off by default, own stats, memo split, scrambles, backup, csTimer, and kept when turned off"""
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm')
+            data = lambda: json.loads(pg.evaluate("localStorage.getItem('cube-lab-more-v1')"))
+            check(pg.locator('#appM [data-mev$="bf"]').count() == 0, 'blind is off by default')
+            pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '#mInsp').check(); visible(pg, '#mBld').check(); visible(pg, '#mSetDone').click(); time.sleep(0.8)
+            check(pg.locator('#mTitle').inner_text() == '3x3 Blind' and pg.locator('#appM [data-mev$="bf"]').count() == 2, 'turning it on adds both and opens 3x3 Blind')
+            # every scramble applies, and the orientations cover all 24 ways to hold the cube
+            res = pg.evaluate("""() => [3, 4].map(n => { const m = MoreEngine.cube(n, true), len = n===3 ? 25 : 40, ends = new Set(); let bad = 0;
+              for (let i=0;i<400;i++){ const t = m.scramble().split(' '); if (t.length < len || t.length > len+2 || t.some(x => !m.parse(x))) bad++; ends.add(t.slice(len).join(' ')); } MoreEngine.applyTwisty(m, m.scramble()); return [bad, ends.size]; })""")
+            check(res == [[0, 24], [0, 24]], f'blind scrambles: {res}')
+            visible(pg, '#mPrevWrap > summary').click(); time.sleep(0.4); check(pg.locator('#appM #mPrev svg.mnet').count() == 1, 'the net is drawn')
+            check('Memo counts' in pg.locator('#mHint').inner_text(), 'no inspection in blind, even with it on')
+            def solve(memo):
+                time.sleep(0.4); pg.keyboard.down('Space'); time.sleep(0.5); pg.keyboard.up('Space'); time.sleep(0.8)
+                if memo:
+                    pg.keyboard.press('a'); time.sleep(0.1); check('Memo' in pg.locator('#mHint').inner_text() and pg.locator('#appM .timer.running').count() == 1, 'first tap ends memo, not the solve')
+                    pg.keyboard.press('a'); check(pg.locator('#appM .timer.running').count() == 1, 'a double tap counts once'); time.sleep(0.9)
+                pg.keyboard.press('a'); time.sleep(0.6)
+            solve(True); so = data()['events']['333bf']['sessions'][0]['solves']
+            check(len(so) == 1 and 700 < so[0][4] < 1300 and so[0][0] > so[0][4] + 700, f'memo is saved with the solve: {so}')
+            check('Memo' in pg.locator('#mLast').inner_text() and 'solving' in pg.locator('#mLast').inner_text(), 'the result shows both halves')
+            solve(True); visible(pg, '#mLast [data-mpen="2"]').click(); time.sleep(0.3)
+            t = pg.locator('#mBlind').inner_text(); check('1 of 2 (50%)' in t and 'AVERAGE MEMO' in t.upper(), f'blind stats: {t}')
+            check('ao12' in pg.locator('#mStats').inner_text().lower() and 'ao50' not in pg.locator('#mStats').inner_text().lower(), 'stats go up to ao12')
+            pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '#mMemo').uncheck(); visible(pg, '#mSetDone').click(); solve(False)
+            so = data()['events']['333bf']['sessions'][0]['solves']; check(len(so) == 3 and len(so[2]) == 4, f'one tap stops it with the split off: {so}')
+            # backup and csTimer keep the memo
+            code = pg.evaluate('CubeLab.backupCode()'); cst = json.loads(pg.evaluate('CubeLab.cstFile()'))
+            ex = [v for k, v in cst.items() if k.startswith('session') and v and [0, so[0][0], so[0][4]] in [x[0] for x in v]]
+            check(len(ex) == 1 and '333ni' in cst['properties']['sessionData'], f'csTimer export: {list(cst)}')
+            c2 = r.context(); p2 = r.page(c2, site.url); p2.evaluate('async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))', code); time.sleep(0.5)
+            check(json.loads(p2.evaluate("localStorage.getItem('cube-lab-more-v1')"))['events']['333bf']['sessions'][0]['solves'] == so, 'backup keeps memo times'); c2.close()
+            c3 = r.context(); p3 = r.page(c3, site.url); open_puzzle(p3, 'm'); p3.goto(site.url + '#prefs'); time.sleep(0.5)
+            p3.evaluate("t => { const x = document.querySelector('#appM #ctPaste'); x.closest('details').open = true; document.querySelector('#appM #ctBox').open = true; x.value = t; document.querySelector('#appM #ctPasteGo').click(); }", json.dumps(cst)); time.sleep(0.3)
+            visible(p3, '#ctImport').click(); time.sleep(0.4); d3 = json.loads(p3.evaluate("localStorage.getItem('cube-lab-more-v1')"))
+            check(d3['prefs'].get('blind') is True and d3['events']['333bf']['sessions'][-1]['solves'] == so, 'csTimer import brings blind back and turns it on'); c3.close()
+            # off hides them and keeps the solves
+            pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '#mBld').uncheck(); visible(pg, '#mSetDone').click(); time.sleep(0.5)
+            check(pg.locator('#appM [data-mev$="bf"]').count() == 0 and pg.locator('#mTitle').inner_text() == '4x4' and pg.locator('#mBlind').is_hidden() and len(data()['events']['333bf']['sessions'][0]['solves']) == 3, 'turning it off hides blind and keeps the solves')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_onelook():
             # Mixed deals one of each tier every 3 rounds; OLL → PLL picks a time; Skip and End show the answer
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#onelook'); time.sleep(0.6)
@@ -1473,7 +1515,8 @@ def main():
                          ('learn next: 3 picks by what you know and how common', t_learn_next3),
                          ('background workers run, no fallback to the page', t_workers),
                          ('quick review: learned cases not practiced in 3 weeks', t_review),
-                         ('backup reminder on Learn', t_backup_reminder)]:
+                         ('backup reminder on Learn', t_backup_reminder),
+                         ('blindfolded: 3x3 and 4x4, memo split, stats, backup, csTimer', t_blind)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()
