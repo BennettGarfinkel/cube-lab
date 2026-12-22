@@ -1777,20 +1777,19 @@ const AlgParts = (() => {
   const mk = (name, alg, id) => ({name, t:toks(alg), kind:'alg', id});
   // algs you've learned, from both puzzles (each registers its own), for suggesting alts built from them
   const knownFor = {};
-  // an alg you know from the other puzzle says so, and goes by this puzzle's name for the same moves if it has one:
-  // on the 3x3, the 2x2's OLL L is "Mounted fish (2x2 OLL L)". On that very case (lid), just "2x2 OLL L" (own).
-  const namesFor = {}, nameMap = {};
-  const fromOther = (e, key, k, pz) => { const m = nameMap[pz] = nameMap[pz] || (namesFor[pz] ? namesFor[pz]() : new Map()), own = `${k}x${k} ${e.name}`, l = m.get(key); return l ? {...e, name:`${l.name} (${own})`, own, lid:l.id} : {...e, name:own, own}; };
-  // what you know apart from one case's own algs
-  const knownBut = (pz, self) => knownAll(pz).filter(e=>e.id!==self && e.t.length >= 5).map(e=>e.lid===self ? {...e, name:e.own} : e);
+  // what you know apart from one case's own algs. One from the other puzzle says so (2x2 CLL L 3), as names overlap
+  const knownBut = (pz, self) => knownAll(pz).filter(e=>e.id!==self && e.t.length >= 5);
+  // OCLL cases are linked across puzzles, so learning one marks the other learned too, but its alg can be different moves.
+  // Only the side you've really used (timed it, or picked an alg for it) counts; if neither, the puzzle you're looking at
+  const usedFor = {}, used = (pz, id) => { try { return !!usedFor[pz] && usedFor[pz](id); } catch(e){ return false; } };
   let kc = null, kt = 0;
   document.addEventListener('click', () => { kc = null; }, true);  // a tap may change a status, so start fresh
   const knownAll = pz => { const now = performance.now(); if (!(kc && kc.pz === pz && now - kt < 400)){ kt = now;
       const keys = Object.keys(knownFor).sort((a,b)=>(b===pz)-(a===pz)), seen = new Set(), list = [];
-      for (const k of keys){ let l = []; try { l = knownFor[k](); } catch(e){} for (const e of l){ const key = e.t.join(' '); if (!seen.has(key)){ seen.add(key); list.push(k===pz ? e : fromOther(e, key, k, pz)); } } }
+      for (const k of keys){ let l = []; try { l = knownFor[k](pz); } catch(e){} for (const e of l){ const key = e.t.join(' '); if (!seen.has(key)){ seen.add(key); list.push(k===pz ? e : {...e, name:`${k}x${k} ${e.name}`}); } } }
       kc = {pz, list}; } return kc.list; };
   // the name you know these exact moves by (another case's alg can be the same moves: Mounted fish's Alg 2 is also an alg for CLL L 1)
-  const knownAs = (t, pz) => { const e = knownAll(pz).find(e => e.t.length === t.length && e.t.every((m,i)=>m===t[i])); return e ? e.own || e.name : null; };
+  const knownAs = (t, pz) => { const e = knownAll(pz).find(e => e.t.length === t.length && e.t.every((m,i)=>m===t[i])); return e ? e.name : null; };
   const isKnown = (t, pz) => !!knownAs(t, pz);
   // one short line for a Learn card: the algs you know inside its alg, or else an alt built from them
   // (if your alg has none, the alternate with the most of them is named instead)
@@ -1813,7 +1812,7 @@ const AlgParts = (() => {
       if (k.cov >= .5 && k.cov >= base + .25 && m <= mm + 2 && (!best || k.cov > best.cov || (k.cov === best.cov && m < best.m))) best = {n:x.n, alg:x.alg, cov:k.cov, names:k.names, m}; });
     return best; }
   const sugText = s => { const nm = s.names.slice(0,2); return s.cov >= .99 && nm.length === 1 ? `It's the same as ${nm[0]}, which you know` : `Built from ${nm.join(' and ')}${s.names.length>2?' and more':''}, which you know`; };
-  return { toks, add, hand, mk, knownCov, known: knownBut, setNames: (id, f) => { namesFor[id] = f; }, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
+  return { toks, add, hand, mk, knownCov, known: knownBut, used, setUsed: (id, f) => { usedFor[id] = f; }, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
 })();
 // Did you mean: when a typed alg doesn't solve its case, try the small typos (one move's direction, one wrong move,
 // two moves swapped, one missing or extra move, or two directions wrong) and offer the closest ones that do solve it.
@@ -3695,7 +3694,8 @@ const ST_RANK = {new:0, learning:1, learned:2, mastered:3};
 const setSt = (id, st, from) => { if (!st || st==='new') delete D.status[id]; else D.status[id] = st;
   if (from && Array.isArray(from.lrn)){ (D.lrn = D.lrn || {})[id] = from.lrn.slice(); if (from.t && D.stamp) D.stamp['status:'+id] = from.t; } };
 const stFrom = id => ({lrn: D.lrn && D.lrn[id], t: D.stamp && D.stamp['status:'+id]});
-{ const TO3 = {'ORT-OLL-1':'OLL-27','ORT-OLL-2':'OLL-26','ORT-OLL-3':'OLL-21','ORT-OLL-4':'OLL-22','ORT-OLL-5':'OLL-23','ORT-OLL-6':'OLL-24','ORT-OLL-7':'OLL-25'};
+const LINK3 = {'ORT-OLL-1':'OLL-27','ORT-OLL-2':'OLL-26','ORT-OLL-3':'OLL-21','ORT-OLL-4':'OLL-22','ORT-OLL-5':'OLL-23','ORT-OLL-6':'OLL-24','ORT-OLL-7':'OLL-25'};   // the 3x3 case each is linked to
+{ const TO3 = LINK3;
   const FROM3 = Object.fromEntries(Object.entries(TO3).map(([a,b])=>[b,a])); let snap = {};
   const take = () => { snap = {}; for (const id of Object.keys(TO3)) snap[id] = status(id); };
   onSave = () => { for (const id of Object.keys(TO3)) if (status(id) !== snap[id]){ snap[id] = status(id); StatusLink.send('3', TO3[id], status(id)); } };
@@ -3705,7 +3705,10 @@ const stFrom = id => ({lrn: D.lrn && D.lrn[id], t: D.stamp && D.stamp['status:'+
 // ---- alg parts (triggers and algs you know inside an alg) ----
 const partsX = () => [...CASES.filter(c=>status(c.id)!=='new').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.full, a, c.id))), ...CASES.filter(c=>c.g==='CLL'||c.g==='Ortega').map(c=>AlgParts.mk(c.full, c.alg, c.id))].filter(e=>e.t.length>=5);
 AlgParts.setExtra('app2', partsX);
-AlgParts.setKnown('2', () => CASES.filter(c=>isOn(status(c.id))).flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.full, a, c.id))));
+const usedCase = id => (D.times[id]||[]).length > 0 || !!D.custom[id];
+AlgParts.setUsed('2', usedCase);
+const knowsAlg = (c, viewer) => !LINK3[c.id] || usedCase(c.id) || (viewer==='2' && !AlgParts.used('3', LINK3[c.id]));
+AlgParts.setKnown('2', v => CASES.filter(c=>isOn(status(c.id)) && knowsAlg(c, v)).flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.full, a, c.id))));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
 const algSugg = c => status(c.id)==='mastered' ? null : AlgParts.suggest(algList(c), algOf(c), moveCount, c.id, '2');
 // Learn cards: at a glance, which algs you know are inside this one
@@ -6559,7 +6562,8 @@ const setSt = (id, st, from) => { if (!st || st==='new') delete D.status[id]; el
   if (from && Array.isArray(from.lrn)){ (D.lrn = D.lrn || {})[id] = from.lrn.slice(); if (from.t && D.stamp) D.stamp['status:'+id] = from.t; } };
 const stFrom = id => ({lrn: D.lrn && D.lrn[id], t: D.stamp && D.stamp['status:'+id]});
 // linked statuses: a 2-look case and its full twin move together, and the OCLL ones also update the 2x2's Ortega OLL
-{ const PAIRS = Object.entries(CANON), TO2 = {'OLL-27':'ORT-OLL-1','OLL-26':'ORT-OLL-2','OLL-21':'ORT-OLL-3','OLL-22':'ORT-OLL-4','OLL-23':'ORT-OLL-5','OLL-24':'ORT-OLL-6','OLL-25':'ORT-OLL-7'};
+const LINK2 = {'OLL-27':'ORT-OLL-1','OLL-26':'ORT-OLL-2','OLL-21':'ORT-OLL-3','OLL-22':'ORT-OLL-4','OLL-23':'ORT-OLL-5','OLL-24':'ORT-OLL-6','OLL-25':'ORT-OLL-7'};   // the 2x2 case each is linked to
+{ const PAIRS = Object.entries(CANON), TO2 = LINK2;
   const ids = [...new Set([...PAIRS.flat(), ...Object.keys(TO2)])]; let snap = {};
   const twinsOf = id => PAIRS.filter(p=>p.includes(id)).map(p=>p[0]===id ? p[1] : p[0]);
   // the first time: if the two disagree, the further-along status wins
@@ -6575,9 +6579,12 @@ const stFrom = id => ({lrn: D.lrn && D.lrn[id], t: D.stamp && D.stamp['status:'+
 // ---- alg parts (triggers and algs you know inside an alg) ----
 const partsX = () => CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))).filter(e=>e.t.length>=5);
 AlgParts.setExtra('app3', partsX);
-// moves -> the PLL or OLL they're listed under, for naming algs you know from the 2x2
-AlgParts.setNames('3', () => { const m = new Map(); for (const g of ['PLL','OLL']) for (const c of ALL_CASES) if (c.g===g) for (const a of [c.alg, ...c.alts.map(x=>x.alg)]){ const k = AlgParts.toks(a).join(' '); if (!m.has(k)) m.set(k, {name:c.nick||c.full, id:canon(c)}); } return m; });
-AlgParts.setKnown('3', () => CASES.filter(c=>isOn(status(c.id)) && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))));
+const usedCase = id => (D.times[id]||[]).length > 0 || !!D.custom[id];
+AlgParts.setUsed('3', id => TWINS[id] ? TWINS[id].some(usedCase) : usedCase(id));
+// whether a learned case's alg is one you know, when the status may have come from a linked case (see AlgParts)
+const knowsAlg = (c, viewer) => { const k = canon(c), o = LINK2[k]; if (usedCase(c.id)) return true;
+  if ((TWINS[k]||[]).some(usedCase) || c.id !== k) return false; return !o || (viewer==='3' && !AlgParts.used('2', o)); };
+AlgParts.setKnown('3', v => CASES.filter(c=>isOn(status(c.id)) && knowsAlg(c, v) && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
 const algSugg = c => status(c.id)==='mastered' ? null : AlgParts.suggest(algList(c), algOf(c), moveCount, canon(c), '3');
 // Learn cards: at a glance, which algs you know are inside this one
