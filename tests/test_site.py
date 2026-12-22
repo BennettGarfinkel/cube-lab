@@ -1157,9 +1157,27 @@ def main():
                 check(pg.locator(f'#app{pz} .nxdone').inner_text() == 'Learning ✓' and pg.locator(f'#app{pz} [data-nxstart="{cid}"]').count() == 1, f'{pz}: the button answers and the row stays put')
                 time.sleep(1.1); check(pg.evaluate('location.hash') == '#case-' + cid, f'{pz}: it opens the case')
                 check(json.loads(pg.evaluate(f"localStorage.getItem('{key}')"))['status'][cid] == 'learning', f'{pz}: and marks it learning')
+                # wrong one? Undo puts it back
+                st = lambda: json.loads(pg.evaluate(f"localStorage.getItem('{key}')"))['status']
+                check('marked learning' in pg.locator('.toast').inner_text(), f'{pz}: Undo is offered'); pg.locator('.toast button').first.click(); time.sleep(0.4)
+                check(cid not in st(), f'{pz}: Undo puts the case back'); visible(pg, '#caseBody [data-act="status"]').click(); time.sleep(0.8)
+                check(st()[cid] == 'learning', f'{pz}: learning again')
                 visible(pg, '#caseBack').click(); time.sleep(0.9)
                 now = pg.evaluate(f"[...document.querySelectorAll('#app{pz} #nextUp .nxrow')].map(r => [r.querySelector('[data-nxstart]').dataset.nxstart, r.classList.contains('nxin')])")
                 check(now and cid not in [i for i, _ in now] and all(a == (i not in was) for i, a in now) and any(a for _, a in now), f'{pz}: back on Learn, just the new suggestions come in: {was} {now}')
+                # Drill it on the case page opens that case in the Case timer, even if another drill was open last
+                pg.goto(site.url + '#timer'); time.sleep(0.5); visible(pg, f'#tPrac [data-tp="{"cross" if pz == "3" else "first"}"]').click(); time.sleep(0.5)
+                pg.goto(site.url + '#case-' + cid); time.sleep(0.6); visible(pg, '[data-act="drillit"]').click(); time.sleep(1)
+                check(pg.evaluate('location.hash') == '#timer' and pg.locator(f'#app{pz} #tFocusChip').is_visible() and 'Drilling' in pg.locator(f'#app{pz} #tFocusChip').inner_text(), f'{pz}: Drill it')
+                # 5 clean solves: accept Learned, and Next goes straight to the next case
+                pg.goto(site.url + '#prefs'); time.sleep(0.4)
+                pg.evaluate("([k, c]) => { const d = JSON.parse(localStorage.getItem(k)); d.times = {[c]: [2, 2, 2, 2, 2]}; d.cstat = {[c]: {n: 5, d: 0, rn: 5, r: 0}}; addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); }", [key, cid])
+                pg.reload(); time.sleep(1.2); pg.goto(site.url + '#case-' + cid); time.sleep(0.6); visible(pg, f'.sugg [data-sgo="{cid}"]').click(); time.sleep(0.4)
+                go = pg.locator('.toast .tgo'); check(go.is_visible() and go.inner_text().startswith('Next: '), f'{pz}: Next is offered'); pg.screenshot(path=f'/tmp/next{pz}.png'); go.click(); time.sleep(0.6)
+                nid = pg.evaluate('location.hash')[6:]
+                check(nid and nid != cid and st().get(nid) == 'learning' and st()[cid] == 'learned', f'{pz}: Next opens the next case, learning: {nid}')
+                check(pg.locator('.toast .tgo').is_hidden() and pg.locator('.toast button').first.is_visible(), f'{pz}: with its own Undo')
+                visible(pg, '#caseBack').click(); time.sleep(0.6); check(pg.locator(f'#app{pz} #v-learn').is_visible(), f'{pz}: Back goes to Learn, not the case before')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_onelook():
@@ -1486,7 +1504,7 @@ def main():
             p3 = a['cube-lab-333-v1']['prefs']; check(p3['theme'] == 'dark' and p3['insp'] and p3['zbll'] and 'goals' not in p3, f'settings stay: {p3}')
             check(a['cll-lab-v1']['status'] == before['cll-lab-v1']['status'] and a['cube-lab-more-v1']['events'] == before['cube-lab-more-v1']['events'], 'the 2x2 and More are untouched')
             check(go.is_disabled(), 'nothing left to reset')
-            pg.locator('.toast button').click(); time.sleep(0.7); a = get()
+            pg.locator('.toast button').first.click(); time.sleep(0.7); a = get()
             check(a['cube-lab-333-v1']['status'] == before['cube-lab-333-v1']['status'] and a['cube-lab-333-v1']['sessions'] == before['cube-lab-333-v1']['sessions'] and a['cube-lab-333-v1']['lrn'] == before['cube-lab-333-v1']['lrn'], 'Undo puts the 3x3 back')
             check(a['cll-lab-v1']['status'] == before['cll-lab-v1']['status'], 'Undo leaves the 2x2 alone')
             # after reloading, the 2x2's linked cases don't bring 3x3 statuses back, and stay learned themselves
@@ -1496,7 +1514,7 @@ def main():
             open_puzzle(pg, 'm'); visible(pg, '#appM .rsBox > summary').click(); time.sleep(0.3); check('5 solves' in pg.locator('#appM .rsWhat').inner_text(), 'More counts its solves')
             pg.locator('#appM [data-rs="all"]').click(); g = pg.locator('#appM .rsGo'); g.click(); g.click(); time.sleep(0.7); a = get()
             check(not a['cll-lab-v1']['status'] and not a['cll-lab-v1']['notes'] and not any(x['solves'] for e in a['cube-lab-more-v1']['events'].values() for x in e['sessions']), 'everything is empty')
-            pg.locator('.toast button').click(); time.sleep(0.7); a = get()
+            pg.locator('.toast button').first.click(); time.sleep(0.7); a = get()
             check(a['cll-lab-v1']['notes'] == {'CLL-Sune-1': 'hi'} and len(a['cube-lab-more-v1']['events']['555']['sessions'][0]['solves']) == 5, 'Undo puts everything back')
             check(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'fits a phone'); check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 

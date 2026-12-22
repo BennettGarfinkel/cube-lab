@@ -511,6 +511,8 @@ body:has(> .toast:not([hidden]), > .upd:not([hidden])) .totop{bottom:calc(76px +
 @media (prefers-reduced-motion:reduce){.totop{transition:none}}
 .emptynote{margin:4px 2px 0}
 .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:14px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
+.toast button.tgo{background:var(--accent);color:var(--accent-ink);white-space:nowrap}
+@media(max-width:560px){.toast.two{flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px;width:calc(100vw - 32px);max-width:380px}.toast.two span{flex:1 0 100%}}
 .toast span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .toast button{border:0;background:color-mix(in srgb,var(--bg) 18%,transparent);color:var(--bg);font-weight:700;border-radius:8px;padding:6px 12px}
 .upd{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:41;background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px)}
@@ -744,6 +746,7 @@ body.focus{overscroll-behavior:none}
 /* a suggestion you act on answers first, then leaves; the one that takes its place rises in */
 .nextup .btn.nxdone,.nextup .btn.nxdone:disabled{background:var(--good);color:var(--bg);opacity:1}
 .nxout{opacity:0;transform:translateX(-14px);transition:opacity .22s ease,transform .22s ease}
+.cardin{animation:cardin .15s ease-out}@keyframes cardin{from{opacity:.15}}
 .nxin{animation:rise .4s ease .12s both}
 .sgoal{max-width:150px}
 
@@ -1870,11 +1873,13 @@ const NextFx = (() => { const still = () => document.body.classList.contains('no
       r.classList.add('nxout'); if (l && l.classList.contains('nxrv')) l.classList.add('nxout'); setTimeout(then, 230); },
     enter(box, before){ if (!still()) for (const r of box.querySelectorAll('.nxrow')) if (!before.has(idOf(r))) r.classList.add('nxin'); } }; })();
 // one toast at a time, with an optional Undo
-const Toast = (() => { let el = null, t = 0, undoFn = null;
-  function show(msg, undo, ms){ if (!el){ el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role','status'); el.innerHTML = '<span></span><button type="button">Undo</button>'; document.body.appendChild(el);
+const Toast = (() => { let el = null, t = 0, undoFn = null, goFn = null;
+  // go: an optional [label, function] for a next step, beside Undo
+  function show(msg, undo, ms, go){ if (!el){ el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role','status'); el.innerHTML = '<span></span><button type="button">Undo</button><button type="button" class="tgo"></button>'; document.body.appendChild(el);
+      el.querySelector('.tgo').addEventListener('click', ()=>{ const f = goFn; hide(); if (f) f(); });
       el.querySelector('button').addEventListener('click', ()=>{ const f = undoFn; hide(); if (f) f(); }); }
-    el.querySelector('span').textContent = msg; undoFn = undo || null; el.querySelector('button').hidden = !undo; el.hidden = false; clearTimeout(t); t = setTimeout(hide, ms || 6000); }
-  function hide(){ if (el) el.hidden = true; undoFn = null; clearTimeout(t); }
+    el.querySelector('span').textContent = msg; undoFn = undo || null; el.querySelector('button').hidden = !undo; goFn = go ? go[1] : null; const g = el.querySelector('.tgo'); g.hidden = !go; g.textContent = go ? go[0] : ''; el.classList.toggle('two', !!go); el.hidden = false; clearTimeout(t); t = setTimeout(hide, ms || 6000); }
+  function hide(){ if (el) el.hidden = true; undoFn = goFn = null; clearTimeout(t); }
   return { show, hide };
 })();
 const CubeLab = (() => {
@@ -3435,7 +3440,9 @@ function stRefresh(c){ renderProgress();
 document.addEventListener('click', e=>{ const g = e.target.closest('[data-sgo]'), n = g ? null : e.target.closest('[data-sno]'); if (!g && !n) return;
   const c = BYID[g ? g.dataset.sgo : n.dataset.sno]; if (!c) return;
   if (g){ const from = status(c.id), to = g.dataset.to; D.status[c.id] = to; stChanged(c.id); save(); stRefresh(c);
-    Toast.show(`${c.full} marked ${to}`, ()=>{ D.status[c.id] = from; save(); stRefresh(c); }); }
+    const nx = from==='learning' && to==='learned' ? nextAfter(c) : null;
+    Toast.show(`${c.full} marked ${to}`, ()=>{ D.status[c.id] = from; save(); stRefresh(c); }, nx ? 12000 : 0,
+      nx ? [`Next: ${nx.full}`, ()=>{ if (['holding','ready','running'].includes(tState)) return; markLearning(nx.id); startOn(nx.id); }] : null); }
   else { const cs = D.cstat[c.id]; if (cs) cs.sx = cs.n; save(); stRefresh(c); } });
 // which trainer solve of the same case this is, counting back from the newest (0 = newest)
 const resK = e => tSess.slice(0, Math.max(0, tSess.indexOf(e))).filter(x=>x.c.id===e.c.id).length;
@@ -3527,8 +3534,15 @@ $('#nextUp').addEventListener('click', e=>{
   if (e.target.closest('[data-nxprac]')){ nxNew = false; renderNext(); return; }
   const k = e.target.closest('[data-nxknow]'); if (k){ (D.rev = D.rev || {})[k.dataset.nxknow] = Date.now(); save(); const box = $('#nextUp'), was = NextFx.ids(box); NextFx.out(k, ()=>{ renderNext(); NextFx.enter(box, was); }); return; }
   const d = e.target.closest('[data-nxdrill]'); if (d){ drillCase(d.dataset.nxdrill); location.hash = '#timer'; return; }
-  const b=e.target.closest('[data-nxstart]'); if(!b) return; const id = b.dataset.nxstart; D.status[id]='learning'; nxNew=false; nxWas = NextFx.ids($('#nextUp')); save();
-  NextFx.done(b, 'Learning ✓', ()=>{ if ($('#v-learn').hidden) return; openCase(id); }); });
+  const b=e.target.closest('[data-nxstart]'); if(!b) return; const id = b.dataset.nxstart; nxNew=false; nxWas = NextFx.ids($('#nextUp')); markLearning(id);
+  NextFx.done(b, 'Learning ✓', ()=>{ if ($('#v-learn').hidden) return; startOn(id); }); });
+const markLearning = id => { D.status[id] = 'learning'; save(); };
+// open a case you just started, with an Undo in case it was the wrong one (after the page change, which clears old messages)
+function startOn(id){ if (!$('#v-case').hidden) location.replace('#case-' + id);   // from one case to the next: Learn stays one step back
+  else { if ($('#v-learn').hidden) caseFromLearn = false; openCase(id); }
+  setTimeout(()=>{ if (caseId===id) Toast.show(`${BYID[id].full} marked learning`, ()=>{ delete D.status[id]; save(); stRefresh(BYID[id]); }); }, 80); }
+// the top suggestion in a case's group, for the Next button after it's learned
+function nextAfter(c){ const g = learnGroup; try { learnGroup = c.g; const p = nextPick(); return p.learn && p.learn.c; } catch(e){ return null; } finally { learnGroup = g; } }
 let nxWas = null;   // what Learn next showed before Start learning opened a case: on the way back, whatever's new comes in
 const LEARN_SETS=['Sune','Anti-Sune','Pi','H','U','T','L','O','OLL','PBL'], learnRank=c=>LEARN_SETS.indexOf(c.set)*1000+CASES.indexOf(c);
 // days you practiced, for the streak (kept for about a year)
@@ -3752,7 +3766,8 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
     <div class="chero">${diagBtn(c)}
       <div class="chead"><div class="ctitle"><h2>${needDot(c)}${esc(c.full)}</h2><button class="status ${st}" data-act="status" aria-label="Status for ${c.full}: ${st}">${st}</button></div>
         ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
-        ${pv(algOf(c), 'alg')}${mainP ? togB : ''}
+        ${pv(algOf(c), 'alg')}
+        <div class="row">${CASES.includes(c) ? `<button class="btn sm" data-act="drillit">Drill it</button>` : ''}${mainP ? togB : ''}</div>
         <p class="rec setup">Setup: <code>${esc(setupOf(c))}</code></p>${suggBox(c)}</div></div>
     ${spot(c)}
     <div class="setgroup"><span class="glabel">Your stats</span>
@@ -3819,6 +3834,7 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
     else { const fx = AlgFix.find(v, a=>validAlg(c.state,a,c.set), ['R','U','F','L','D','B']);
       m.className='msg err'; m.textContent = fx.length ? "That doesn't solve this case." : "That doesn't solve this case. Check the notation (R U R' U2…)."; fixBox(fx); } }
   if (b.dataset.act==='resetalg'){ delete D.custom[c.id]; save(); renderCasePage(); }
+  if (b.dataset.act==='drillit'){ drillCase(caseId); location.hash = '#timer'; return; }
   if (b.dataset.act==='parts'){ AlgParts.setOn(!AlgParts.on); D.prefs.parts = AlgParts.on; shareSet('parts'); renderCasePage(); const t=$('#caseBody [data-act="parts"]'); if(t) t.focus({preventScroll:true}); }
   if (b.dataset.act==='savenote'){ const v=$('#cnote').value.trim().slice(0,400); if(v) D.notes[c.id]=v; else delete D.notes[c.id]; save(); const m=$('#noteMsg'); m.className='msg ok'; m.textContent=v?'Saved.':'Notes cleared.'; }
 });
@@ -3948,8 +3964,9 @@ function pickWeighted(list, avoid){
 function nextCard(){
   const list=poolCases();
   if(!list.length){ cardCur=null; $('#cardStage').innerHTML='<p class="lede" style="text-align:center">No cases match. Mark some as Learning in the Learn tab, or change Options.</p>'; return; }
-  cancelAnimationFrame(cardRaf); cardRec=null; cardCur=pickWeighted(list,cardCur); cardShown=false; cardArmed=false; cardView=Cube.apply(cardCur.state, ['U','U2',"U'",'U U U U'][rnd(4)]); card3dFresh=true; renderCard();
+  cancelAnimationFrame(cardRaf); cardRec=null; cardCur=pickWeighted(list,cardCur); cardShown=false; cardArmed=false; cardView=Cube.apply(cardCur.state, ['U','U2',"U'",'U U U U'][rnd(4)]); card3dFresh=true; renderCard(); cardIn();
 }
+function cardIn(){ const cs = $('#cardStage'); cs.classList.remove('cardin'); void cs.offsetWidth; cs.classList.add('cardin'); }   // a quick fade, so a new card is noticeable
 function renderCard(){
   const c=cardCur, s=cardShown?c.state:cardView;
   const ra = recAvg(c.id);
@@ -4308,7 +4325,8 @@ function renderCaseStats(){ const g=$('#csGroup').value, all=$('#csAll').checked
 $('#csTable').addEventListener('click', e=>{ const h=e.target.closest('[data-sort]'); if(h){ const k=h.dataset.sort; csSort = csSort.k===k ? {k, dir:-csSort.dir} : {k, dir: k==='name'?1:-1}; renderCaseStats(); return; }
   const r=e.target.closest('[data-drill]'); if(r) drillCase(r.dataset.drill); });
 $('#csTable').addEventListener('keydown', e=>{ if(e.key!=='Enter' && e.key!==' ') return; const r=e.target.closest('[data-drill]'); if(!r) return; e.preventDefault(); drillCase(r.dataset.drill); });
-function drillCase(id){ if(tState!=='idle' && tState!=='stopped') return; tFocus=id; renderTMode(); newScramble(); $('#v-timer').scrollIntoView({behavior:'smooth', block:'start'}); }
+// one case in the Case timer, whatever drill was open before (Cross or Attack would otherwise stay up)
+function drillCase(id){ if(tState!=='idle' && tState!=='stopped') return; tFocus=id; if (tPrac!=='algs') setPrac('algs'); if (tKind==='atk'){ tKind = D.prefs.tKind = 'scr'; save(); renderTKind(); } renderTMode(); newScramble(); $('#v-timer').scrollIntoView({behavior:'smooth', block:'start'}); }
 $('#csGroup').addEventListener('change', ()=>{ D.prefs.csGroup=$('#csGroup').value; save(); renderCaseStats(); });
 $('#csAll').addEventListener('change', ()=>{ D.prefs.csAll=$('#csAll').checked; save(); renderCaseStats(); });
 $('#tResult').addEventListener('click', e=>{ const rs=e.target.closest('[data-rst]'); if(rs){ const id=rs.dataset.rst, nx=NEXT_ST[status(id)]; D.status[id]=nx; stChanged(id); save(); rs.className='status '+nx; rs.textContent=nx; rs.setAttribute('aria-label',`Status for ${BYID[id].full}: ${nx}. Tap to change`); renderProgress(); return; } const p=e.target.closest('[data-pen]'); if(p){ setPen(tSess[0],p.dataset.pen); return; } if(e.target.closest('[data-del]')) delSolve(tSess[0]); });
@@ -6225,7 +6243,9 @@ function stRefresh(c){ renderProgress();
 document.addEventListener('click', e=>{ const g = e.target.closest('[data-sgo]'), n = g ? null : e.target.closest('[data-sno]'); if (!g && !n) return;
   const c = BYID[g ? g.dataset.sgo : n.dataset.sno]; if (!c) return;
   if (g){ const from = status(c.id), to = g.dataset.to; D.status[c.id] = to; stChanged(c.id); save(); stRefresh(c);
-    Toast.show(`${c.full} marked ${to}`, ()=>{ D.status[c.id] = from; save(); stRefresh(c); }); }
+    const nx = from==='learning' && to==='learned' ? nextAfter(c) : null;
+    Toast.show(`${c.full} marked ${to}`, ()=>{ D.status[c.id] = from; save(); stRefresh(c); }, nx ? 12000 : 0,
+      nx ? [`Next: ${nx.full}`, ()=>{ if (['holding','ready','running'].includes(tState)) return; markLearning(nx.id); startOn(nx.id); }] : null); }
   else { const cs = D.cstat[c.id]; if (cs) cs.sx = cs.n; save(); stRefresh(c); } });
 // which trainer solve of the same case this is, counting back from the newest (0 = newest)
 const resK = e => tSess.slice(0, Math.max(0, tSess.indexOf(e))).filter(x=>x.c.id===e.c.id).length;
@@ -6425,8 +6445,15 @@ $('#nextUp').addEventListener('click', e=>{
   if (e.target.closest('[data-nxprac]')){ nxNew = false; renderNext(); return; }
   const k = e.target.closest('[data-nxknow]'); if (k){ (D.rev = D.rev || {})[k.dataset.nxknow] = Date.now(); save(); const box = $('#nextUp'), was = NextFx.ids(box); NextFx.out(k, ()=>{ renderNext(); NextFx.enter(box, was); }); return; }
   const d = e.target.closest('[data-nxdrill]'); if (d){ drillCase(d.dataset.nxdrill); location.hash = '#timer'; return; }
-  const b=e.target.closest('[data-nxstart]'); if(!b) return; const id = b.dataset.nxstart; D.status[id]='learning'; nxNew=false; nxWas = NextFx.ids($('#nextUp')); save();
-  NextFx.done(b, 'Learning ✓', ()=>{ if ($('#v-learn').hidden) return; openCase(id); }); });
+  const b=e.target.closest('[data-nxstart]'); if(!b) return; const id = b.dataset.nxstart; nxNew=false; nxWas = NextFx.ids($('#nextUp')); markLearning(id);
+  NextFx.done(b, 'Learning ✓', ()=>{ if ($('#v-learn').hidden) return; startOn(id); }); });
+const markLearning = id => { D.status[id] = 'learning'; save(); };
+// open a case you just started, with an Undo in case it was the wrong one (after the page change, which clears old messages)
+function startOn(id){ if (!$('#v-case').hidden) location.replace('#case-' + id);   // from one case to the next: Learn stays one step back
+  else { if ($('#v-learn').hidden) caseFromLearn = false; openCase(id); }
+  setTimeout(()=>{ if (caseId===id) Toast.show(`${BYID[id].full} marked learning`, ()=>{ delete D.status[id]; save(); stRefresh(BYID[id]); }); }, 80); }
+// the top suggestion in a case's group, for the Next button after it's learned
+function nextAfter(c){ const g = learnGroup; try { learnGroup = c.g; const p = nextPick(); return p.learn && p.learn.c; } catch(e){ return null; } finally { learnGroup = g; } }
 let nxWas = null;   // what Learn next showed before Start learning opened a case: on the way back, whatever's new comes in
 const PLL_ORDER=['Ua','Ub','H','Z','Aa','Ab','T','Jb','Ja','Y','F','Ra','Rb','V','E','Na','Nb','Ga','Gb','Gc','Gd'], OLL_SETS=['OCLL','T','Square','C','W','Corners oriented','P','I-shape','Fish','Knight move','L-shape','Lightning','Awkward','Dot'];
 const learnRank=c=>c.g==='PLL' ? PLL_ORDER.indexOf(c.name) : c.g==='OLL' ? OLL_SETS.indexOf(c.set)*1000+CASES.indexOf(c) : CASES.indexOf(c);
@@ -6632,7 +6659,8 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
       <div class="chead"><div class="ctitle"><h2>${needDot(c)}${esc(c.full)}</h2><button class="status ${st}" data-act="status" aria-label="Status for ${esc(c.full)}: ${st}">${st}</button></div>
         <span class="gbadge">${esc(c.g)} · ${esc(setLabel(c.set))}</span>${freqText(c) ? `<span class="stats cfreq" title="How often this case comes up in a solve">${freqText(c)}</span>` : ''}${c.cll ? `<span class="stats">Same corners as 2x2 CLL ${esc(c.cll)}.</span>` : ''}
         ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
-        ${pv(algOf(c), 'alg')}${mainP ? togB : ''}
+        ${pv(algOf(c), 'alg')}
+        <div class="row">${CASES.includes(c) ? `<button class="btn sm" data-act="drillit">Drill it</button>` : ''}${mainP ? togB : ''}</div>
         <p class="rec setup">Setup: <code>${esc(setupOf(c))}</code></p>${suggBox(c)}</div></div>
     ${spot(c)}
     ${second}
@@ -6700,6 +6728,7 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
     else { const fx = AlgFix.find(v, a=>validAlg(c,a), ['R','U','F','L','D','B','r','l','u','f','M','S']);
       m.className='msg err'; m.textContent = fx.length ? "That doesn't solve this case." : "That doesn't solve this case. Check the notation (R U R' U2, M, r, x…)."; fixBox(fx); } }
   if (b.dataset.act==='resetalg'){ delete D.custom[c.id]; save(); renderCasePage(); }
+  if (b.dataset.act==='drillit'){ drillCase(caseId); location.hash = '#timer'; return; }
   if (b.dataset.act==='parts'){ AlgParts.setOn(!AlgParts.on); D.prefs.parts = AlgParts.on; shareSet('parts'); renderCasePage(); const t=$('#caseBody [data-act="parts"]'); if(t) t.focus({preventScroll:true}); }
   if (b.dataset.act==='savenote'){ const v=$('#cnote3').value.trim().slice(0,400); if(v) D.notes[c.id]=v; else delete D.notes[c.id]; save(); const m=$('#noteMsg'); m.className='msg ok'; m.textContent=v?'Saved.':'Notes cleared.'; }
 });
@@ -6831,8 +6860,9 @@ function pickWeighted(list, avoid){
 function nextCard(){
   const list=poolCases();
   if(!list.length){ cardCur=null; $('#cardStage').innerHTML='<p class="lede" style="text-align:center">No cases match. Mark some as Learning in the Learn tab, or change Options.</p>'; return; }
-  cancelAnimationFrame(cardRaf); cardRec=null; cardCur=pickWeighted(list,cardCur); cardShown=false; cardArmed=false; cardState=Cube.apply(cardCur.state, pickOne(AUF)); cardMap = cnOn() ? pickOne(CN_MAPS) : null; card3d = null; card3dFresh = true; renderCard();
+  cancelAnimationFrame(cardRaf); cardRec=null; cardCur=pickWeighted(list,cardCur); cardShown=false; cardArmed=false; cardState=Cube.apply(cardCur.state, pickOne(AUF)); cardMap = cnOn() ? pickOne(CN_MAPS) : null; card3d = null; card3dFresh = true; renderCard(); cardIn();
 }
+function cardIn(){ const cs = $('#cardStage'); cs.classList.remove('cardin'); void cs.offsetWidth; cs.classList.add('cardin'); }   // a quick fade, so a new card is noticeable
 const blankState = () => Array(54).fill('X');
 let card3d = null, card3dFresh = true;
 // the 3D card is a whole cube: F2L solved, the rest of the last layer random, so it looks like a real solve
@@ -7490,7 +7520,8 @@ function renderCaseStats(){ const g=$('#csGroup').value, all=$('#csAll').checked
 $('#csTable').addEventListener('click', e=>{ const h=e.target.closest('[data-sort]'); if(h){ const k=h.dataset.sort; csSort = csSort.k===k ? {k, dir:-csSort.dir} : {k, dir: k==='name'?1:-1}; renderCaseStats(); return; }
   const r=e.target.closest('[data-drill]'); if(r) drillCase(r.dataset.drill); });
 $('#csTable').addEventListener('keydown', e=>{ if(e.key!=='Enter' && e.key!==' ') return; const r=e.target.closest('[data-drill]'); if(!r) return; e.preventDefault(); drillCase(r.dataset.drill); });
-function drillCase(id){ if(tState!=='idle' && tState!=='stopped') return; tFocus=id; renderTMode(); newScramble(); $('#v-timer').scrollIntoView({behavior:'smooth', block:'start'}); }
+// one case in the Case timer, whatever drill was open before (Cross or Attack would otherwise stay up)
+function drillCase(id){ if(tState!=='idle' && tState!=='stopped') return; tFocus=id; if (tPrac!=='algs') setPrac('algs'); if (tKind==='atk'){ tKind = D.prefs.tKind = 'scr'; save(); renderTKind(); } renderTMode(); newScramble(); $('#v-timer').scrollIntoView({behavior:'smooth', block:'start'}); }
 $('#csGroup').addEventListener('change', ()=>{ D.prefs.csGroup=$('#csGroup').value; save(); renderCaseStats(); });
 $('#csAll').addEventListener('change', ()=>{ D.prefs.csAll=$('#csAll').checked; save(); renderCaseStats(); });
 $('#tResult').addEventListener('click', e=>{ const rs=e.target.closest('[data-rst]'); if(rs){ const id=rs.dataset.rst, nx=NEXT_ST[status(id)]; D.status[id]=nx; stChanged(id); save(); rs.className='status '+nx; rs.textContent=nx; rs.setAttribute('aria-label',`Status for ${BYID[id].full}: ${nx}. Tap to change`); renderProgress(); return; } const p=e.target.closest('[data-pen]'); if(p){ setPen(tSess[0],p.dataset.pen); return; } if(e.target.closest('[data-del]')) delSolve(tSess[0]); });
