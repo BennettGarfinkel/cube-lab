@@ -1042,6 +1042,11 @@ def main():
             pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {}; for (const x of [21,22,23,24,25,26,27].map(i=>'OLL-'+i).concat(['T','Y','Ua','Ub','H','Z'].map(x=>'PLL-'+x))) d.status[x] = 'learned'; localStorage.setItem(k, JSON.stringify(d)); }", ST3)
             pg.reload(); time.sleep(1.2); pg.goto(site.url + '#learn'); time.sleep(0.8); visible(pg, '#groups [data-g="PLL"]').click(); time.sleep(0.8)
             check('Gc perm' in rows.nth(0).inner_text(), f'the most helpful PLL comes first: {rows.nth(0).inner_text()[:80]}')
+            # an alg known only from the 2x2 goes by its 3x3 name and says it's from the 2x2
+            pg.goto(site.url + '#prefs'); time.sleep(0.4)
+            pg.evaluate("ks => { const L = {}; for (const [k, ids] of ks){ const d = JSON.parse(localStorage.getItem(k) || '{}'); d.status = {}; for (const x of ids) d.status[x] = 'learned'; L[k] = JSON.stringify(d); } addEventListener('pagehide', () => { for (const k in L) localStorage.setItem(k, L[k]); }); }", [[ST3, ['OLL-33']], [ST2, ['ORT-OLL-7']]])
+            pg.reload(); time.sleep(1.5); pg.goto(site.url + '#learn'); time.sleep(0.8); visible(pg, '#groups [data-g="PLL"]').click(); time.sleep(0.8)
+            txt = pg.locator('#app3 #nextUp').inner_text(); check('Uses your Mounted fish (2x2 OLL L) and Shoelaces' in txt, f'2x2 algs are named for the 3x3: {txt[:300]}')
             pg.goto(site.url + '#case-PLL-Na'); time.sleep(0.8)
             check(pg.locator('#app3 .cfreq').inner_text() == 'Less common, 1 in 72 solves', 'a case page says how often it comes up')
             pg.goto(site.url + '#prefs'); time.sleep(0.6); visible(pg, '#app3 #gZB').check(); visible(pg, '#app3 #gCOLL').check(); time.sleep(0.3)
