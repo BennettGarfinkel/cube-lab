@@ -1148,6 +1148,20 @@ def main():
             check(pg.locator('#appM [data-mev$="bf"]').count() == 0 and pg.locator('#mTitle').inner_text() == '4x4' and pg.locator('#mBlind').is_hidden() and len(data()['events']['333bf']['sessions'][0]['solves']) == 3, 'turning it off hides blind and keeps the solves')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_start_learning():
+            """Start learning says so, opens the case, and Back shows a new suggestion coming in; Still know it leaves before it's replaced"""
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            for pz, key, g in (('3', ST3, 'PLL'), ('2', ST2, 'CLL')):
+                open_puzzle(pg, pz); pg.goto(site.url + '#learn'); time.sleep(0.6); visible(pg, f'#groups [data-g="{g}"]').click(); time.sleep(0.6)
+                was = pg.evaluate(f"[...document.querySelectorAll('#app{pz} [data-nxstart]')].map(b => b.dataset.nxstart)"); b = pg.locator(f'#app{pz} [data-nxstart]').first; cid = b.get_attribute('data-nxstart'); b.click(); time.sleep(0.15)
+                check(pg.locator(f'#app{pz} .nxdone').inner_text() == 'Learning ✓' and pg.locator(f'#app{pz} [data-nxstart="{cid}"]').count() == 1, f'{pz}: the button answers and the row stays put')
+                time.sleep(1.1); check(pg.evaluate('location.hash') == '#case-' + cid, f'{pz}: it opens the case')
+                check(json.loads(pg.evaluate(f"localStorage.getItem('{key}')"))['status'][cid] == 'learning', f'{pz}: and marks it learning')
+                visible(pg, '#caseBack').click(); time.sleep(0.9)
+                now = pg.evaluate(f"[...document.querySelectorAll('#app{pz} #nextUp .nxrow')].map(r => [r.querySelector('[data-nxstart]').dataset.nxstart, r.classList.contains('nxin')])")
+                check(now and cid not in [i for i, _ in now] and all(a == (i not in was) for i, a in now) and any(a for _, a in now), f'{pz}: back on Learn, just the new suggestions come in: {was} {now}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_onelook():
             # Mixed deals one of each tier every 3 rounds; OLL → PLL picks a time; Skip and End show the answer
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#onelook'); time.sleep(0.6)
@@ -1516,7 +1530,8 @@ def main():
                          ('background workers run, no fallback to the page', t_workers),
                          ('quick review: learned cases not practiced in 3 weeks', t_review),
                          ('backup reminder on Learn', t_backup_reminder),
-                         ('blindfolded: 3x3 and 4x4, memo split, stats, backup, csTimer', t_blind)]:
+                         ('blindfolded: 3x3 and 4x4, memo split, stats, backup, csTimer', t_blind),
+                         ('start learning opens the case, suggestions animate', t_start_learning)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()

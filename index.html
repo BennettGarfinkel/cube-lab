@@ -741,6 +741,10 @@ body.focus{overscroll-behavior:none}
 .nxlist > .nxrow + .nxrow{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .nxrow>div{min-width:0;display:flex;flex-direction:column;gap:6px;flex:1}
 .nextup a.btn{text-decoration:none;display:inline-block}
+/* a suggestion you act on answers first, then leaves; the one that takes its place rises in */
+.nextup .btn.nxdone,.nextup .btn.nxdone:disabled{background:var(--good);color:var(--bg);opacity:1}
+.nxout{opacity:0;transform:translateX(-14px);transition:opacity .22s ease,transform .22s ease}
+.nxin{animation:rise .4s ease .12s both}
 .sgoal{max-width:150px}
 
 /* the 3D viewer: on a wide screen the cube stays on the left while the controls and steps sit on the right */
@@ -1856,6 +1860,15 @@ const StatusLink = (() => { const h = {}; let quiet = false; return { on: (pz, f
   send: (pz, id, st, keepHigher, from) => { if (quiet) return; try { if (h[pz]) h[pz](id, st, keepHigher, from); } catch(e){} } }; })();
 // on opening, linked cases are matched up by the further-along status. A status from before this puzzle was reset doesn't count, or the reset would undo itself
 const preReset = (D, keepHigher, from) => !!keepHigher && D.prefs.resetAt > 0 && !((from && from.t) > D.prefs.resetAt);
+// Learn next's animations: the button you tapped says it's done, its row leaves, and rows that weren't there before come in
+const NextFx = (() => { const still = () => document.body.classList.contains('noanim') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const idOf = r => { const b = r.querySelector('[data-nxstart],[data-nxdrill]'); return b ? b.dataset.nxstart || b.dataset.nxdrill : ''; }, ids = box => new Set([...box.querySelectorAll('.nxrow')].map(idOf));
+  return { ids,
+    // the check stays up a moment even with animations off, so it can be read
+    done(btn, text, then){ btn.closest('.nextup').querySelectorAll('button').forEach(b=>{ b.disabled = true; }); btn.textContent = text; btn.classList.add('nxdone'); setTimeout(then, 550); },
+    out(btn, then){ if (still()){ then(); return; } const r = btn.closest('.nxrow'), l = r.previousElementSibling; btn.closest('.nextup').querySelectorAll('button').forEach(b=>{ b.disabled = true; });
+      r.classList.add('nxout'); if (l && l.classList.contains('nxrv')) l.classList.add('nxout'); setTimeout(then, 230); },
+    enter(box, before){ if (!still()) for (const r of box.querySelectorAll('.nxrow')) if (!before.has(idOf(r))) r.classList.add('nxin'); } }; })();
 // one toast at a time, with an optional Undo
 const Toast = (() => { let el = null, t = 0, undoFn = null;
   function show(msg, undo, ms){ if (!el){ el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role','status'); el.innerHTML = '<span></span><button type="button">Undo</button>'; document.body.appendChild(el);
@@ -3512,9 +3525,11 @@ $('#nextUp').addEventListener('click', e=>{
   { const g = e.target.closest('[data-nxgroup]'); if (g){ const b = $('#groups [data-g="'+g.dataset.nxgroup+'"]'); if (b) b.click(); return; } }
   if (e.target.closest('[data-nxnew]')){ nxNew = true; renderNext(); return; }
   if (e.target.closest('[data-nxprac]')){ nxNew = false; renderNext(); return; }
-  const k = e.target.closest('[data-nxknow]'); if (k){ (D.rev = D.rev || {})[k.dataset.nxknow] = Date.now(); save(); renderNext(); return; }
+  const k = e.target.closest('[data-nxknow]'); if (k){ (D.rev = D.rev || {})[k.dataset.nxknow] = Date.now(); save(); const box = $('#nextUp'), was = NextFx.ids(box); NextFx.out(k, ()=>{ renderNext(); NextFx.enter(box, was); }); return; }
   const d = e.target.closest('[data-nxdrill]'); if (d){ drillCase(d.dataset.nxdrill); location.hash = '#timer'; return; }
-  const b=e.target.closest('[data-nxstart]'); if(!b) return; D.status[b.dataset.nxstart]='learning'; nxNew=false; save(); if(!$('#v-learn').hidden) renderLearn(); else renderProgress(); });
+  const b=e.target.closest('[data-nxstart]'); if(!b) return; const id = b.dataset.nxstart; D.status[id]='learning'; nxNew=false; nxWas = NextFx.ids($('#nextUp')); save();
+  NextFx.done(b, 'Learning ✓', ()=>{ if ($('#v-learn').hidden) return; openCase(id); }); });
+let nxWas = null;   // what Learn next showed before Start learning opened a case: on the way back, whatever's new comes in
 const LEARN_SETS=['Sune','Anti-Sune','Pi','H','U','T','L','O','OLL','PBL'], learnRank=c=>LEARN_SETS.indexOf(c.set)*1000+CASES.indexOf(c);
 // days you practiced, for the streak (kept for about a year)
 const dayKeyOf = t => { const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
@@ -4798,7 +4813,7 @@ function route(){ leaveRun(location.hash.slice(1)); if(!$('#sheet').hidden) View
   if(v==='timer'){ tEntryShow(); if(tKind==='alg' && tCase && tPair && !myAlgs(tCase).includes(tPair.ak) && tState==='idle') tCase=null; renderCaseStats(); if(tPrac!=='algs') renderPrac(); if(!tCase || (tPrac!=='algs' && fsCur && fsCur.key!==fsKey())) newScramble(); }
   if(v==='onelook') { renderOl(); olStats(); }
   if(v==='solve') SV.show();
-  if(v==='learn'){ renderLearn(); if (learnScroll){ const y = learnScroll; learnScroll = 0; window.scrollTo(0, y); } }
+  if(v==='learn'){ renderLearn(); if (nxWas){ NextFx.enter($('#nextUp'), nxWas); nxWas = null; } if (learnScroll){ const y = learnScroll; learnScroll = 0; window.scrollTo(0, y); } }
   document.body.classList.remove('focus'); Wake.set(D.prefs.wake!==false && ['cards','timer','solve','onelook'].includes(v)); Toast.hide();
   const act=document.querySelector('nav.tabs a[aria-current="page"]'); if(act && act.scrollIntoView && NAV.scrollWidth>NAV.clientWidth) act.scrollIntoView({block:'nearest', inline:'nearest'}); navFade(); CubeLab.tabs(NAV);
 }
@@ -6408,9 +6423,11 @@ $('#nextUp').addEventListener('click', e=>{
   { const g = e.target.closest('[data-nxgroup]'); if (g){ const b = $('#groups [data-g="'+g.dataset.nxgroup+'"]'); if (b) b.click(); return; } }
   if (e.target.closest('[data-nxnew]')){ nxNew = true; renderNext(); return; }
   if (e.target.closest('[data-nxprac]')){ nxNew = false; renderNext(); return; }
-  const k = e.target.closest('[data-nxknow]'); if (k){ (D.rev = D.rev || {})[k.dataset.nxknow] = Date.now(); save(); renderNext(); return; }
+  const k = e.target.closest('[data-nxknow]'); if (k){ (D.rev = D.rev || {})[k.dataset.nxknow] = Date.now(); save(); const box = $('#nextUp'), was = NextFx.ids(box); NextFx.out(k, ()=>{ renderNext(); NextFx.enter(box, was); }); return; }
   const d = e.target.closest('[data-nxdrill]'); if (d){ drillCase(d.dataset.nxdrill); location.hash = '#timer'; return; }
-  const b=e.target.closest('[data-nxstart]'); if(!b) return; D.status[b.dataset.nxstart]='learning'; nxNew=false; save(); if(!$('#v-learn').hidden) renderLearn(); else renderProgress(); });
+  const b=e.target.closest('[data-nxstart]'); if(!b) return; const id = b.dataset.nxstart; D.status[id]='learning'; nxNew=false; nxWas = NextFx.ids($('#nextUp')); save();
+  NextFx.done(b, 'Learning ✓', ()=>{ if ($('#v-learn').hidden) return; openCase(id); }); });
+let nxWas = null;   // what Learn next showed before Start learning opened a case: on the way back, whatever's new comes in
 const PLL_ORDER=['Ua','Ub','H','Z','Aa','Ab','T','Jb','Ja','Y','F','Ra','Rb','V','E','Na','Nb','Ga','Gb','Gc','Gd'], OLL_SETS=['OCLL','T','Square','C','W','Corners oriented','P','I-shape','Fish','Knight move','L-shape','Lightning','Awkward','Dot'];
 const learnRank=c=>c.g==='PLL' ? PLL_ORDER.indexOf(c.name) : c.g==='OLL' ? OLL_SETS.indexOf(c.set)*1000+CASES.indexOf(c) : CASES.indexOf(c);
 // days you practiced, for the streak (kept for about a year)
@@ -8175,7 +8192,7 @@ function route(){ if(location.hash==='#cross'){ setPrac('cross'); location.repla
   if(v==='timer'){ if(tKind==='alg' && tCase && tPair && !myAlgs(tCase).includes(tPair.ak) && tState==='idle') tCase=null; renderCaseStats(); tCubeShow(); if(tPrac!=='algs') renderPrac(); if(!tCase || (tPrac!=='algs' && pracCur && pracCur.key!==pracKey())) newScramble(); }
   if(v==='onelook') O3.show(); else O3.leave();
   if(v==='solve') SV.show();
-  if(v==='learn'){ renderLearn(); if (learnScroll){ const y = learnScroll; learnScroll = 0; window.scrollTo(0, y); } }
+  if(v==='learn'){ renderLearn(); if (nxWas){ NextFx.enter($('#nextUp'), nxWas); nxWas = null; } if (learnScroll){ const y = learnScroll; learnScroll = 0; window.scrollTo(0, y); } }
   document.body.classList.remove('focus'); Wake.set(D.prefs.wake!==false && ['cards','timer','solve','onelook'].includes(v)); Toast.hide();
   const act=document.querySelector('nav.tabs a[aria-current="page"]'); if(act && act.scrollIntoView && NAV.scrollWidth>NAV.clientWidth) act.scrollIntoView({block:'nearest', inline:'nearest'}); navFade(); CubeLab.tabs(NAV);
 }
