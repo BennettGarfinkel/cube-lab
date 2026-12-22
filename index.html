@@ -22,7 +22,7 @@
 /* Layout: one narrow column (max 760px), sticky tab bar, case grid that drops to two columns on phones; 3D cube opens as a sheet */
 :root{
   --bg:#F5F5F2; --surface:#FFFFFF; --ink:#121418; --muted:#5E626B; --line:#E3E3DE; --chip:#ECECE7;
-  --accent:#F2C21B; --accent-ink:#151821; --good:#1E8A4C; --mast:#7C3AED; --warn:#B86A00; --bad:#C0352F; --scrim:rgba(15,17,22,.55);
+  --accent:#F2C21B; --accent-ink:#151821; --good:#1E8A4C; --mast:#7C3AED; --warn:#8F5200; --bad:#C0352F; --scrim:rgba(15,17,22,.55);
   --shadow:0 1px 2px rgba(18,20,24,.05),0 4px 16px rgba(18,20,24,.05);
   --s-U:#F5D80F; --s-F:#1FA34A; --s-R:#F2851D; --s-B:#2463D6; --s-L:#D6322E; --s-D:#FFFFFF; --s-X:#9AA1AD; --s-edge:#1A1D24;
   --f-display:"Familjen Grotesk", "Helvetica Neue", Arial, sans-serif;
@@ -832,6 +832,9 @@ section.view:not([hidden]){animation:viewin .26s var(--ease) both}
 /* settings: lighter help text, hairlines between rows */
 .setgroup .srow > .stats,.setgroup .srow > p.stats{font-size:13px;line-height:1.5;color:var(--muted)}
 .setgroup > .srow + .srow{border-top:1px solid var(--line);padding-top:14px}
+.bkRem{gap:6px 14px}.bkRem[hidden]{display:none}.bkRem .stats{flex:1 0 100%}
+/* the scramble buttons look small but take a full-size tap */
+.scrhead .linkbtn{position:relative}.scrhead .linkbtn::after{content:'';position:absolute;inset:-11px -3px}
 .linkbtn.sall{align-self:center;margin-top:10px}
 /* selected alg group lifts off the page */
 .gsum[aria-pressed="true"]{background:var(--surface);box-shadow:var(--shadow);outline:1px solid var(--line)}
@@ -1052,6 +1055,7 @@ window.CubeLabHost = {
       <div class="groups" id="groups"></div>
       <div class="prog" id="prog"></div>
       <div class="nextup" id="nextUp" hidden></div>
+      <div class="row bkRem" hidden><span class="stats" aria-live="polite"></span><button class="linkbtn bkNow">Save backup file</button><button class="linkbtn bkLater">Not now</button></div>
       <button class="linkbtn" data-help="improve" style="align-self:flex-start;margin-top:4px">How to get faster</button>
     </div>
     <div class="row" style="justify-content:space-between"><div class="seg" id="learnGroup" role="group" aria-label="Algorithm set"></div></div>
@@ -1302,6 +1306,7 @@ window.CubeLabHost = {
       <div class="groups" id="groups"></div>
       <div class="prog" id="prog"></div>
       <div class="nextup" id="nextUp" hidden></div>
+      <div class="row bkRem" hidden><span class="stats" aria-live="polite"></span><button class="linkbtn bkNow">Save backup file</button><button class="linkbtn bkLater">Not now</button></div>
       <button class="linkbtn" data-help="improve" style="align-self:flex-start;margin-top:4px">How to get faster</button>
     </div>
     <div class="row" style="justify-content:space-between"><div class="seg" id="learnGroup" role="group" aria-label="Algorithm set"></div></div>
@@ -2100,6 +2105,14 @@ const CubeLab = (() => {
   // a "__proto__" key in a restored code would swap out the prototype of the data it's merged into, so it's dropped
   const clean = o => JSON.parse(JSON.stringify(o), (k, v) => k === '__proto__' ? undefined : v);
   function restoreBackup(parts){ for (const [pz, d] of Object.entries(parts)) if (apps[pz]) apps[pz].importData(clean(d)); }
+  // when this device last saved a backup file (kept out of the backup itself, since it's about this device)
+  const BK = 'cube-lab-backup-v1', bkGet = () => { try { const o = JSON.parse(localStorage.getItem(BK)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+  const bkSet = o => { try { localStorage.setItem(BK, JSON.stringify(Object.assign(bkGet(), o))); } catch (e) {} };
+  // the reminder on Learn: 30 days since the last backup file (or since the first practice), with practice since then
+  function backupDue(){ const b = bkGet(), now = Date.now(), DAY = 864e5, at = d => { const [y, m, k] = d.split('-').map(Number); return new Date(y, m - 1, k).getTime(); };
+    if (b.later > now) return ''; const days = [...allDays()].map(at).filter(isFinite); if (!days.length) return '';
+    const from = b.at || Math.min(...days); if (now - from < 30 * DAY || !days.some(d => d > from)) return '';
+    return b.at ? `Last backup file was ${Math.floor((now - b.at) / (7 * DAY))} weeks ago.` : 'Your progress is only on this device.'; }
   // Reset data: what each puzzle has saved, and starting the picked ones over. Settings stay. Returns a function that puts it all back.
   const dataOf = pz => apps[pz].exportData();
   function resetData(list){ const was = {}; for (const pz of list) was[pz] = dataOf(pz);
@@ -2112,7 +2125,9 @@ const CubeLab = (() => {
     for (const pz of ['2', '3', 'm']){ const a = apps[pz]; if (!a) continue; for (const x of a.cstSessions()){ k++; o['session' + k] = x.solves; meta[k] = {name: (pz === 'm' ? '' : pz + 'x' + pz + ' ') + x.name, opt: {scrType: x.type}, rank: k}; } }
     o.properties = {sessionN: k, sessionData: JSON.stringify(meta)}; return JSON.stringify(o); }
   // days in a row with any practice, on either puzzle (today can still be coming)
-  function streak(){ const set = new Set(); for (const a of Object.values(apps)) try { for (const d of a.days()) set.add(d); } catch (e) {}
+  // every day with any practice, on any puzzle, as YYYY-MM-DD
+  const allDays = () => { const set = new Set(); for (const a of Object.values(apps)) try { for (const d of a.days()) set.add(d); } catch (e) {} return set; };
+  function streak(){ const set = allDays();
     const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const d = new Date(), today = set.has(key(d)); if (!today) d.setDate(d.getDate() - 1); let n = 0; while (set.has(key(d))){ n++; d.setDate(d.getDate() - 1); } return {n, today}; }
   // a tap that stops a timer must not also press whatever reappears under the finger
@@ -2120,7 +2135,7 @@ const CubeLab = (() => {
   window.addEventListener('pointerup', () => { if (eat) eat = Math.min(eat, Date.now() + 150); }, true);
   window.addEventListener('pointercancel', () => { if (eat) eat = Math.min(eat, Date.now() + 150); }, true);
   window.addEventListener('click', e => { if (eat && Date.now() < eat){ e.stopPropagation(); e.preventDefault(); } }, true);
-  return { scope, register, src, loadThree, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
+  return {backupDue, bkSet,  scope, register, src, loadThree, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
 })();
 
 // ---------- full solves: one timer, stats and sessions for both puzzles; each puzzle hands in what differs ----------
@@ -8979,6 +8994,19 @@ CubeLab.register('m', {exportData:()=>JSON.parse(JSON.stringify(D)), importData,
 (() => {
   const box = el => el.closest('details');
   const say = (d, t, cls) => { const m = d.querySelector('.bkSendMsg'); m.className = 'msg bkSendMsg' + (cls ? ' ' + cls : ''); m.textContent = t; };
+  async function saveFile(tell) {
+    const code = await CubeLab.backupCode(), day = new Date().toLocaleDateString('en-CA');
+    const file = new File([code], 'cube-lab-backup-' + day + '.txt', { type: 'text/plain' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch (err) { if (err && err.name !== 'AbortError') tell("Couldn't open the share menu.", 'err'); return; }
+      CubeLab.bkSet({ at: Date.now() }); remind(); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    CubeLab.bkSet({ at: Date.now() }); tell('Saved ' + file.name + ' to your downloads.', 'ok'); setTimeout(remind, 4000); }
+  // Learn: a line that says when it's time for a backup file
+  function remind() { const t = CubeLab.backupDue(); document.querySelectorAll('.bkRem').forEach(r => { r.hidden = !t; if (t) r.firstChild.textContent = t; }); }
+  remind(); addEventListener('hashchange', remind);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') remind(); });
   document.addEventListener('click', async e => {
     const sb = e.target.closest('.bkShort'), fb = e.target.closest('.bkFile');
     if (sb) { const d = box(sb); sb.disabled = true; d.querySelector('.bkCodeBox').hidden = true; say(d, 'Making a code...');
@@ -8988,14 +9016,9 @@ CubeLab.register('m', {exportData:()=>JSON.parse(JSON.stringify(D)), importData,
       d.querySelector('.bkCode').textContent = r.code;
       d.querySelector('.bkCodeNote').textContent = 'Works until ' + r.exp.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' tomorrow. On the other device, open Settings, then Backup and restore, and enter it.';
       d.querySelector('.bkCodeBox').hidden = false; sb.textContent = 'Get a new code'; }
-    if (fb) { const d = box(fb); say(d, '');
-      const code = await CubeLab.backupCode(), day = new Date().toLocaleDateString('en-CA');
-      const file = new File([code], 'cube-lab-backup-' + day + '.txt', { type: 'text/plain' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file] }); } catch (err) { if (err && err.name !== 'AbortError') say(d, "Couldn't open the share menu.", 'err'); }
-        return; }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click();
-      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); say(d, 'Saved ' + file.name + ' to your downloads.', 'ok'); }
+    if (fb) { const d = box(fb); say(d, ''); saveFile((t, cls) => say(d, t, cls)); }
+    const nw = e.target.closest('.bkNow'); if (nw) saveFile(t => { nw.parentNode.firstChild.textContent = t; });
+    if (e.target.closest('.bkLater')) { CubeLab.bkSet({ later: Date.now() + 14 * 864e5 }); remind(); }
   });
   document.addEventListener('change', async e => {
     const inp = e.target.closest && e.target.closest('.bkOpen'); if (!inp || !inp.files || !inp.files[0]) return;

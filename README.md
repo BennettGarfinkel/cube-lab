@@ -8,6 +8,8 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 
 - Learn every CLL, EG-1, EG-2, and Ortega case. Each case has a diagram, a recognition tip, alternate algorithms, and a 3D cube that plays the algorithm.
 - Mark each case as new, learning, learned, or mastered, and pick the algorithm you use. After timed solves, Cube Lab suggests moving a case up (or back down) when your times support it.
+- Learn next suggests what to start. On the 3x3 it shows 3 cases, each with a short reason, ranked by algs you already know inside them, how common they are, and how much they help the algs you have. A learned case you haven't practiced in 3 weeks comes back as a quick review.
+- Backup reminder: a line on Learn when it's been 30 days since your last backup file and you've practiced since.
 - Flashcards for recognition, either self-graded or timed, as a diagram or a 3D cube you turn.
 - Case timer with three modes. Scramble times a real scramble into the case, Alg only times the algorithm from a short setup, and Attack times every algorithm in your chosen sets back to back. The list fills the screen while the clock runs, and you can scroll it without stopping the clock.
 - First side practice times a random scramble through the first face or layer and then shows the shortest one. Your times are listed with their scrambles and shortest solutions, so you can replay or delete any of them.

@@ -1075,6 +1075,24 @@ def main():
                 pg.reload(); time.sleep(1.2); check('Not practiced' not in box.inner_text(), f'{pz}: and it stays away')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_backup_reminder():
+            """Learn says when a backup file is due: 30 days, with practice since; saving one or Not now puts it away"""
+            day = "(n => { const d = new Date(Date.now() - n*864e5); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); })"
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); rem = pg.locator('#app3 .bkRem')
+            def seed(days, bk):
+                pg.goto(site.url + '#prefs'); time.sleep(0.4)
+                pg.evaluate("([k, days, bk]) => { const f = " + day + ", d = JSON.parse(localStorage.getItem(k)); d.act = {}; for (const n of days) d.act[f(n)] = 1; if (bk === null) localStorage.removeItem('cube-lab-backup-v1'); else localStorage.setItem('cube-lab-backup-v1', JSON.stringify({at: Date.now() - bk*864e5})); addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); }", [ST3, days, bk])
+                pg.reload(); time.sleep(1); pg.goto(site.url + '#learn'); time.sleep(0.6)
+            seed([5, 1], None); check(not rem.is_visible(), 'new: no reminder yet')
+            seed([50, 45], 40); check(not rem.is_visible(), 'no practice since the last backup: no reminder')
+            seed([50, 1], 36); check(rem.is_visible() and '5 weeks ago' in rem.inner_text(), 'due: says how long ago')
+            with pg.expect_download() as dl: rem.locator('.bkNow').click()
+            check(dl.value.suggested_filename.startswith('cube-lab-backup-'), 'saves the backup file'); time.sleep(5)
+            check(not rem.is_visible(), 'gone once saved'); pg.reload(); time.sleep(1); check(not rem.is_visible(), 'and stays gone')
+            seed([50, 1], None); check(rem.is_visible(), 'never backed up'); rem.locator('.bkLater').click(); time.sleep(0.3)
+            check(not rem.is_visible(), 'Not now hides it'); pg.reload(); time.sleep(1); check(not rem.is_visible(), 'and it stays hidden')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_onelook():
             # Mixed deals one of each tier every 3 rounds; OLL → PLL picks a time; Skip and End show the answer
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#onelook'); time.sleep(0.6)
@@ -1441,7 +1459,8 @@ def main():
                          ('typed times in the Case timer, both puzzles; entry in Settings', t_case_typed),
                          ('learn next: 3 picks by what you know and how common', t_learn_next3),
                          ('background workers run, no fallback to the page', t_workers),
-                         ('quick review: learned cases not practiced in 3 weeks', t_review)]:
+                         ('quick review: learned cases not practiced in 3 weeks', t_review),
+                         ('backup reminder on Learn', t_backup_reminder)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()
