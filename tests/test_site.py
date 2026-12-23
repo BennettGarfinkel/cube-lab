@@ -1194,7 +1194,12 @@ def main():
                 check(140 <= pll <= 260, f'{mode}: PLL and ZBLL take about equal turns: {pll} of 400'); check(all(a != b for a, b in zip(got, got[1:])), f'{mode}: no case twice in a row')
                 if mode == 'deck':
                     first = [x for x in got if x.endswith('perm')][:21]; check(len(set(first)) >= 20, f'deck: every PLL before a repeat: {len(set(first))}')
-            pg.evaluate("document.querySelector('#app3 #tSettings').open = true"); check(pg.locator('#app3 #tSets .tsn').all_inner_texts() == ['PLL', 'ZBLL'], 'subsets are named by group')
+            pg.evaluate("document.querySelector('#app3 #tSettings').open = true"); dd = pg.locator('#app3 #tSets .tdd')
+            check(dd.count() == 2 and pg.locator('#app3 #tSets .chip').count() == 0 and [' '.join(x.split()) for x in dd.all_inner_texts()] == ['PLL All', 'ZBLL All'], f'a dropdown for each set, closed: {dd.all_inner_texts()}')
+            visible(pg, '[data-tdd="PLL"]').click(); time.sleep(0.2); visible(pg, '#tSub [data-set]').click(); time.sleep(0.2)
+            check(' '.join(dd.first.inner_text().split()) == 'PLL 3 of 4' and pg.locator('#app3 #tSub').count() == 1, 'its buttons open, stay open, and the count follows'); visible(pg, '#tSub [data-allsets]').click(); time.sleep(0.2)
+            visible(pg, '[data-tdd="ZBLL"]').click(); time.sleep(0.2); check(pg.locator('#app3 #tSub').get_attribute('aria-label') == 'ZBLL sets', 'one open at a time')
+            visible(pg, '[data-tdd="ZBLL"]').click(); time.sleep(0.2); check(pg.locator('#app3 #tSub').count() == 0, 'tap again to close')
             # two ZBLLs started: only those come up, until new ones are asked for
             pg.goto(site.url + '#prefs'); time.sleep(0.4)
             pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {'ZB-T-1': 'learning', 'ZB-T-2': 'learned'}; addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); }", ST3)
@@ -1202,7 +1207,7 @@ def main():
             check(len(zb) == 2, f'just the started ZBLLs: {zb}')
             pg.evaluate("document.querySelector('#app3 #tSettings').open = true"); visible(pg, '#tZBAll').check(); time.sleep(0.3)
             zb = {x for x in pg.evaluate(names, 200) if not x.endswith('perm')}; check(len(zb) > 20, f'all of them when asked: {len(zb)}')
-            visible(pg, '#tGroups [data-g="ZBLL"]').click(); time.sleep(0.3); check(pg.locator('#app3 #tZBRow').is_hidden() and pg.locator('#app3 #tSets .tsn').count() == 0, 'one set: no ZBLL switch or group names')
+            visible(pg, '#tGroups [data-g="ZBLL"]').click(); time.sleep(0.3); check(pg.locator('#app3 #tZBRow').is_hidden() and pg.locator('#app3 #tSets .tdd').count() == 0 and pg.locator('#app3 #tSub .chip').count() == 5, 'one set: just its buttons')
             visible(pg, '#tPrac [data-tp="cross"]').click(); time.sleep(0.4); check(pg.locator('#app3 #tGroups').is_hidden(), 'no set row in the Cross drill')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 

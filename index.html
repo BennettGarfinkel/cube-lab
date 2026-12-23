@@ -896,7 +896,8 @@ body.noanim .chartwrap path.draw{stroke-dasharray:none;stroke-dashoffset:0}body.
 .pz[data-on="m"]::before{transform:translateX(calc(200% + 4px))}
 /* the sets to drill, on one line that scrolls sideways when it doesn't fit */
 .tgroups{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:3px 16px}.tgroups::-webkit-scrollbar{display:none}.tgroups[hidden]{display:none}.tgroups .chip{flex:none}
-.tsets{display:flex;flex-direction:column;gap:10px}.tsn{flex:0 0 100%;font-size:12.5px;font-weight:600;color:var(--muted)}
+.tsets{display:flex;flex-direction:column;gap:10px}.tdd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13.5px;border-radius:9px;padding:7px 11px;cursor:pointer}.tdd b{color:var(--ink);font-weight:600}
+.tdd i{width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin-left:2px}.tdd[aria-expanded="true"]{background:var(--bg);color:var(--ink);border-color:var(--muted)}.tdd[aria-expanded="true"] i{transform:translateY(1px) rotate(225deg)}.tdd.some{color:var(--ink)}
 .mblind{grid-template-columns:auto minmax(0,1fr);border-top:1px solid var(--line);padding-top:12px}.mblind[hidden]{display:none}
 .mevents{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px}
 .mevents::-webkit-scrollbar{display:none}
@@ -6975,16 +6976,21 @@ const saveTPrefs = () => { D.prefs.tG=[...tG, ...(D.prefs.tG||[]).filter(g=>!tG.
 function tSummary(){ const st=[...tSel].filter(s=>tG.has(SET_G[s])), ml={weak:'Weak first',deck:'Shuffled deck',random:'Random',daily:'Daily'}[tMode]||'';
   const el=$('#tSummary'); if(!el) return; if(tMode==='daily' && !tFocus){ const d=ensureDaily(); el.textContent=`Daily · ${d.done.length} of ${d.ids.length} done`; return; }
   const some = GROUPS.filter(g=>tG.has(g) && !GSETS[g].every(s=>tSel.has(s)));   // the groups themselves show above
-  el.textContent=[some.length ? some.map(g=>(tG.size>1 ? g+' ' : '')+GSETS[g].filter(s=>tSel.has(s)).map(s=>SET_SHORT[s]||s).join(', ')).join(', ') : 'All cases', ml, stLabel(tStatus)].filter(Boolean).join(' · '); }
+  el.textContent=[some.length ? some.map(g=>{ const on = GSETS[g].filter(s=>tSel.has(s)); return tG.size>1 ? `${g} ${on.length} of ${GSETS[g].length}` : on.map(s=>SET_SHORT[s]||s).join(', '); }).join(', ') : 'All cases', ml, stLabel(tStatus)].filter(Boolean).join(' · '); }
+let tOpenG = null;   // whose subsets are showing
 function renderTSets(){ setTimeout(tSummary);
   $('#tGroups').innerHTML = GROUPS.map(g=>`<button class="chip" aria-pressed="${tG.has(g)}" data-g="${g}">${g}</button>`).join('');
-  // one row of buttons for each group picked, named when there's more than one (ZBLL and COLL both have a Sune)
-  const gs = GROUPS.filter(g=>tG.has(g) && GSETS[g].length > 1); $('#tSetsBox').hidden = !gs.length;
-  $('#tSets').innerHTML = gs.map(g=>`<div class="chips" role="group" aria-label="${g} sets">${tG.size>1 ? `<span class="tsn">${g}</span>` : ''}<button class="chip" aria-pressed="${GSETS[g].every(s=>tSel.has(s))}" data-allsets="${g}">All</button>${GSETS[g].map(s=>`<button class="chip" aria-pressed="${tSel.has(s)}" data-set="${s}">${SET_SHORT[s]||s}</button>`).join('')}</div>`).join('');
+  // one group picked: its subsets. More than one: a dropdown for each, opening one at a time, as the buttons for all of them are a lot
+  const gs = GROUPS.filter(g=>tG.has(g) && GSETS[g].length > 1), many = tG.size > 1; $('#tSetsBox').hidden = !gs.length;
+  if (!gs.includes(tOpenG)) tOpenG = null;
+  const chips = g => `<div class="chips" id="tSub" role="group" aria-label="${g} sets"><button class="chip" aria-pressed="${GSETS[g].every(s=>tSel.has(s))}" data-allsets="${g}">All</button>${GSETS[g].map(s=>`<button class="chip" aria-pressed="${tSel.has(s)}" data-set="${s}">${SET_SHORT[s]||s}</button>`).join('')}</div>`;
+  $('#tSets').innerHTML = !many ? gs.map(chips).join('') : `<div class="chips">${gs.map(g=>{ const n = GSETS[g].filter(s=>tSel.has(s)).length, all = n===GSETS[g].length;
+    return `<button class="tdd${all ? '' : ' some'}" data-tdd="${g}" aria-expanded="${tOpenG===g}"><b>${g}</b> ${all ? 'All' : `${n} of ${GSETS[g].length}`}<i aria-hidden="true"></i></button>`; }).join('')}</div>${tOpenG ? chips(tOpenG) : ''}`;
   $('#tZBRow').hidden = !tG.has('ZBLL') || tStatus!=='all'; $('#tZBAll').checked = !!D.prefs.zbAll;
 }
 $('#tGroups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; const g=b.dataset.g; if(tG.has(g)&&tG.size>1) tG.delete(g); else tG.add(g); fixSets(); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); });
-$('#tSets').addEventListener('click', e=>{ const all=e.target.closest('[data-allsets]'); if(all){ GSETS[all.dataset.allsets].forEach(s=>tSel.add(s)); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); return; }
+$('#tSets').addEventListener('click', e=>{ const dd=e.target.closest('[data-tdd]'); if(dd){ const g=dd.dataset.tdd; tOpenG = tOpenG===g ? null : g; renderTSets(); const n=$(`#tSets [data-tdd="${g}"]`); if(n) n.focus({preventScroll:true}); return; }
+  const all=e.target.closest('[data-allsets]'); if(all){ GSETS[all.dataset.allsets].forEach(s=>tSel.add(s)); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); return; }
   const b=e.target.closest('[data-set]'); if(!b) return; const s=b.dataset.set, g=SET_G[s]; if(tSel.has(s) && GSETS[g].filter(x=>tSel.has(x)).length>1) tSel.delete(s); else tSel.add(s); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); });
 $('#tZBAll').addEventListener('change', ()=>{ D.prefs.zbAll = $('#tZBAll').checked; tFocus=null; renderTMode(); saveTPrefs(); if(tState==='idle'||tState==='stopped') newScramble(); });
 $('#tStatus').addEventListener('click', e=>{ const b=e.target.closest('[data-ts]'); if(!b) return; tStatus=stToggle(tStatus,b.dataset.ts); renderTStatus(); renderTSets(); saveTPrefs(); if(tState==='idle'||tState==='stopped') newScramble(); });
@@ -7015,7 +7021,7 @@ function renderTMode(){ setTimeout(tSummary); $('#tMode').innerHTML = [['weak','
   const fr=$('#tFocusRow'); fr.hidden=!tFocus || tPrac!=='algs'; if(tFocus) $('#tFocusChip').textContent='Drilling '+BYID[tFocus].full; }
 function tModeNote(){ const n=$('#tModeNote'); if(tFocus){ n.textContent=''; return; }
   if(tMode==='daily'){ const d=ensureDaily(); n.textContent=`${d.done.length} of ${d.ids.length} done today · uses every set you've started`; return; }
-  n.textContent = tMode==='weak' ? 'Your weakest cases come up more: slow recognition, slow case times, DNFs, misses' : tMode==='deck' ? (tG.size>1 ? 'Every case once before any repeat, in each set' : `${tDeck.length} left before the deck reshuffles`) : 'Every case equally likely'; if (tG.size>1) n.textContent += '. Sets take equal turns, whatever their size'; }
+  n.textContent = tMode==='weak' ? 'Your weakest cases come up more: slow recognition, slow case times, DNFs, misses' : tMode==='deck' ? (tG.size>1 ? 'Every case once before any repeat, in each set' : `${tDeck.length} left before the deck reshuffles`) : 'Every case equally likely'; if (tG.size>1) n.textContent += '. Sets take equal turns'; }
 $('#tMode').addEventListener('click', e=>{ const b=e.target.closest('[data-tm]'); if(!b) return; tMode=b.dataset.tm; D.prefs.tMode=tMode; tDeck=[]; save(); renderTMode(); if(tState==='idle') newScramble(); });
 $('#tFocusOff').addEventListener('click', ()=>{ tFocus=null; renderTMode(); if(tState==='idle') newScramble(); });
 function tPool(){ if(tFocus && BYID[tFocus]) return [BYID[tFocus]];
