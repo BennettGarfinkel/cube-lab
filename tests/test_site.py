@@ -1764,12 +1764,22 @@ def main():
         def t_near():
             """Algs that are almost a whole alg you know (F perm is T perm with a setup), in every set."""
             ctx = r.context(reduced_motion='reduce'); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
-            def body(i, st, st2=None, prefs=None):
-                pg.evaluate("() => { location.hash = 'learn'; }"); pg.evaluate("([a, b, p]) => CubeLab.restoreBackup({'2': {status: b}, '3': {status: a, prefs: p}})", [st, st2 or {}, prefs or {}]); time.sleep(0.6)
-                pg.evaluate("i => { location.hash = 'case-' + i; }", i); time.sleep(0.5); e = pg.locator('#app3 #caseBody .apin'); return e.first.inner_text() if e.count() else ''
-            got = body('PLL-F', {'PLL-T': 'learned'}); check(got == "Mostly T perm: R' U' F', then T perm without its last F', then U R", got)
+            def body(i, st, st2=None, prefs=None, own=None):
+                pg.evaluate("() => { location.hash = 'learn'; }"); pg.evaluate("([a, b, p, own]) => CubeLab.restoreBackup({'2': {status: b}, '3': {status: a, prefs: p, custom: own}})", [st, st2 or {}, prefs or {}, own or {}]); time.sleep(0.6)
+                pg.evaluate("i => { location.hash = 'case-' + i; }", i); time.sleep(0.5); return pg.evaluate("() => { const b = document.querySelector('#app3 #caseBody .chero'), h = b.querySelector('.apin'), n = b.querySelector('.near small'); return h ? h.textContent : n ? 'box: ' + n.textContent : ''; }")
+            got = body('PLL-F', {'PLL-T': 'learned'}); check(got == "box: T perm ✓ without its last F'", got)
+            # it's boxed right in the alg, with what's left on either side
+            boxes = lambda sel: pg.evaluate("s => [...document.querySelectorAll('#app3 #caseBody ' + s)].map(e => [...e.children].map(x => x.classList.contains('near') ? '[' + x.querySelector('code').textContent + ' | ' + x.querySelector('small').textContent + ']' : (x.querySelector('code') || x).textContent).join(' '))", sel)
+            tbox = "[R U R' U' R' F R2 U' R' U' R U R' | T perm ✓ without its last F'"
+            check(boxes('.chero .aparts') == [f"R' U' F' {tbox}] U R"], f"boxed in the alg: {boxes('.chero .aparts')}"); check(pg.locator('#app3 #caseBody .chero .alg').count() == 0, 'the moves are not written twice')
+            pg.evaluate("() => { const b = document.querySelector('#app3 #caseBody [data-act=parts]'); b.click(); }"); time.sleep(0.4); on = boxes('.chero .aparts'); check(len(on) == 1 and tbox in on[0] and 'Sexy' in on[0], f'Show parts adds the triggers inside: {on}')
+            check(pg.evaluate("() => [...document.querySelectorAll('#app3 #caseBody .altitem .near')].length") >= 1, 'boxed in the list of algs too'); pg.evaluate("() => document.querySelector('#app3 #caseBody [data-act=parts]').click()"); time.sleep(0.3)
+            # in an alternate: that alg is drawn by the hint, since it's further down the page
+            got = body('PLL-Ra', {'OLL-8': 'learned'}, None, None, {'OLL-8': "R U2 R' U2 R' F R F'"}); check(got.startswith('Alg 2: has most of Reverse lightning') and ':' not in got[6:], got)
+            b = boxes('.chero .aparts'); check(len(b) == 1 and 'Reverse lightning' in b[0] and pg.locator('#app3 #caseBody .chero .alg').count() == 1, f'Alg 2 drawn under the hint: {b}')
+            check(pg.evaluate("() => { const y = q => document.querySelector('#app3 #caseBody .chero ' + q).getBoundingClientRect().top; return y('.alg') < y('.apin') && y('.apin') < y('.aparts'); }"), 'an alternate comes after the main alg')
             check(body('PLL-F', {}) == '' and body('PLL-F', {'PLL-T': 'learning'}) == '', 'only algs you have learned'); check(body('PLL-F', {'PLL-T': 'learned', 'PLL-F': 'mastered'}) == '', 'gone once mastered')
-            check(body('PLL-F', {'PLL-T': 'learned', 'PLL-Jb': 'learned'}).startswith('Mostly T perm'), 'the longest match is the one shown')
+            check(body('PLL-F', {'PLL-T': 'learned', 'PLL-Jb': 'learned'}).startswith('box: T perm'), 'the longest match is the one shown')
             check(body('PLL-Na', {'PLL-Jb': 'learned'}) == 'Has Jb perm', 'an alg that is all there still says so')
             # Learn card and Learn next
             pg.evaluate("() => { location.hash = 'learn'; }"); pg.evaluate("() => CubeLab.restoreBackup({'3': {status: {'PLL-T': 'learned'}, prefs: {}}})"); time.sleep(0.6); visible(pg, '#groups [data-g="PLL"]').click(); time.sleep(0.8)
@@ -1805,7 +1815,7 @@ def main():
                 return hits
             allh = verify(K, 'all known'); base = {i: v for i, v in sets.items() if i.startswith(('OLL', 'PLL'))}; some = verify(count(base), 'OLL and PLL known'); print(f'      near matches with every set known {allh}, with OLL and PLL known {some}')
             check(some.get('ZB', 0) >= 30 and some.get('PLL', 0) >= 2 and some.get('COLL', 0) >= 4, f'finds them in ZBLL, PLL and COLL: {some}')
-            got = body('ZB-Pi-49', {'OLL-27': 'learned'}, None, {'zbll': True}); check(got.startswith('Has most of Sune: Sune without its last R\'') and got.endswith("then R2 F' r U R U' r' F"), f'a Sune with its last move merged, in ZBLL: {got}')
+            got = body('ZB-Pi-49', {'OLL-27': 'learned'}, None, {'zbll': True}); b = boxes('.chero .aparts'); check(got.startswith('box: Sune') and b == ["[R U R' U R U2 | Sune ✓ without its last R'] R2 F' r U R U' r' F"], f'a Sune with its last move merged, in ZBLL: {got} {b}')
             ms = pg.evaluate("s => { CubeLab.restoreBackup({'3': {status: s, prefs: {zbll: true, learnGroup: 'ZBLL'}}}); location.hash = 'learn'; const t = performance.now(); const K = AlgParts.known('3'); for (let i = 0; i < 5; i++) for (const e of K) AlgParts.near(e.t.join(' '), '3', e.id); return (performance.now() - t) / 5; }", sets); print(f'      {ms:.0f} ms to check all {len(K)} algs'); check(ms < 400, f'{ms} ms')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
@@ -1827,7 +1837,26 @@ def main():
                 check(len(looks) == 1 and sum(map(len, looks.values())) > 20, f'{th}: main buttons come in {len(looks)} looks: ' + ' // '.join(f'{k} {v[:6]}' for k, v in looks.items()))
                 check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
-        for name, fn in [('one button style on every tab, puzzle and theme', t_buttons),
+        def t_hints_setting():
+            """Alg hints in Settings turns the hints off and on for both puzzles; Show parts still works."""
+            ctx = r.context(reduced_motion='reduce'); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            pg.evaluate("() => CubeLab.restoreBackup({'2': {status: {'CLL-Sune-1': 'learned'}}, '3': {status: {'PLL-T': 'learned', 'PLL-Jb': 'learned', 'OLL-27': 'learned'}, prefs: {learnGroup: 'PLL'}}})"); time.sleep(0.6)
+            def seen(pz):
+                open_puzzle(pg, pz); pg.goto(site.url + '#learn'); time.sleep(0.6)
+                if pz == '3': visible(pg, '#groups [data-g="PLL"]').click(); time.sleep(0.6)
+                return pg.evaluate("p => document.querySelectorAll('#app' + p + ' .case .apin').length", pz)
+            def page(i):
+                pg.goto(site.url + '#case-' + i); time.sleep(0.6); return pg.evaluate("() => { const b = document.querySelector('#app3 #caseBody'); return [b.querySelectorAll('.apin').length, b.querySelectorAll('.near').length]; }")
+            check(seen('3') >= 2 and seen('2') >= 1, 'on to begin with, on both'); open_puzzle(pg, '3'); check(page('PLL-F') == [0, 1] and page('PLL-Na')[0] == 1, f"{page('PLL-F')} {page('PLL-Na')}")
+            pg.goto(site.url + '#prefs'); time.sleep(0.4); box = visible(pg, '#gHints'); check(box.is_checked(), 'the setting starts on'); box.click(); time.sleep(0.6)
+            check(seen('3') == 0 and seen('2') == 0, 'off on both puzzles'); pg.goto(site.url + '#prefs'); time.sleep(0.4); check(not visible(pg, '#gHints').is_checked(), 'the 2x2 settings show it off too')
+            open_puzzle(pg, '3'); check(page('PLL-F') == [0, 0] and page('PLL-Na') == [0, 0], f"no hints on case pages: {page('PLL-F')} {page('PLL-Na')}")
+            page('PLL-F'); pg.evaluate("() => document.querySelector('#app3 #caseBody [data-act=parts]').click()"); time.sleep(0.4); check(pg.locator('#app3 #caseBody .chero .near').count() == 1, 'Show parts still boxes it')
+            pg.reload(); time.sleep(1.4); check(seen('3') == 0, 'remembered'); pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gHints').click(); time.sleep(0.5); check(seen('3') >= 2, 'back on')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        for name, fn in [('Alg hints setting', t_hints_setting),
+                         ('one button style on every tab, puzzle and theme', t_buttons),
                          ('almost a whole alg you know, in every set', t_near),
                          ('3x3 Details names the algs you know', t_details_known),
                          ('stats: every number against a separate calculation', t_stats), ('stats: folding, live updates, sessions, drills, algs learned', t_stats_use),

@@ -168,6 +168,8 @@ details.more summary::before{content:"+ "}details.more[open] summary::before{con
 .aparts .ap small i{display:block;font-style:normal;font-weight:500;font-family:var(--f-mono)}
 .aparts .ap.known{border-color:color-mix(in srgb,var(--good) 60%,var(--line));background:color-mix(in srgb,var(--good) 10%,var(--surface))}
 .aparts .apk{color:var(--good);font-weight:700}
+.aparts .ap.near{border-style:dashed}
+.aparts .ap small em{font-style:normal;font-weight:500}
 .aparts .apraw{padding:5px 2px;color:var(--ink);word-spacing:2px}
 .chero .aparts{background:var(--chip);border-radius:8px;padding:6px}
 .chip.apt,.chip.apt[aria-pressed="true"]{align-self:flex-start;font-size:12px;padding:4px 10px;background:transparent;border-color:var(--line);color:var(--muted)}
@@ -1216,6 +1218,7 @@ window.CubeLabHost = {
       <div class="srow"><label class="check"><input type="checkbox" id="gHideT"> Hide the time while solving</label><span class="stats">The timer shows Solving until you stop it, so the clock can't rush you. Inspection still counts down.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gWake"> Keep the screen on while practicing</label></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gMulti"> More than one alg per case</label><span class="stats">Keep more than one alg for a case, for different angles. Tap Also on a case page to add one; the case timer then shuffles through them.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gHints"> Alg hints</label><span class="stats">Points out when an alg uses one you already know, like the T perm inside F perm. Show parts on a case page works either way.</span></div>
     </div>
     <div class="setgroup" id="gX2">
       <span class="glabel">Extra sets</span>
@@ -1488,6 +1491,7 @@ window.CubeLabHost = {
       <div class="srow"><label class="check"><input type="checkbox" id="gHideT"> Hide the time while solving</label><span class="stats">The timer shows Solving until you stop it, so the clock can't rush you. Inspection still counts down.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gWake"> Keep the screen on while practicing</label></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gMulti"> More than one alg per case</label><span class="stats">Keep more than one alg for a case, for different angles. Tap Also on a case page to add one; the case timer then shuffles through them.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gHints"> Alg hints</label><span class="stats">Points out when an alg uses one you already know, like the T perm inside F perm. Show parts on a case page works either way.</span></div>
       <div class="srow" id="gSCRow" hidden><label class="check"><input type="checkbox" id="gSC"> Show the smart cube panel</label><span class="stats">The Connect smart cube panel under the Case timer. Hide it there anytime, or pick Smart cube above to always have it.</span></div>
     </div>
     <div class="setgroup">
@@ -1791,8 +1795,15 @@ const AlgParts = (() => {
   // worth showing: a known alg inside it, any of the four main triggers (OLL 9 starts with Sexy), or other triggers covering at least 40% of its moves
   const has = (alg, extra, whole, self) => { try { const ps = split(alg, extra, whole, self), n = ps.reduce((a,p)=>a+p.t.length,0), hit = ps.filter(p=>p.name);
     return hit.some(p=>p.kind!=='trig' || MAIN.has(p.name)) || hit.reduce((a,p)=>a+p.t.length,0)*5 >= n*2; } catch(e){ return false; } };
-  function html(alg, extra, whole, self, pz){ const ps = split(alg, extra, whole, self);
-    return `<div class="aparts">${ps.map(p=>p.name ? `<span class="ap ${p.kind==='trig'?'trig':'blk'}${p.t.length>=5 && isKnown(p.t, pz) ? ' known' : ''}"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}${p.t.length>=5 && isKnown(p.t, pz) ? `<b class="apk"> ✓ ${knownAs(p.t, pz) === p.name.replace(/ \(Alg \d+\)$/,'') ? 'you know it' : 'you know it as ' + esc(knownAs(p.t, pz))}</b>` : ''}${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : `<span class="apraw">${esc(p.t.join(' '))}</span>`).join('')}</div>`; }
+  const box = (p, pz) => p.near ? `<span class="ap blk known near"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}<b class="apk"> ✓</b> <em>without its ${p.near.end ? 'last' : 'first'} ${esc(p.near.cut.join(' '))}</em>${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : p.name ? `<span class="ap ${p.kind==='trig'?'trig':'blk'}${p.t.length>=5 && isKnown(p.t, pz) ? ' known' : ''}"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}${p.t.length>=5 && isKnown(p.t, pz) ? `<b class="apk"> ✓ ${knownAs(p.t, pz) === p.name.replace(/ \(Alg \d+\)$/,'') ? 'you know it' : 'you know it as ' + esc(knownAs(p.t, pz))}</b>` : ''}${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : `<span class="apraw">${esc(p.t.join(' '))}</span>`;
+  const row = (ps, pz) => `<div class="aparts">${ps.map(p=>box(p, pz)).join('')}</div>`;
+  const html = (alg, extra, whole, self, pz) => row(split(alg, extra, whole, self), pz);
+  // the near match to box in an alg: only when it covers more than the whole algs that are in it
+  function nearIn(alg, extra, self, pz){ const x = near(alg, pz, self); if (!x || x.cov <= knownCov(alg, knownBut(pz, self)).cov) return null;
+    return split(alg, extra, false, self).some(p=>p.kind==='alg' && p.t.length >= x.len) ? null : x; }
+  // detail: also box the triggers inside and around it (Show parts)
+  function nearHTML(x, pz, detail){ const side = t => !t.length ? [] : detail ? split(t.join(' '), null, true) : [{name:null, t}];
+    return row([...side(x.pre), {name:x.name, t:x.mid, near:x, sub: detail ? inner(x.mid) : null}, ...side(x.post)], pz); }
   // remembered on/off for the parts view (shared by both puzzles)
   const PK = 'cube-lab-parts'; let on = false; try { on = localStorage.getItem(PK) === '1'; } catch(e){}
   const setOn = v => { on = !!v; try { localStorage.setItem(PK, on ? '1' : '0'); } catch(e){} };
@@ -1849,20 +1860,19 @@ const AlgParts = (() => {
       if (L < 9 && !(k === 1 && (L >= 7 || (nb && nb[0] === cut[0][0])))) continue;
       // a one or two letter OLL name (H, Pi) could be a perm or a ZBLL set, so its number goes with it
       const o = /^OLL-(\d+)$/.exec(e.id||''), name = o && e.name.length < 3 ? `OLL ${o[1]} (${e.name})` : e.name;
-      return {name, len:L, cov:L/n, end, cut, pre:t.slice(0, i), post:t.slice(i+L)}; }
+      return {name, len:L, cov:L/n, end, cut, mid:t.slice(i, i+L), pre:t.slice(0, i), post:t.slice(i+L)}; }
     return null; }
   const nearText = (x, your) => (x.cov >= .5 ? 'Mostly ' : 'Has most of ') + (your ? 'your ' : '') + x.name;
-  const nearFull = x => { const a = x.pre.length ? [x.pre.join(' ')] : []; a.push(`${x.name} without its ${x.end ? 'last' : 'first'} ${x.cut.join(' ')}`); if (x.post.length) a.push(x.post.join(' ')); return nearText(x) + ': ' + a.join(', then '); };
   // one short line for a Learn card: the algs you know inside its alg, or else an alt built from them
-  // full: the case page has room to say how a near match fits together
+  // out.near: the near match when it's in an alternate, so the case page can draw it (that alg is further down)
   // (if your alg has none, the alternate with the most of them is named instead)
-  function glance(c, mine, algs, moves, pz, full){ const say = full ? nearFull : nearText, K = knownBut(pz, c.id), k = knownCov(mine, K), two = n => n.slice(0,2).join(' and ') + (n.length>2?' and more':'');
-    const nr = near(mine, pz, c.id); if (nr && nr.cov > k.cov) return say(nr);
+  function glance(c, mine, algs, moves, pz, out){ const K = knownBut(pz, c.id), k = knownCov(mine, K), two = n => n.slice(0,2).join(' and ') + (n.length>2?' and more':'');
+    const nr = near(mine, pz, c.id); if (nr && nr.cov > k.cov) return nearText(nr);
     if (k.names.length) return k.cov >= .99 && k.names.length === 1 ? `Same as ${k.names[0]}` : `Has ${two(k.names)}`;
     let best = null; for (const x of algs){ if (x.alg === mine) continue; const a = knownCov(x.alg, K); if (a.names.length && (!best || a.cov > best.cov)) best = {...a, n:x.n}; }
     if (best) return `Alg ${best.n} has ${two(best.names)}`;
     for (const x of algs){ if (x.alg === mine) continue; const a = near(x.alg, pz, c.id); if (a && (!best || a.cov > best.cov)) best = {...a, n:x.n}; }
-    return best ? `Alg ${best.n}: ${say(best)[0].toLowerCase()}${say(best).slice(1)}` : ''; }
+    if (best && out) out.near = best; const tx = best && nearText(best); return best ? `Alg ${best.n}: ${tx[0].toLowerCase()}${tx.slice(1)}` : ''; }
   // how much of an alg is algs you know: only your learned algs count (triggers alone never make a suggestion)
   function knownCov(alg, K){ const t = toks(alg), n = t.length; if (!n) return {cov:0, names:[]};
     const byFirst = {}; for (const e of K) if (e.t.length <= n) (byFirst[e.t[0]] = byFirst[e.t[0]] || []).push(e);
@@ -1878,7 +1888,7 @@ const AlgParts = (() => {
       if (k.cov >= .5 && k.cov >= base + .25 && m <= mm + 2 && (!best || k.cov > best.cov || (k.cov === best.cov && m < best.m))) best = {n:x.n, alg:x.alg, cov:k.cov, names:k.names, m}; });
     return best; }
   const sugText = s => { const nm = s.names.slice(0,2); return s.cov >= .99 && nm.length === 1 ? `It's the same as ${nm[0]}, which you know` : `Built from ${nm.join(' and ')}${s.names.length>2?' and more':''}, which you know`; };
-  return { toks, add, hand, mk, fresh, near, nearText, knownCov, known: knownBut, used, setUsed: (id, f) => { usedFor[id] = f; }, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
+  return { toks, add, hand, mk, fresh, near, nearText, nearIn, nearHTML, knownCov, known: knownBut, used, setUsed: (id, f) => { usedFor[id] = f; }, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
 })();
 // Did you mean: when a typed alg doesn't solve its case, try the small typos (one move's direction, one wrong move,
 // two moves swapped, one missing or extra move, or two directions wrong) and offer the closest ones that do solve it.
@@ -2057,7 +2067,7 @@ const CubeLab = (() => {
   function watch(){ for (const r of Object.values(roots)){ r.querySelectorAll('.timer').forEach(t => timerObs.observe(t, {attributes:true, attributeFilter:['class'], attributeOldValue:true})); const sl = r.querySelector('#sLast'); if (sl) lastObs.observe(sl, {childList:true, subtree:true, characterData:true}); } }
 
   // practice settings are shared: the most recently changed value wins and is copied to the other puzzle
-  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim', 'multi', 'parts', 'hideT', 'entry', 'scHide'];
+  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim', 'multi', 'parts', 'hints', 'hideT', 'entry', 'scHide'];
   function syncShared(){ const list = Object.entries(apps); if (list.length < 2) return; const dirty = new Set();
     for (const k of SHARED){ let best = null;
       for (const [pz, a] of list){ const p = a.prefs(), t = (p.sharedT || {})[k] || 0; if (!best || t > best.t || (t === best.t && pz === cur)) best = {t, v:p[k], pz}; }
@@ -3911,11 +3921,11 @@ AlgParts.setUsed('2', usedCase);
 const knowsAlg = (c, viewer) => !LINK3[c.id] || usedCase(c.id) || (viewer==='2' && !AlgParts.used('3', LINK3[c.id]));
 AlgParts.setKnown('2', v => ALL_CASES2.filter(c=>isOn(status(c.id)) && knowsAlg(c, v)).flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.full, a, c.id))));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
-const algSugg = c => status(c.id)==='mastered' ? null : AlgParts.suggest(algList(c), algOf(c), moveCount, c.id, '2');
+const algSugg = c => D.prefs.hints===false || status(c.id)==='mastered' ? null : AlgParts.suggest(algList(c), algOf(c), moveCount, c.id, '2');
 // Learn cards: at a glance, which algs you know are inside this one
 // your other algs that aren't in the list (typed in with Add as another)
 const otherMine = c => { const l = alsoOf(c).filter(a=>!algList(c).some(x=>x.alg===a)); return l.length ? `<div class="altitem"><div class="althead"><b>Also yours</b></div>${l.map(a=>`<div class="altrow"><code>${esc(a)}</code><button data-alsodel="${esc(a)}" aria-label="Remove ${esc(a)}">Remove</button></div>`).join('')}</div>` : ''; };
-const knowLine = (c, full) => { if (status(c.id)==='mastered') return ''; const t = AlgParts.glance(c, algOf(c), algList(c), moveCount, '2', full); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
+const knowLine = (c, full) => { if (D.prefs.hints===false || status(c.id)==='mastered') return ''; const o = {}, t = AlgParts.glance(c, algOf(c), algList(c), moveCount, '2', o); return t ? `<span class="apin">${esc(t)}</span>${full && o.near ? AlgParts.nearHTML(o.near, '2', AlgParts.on) : ''}` : ''; };
 // shows the Did you mean fixes under the Save row (or clears them)
 const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
   if (!el){ el = document.createElement('div'); el.className = 'apfixwrap'; row.after(el); } el.innerHTML = AlgFix.html(fx); };
@@ -3925,17 +3935,21 @@ let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
   const algAvg = alg => { const t=at[alg]; return t && t.length ? `<span class="altt">Your avg: <b>${(t.slice(-12).reduce((x,y)=>x+y,0)/Math.min(12,t.length)).toFixed(2)}s</b> (${t.length} ${t.length===1?'try':'tries'})</span>` : ''; };
   const stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
-  const sg = algSugg(c), X = partsX(), mainP = AlgParts.has(algOf(c), X, false, c.id), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X, false, c.id));
+  const sg = algSugg(c), X = partsX(), hasP = a => AlgParts.has(a, X, false, c.id) || !!AlgParts.nearIn(a, X, c.id, '2'), mainP = hasP(algOf(c)), anyP = mainP || algList(c).some(x=>hasP(x.alg));
   const togB = anyP ? `<button class="chip apt" data-act="parts" aria-pressed="${AlgParts.on}">${AlgParts.on?'Hide parts':'Show parts'}</button>` : '';
-  const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X, false, c.id) ? AlgParts.html(alg, X, false, c.id, '2') : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
+  const nrOf = alg => AlgParts.nearIn(alg, X, c.id, '2');
+  // an alg that's almost one you know is boxed right where you read it (once mastered, only with Show parts on)
+  // a hint about an alternate draws that alg, so it goes under the main one, not above it
+  const klAny = knowLine(c, true), klAlt = klAny.includes('aparts'), kl = !klAlt && nrOf(algOf(c)) ? '' : klAny;
+  const pv = (alg, cls, n) => (AlgParts.on || (cls==='alg' && D.prefs.hints!==false && st!=='mastered')) && (n = nrOf(alg)) ? AlgParts.nearHTML(n, '2', AlgParts.on) : AlgParts.on && AlgParts.has(alg, X, false, c.id) ? AlgParts.html(alg, X, false, c.id, '2') : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}
       <div class="chead"><div class="ctitle"><h2>${needDot(c)}${esc(c.full)}</h2><button class="status ${st}" data-act="status" aria-label="Status for ${c.full}: ${st}">${st}</button></div>
         ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
-        ${knowLine(c, true)}
+        ${klAlt ? '' : kl}
         ${pv(algOf(c), 'alg')}
         <div class="row">${CASES.includes(c) ? `<button class="btn sm" data-act="drillit">Drill it</button>` : ''}${mainP ? togB : ''}</div>
-        <p class="rec setup">Setup: <code>${esc(setupOf(c))}</code></p>${suggBox(c)}</div></div>
+        <p class="rec setup">Setup: <code>${esc(setupOf(c))}</code></p>${klAlt ? kl : ''}${suggBox(c)}</div></div>
     ${spot(c)}
     <div class="setgroup"><span class="glabel">Your stats</span>
       ${nd.tier?`<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER_NAME[nd.tier]}</b>${nd.why?' · '+esc(nd.why):''}${esc(shortHint(c, nd))}</span>`:''}
@@ -5022,7 +5036,7 @@ applyTheme();
 function renderSettings(){ $('#gTCLL').checked = !!D.prefs.tcll; $('#gLEG').checked = !!D.prefs.leg;
   { const o = entryOpts(true, false); $('#gEntry').innerHTML = entrySeg(o, D.prefs.entry); $('#gEntryNote').textContent = ENTRY_NOTE[entryOn(o, D.prefs.entry)]; }
   $('#gTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
-  $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gMulti').checked = !!D.prefs.multi; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#gHideT').checked = !!D.prefs.hideT;
+  $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gMulti').checked = !!D.prefs.multi; $('#gHints').checked = D.prefs.hints!==false; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#gHideT').checked = !!D.prefs.hideT;
   const comp = !!((D.sessions||[]).find(x=>x.id===D.cur)||{}).comp, ib = $('#sInsp');
   ib.checked = comp || !!D.prefs.insp; ib.disabled = comp; ib.closest('label').classList.toggle('off', comp);
   $('#sInspNote').textContent = comp ? 'On for this Competition session. Switch to a Practice session to change it.' : 'For practice solves. Competition sessions always use it.';
@@ -5031,6 +5045,7 @@ $('#gTheme').addEventListener('click', e=>{ const b=e.target.closest('[data-th]'
 $('#gWake').addEventListener('change', ()=>{ D.prefs.wake=$('#gWake').checked; shareSet('wake'); });
 $('#gAnim').addEventListener('change', ()=>{ D.prefs.anim=$('#gAnim').checked; shareSet('anim'); CubeLab.applyAnim(); });
 $('#gMulti').addEventListener('change', ()=>{ D.prefs.multi=$('#gMulti').checked; shareSet('multi'); });
+$('#gHints').addEventListener('change', ()=>{ D.prefs.hints=$('#gHints').checked; shareSet('hints'); });
 $('#gTCLL').addEventListener('change', ()=>{ D.prefs.tcll=$('#gTCLL').checked; save(); tCase=null; cardCur=null; refreshAll(); });
 $('#gLEG').addEventListener('change', ()=>{ D.prefs.leg=$('#gLEG').checked; save(); tCase=null; cardCur=null; refreshAll(); });
 $('#gAlerts').addEventListener('change', ()=>{ D.prefs.alerts=$('#gAlerts').checked; shareSet('alerts'); });
@@ -6829,11 +6844,11 @@ const knowsAlg = (c, viewer) => { const k = canon(c), o = LINK2[k]; if (usedCase
   if ((TWINS[k]||[]).some(usedCase) || c.id !== k) return false; return !o || (viewer==='3' && !AlgParts.used('2', o)); };
 AlgParts.setKnown('3', v => ALL_CASES.filter(c=>isOn(status(c.id)) && knowsAlg(c, v) && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
-const algSugg = c => status(c.id)==='mastered' ? null : AlgParts.suggest(algList(c), algOf(c), moveCount, canon(c), '3');
+const algSugg = c => D.prefs.hints===false || status(c.id)==='mastered' ? null : AlgParts.suggest(algList(c), algOf(c), moveCount, canon(c), '3');
 // Learn cards: at a glance, which algs you know are inside this one
 // your other algs that aren't in the list (typed in with Add as another)
 const otherMine = c => { const l = alsoOf(c).filter(a=>!algList(c).some(x=>x.alg===a)); return l.length ? `<div class="altitem"><div class="althead"><b>Also yours</b></div>${l.map(a=>`<div class="altrow"><code>${esc(a)}</code><button data-alsodel="${esc(a)}" aria-label="Remove ${esc(a)}">Remove</button></div>`).join('')}</div>` : ''; };
-const knowLine = (c, full) => { if (status(c.id)==='mastered') return ''; const t = AlgParts.glance({id:canon(c)}, algOf(c), algList(c), moveCount, '3', full); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
+const knowLine = (c, full) => { if (D.prefs.hints===false || status(c.id)==='mastered') return ''; const o = {}, t = AlgParts.glance({id:canon(c)}, algOf(c), algList(c), moveCount, '3', o); return t ? `<span class="apin">${esc(t)}</span>${full && o.near ? AlgParts.nearHTML(o.near, '3', AlgParts.on) : ''}` : ''; };
 // shows the Did you mean fixes under the Save row (or clears them)
 const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
   if (!el){ el = document.createElement('div'); el.className = 'apfixwrap'; row.after(el); } el.innerHTML = AlgFix.html(fx); };
@@ -6843,18 +6858,22 @@ let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
   const algAvg = alg => { const t=at[alg]; return t && t.length ? `<span class="altt">Your avg: <b>${(t.slice(-12).reduce((x,y)=>x+y,0)/Math.min(12,t.length)).toFixed(2)}s</b> (${t.length} ${t.length===1?'try':'tries'})</span>` : ''; };
   const stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
-  const sg = algSugg(c), X = partsX(), mainP = AlgParts.has(algOf(c), X, false, canon(c)), anyP = mainP || algList(c).some(x=>AlgParts.has(x.alg, X, false, canon(c)));
+  const sg = algSugg(c), X = partsX(), hasP = a => AlgParts.has(a, X, false, canon(c)) || !!AlgParts.nearIn(a, X, canon(c), '3'), mainP = hasP(algOf(c)), anyP = mainP || algList(c).some(x=>hasP(x.alg));
   const togB = anyP ? `<button class="chip apt" data-act="parts" aria-pressed="${AlgParts.on}">${AlgParts.on?'Hide parts':'Show parts'}</button>` : '';
-  const pv = (alg, cls) => AlgParts.on && AlgParts.has(alg, X, false, canon(c)) ? AlgParts.html(alg, X, false, canon(c), '3') : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
+  const nrOf = alg => AlgParts.nearIn(alg, X, canon(c), '3');
+  // an alg that's almost one you know is boxed right where you read it (once mastered, only with Show parts on)
+  // a hint about an alternate draws that alg, so it goes under the main one, not above it
+  const klAny = knowLine(c, true), klAlt = klAny.includes('aparts'), kl = !klAlt && nrOf(algOf(c)) ? '' : klAny;
+  const pv = (alg, cls, n) => (AlgParts.on || (cls==='alg' && D.prefs.hints!==false && st!=='mastered')) && (n = nrOf(alg)) ? AlgParts.nearHTML(n, '3', AlgParts.on) : AlgParts.on && AlgParts.has(alg, X, false, canon(c)) ? AlgParts.html(alg, X, false, canon(c), '3') : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
   const second = isF2Lg(c) ? '' : `<div class="setgroup cs-iso"><span class="glabel">As you'll see it mid-solve</span><div class="row" style="justify-content:center"><div style="width:min(180px,48vw)">${isoSVG(c, c.state)}</div></div></div>`;
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}
       <div class="chead"><div class="ctitle"><h2>${needDot(c)}${esc(c.full)}</h2><button class="status ${st}" data-act="status" aria-label="Status for ${esc(c.full)}: ${st}">${st}</button></div>
-        <span class="gbadge">${esc(c.g)} · ${esc(setLabel(c.set))}</span>${freqText(c) ? `<span class="stats cfreq" title="How often this case comes up in a solve">${freqText(c)}</span>` : ''}${knowLine(c, true)}${c.cll && st!=='mastered' ? `<span class="stats">Same corners as 2x2 CLL ${esc(c.cll)}.</span>` : ''}
+        <span class="gbadge">${esc(c.g)} · ${esc(setLabel(c.set))}</span>${freqText(c) ? `<span class="stats cfreq" title="How often this case comes up in a solve">${freqText(c)}</span>` : ''}${klAlt ? '' : kl}${c.cll && st!=='mastered' ? `<span class="stats">Same corners as 2x2 CLL ${esc(c.cll)}.</span>` : ''}
         ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
         ${pv(algOf(c), 'alg')}
         <div class="row">${CASES.includes(c) ? `<button class="btn sm" data-act="drillit">Drill it</button>` : ''}${mainP ? togB : ''}</div>
-        <p class="rec setup">Setup: <code>${esc(setupOf(c))}</code></p>${suggBox(c)}</div></div>
+        <p class="rec setup">Setup: <code>${esc(setupOf(c))}</code></p>${klAlt ? kl : ''}${suggBox(c)}</div></div>
     ${spot(c)}
     ${second}
     <div class="setgroup cs-stats"><span class="glabel">Your stats</span>
@@ -8452,7 +8471,7 @@ function renderSettings(){
   $('#gTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
   $('#gCN').checked = cnOn(); $('#gZB').checked = zbOn(); $('#gAF').checked = afOn(); $('#gCOLL').checked = !!D.prefs.coll; $('#gWV').checked = !!D.prefs.wv; $('#gXSets').hidden = isRoux(); $('#gEOLRRow').hidden = !isRoux(); $('#gEOLR').checked = !!D.prefs.eolr;
   $('#gMethod').innerHTML = [['cfop','CFOP'],['roux','Roux']].map(([v,l])=>`<button aria-pressed="${(isRoux()?'roux':'cfop')===v}" data-gm="${v}">${l}</button>`).join('');
-  $('#gMethodNote').textContent = isRoux() ? 'Learn, Cards and Drill show CMLL and LSE, with first- and second-block drills; One-look predicts CMLL and Auto solve uses Roux. New solves are labeled Roux and split into first block, second block, CMLL and LSE. Your CFOP progress is kept.' : 'Learn, Cards and Drill show PLL, OLL and F2L. Switch to Roux for CMLL and Roux splits. Progress for each method is kept.'; $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gMulti').checked = !!D.prefs.multi; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#gHideT').checked = !!D.prefs.hideT;
+  $('#gMethodNote').textContent = isRoux() ? 'Learn, Cards and Drill show CMLL and LSE, with first- and second-block drills; One-look predicts CMLL and Auto solve uses Roux. New solves are labeled Roux and split into first block, second block, CMLL and LSE. Your CFOP progress is kept.' : 'Learn, Cards and Drill show PLL, OLL and F2L. Switch to Roux for CMLL and Roux splits. Progress for each method is kept.'; $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gMulti').checked = !!D.prefs.multi; $('#gHints').checked = D.prefs.hints!==false; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#gHideT').checked = !!D.prefs.hideT;
   const comp = !!((D.sessions||[]).find(x=>x.id===D.cur)||{}).comp, ib = $('#sInsp');
   ib.checked = comp || !!D.prefs.insp; ib.disabled = comp; ib.closest('label').classList.toggle('off', comp);
   $('#sInspNote').textContent = comp ? 'On for this Competition session. Switch to a Practice session to change it.' : 'For practice solves. Competition sessions always use it.'; }
@@ -8460,6 +8479,7 @@ $('#gTheme').addEventListener('click', e=>{ const b=e.target.closest('[data-th]'
 $('#gWake').addEventListener('change', ()=>{ D.prefs.wake=$('#gWake').checked; shareSet('wake'); });
 $('#gAnim').addEventListener('change', ()=>{ D.prefs.anim=$('#gAnim').checked; shareSet('anim'); CubeLab.applyAnim(); });
 $('#gMulti').addEventListener('change', ()=>{ D.prefs.multi=$('#gMulti').checked; shareSet('multi'); });
+$('#gHints').addEventListener('change', ()=>{ D.prefs.hints=$('#gHints').checked; shareSet('hints'); });
 $('#gCN').addEventListener('change', ()=>{ D.prefs.cn=$('#gCN').checked; shareSet('cn'); tCase=null; rd=null; cardCur=null; });
 $('#gAlerts').addEventListener('change', ()=>{ D.prefs.alerts=$('#gAlerts').checked; shareSet('alerts'); });
 $('#gHideT').addEventListener('change', ()=>{ D.prefs.hideT=$('#gHideT').checked; shareSet('hideT'); });
