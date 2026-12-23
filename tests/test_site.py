@@ -1180,6 +1180,32 @@ def main():
                 visible(pg, '#caseBack').click(); time.sleep(0.6); check(pg.locator(f'#app{pz} #v-learn').is_visible(), f'{pz}: Back goes to Learn, not the case before')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_drill_sets():
+            """3x3 Drill: sets on the page, equal turns between them, and ZBLL sticks to started cases unless asked"""
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '#gZB').check(); visible(pg, '#gCOLL').check(); time.sleep(0.4)
+            pg.goto(site.url + '#timer'); time.sleep(1); visible(pg, '#tKind [data-tk="alg"]').click(); time.sleep(0.4)
+            check(pg.locator('#app3 #tGroups').is_visible() and not pg.locator('#app3 #tSettings').evaluate('e => e.open'), 'the sets show without opening Options')
+            check(pg.locator('#app3 #tGroups .chip').count() == 6, 'extra sets are in the row')
+            visible(pg, '#tGroups [data-g="ZBLL"]').click(); time.sleep(0.4)
+            names = "n => { const o = []; for (let i = 0; i < n; i++){ document.querySelector('#app3 #tNext').click(); o.push(document.querySelector('#app3 #tHold b').textContent); } return o; }"
+            for mode in ('weak', 'random', 'deck'):
+                pg.evaluate("m => document.querySelector(`#app3 #tMode [data-tm=\"${m}\"]`).click()", mode); got = pg.evaluate(names, 400); pll = sum(x.endswith('perm') for x in got)
+                check(140 <= pll <= 260, f'{mode}: PLL and ZBLL take about equal turns: {pll} of 400'); check(all(a != b for a, b in zip(got, got[1:])), f'{mode}: no case twice in a row')
+                if mode == 'deck':
+                    first = [x for x in got if x.endswith('perm')][:21]; check(len(set(first)) >= 20, f'deck: every PLL before a repeat: {len(set(first))}')
+            pg.evaluate("document.querySelector('#app3 #tSettings').open = true"); check(pg.locator('#app3 #tSets .tsn').all_inner_texts() == ['PLL', 'ZBLL'], 'subsets are named by group')
+            # two ZBLLs started: only those come up, until new ones are asked for
+            pg.goto(site.url + '#prefs'); time.sleep(0.4)
+            pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {'ZB-T-1': 'learning', 'ZB-T-2': 'learned'}; addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); }", ST3)
+            pg.reload(); time.sleep(1.2); pg.goto(site.url + '#timer'); time.sleep(0.8); zb = {x for x in pg.evaluate(names, 200) if not x.endswith('perm')}
+            check(len(zb) == 2, f'just the started ZBLLs: {zb}')
+            pg.evaluate("document.querySelector('#app3 #tSettings').open = true"); visible(pg, '#tZBAll').check(); time.sleep(0.3)
+            zb = {x for x in pg.evaluate(names, 200) if not x.endswith('perm')}; check(len(zb) > 20, f'all of them when asked: {len(zb)}')
+            visible(pg, '#tGroups [data-g="ZBLL"]').click(); time.sleep(0.3); check(pg.locator('#app3 #tZBRow').is_hidden() and pg.locator('#app3 #tSets .tsn').count() == 0, 'one set: no ZBLL switch or group names')
+            visible(pg, '#tPrac [data-tp="cross"]').click(); time.sleep(0.4); check(pg.locator('#app3 #tGroups').is_hidden(), 'no set row in the Cross drill')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_onelook():
             # Mixed deals one of each tier every 3 rounds; OLL → PLL picks a time; Skip and End show the answer
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#onelook'); time.sleep(0.6)
@@ -1549,7 +1575,8 @@ def main():
                          ('quick review: learned cases not practiced in 3 weeks', t_review),
                          ('backup reminder on Learn', t_backup_reminder),
                          ('blindfolded: 3x3 and 4x4, memo split, stats, backup, csTimer', t_blind),
-                         ('start learning opens the case, suggestions animate', t_start_learning)]:
+                         ('start learning opens the case, suggestions animate', t_start_learning),
+                         ('drill sets: on the page, equal turns, started ZBLLs', t_drill_sets)]:
             if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
         r.browser.close()
     site.close()

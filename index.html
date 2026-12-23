@@ -894,6 +894,9 @@ body.noanim .chartwrap path.draw{stroke-dasharray:none;stroke-dashoffset:0}body.
 .pz::before{width:calc((100% - 10px)/3)}
 .pz[data-on="3"]::before{transform:translateX(calc(100% + 2px))}
 .pz[data-on="m"]::before{transform:translateX(calc(200% + 4px))}
+/* the sets to drill, on one line that scrolls sideways when it doesn't fit */
+.tgroups{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:3px 16px}.tgroups::-webkit-scrollbar{display:none}.tgroups[hidden]{display:none}.tgroups .chip{flex:none}
+.tsets{display:flex;flex-direction:column;gap:10px}.tsn{flex:0 0 100%;font-size:12.5px;font-weight:600;color:var(--muted)}
 .mblind{grid-template-columns:auto minmax(0,1fr);border-top:1px solid var(--line);padding-top:12px}.mblind[hidden]{display:none}
 .mevents{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px}
 .mevents::-webkit-scrollbar{display:none}
@@ -1352,12 +1355,12 @@ window.CubeLabHost = {
     <div class="vhead"><div class="ttl"><h2>Case timer</h2><button class="qbtn" data-help="timer" aria-label="How this tab works">?</button></div><div class="seg" id="tKind" role="group" aria-label="What to time"></div></div>
     <div class="seg" id="tPrac" role="group" aria-label="What to practice" style="align-self:flex-start"></div>
     <div class="dgroup" id="pracOpts" hidden><div class="seg" id="crKind" role="group" aria-label="Cross or X-cross" style="align-self:flex-start"></div><span class="label" id="pracOptLabel">Moves in the best cross</span><div class="seg" id="crLevel" role="group" aria-label="Moves in the best cross" style="align-self:flex-start;flex-wrap:wrap"></div><div class="chips" id="lseEO" role="group" aria-label="EO cases" hidden></div><span class="stats" id="pracNote" aria-live="polite"></span></div>
+    <div class="chips tgroups" id="tGroups" role="group" aria-label="Algorithm sets to drill"></div>
     <details class="drawer" id="tSettings"><summary><span class="dlabel">Options</span><span class="dsum" id="tSummary"></span></summary>
       <div class="dbody">
-        <div class="dgroup"><span class="label">Algorithm sets</span><div class="chips" id="tGroups" role="group" aria-label="Algorithm sets to train"></div></div>
-        <div class="dgroup"><span class="label">Sets</span><div class="chips" id="tSets" role="group" aria-label="Sets to train"></div></div>
+        <div class="dgroup" id="tSetsBox"><span class="label">Sets</span><div class="tsets" id="tSets"></div></div>
         <div class="dgroup"><span class="label">How cases are picked</span><div class="seg" id="tMode" role="group" aria-label="How cases are picked" style="align-self:flex-start"></div><span class="stats" id="tModeNote" aria-live="polite"></span></div>
-        <div class="dgroup"><span class="label">Cases to include</span><div class="chips" id="tStatus" role="group" aria-label="Which cases to include by status"></div></div>
+        <div class="dgroup"><span class="label">Cases to include</span><div class="chips" id="tStatus" role="group" aria-label="Which cases to include by status"></div><label class="check" id="tZBRow" hidden><input type="checkbox" id="tZBAll"> <span>Include new ZBLL cases</span></label></div>
       </div>
     </details>
     <div class="row" id="tFocusRow" hidden><span class="chip" aria-pressed="true" id="tFocusChip"></span><button class="linkbtn" id="tFocusOff">Back to your picked sets</button></div>
@@ -6971,17 +6974,20 @@ let tPrac = pracOK(D.prefs.tPrac) ? D.prefs.tPrac : 'algs', pracLast = null;
 const saveTPrefs = () => { D.prefs.tG=[...tG, ...(D.prefs.tG||[]).filter(g=>!tG.has(g) && ALL_GROUPS.includes(g) && !GROUPS.includes(g))]; D.prefs.tSel=[...tSel]; D.prefs.tStatus=tStatus; save(); tSummary(); };
 function tSummary(){ const st=[...tSel].filter(s=>tG.has(SET_G[s])), ml={weak:'Weak first',deck:'Shuffled deck',random:'Random',daily:'Daily'}[tMode]||'';
   const el=$('#tSummary'); if(!el) return; if(tMode==='daily' && !tFocus){ const d=ensureDaily(); el.textContent=`Daily · ${d.done.length} of ${d.ids.length} done`; return; }
-  const allIn = [...tG].every(g=>GSETS[g].every(s=>tSel.has(s)));
-  el.textContent=[[...tG].join(', '), allIn?'All sets':st.map(s=>SET_SHORT[s]||s).join(', '), ml, stLabel(tStatus)].filter(Boolean).join(' · '); }
+  const some = GROUPS.filter(g=>tG.has(g) && !GSETS[g].every(s=>tSel.has(s)));   // the groups themselves show above
+  el.textContent=[some.length ? some.map(g=>(tG.size>1 ? g+' ' : '')+GSETS[g].filter(s=>tSel.has(s)).map(s=>SET_SHORT[s]||s).join(', ')).join(', ') : 'All cases', ml, stLabel(tStatus)].filter(Boolean).join(' · '); }
 function renderTSets(){ setTimeout(tSummary);
   $('#tGroups').innerHTML = GROUPS.map(g=>`<button class="chip" aria-pressed="${tG.has(g)}" data-g="${g}">${g}</button>`).join('');
-  const shown = GROUPS.filter(g=>tG.has(g)).flatMap(g=>GSETS[g]);
-  $('#tSets').innerHTML = `<button class="chip" aria-pressed="${shown.every(s=>tSel.has(s))}" data-allsets>All</button>`+shown.map(s=>`<button class="chip" aria-pressed="${tSel.has(s)}" data-set="${s}">${SET_SHORT[s]||s}</button>`).join('');
+  // one row of buttons for each group picked, named when there's more than one (ZBLL and COLL both have a Sune)
+  const gs = GROUPS.filter(g=>tG.has(g) && GSETS[g].length > 1); $('#tSetsBox').hidden = !gs.length;
+  $('#tSets').innerHTML = gs.map(g=>`<div class="chips" role="group" aria-label="${g} sets">${tG.size>1 ? `<span class="tsn">${g}</span>` : ''}<button class="chip" aria-pressed="${GSETS[g].every(s=>tSel.has(s))}" data-allsets="${g}">All</button>${GSETS[g].map(s=>`<button class="chip" aria-pressed="${tSel.has(s)}" data-set="${s}">${SET_SHORT[s]||s}</button>`).join('')}</div>`).join('');
+  $('#tZBRow').hidden = !tG.has('ZBLL') || tStatus!=='all'; $('#tZBAll').checked = !!D.prefs.zbAll;
 }
 $('#tGroups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; const g=b.dataset.g; if(tG.has(g)&&tG.size>1) tG.delete(g); else tG.add(g); fixSets(); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); });
-$('#tSets').addEventListener('click', e=>{ if(e.target.closest('[data-allsets]')){ GROUPS.filter(g=>tG.has(g)).flatMap(g=>GSETS[g]).forEach(s=>tSel.add(s)); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); return; }
+$('#tSets').addEventListener('click', e=>{ const all=e.target.closest('[data-allsets]'); if(all){ GSETS[all.dataset.allsets].forEach(s=>tSel.add(s)); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); return; }
   const b=e.target.closest('[data-set]'); if(!b) return; const s=b.dataset.set, g=SET_G[s]; if(tSel.has(s) && GSETS[g].filter(x=>tSel.has(x)).length>1) tSel.delete(s); else tSel.add(s); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); });
-$('#tStatus').addEventListener('click', e=>{ const b=e.target.closest('[data-ts]'); if(!b) return; tStatus=stToggle(tStatus,b.dataset.ts); renderTStatus(); saveTPrefs(); if(tState==='idle'||tState==='stopped') newScramble(); });
+$('#tZBAll').addEventListener('change', ()=>{ D.prefs.zbAll = $('#tZBAll').checked; tFocus=null; renderTMode(); saveTPrefs(); if(tState==='idle'||tState==='stopped') newScramble(); });
+$('#tStatus').addEventListener('click', e=>{ const b=e.target.closest('[data-ts]'); if(!b) return; tStatus=stToggle(tStatus,b.dataset.ts); renderTStatus(); renderTSets(); saveTPrefs(); if(tState==='idle'||tState==='stopped') newScramble(); });
 $('#tNext').addEventListener('click', e=>{ e.currentTarget.blur(); if(tState==='idle'){ atkShuf = tKind==='atk'; newScramble(); atkShuf=false; } });
 const PRO_TPS = 12;
 // TPS bar color: red at 2 or slower, yellow at 6, green from 11 up, blended in between (follows light/dark theme)
@@ -6992,10 +6998,12 @@ function algPair(c, alg){ alg = alg || algOf(c); const a = fitAlg(c, alg); retur
 function renderTKind(){ $('#tKind').innerHTML = [['scr','Scramble'],['alg','Alg only'],['atk','Attack']].map(([v,l])=>`<button aria-pressed="${tKind===v}" data-tk="${v}">${l}</button>`).join(''); }
 $('#tKind').addEventListener('click', e=>{ const b=e.target.closest('[data-tk]'); if(!b || (tState!=='idle' && tState!=='stopped')) return; tKind=b.dataset.tk; D.prefs.tKind=tKind; save(); renderTKind(); renderTRes(); newScramble(); });
 const todayKey = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const shuffled = l => { const a = l.slice(); for (let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 function buildDaily(){ const now=Date.now()/1000, started=c=>status(c.id)!=='new' || (D.times[c.id]||[]).length;
   let cand=CASES.filter(started);
-  if(cand.length<12){ const more=CASES.filter(c=>tG.has(c.g)&&tSel.has(c.set)&&!cand.includes(c)); cand=cand.concat(more); }
-  if(cand.length<12){ const more=CASES.filter(c=>tG.has(c.g)&&!cand.includes(c)); cand=cand.concat(more); }
+  // top up to 12, taking turns between the groups picked so a big one like ZBLL can't fill the list
+  const topUp = ok => { const by = GROUPS.filter(g=>tG.has(g)).map(g=>shuffled(CASES.filter(c=>c.g===g && ok(c) && !cand.includes(c)))); while (cand.length<12 && by.some(x=>x.length)) for (const x of by) if (x.length && cand.length<12) cand = cand.concat(x.pop()); };
+  topUp(c=>tSel.has(c.set)); topUp(()=>true);
   const av=cand.map(c=>avg(c.id)).filter(x=>x!==null), pa=av.length?av.reduce((a,b)=>a+b,0)/av.length:null;
   const slow=c=>{ const a=avg(c.id); return a===null||!pa ? 1.2 : a/pa; }, stale=c=>{ const t=(D.cstat[c.id]||{}).t; return t ? (now-t)/86400 : 60; };
   const bySlow=cand.slice().sort((a,b)=>slow(b)-slow(a)).slice(0,6);
@@ -7007,12 +7015,15 @@ function renderTMode(){ setTimeout(tSummary); $('#tMode').innerHTML = [['weak','
   const fr=$('#tFocusRow'); fr.hidden=!tFocus || tPrac!=='algs'; if(tFocus) $('#tFocusChip').textContent='Drilling '+BYID[tFocus].full; }
 function tModeNote(){ const n=$('#tModeNote'); if(tFocus){ n.textContent=''; return; }
   if(tMode==='daily'){ const d=ensureDaily(); n.textContent=`${d.done.length} of ${d.ids.length} done today · uses every set you've started`; return; }
-  n.textContent = tMode==='weak' ? 'Your weakest cases come up more: slow recognition, slow case times, DNFs, misses' : tMode==='deck' ? `${tDeck.length} left before the deck reshuffles` : 'Every case equally likely'; }
+  n.textContent = tMode==='weak' ? 'Your weakest cases come up more: slow recognition, slow case times, DNFs, misses' : tMode==='deck' ? (tG.size>1 ? 'Every case once before any repeat, in each set' : `${tDeck.length} left before the deck reshuffles`) : 'Every case equally likely'; if (tG.size>1) n.textContent += '. Sets take equal turns, whatever their size'; }
 $('#tMode').addEventListener('click', e=>{ const b=e.target.closest('[data-tm]'); if(!b) return; tMode=b.dataset.tm; D.prefs.tMode=tMode; tDeck=[]; save(); renderTMode(); if(tState==='idle') newScramble(); });
 $('#tFocusOff').addEventListener('click', ()=>{ tFocus=null; renderTMode(); if(tState==='idle') newScramble(); });
 function tPool(){ if(tFocus && BYID[tFocus]) return [BYID[tFocus]];
   if(tMode==='daily'){ const d=ensureDaily(); return d.ids.filter(id=>!d.done.includes(id) && BYID[id]).map(id=>BYID[id]); }
-  let l=CASES.filter(c=>tG.has(c.g)&&tSel.has(c.set)); l=l.filter(c=>stPass(c.id,tStatus)); return l; }
+  return zbStarted(CASES.filter(c=>tG.has(c.g)&&tSel.has(c.set)).filter(c=>stPass(c.id,tStatus))); }
+// ZBLL is 472 cases, so only the ones you've started come up, unless none are, or you ask for the rest (or pick statuses yourself)
+const startedCase = c => status(c.id)!=='new' || (D.times[c.id]||[]).length > 0;
+function zbStarted(l){ if (D.prefs.zbAll || tStatus!=='all' || !l.some(c=>c.g==='ZBLL' && startedCase(c))) return l; return l.filter(c=>c.g!=='ZBLL' || startedCase(c)); }
 function caseWeight(c){ const t=kTimes(c.id), nd=need(c, tKind==='alg'?'a':'');
   if((!t || !t.length) && nd.score===null){ const ln = lenOf(c); return 3 * (ln ? Math.min(1.4, Math.max(.85, ln.v)) : 1); }
   let w = Math.min(5, Math.max(.3, Math.pow(nd.score===null ? 1 : nd.score, 2)));
@@ -7021,10 +7032,12 @@ function caseWeight(c){ const t=kTimes(c.id), nd=need(c, tKind==='alg'?'a':'');
   return w; }
 function pickCase(l){ const prev=tCase; if(l.length===1) return l[0];
   if(tMode==='daily' && !tFocus) return l.find(c=>c!==prev) || l[0];
-  if(tMode==='deck'){ const ids=new Set(l.map(c=>c.id)); tDeck=tDeck.filter(id=>ids.has(id));
+  // more than one group: each gets an equal share, whatever its size, and the mode below picks within it
+  const gs=[...new Set(l.map(c=>c.g))]; if(gs.length>1){ const g=pickOne(gs.filter(g=>l.some(c=>c.g===g && c!==prev))); l=l.filter(c=>c.g===g); if(l.length===1) return l[0]; }
+  if(tMode==='deck'){ const ids=new Set(l.map(c=>c.id)), other=tDeck.filter(id=>BYID[id] && BYID[id].g!==l[0].g && tG.has(BYID[id].g)); tDeck=tDeck.filter(id=>ids.has(id));
     if(!tDeck.length){ tDeck=l.map(c=>c.id); for(let i=tDeck.length-1;i>0;i--){ const j=rnd(i+1); [tDeck[i],tDeck[j]]=[tDeck[j],tDeck[i]]; }
       if(prev && tDeck[tDeck.length-1]===prev.id) [tDeck[0],tDeck[tDeck.length-1]]=[tDeck[tDeck.length-1],tDeck[0]]; }
-    return BYID[tDeck.pop()]; }
+    const id=tDeck.pop(); tDeck=other.concat(tDeck); return BYID[id]; }
   if(tMode==='random'){ let c; do c=l[rnd(l.length)]; while(c===prev); return c; }
   const w=l.map(c=>c===prev?0:caseWeight(c)); let r=Math.random()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<l.length;i++){ r-=w[i]; if(r<=0 && w[i]>0) return l[i]; } return l.find(c=>c!==prev)||l[0]; }
@@ -7216,7 +7229,7 @@ const PC = makePracCat({$, D, save, esc, fmt:fmtA, key:()=>pracKey(), toast:t=>T
   changed:gone=>{ if (gone && pracLast && pracLast.ts===gone[1] && pracLast.t===gone[0]){ pracLast = null; renderPracRes(); } else pracNote(); } });
 function renderPrac(){ const kinds = isRoux() ? [['algs','Algs'],['fb','FB'],['sb','SB'], ...(eolrOn() ? [['eolr','EOLR'],['eolrb','EOLRb']] : [])] : [['algs','Algs'],['cross','Cross'],['f2l','F2L']];
   $('#tPrac').hidden = kinds.length < 2; $('#tPrac').innerHTML = kinds.map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join('');
-  const on = tPrac!=='algs'; $('#tKind').hidden = on; $('#tSettings').hidden = on; $('#tRecent').hidden = on; $('#csPanel').hidden = on; $('#tFocusRow').hidden = on || !tFocus;
+  const on = tPrac!=='algs'; $('#tKind').hidden = on; $('#tSettings').hidden = on; $('#tGroups').hidden = on; $('#tRecent').hidden = on; $('#csPanel').hidden = on; $('#tFocusRow').hidden = on || !tFocus;
   $('#pracCat').hidden = !on; if (on){ PC.reset(); PC.render(); }
   $('#pracOpts').hidden = !on; $('#crKind').hidden = tPrac!=='cross'; $('#crLevel').hidden = tPrac!=='cross' || crE()==='x'; $('#pracOptLabel').hidden = (tPrac!=='cross' || crE()==='x') && !isL(tPrac);
   if (tPrac==='cross') $('#crKind').innerHTML = [['','Cross'],['x','X-cross']].map(([v,l])=>`<button aria-pressed="${(D.prefs.crX ? 'x' : '')===v}" data-ck="${v}">${l}</button>`).join(''); $('#lseEO').hidden = !isL(tPrac);
@@ -8220,7 +8233,7 @@ function route(){ if(location.hash==='#cross'){ setPrac('cross'); location.repla
   $('#gearBtn').setAttribute('aria-current', v==='prefs' ? 'page' : 'false'); if (!$('#helpSheet').hidden) Help.close();
   document.querySelectorAll('nav.tabs a').forEach(a=>a.setAttribute('aria-current', a.getAttribute('href')==='#'+(v==='case'?'learn':v)?'page':'false'));
   if(v==='cards'){ if(cardMode==='pick'){ if(!rd) rdNew(); else renderRd(); rdStats(); renderRdRecent(); } else if(!cardCur) nextCard(); else if(!cardShown || cardViewOf(isF2Lg(cardCur))==='3d') renderCard(); }
-  if(v==='timer'){ if(tKind==='alg' && tCase && tPair && !myAlgs(tCase).includes(tPair.ak) && tState==='idle') tCase=null; renderCaseStats(); tCubeShow(); if(tPrac!=='algs') renderPrac(); if(!tCase || (tPrac!=='algs' && pracCur && pracCur.key!==pracKey())) newScramble(); }
+  if(v==='timer'){ { const c = $('#tGroups [aria-pressed="true"]'); if (c) $('#tGroups').scrollLeft = c.offsetLeft - 60; } if(tKind==='alg' && tCase && tPair && !myAlgs(tCase).includes(tPair.ak) && tState==='idle') tCase=null; renderCaseStats(); tCubeShow(); if(tPrac!=='algs') renderPrac(); if(!tCase || (tPrac!=='algs' && pracCur && pracCur.key!==pracKey())) newScramble(); }
   if(v==='onelook') O3.show(); else O3.leave();
   if(v==='solve') SV.show();
   if(v==='learn'){ renderLearn(); if (nxWas){ NextFx.enter($('#nextUp'), nxWas); nxWas = null; } if (learnScroll){ const y = learnScroll; learnScroll = 0; window.scrollTo(0, y); } }
@@ -8273,7 +8286,8 @@ const HELP = {
     ['Each attempt',['Hold the cube <b>yellow on top, green in front</b> (with color neutral on, the line under the scramble says which colors) and apply the scramble. It\'s a real, random-looking scramble that lands on the case.','Last-layer cases leave F2L solved. F2L cases leave the cross and three slots solved; the front-right pair is the case.','Hold the timer (or space) until it turns green, let go to start, tap anywhere or press any key to stop.']],
     ['Scramble or Alg only',['<b>Alg only</b> shows setup moves from solved, then times just the alg and shows your turns per second next to fast solvers (about 12).','Both count toward the same case average.']],
     ['Attack',['<b>Attack</b> lists every alg in the sets you picked. Start the clock, do them all back to back, then stop. While it runs you can scroll the list without stopping the clock. It keeps your best time for that selection.']],
-    ['Options',['Pick sets, how cases are chosen (<b>Weak first</b>, <b>Shuffled deck</b>, <b>Random</b> or <b>Daily</b>: 12 cases a day from your slowest and least-practiced), and which statuses to include.']],
+    ['Sets',['Tap the sets to drill, like PLL or OLL. Extra sets (ZBLL, COLL, WV, Adv F2L) join the row once you turn them on in Settings.','Pick more than one and they take equal turns, whatever their size. ZBLL sticks to cases you\'ve started, if there are any. <b>Include new ZBLL cases</b> in Options brings in the rest.']],
+    ['Options',['Pick subsets, how cases are chosen (<b>Weak first</b>, <b>Shuffled deck</b>, <b>Random</b> or <b>Daily</b>: 12 cases a day from your slowest and least-practiced), and which statuses to include.']],
     ['Comparing algs',['Times are also saved per alg. Set an alternate as <b>Mine</b> in Learn, time it, and both averages show next to each alg in the case\'s details.']],
     ['Case stats',['Tap a column to sort, or a case to drill just that one.','<b>Avg</b> is your last 12 solves. <b>Recog</b> comes from timed flashcards and Pick the case. <b>TPS</b> is your alg\'s moves over your average with it.']],
     ['Typing times',['To use your own timer, set <b>How to record times</b> to <b>Type</b> in Settings. A box takes the place of the clock: 123 is 1.23, add + for a +2, or type DNF with the time (DNF 1.85).']],
