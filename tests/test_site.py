@@ -1701,8 +1701,9 @@ def main():
             # every width: tabs fit, nothing runs off the side; and both themes draw
             open_puzzle(pg, '3'); pg.goto(site.url + '#stats')
             for w in [320, 360, 375, 390, 768, 1280]:
-                pg.set_viewport_size({'width': w, 'height': 844}); time.sleep(0.5); fit = pg.evaluate("() => { const n = document.querySelector('#app3 nav.tabs'); return [n.scrollWidth <= n.clientWidth, document.documentElement.scrollWidth <= innerWidth]; }")
-                check(fit[1] and (fit[0] or w < 360), f'{w}px wide: tabs fit {fit[0]}, page fits {fit[1]}')
+                pg.set_viewport_size({'width': w, 'height': 844}); time.sleep(0.5); fit = pg.evaluate("() => { const n = document.querySelector('#app3 nav.tabs'), l = n.querySelector('a:last-of-type').getBoundingClientRect(); return [n.scrollWidth <= n.clientWidth, document.documentElement.scrollWidth <= innerWidth, Math.round(n.getBoundingClientRect().right - l.right)]; }")
+                # some room to spare, since letters come out a little wider in some browsers
+                check(fit[1] and (w < 360 or fit[0] and fit[2] >= 12), f'{w}px wide: tabs fit {fit[0]} with {fit[2]}px to spare, page fits {fit[1]}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_onelook_look():
