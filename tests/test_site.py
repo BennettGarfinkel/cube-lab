@@ -1029,14 +1029,14 @@ def main():
             pg.reload(); time.sleep(1.2); pg.goto(site.url + '#learn'); time.sleep(0.8); visible(pg, '#groups [data-g="PLL"]').click(); time.sleep(1)
             rows = pg.locator('#app3 #nextUp .nxrow'); txt = pg.locator('#app3 #nextUp').inner_text()
             check(rows.count() == 3, f'3 cases to learn next, got {rows.count()}')
-            check('Na perm' in rows.nth(0).inner_text() and 'Uses your Jb' in rows.nth(0).inner_text(), f'a case built from an alg you know comes first: {txt[:200]}')
-            check('1 in 18 solves' in txt, 'common cases say how often they come up')
+            check('F perm' in rows.nth(0).inner_text() and 'Mostly your T perm, common' in rows.nth(0).inner_text(), f'common, and almost all T perm: {txt[:200]}')
+            check('Uses your Jb' in rows.nth(1).inner_text() + rows.nth(2).inner_text(), f'then cases built from an alg you know: {txt[:500]}')
             visible(pg, '#groups [data-g="OLL"]').click(); time.sleep(0.8)
             check('1 in 54 solves' in pg.locator('#app3 #nextUp').inner_text(), 'OLL frequencies')
             # with 2-look known, equally common PLLs are ordered by how much they help the algs you have (Gc most)
             pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {}; for (const x of [21,22,23,24,25,26,27].map(i=>'OLL-'+i).concat(['T','Y','Ua','Ub','H','Z'].map(x=>'PLL-'+x))) d.status[x] = 'learned'; localStorage.setItem(k, JSON.stringify(d)); }", ST3)
             pg.reload(); time.sleep(1.2); pg.goto(site.url + '#learn'); time.sleep(0.8); visible(pg, '#groups [data-g="PLL"]').click(); time.sleep(0.8)
-            check('Gc perm' in rows.nth(0).inner_text(), f'the most helpful PLL comes first: {rows.nth(0).inner_text()[:80]}')
+            check('F perm' in rows.nth(0).inner_text() and 'Gc perm' in rows.nth(1).inner_text(), f'F perm (almost T perm), then the most helpful PLL: {rows.nth(0).inner_text()[:80]} {rows.nth(1).inner_text()[:80]}')
             # Bowtie is linked to the 2x2's OLL L, whose alg is other moves (the start of Y perm). Learning Bowtie doesn't mean knowing those,
             # unless that 2x2 case has been timed. Both sides are checked, and T (linked to a case with Shoelaces' moves)
             def y_reason(st3, st2, t2):
@@ -1761,7 +1761,56 @@ def main():
             t = body({'OLL-35': 'mastered'}, 'OLL-35'); check('CLL L 3' not in t, f'OLL 35 never calls itself CLL L 3: {t[:300]}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
-        for name, fn in [('3x3 Details names the algs you know', t_details_known),
+        def t_near():
+            """Algs that are almost a whole alg you know (F perm is T perm with a setup), in every set."""
+            ctx = r.context(reduced_motion='reduce'); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            def body(i, st, st2=None, prefs=None):
+                pg.evaluate("() => { location.hash = 'learn'; }"); pg.evaluate("([a, b, p]) => CubeLab.restoreBackup({'2': {status: b}, '3': {status: a, prefs: p}})", [st, st2 or {}, prefs or {}]); time.sleep(0.6)
+                pg.evaluate("i => { location.hash = 'case-' + i; }", i); time.sleep(0.5); e = pg.locator('#app3 #caseBody .apin'); return e.first.inner_text() if e.count() else ''
+            got = body('PLL-F', {'PLL-T': 'learned'}); check(got == "Mostly T perm: R' U' F', then T perm without its last F', then U R", got)
+            check(body('PLL-F', {}) == '' and body('PLL-F', {'PLL-T': 'learning'}) == '', 'only algs you have learned'); check(body('PLL-F', {'PLL-T': 'learned', 'PLL-F': 'mastered'}) == '', 'gone once mastered')
+            check(body('PLL-F', {'PLL-T': 'learned', 'PLL-Jb': 'learned'}).startswith('Mostly T perm'), 'the longest match is the one shown')
+            check(body('PLL-Na', {'PLL-Jb': 'learned'}) == 'Has Jb perm', 'an alg that is all there still says so')
+            # Learn card and Learn next
+            pg.evaluate("() => { location.hash = 'learn'; }"); pg.evaluate("() => CubeLab.restoreBackup({'3': {status: {'PLL-T': 'learned'}, prefs: {}}})"); time.sleep(0.6); visible(pg, '#groups [data-g="PLL"]').click(); time.sleep(0.8)
+            tx = pg.locator('#app3 .case[data-id="PLL-F"] .apin').text_content(); check(tx == 'Mostly T perm', f'short on the Learn card: {tx}')
+            nx = pg.locator('#app3 #nextUp .nxrow').first.inner_text(); check('F perm' in nx and 'Mostly your T perm, common' in nx, f'Learn next puts F perm first: {nx}')
+            # everything learned, every set: each match found is real, the longest there is, and never the case itself. Worked out again here
+            sets = {f'OLL-{i}': 'learned' for i in range(1, 58)}; sets.update({'PLL-' + x: 'learned' for x in 'Aa Ab E F Ga Gb Gc Gd H Ja Jb Na Nb Ra Rb T Ua Ub V Y Z'.split()})
+            sets.update({f'ZB-{k}-{n}': 'learned' for k in ('T', 'U', 'L', 'H', 'Pi', 'S', 'AS') for n in range(1, 73)}); sets.update({f'COLL-{k}-{n}': 'learned' for k in ('Sune', 'Anti-Sune', 'Pi', 'H', 'U', 'T', 'L') for n in range(1, 7)}); sets.update({f'WV-{n}': 'learned' for n in range(1, 28)})
+            def count(st):
+                pg.evaluate("s => CubeLab.restoreBackup({'2': {status: {}}, '3': {status: s, prefs: {}}})", st); time.sleep(1.2)
+                return pg.evaluate("() => AlgParts.known('3').map(e => [e.id, e.name, e.t])")
+            K = count(sets); check(len(K) > 550, f'{len(K)} algs')
+            near = lambda: {i: x for i, x in pg.evaluate("K => K.map(([i, n, t]) => [i, AlgParts.near(t.join(' '), '3', i)])", K)}
+            def want(i, b, known):
+                best = 0; sb = ' ' + ' '.join(b) + ' '
+                for j, _, a in known:
+                    if j == i or ' ' + ' '.join(a) + ' ' in sb: continue
+                    for m in (1, 2, 3):
+                        n = len(a) - m
+                        if n < 6: break
+                        for p, edge, end in ((a[:n], a[n], True), (a[m:], a[m - 1], False)):
+                            for q in range(len(b) - n + 1):
+                                if b[q:q + n] != p: continue
+                                nb = (b[q + n] if q + n < len(b) else ' ') if end else (b[q - 1] if q else ' ')
+                                if n >= 9 or m == 1 and (n >= 7 or nb[0] == edge[0]): best = max(best, n)
+                return best
+            def verify(known, what):
+                by = {i: t for i, _, t in K}; nm = [(n, t) for _, n, t in known]; res = near(); hits = {}
+                for i, b in by.items():
+                    x = res[i]; check((x['len'] if x else 0) == want(i, b, known), f"{what} {i}: page {x}, want {want(i, b, known)}")
+                    if x:
+                        mid = b[len(x['pre']):len(b) - len(x['post'])]; whole = mid + x['cut'] if x['end'] else x['cut'] + mid; check(any(whole == t and (n == x['name'] or f'({n})' in x['name']) for n, t in nm), f'{what} {i}: {x} is not made of that alg'); hits[i.split('-')[0]] = hits.get(i.split('-')[0], 0) + 1
+                return hits
+            allh = verify(K, 'all known'); base = {i: v for i, v in sets.items() if i.startswith(('OLL', 'PLL'))}; some = verify(count(base), 'OLL and PLL known'); print(f'      near matches with every set known {allh}, with OLL and PLL known {some}')
+            check(some.get('ZB', 0) >= 30 and some.get('PLL', 0) >= 2 and some.get('COLL', 0) >= 4, f'finds them in ZBLL, PLL and COLL: {some}')
+            got = body('ZB-Pi-49', {'OLL-27': 'learned'}, None, {'zbll': True}); check(got.startswith('Has most of Sune: Sune without its last R\'') and got.endswith("then R2 F' r U R U' r' F"), f'a Sune with its last move merged, in ZBLL: {got}')
+            ms = pg.evaluate("s => { CubeLab.restoreBackup({'3': {status: s, prefs: {zbll: true, learnGroup: 'ZBLL'}}}); location.hash = 'learn'; const t = performance.now(); const K = AlgParts.known('3'); for (let i = 0; i < 5; i++) for (const e of K) AlgParts.near(e.t.join(' '), '3', e.id); return (performance.now() - t) / 5; }", sets); print(f'      {ms:.0f} ms to check all {len(K)} algs'); check(ms < 400, f'{ms} ms')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        for name, fn in [('almost a whole alg you know, in every set', t_near),
+                         ('3x3 Details names the algs you know', t_details_known),
                          ('stats: every number against a separate calculation', t_stats), ('stats: folding, live updates, sessions, drills, algs learned', t_stats_use),
                          ('One-look buttons match the site and work', t_onelook_look),
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
