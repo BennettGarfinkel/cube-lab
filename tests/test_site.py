@@ -1855,7 +1855,48 @@ def main():
             pg.reload(); time.sleep(1.4); check(seen('3') == 0, 'remembered'); pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gHints').click(); time.sleep(0.5); check(seen('3') >= 2, 'back on')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
-        for name, fn in [('Alg hints setting', t_hints_setting),
+        def t_viewer():
+            """The 3D viewer: tabs, Play on screen, and the Details button, on both puzzles and for auto solves."""
+            ctx = r.context(viewport={'width': 390, 'height': 844}); pg = r.page(ctx, site.url)
+            show = lambda A, c: pg.evaluate("([a, c]) => { location.hash = 'case-' + c; }", [A, c])
+            for pz, c in (('3', 'PLL-H'), ('2', 'CLL-Sune-5')):
+                A = f'#app{pz} '; open_puzzle(pg, pz); show(A, c); time.sleep(1); pg.locator(A + '#caseBody .chero [data-v3]').first.click(); time.sleep(1.2)
+                check(pg.locator(A + '#vPlay').bounding_box()['y'] < 780 and pg.locator(A + '#vTabs').bounding_box()['y'] < 780, f'{pz}x{pz}: Play and the tabs are on screen without scrolling')
+                check(pg.locator(A + '#vDetails').is_hidden(), 'no Details button on its own page')
+                vis = lambda: pg.evaluate("a => [...document.querySelectorAll(a + '[data-vp]')].filter(e => e.offsetParent).map(e => e.dataset.vp)", A)
+                check(vis() == ['algs'], vis()); pg.locator(A + '[data-vt="ft"]').click(); time.sleep(0.3); check(vis() == ['ft'] and len(pg.locator(A + '#vFt').inner_text()) > 20, 'fingertricks')
+                pg.locator(A + '[data-vt="turn"]').click(); time.sleep(0.3); check(vis() == ['turn'], vis()); pg.locator(A + '#vPad button').first.click(); time.sleep(0.6); check('of your own' in pg.locator(A + '#vNote').inner_text(), 'turning it by hand works')
+                pg.locator(A + '[data-vt="algs"]').click(); pg.locator(A + '#vReset').click(); time.sleep(0.3)
+                # closing: closed at once, and gone from view after its animation
+                pg.locator(A + '#vClose').click(); check(pg.evaluate("a => document.querySelector(a + '#sheet').hidden", A), 'closed right away'); time.sleep(0.5); check(pg.locator(A + '#sheet').is_hidden(), 'and out of sight')
+                # from Learn: Details goes to the case page, and the cube makes the trip
+                pg.goto(site.url + '#learn'); time.sleep(0.8); vid = pg.evaluate("a => { const b = [...document.querySelectorAll(a + '#v-learn .case [data-v3]')][0]; b.scrollIntoView({block: 'center'}); b.click(); return b.dataset.v3; }", A); time.sleep(1)
+                pg.evaluate("() => { const o = document.startViewTransition; window.vts = 0; if (o) document.startViewTransition = function(f){ window.vts++; return o.call(document, f); }; }")
+                pg.locator(A + '#vDetails').click(); time.sleep(0.9)
+                check(pg.evaluate("location.hash") == '#case-' + vid and pg.locator(A + '#sheet').is_hidden() and pg.locator(A + '#v-case').is_visible(), f'Details opens the case page: {pg.evaluate("location.hash")}'); check(pg.evaluate("window.vts") > 0, 'with an animation')
+                check(pg.evaluate("document.body.style.overflow") == '', 'the page scrolls again')
+            # an auto solve has no case, so there's no Details button and nothing but turning it
+            open_puzzle(pg, '3'); pg.evaluate("() => { const b = document.querySelector('#app3 #vTabs'); return b.hidden; }")
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_motion():
+            """Closing, folding and redrawing are animated; Animations off turns all of it off, and nothing gets stuck."""
+            ctx, pg = seeded(r, site); open_puzzle(pg, '3')
+            RUN = "() => document.getAnimations().filter(a => a.playState === 'running').length"
+            pg.goto(site.url + '#solve'); time.sleep(1.2); d = visible(pg, '#sSettings'); s_ = d.locator('> summary'); h0 = d.bounding_box()['height']
+            s_.click(); mid = pg.evaluate("() => document.querySelector('#app3 #sSettings').getAnimations().length"); time.sleep(0.6); h1 = d.bounding_box()['height']; check(mid == 1 and h1 > h0 + 40 and d.evaluate('e => e.open'), f'opens with a slide {mid} {h0} {h1}')
+            s_.click(); time.sleep(0.6); check(not d.evaluate('e => e.open') and abs(d.bounding_box()['height'] - h0) < 2, 'and slides shut')
+            for _ in range(5): s_.click(delay=0)
+            time.sleep(0.8); check(d.evaluate('e => e.open') and abs(d.bounding_box()['height'] - h1) < 2 and d.evaluate('e => e.style.overflow') == '', 'five quick taps end up open, at full height')
+            s_.focus(); pg.keyboard.press('Enter'); time.sleep(0.6); check(not d.evaluate('e => e.open'), 'works from the keyboard')
+            pg.locator('#app3 #v-solve [data-help]').first.click(); time.sleep(0.4); check(pg.locator('#app3 #helpSheet').is_visible(), 'help opens'); pg.keyboard.press('Escape'); check(pg.evaluate("() => { const e = document.querySelector('#app3 #helpSheet'); return e.hidden && e.classList.contains('closing'); }"), 'help closes with an animation'); time.sleep(0.4); check(pg.locator('#app3 #helpSheet').is_hidden(), 'and is gone')
+            pg.goto(site.url + '#learn'); time.sleep(0.9); visible(pg, '#groups [data-g="OLL"]').click(); check(pg.evaluate("() => document.querySelector('#app3 #nextUp').getAnimations().length") == 1, 'a new set comes in softly'); time.sleep(0.5)
+            pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '#gAnim').click(); time.sleep(0.4); pg.goto(site.url + '#solve'); time.sleep(0.5); s_.click(); check(pg.evaluate(RUN) == 0 and d.evaluate('e => e.open'), 'Animations off: opens at once'); s_.click(); check(not d.evaluate('e => e.open'), 'and closes at once')
+            pg.locator('#app3 #v-solve [data-help]').first.click(); pg.keyboard.press('Escape'); check(pg.locator('#app3 #helpSheet').is_hidden(), 'help closes at once')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        for name, fn in [('3D viewer: tabs, Play in reach, Details button', t_viewer), ('animations: folding, closing, redraws, and off', t_motion),
+                         ('Alg hints setting', t_hints_setting),
                          ('one button style on every tab, puzzle and theme', t_buttons),
                          ('almost a whole alg you know, in every set', t_near),
                          ('3x3 Details names the algs you know', t_details_known),

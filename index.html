@@ -512,7 +512,7 @@ body.focus .stage .timer{border-top-color:transparent}
 .lastscr{display:flex;flex-direction:column;gap:6px}
 .lastscr code{font-family:var(--f-mono);font-size:15px;font-weight:600;word-spacing:4px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 /* undo toast, solve details, keyboard hints */
-.totop{position:fixed;right:max(16px, env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:39;width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.28);display:grid;place-items:center;cursor:pointer;opacity:0;transform:translateY(8px);pointer-events:none}
+.totop{position:fixed;right:max(16px, env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:20;width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);box-shadow:0 6px 20px rgba(0,0,0,.28);display:grid;place-items:center;cursor:pointer;opacity:0;transform:translateY(8px);pointer-events:none}
 .totop.on{opacity:1;transform:none;pointer-events:auto}
 .totop svg{width:18px;height:18px}
 body.focus .totop{opacity:0;pointer-events:none}
@@ -653,7 +653,7 @@ section.view.vin{animation:vin .24s var(--ease) both}
 .burst{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
 .burst i{position:absolute;width:10px;height:10px;border-radius:2.5px;border:1px solid var(--s-edge)}
 .card-stage{transform-origin:50% 50%}
-/* panels and pop-ups come in; they close instantly */
+/* panels and pop-ups come in, and leave the same way a little quicker. They count as closed right away; only the picture lingers */
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 @keyframes sheetup{from{opacity:.3;transform:translateY(28px)}to{opacity:1;transform:none}}
 @keyframes popin{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
@@ -662,6 +662,14 @@ section.view.vin{animation:vin .24s var(--ease) both}
 .sheet:not([hidden]) .inner{animation:sheetup .3s var(--ease) both}
 @media (min-width:640px){.sheet:not([hidden]) .inner{animation:popin .22s var(--ease) both}}
 .toast:not([hidden]){animation:toastin .26s var(--ease) both}
+@keyframes fadeout{to{opacity:0}}
+@keyframes sheetdown{to{opacity:.3;transform:translateY(40px)}}
+@keyframes popout{to{opacity:0;transform:scale(.97)}}
+@keyframes toastout{from{transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,12px)}}
+.sheet[hidden].closing{display:flex!important;pointer-events:none;animation:fadeout .18s ease both}
+.sheet[hidden].closing .inner{animation:sheetdown .18s ease-in both}
+@media (min-width:640px){.sheet[hidden].closing .inner{animation:popout .16s ease-in both}}
+.toast[hidden].closing{display:flex!important;pointer-events:none;animation:toastout .18s ease-in both}
 .spotbox[open] .spotbody,.spotbox[open] .spotvs{animation:fadein .22s ease both}
 .fadein{animation:fadein .2s ease both}
 /* progress fills instead of jumping; controls change color smoothly; buttons give a little on press */
@@ -762,6 +770,13 @@ body.focus{overscroll-behavior:none}
 
 /* the 3D viewer: on a wide screen the cube stays on the left while the controls and steps sit on the right */
 .vcol{display:contents}
+.vhr{flex-wrap:nowrap;gap:8px;flex:none}
+.vhr .btn{text-decoration:none}
+.vtabs{align-self:stretch;display:flex}.vtabs[hidden]{display:none}.vtabs button{flex:1}
+.vpanels{min-height:236px}
+.vpanel{display:flex;flex-direction:column;gap:12px}.vpanel[hidden]{display:none}
+.sheet.oncase #vHint{display:none}
+#sheet #vNote:empty{display:none}
 @media (min-width:900px) and (min-height:560px){
   #sheet .inner{max-width:min(1080px,94vw);max-height:92vh;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:28px;row-gap:12px}
   #sheet .inner>.head{grid-column:1/-1}
@@ -769,8 +784,8 @@ body.focus{overscroll-behavior:none}
   .vleft{grid-column:1;grid-row:2;align-self:start;align-items:center}
   .vleft .stage3d{max-width:min(100%,calc(92vh - 150px))}
   .vright{grid-column:2;grid-row:2;overflow-y:auto;padding-right:4px}
-  .vright>.ctrl{order:-2;position:sticky;top:0;z-index:1;background:var(--surface);padding-bottom:6px}
-  .vright>#vNote{order:-1}
+  .vright>.ctrl{position:sticky;top:0;z-index:1;background:var(--surface);padding-bottom:6px}
+  .sheet.oncase #vHint{display:block}
 }
 
 /* dragging the cube or tapping controls never highlights them; algorithms and scrambles stay selectable for copying */
@@ -1285,19 +1300,12 @@ window.CubeLabHost = {
 
 <div class="sheet" id="sheet" hidden>
   <div class="inner" role="dialog" aria-modal="true" aria-labelledby="vTitle">
-    <div class="head"><div><span class="gbadge" id="vGroup"></span><h2 id="vTitle">Case</h2><p class="spot" id="vSpot" hidden></p></div><button class="x" id="vClose" aria-label="Close">×</button></div>
+    <div class="head"><div><span class="gbadge" id="vGroup"></span><h2 id="vTitle">Case</h2><p class="spot" id="vSpot" hidden></p></div><div class="row vhr"><a class="btn alt sm" id="vDetails" hidden>Details</a><button class="x" id="vClose" aria-label="Close">×</button></div></div>
     <div class="vcol vleft">
     <div class="stage3d" id="vStage"></div>
     <p class="stats" style="text-align:center" id="vHint">Drag to look around. The cube starts at the case, held as the algorithm expects.</p>
     </div>
     <div class="vcol vright">
-    <div class="algopts" id="vAlgSel" role="group" aria-label="Choose an algorithm"></div>
-    <div class="row" id="vMineRow" hidden><button class="btn alt sm" id="vMine">This is my alg</button><span class="stats" id="vMineMsg" aria-live="polite"></span></div>
-    <div class="toks" id="vToks"></div>
-    <div class="vsteps" id="vSteps" hidden></div>
-    <details id="vFtWrap"><summary class="rec" style="cursor:pointer">Fingertrick suggestions</summary><div id="vFt" style="display:flex;flex-direction:column;gap:6px;padding-top:8px"></div></details>
-    <div id="vNotes"></div>
-    <div class="setuprow"><span class="rec setup">Setup from solved: <code id="vSetup"></code></span><button class="btn alt sm" id="vSetupBtn">Set up from solved</button></div>
     <div class="ctrl">
       <button class="btn alt" id="vReset">Reset</button>
       <button class="btn alt" id="vBack" aria-label="Step back"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M9.5 1.5 2.5 6l7 4.5z" fill="currentColor"/></svg></button>
@@ -1306,12 +1314,28 @@ window.CubeLabHost = {
       <button class="btn alt" id="vFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
       <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="60">Pro (~13 turns/sec)</option></select>
     </div>
+    <div class="toks" id="vToks"></div>
     <p class="stats" id="vNote"></p>
+    <div class="vsteps" id="vSteps" hidden></div>
+    <div class="seg vtabs" id="vTabs" role="group" aria-label="What to show">
+      <button data-vt="algs">Algs</button><button data-vt="ft">Fingertricks</button><button data-vt="turn">Turn it</button>
+    </div>
+    <div class="vpanels">
+    <div class="vpanel" data-vp="algs">
+    <div class="algopts" id="vAlgSel" role="group" aria-label="Choose an algorithm"></div>
+    <div class="row" id="vMineRow" hidden><button class="btn alt sm" id="vMine">This is my alg</button><span class="stats" id="vMineMsg" aria-live="polite"></span></div>
+    <div id="vNotes"></div>
+    </div>
+    <div class="vpanel" data-vp="ft" id="vFt" hidden></div>
+    <div class="vpanel" data-vp="turn" hidden>
+    <div class="setuprow"><span class="rec setup">Setup from solved: <code id="vSetup"></code></span><button class="btn alt sm" id="vSetupBtn">Set up from solved</button></div>
     <div class="row"><button class="btn alt sm" id="vSolveHere">Solve from here</button><span class="stats">Turn it with the pad below, then let the auto solver finish it.</span></div>
-    <div class="row" style="justify-content:space-between"><span class="label">Turn it yourself</span>
+    <div class="row" style="justify-content:space-between"><span class="label">Which way</span>
       <div class="mods seg" id="vMods"><button aria-pressed="true" data-mod="">CW</button><button aria-pressed="false" data-mod="'">Prime</button><button aria-pressed="false" data-mod="2">Double</button></div></div>
     <div class="pad" id="vPad"><button>R</button><button>U</button><button>F</button><button>L</button><button>D</button><button>B</button><button class="rot">x</button><button class="rot">y</button><button class="rot">z</button></div>
     <p class="stats kbhint">On a keyboard, R U F L D B turn the cube and x y z rotate it. Hold Shift for prime.</p>
+    </div>
+    </div>
     </div>
   </div>
 </div>
@@ -1566,19 +1590,12 @@ window.CubeLabHost = {
 
 <div class="sheet" id="sheet" hidden>
   <div class="inner" role="dialog" aria-modal="true" aria-labelledby="vTitle3">
-    <div class="head"><div><span class="gbadge" id="vGroup"></span><h2 id="vTitle3">Case</h2><p class="spot" id="vSpot" hidden></p></div><button class="x" id="vClose" aria-label="Close">×</button></div>
+    <div class="head"><div><span class="gbadge" id="vGroup"></span><h2 id="vTitle3">Case</h2><p class="spot" id="vSpot" hidden></p></div><div class="row vhr"><a class="btn alt sm" id="vDetails" hidden>Details</a><button class="x" id="vClose" aria-label="Close">×</button></div></div>
     <div class="vcol vleft">
     <div class="stage3d" id="vStage"></div>
     <p class="stats" style="text-align:center" id="vHint">Drag to look around. The cube starts at the case, yellow on top, green in front.</p>
     </div>
     <div class="vcol vright">
-    <div class="algopts" id="vAlgSel" role="group" aria-label="Choose an algorithm"></div>
-    <div class="row" id="vMineRow" hidden><button class="btn alt sm" id="vMine">This is my alg</button><span class="stats" id="vMineMsg" aria-live="polite"></span></div>
-    <div class="toks" id="vToks"></div>
-    <div class="vsteps" id="vSteps" hidden></div>
-    <details id="vFtWrap"><summary class="rec" style="cursor:pointer">Fingertrick suggestions</summary><div id="vFt" style="display:flex;flex-direction:column;gap:6px;padding-top:8px"></div></details>
-    <div id="vNotes"></div>
-    <div class="setuprow"><span class="rec setup">Setup from solved: <code id="vSetup"></code></span><button class="btn alt sm" id="vSetupBtn">Set up from solved</button></div>
     <div class="ctrl">
       <button class="btn alt" id="vReset">Reset</button>
       <button class="btn alt" id="vBack" aria-label="Step back"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M9.5 1.5 2.5 6l7 4.5z" fill="currentColor"/></svg></button>
@@ -1587,11 +1604,27 @@ window.CubeLabHost = {
       <button class="btn alt" id="vFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
       <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro (~12 turns/sec)</option></select>
     </div>
+    <div class="toks" id="vToks"></div>
     <p class="stats" id="vNote"></p>
-    <div class="row" style="justify-content:space-between"><span class="label">Turn it yourself</span>
+    <div class="vsteps" id="vSteps" hidden></div>
+    <div class="seg vtabs" id="vTabs" role="group" aria-label="What to show">
+      <button data-vt="algs">Algs</button><button data-vt="ft">Fingertricks</button><button data-vt="turn">Turn it</button>
+    </div>
+    <div class="vpanels">
+    <div class="vpanel" data-vp="algs">
+    <div class="algopts" id="vAlgSel" role="group" aria-label="Choose an algorithm"></div>
+    <div class="row" id="vMineRow" hidden><button class="btn alt sm" id="vMine">This is my alg</button><span class="stats" id="vMineMsg" aria-live="polite"></span></div>
+    <div id="vNotes"></div>
+    </div>
+    <div class="vpanel" data-vp="ft" id="vFt" hidden></div>
+    <div class="vpanel" data-vp="turn" hidden>
+    <div class="setuprow"><span class="rec setup">Setup from solved: <code id="vSetup"></code></span><button class="btn alt sm" id="vSetupBtn">Set up from solved</button></div>
+    <div class="row" style="justify-content:space-between"><span class="label">Which way</span>
       <div class="mods seg" id="vMods"><button aria-pressed="true" data-mod="">CW</button><button aria-pressed="false" data-mod="'">Prime</button><button aria-pressed="false" data-mod="2">Double</button></div></div>
     <div class="pad" id="vPad"><button>R</button><button>U</button><button>F</button><button>L</button><button>D</button><button>B</button><button>M</button><button>r</button><button>u</button><button class="rot">x</button><button class="rot">y</button><button class="rot">z</button></div>
     <p class="stats kbhint">On a keyboard, R U F L D B M turn the cube and x y z rotate it. Hold Shift for prime.</p>
+    </div>
+    </div>
     </div>
   </div>
 </div>
@@ -1941,8 +1974,8 @@ const Toast = (() => { let el = null, t = 0, undoFn = null, goFn = null;
   function show(msg, undo, ms, go){ if (!el){ el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role','status'); el.innerHTML = '<span></span><button type="button">Undo</button><button type="button" class="tgo"></button>'; document.body.appendChild(el);
       el.querySelector('.tgo').addEventListener('click', ()=>{ const f = goFn; hide(); if (f) f(); });
       el.querySelector('button').addEventListener('click', ()=>{ const f = undoFn; hide(); if (f) f(); }); }
-    el.querySelector('span').textContent = msg; undoFn = undo || null; el.querySelector('button').hidden = !undo; goFn = go ? go[1] : null; const g = el.querySelector('.tgo'); g.hidden = !go; g.textContent = go ? go[0] : ''; el.classList.toggle('two', !!go); el.hidden = false; clearTimeout(t); t = setTimeout(hide, ms || 6000); }
-  function hide(){ if (el) el.hidden = true; undoFn = goFn = null; clearTimeout(t); }
+    el.querySelector('span').textContent = msg; undoFn = undo || null; el.querySelector('button').hidden = !undo; goFn = go ? go[1] : null; const g = el.querySelector('.tgo'); g.hidden = !go; g.textContent = go ? go[0] : ''; el.classList.toggle('two', !!go); el.classList.remove('closing'); el.hidden = false; clearTimeout(t); t = setTimeout(hide, ms || 6000); }
+  function hide(){ if (el && !el.hidden){ el.hidden = true; CubeLab.leave(el); } undoFn = goFn = null; clearTimeout(t); }
   return { show, hide };
 })();
 const CubeLab = (() => {
@@ -1986,6 +2019,33 @@ const CubeLab = (() => {
   const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const animOn = () => !reduce() && !(apps[cur] && apps[cur].prefs().anim === false);
   function applyAnim(){ document.body.classList.toggle('noanim', !animOn()); }
+  // something that just got hidden plays its way out (CSS .closing), without holding anything up
+  function leave(el){ if (!animOn() || vtNow) return; el.classList.add('closing'); clearTimeout(el._bye); el._bye = setTimeout(() => el.classList.remove('closing'), 175); }
+  function sheetOut(el){ if (el.hidden) return; el.hidden = true; leave(el); }
+  // new content in the same spot fades in
+  function fade(el){ if (!el || !animOn()) return; el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); }
+  // panels that redraw in place when you tap something (a set, a drill, Mine, a One-look screen) come in softly instead of jumping.
+  // Never while a solve is running, and not when the whole tab is already coming in
+  const SWAPS = '#nextUp,#sets,#tHold,#tPrev,#sPrev,#mPrev,#mScr,#pracCat,#algCat,#sRenameRow,#caseBody,#cardStage,#rdStage,#o3Stage,#olStage', STAGES = ['o3Stage', 'olStage'];
+  let tapAt = 0; document.addEventListener('click', () => { tapAt = performance.now(); }, true);
+  const swapObs = new MutationObserver(ms => { if (!animOn() || vtNow || document.body.classList.contains('focus')) return; const seen = new Set();
+    for (const m of ms){ const el = m.target; if (seen.has(el) || el.hidden || (m.type === 'childList' && !m.addedNodes.length)) continue; seen.add(el);
+      if (!STAGES.includes(el.id) && performance.now() - tapAt > 150) continue;
+      const v = el.closest('section.view'); if (!v || v.hidden || !el.animate || [v, el].some(x => x.getAnimations().some(a => a.playState === 'running'))) continue;
+      el.animate([{opacity:.2}, {opacity:1}], {duration:220, easing:'ease-out'}); } });
+  // fold-out sections slide open and shut
+  const folds = new WeakMap();
+  document.addEventListener('click', e => { const sm = e.target.closest && e.target.closest('summary'), d = sm && sm.parentElement; if (!d || d.tagName !== 'DETAILS' || !d.animate || e.defaultPrevented || !animOn()) return;
+    const inside = e.target.closest('a,button,input,select,label'); if (inside && sm.contains(inside)) return;
+    e.preventDefault();
+    const cs = getComputedStyle(d), sum = ks => ks.reduce((a, k) => a + (parseFloat(cs[k]) || 0), 0), now = d.getBoundingClientRect().height, old = folds.get(d);
+    const shut = sm.offsetHeight + sum(['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth']), closing = d.open && !(old && old.closing);
+    if (old){ old.over = true; old.a.cancel(); }
+    d.open = true; d.style.overflow = ''; const to = closing ? shut : d.getBoundingClientRect().height, st = {closing, over:false};
+    d.style.overflow = 'hidden'; d.style.boxSizing = 'border-box';
+    st.a = d.animate([{height:now + 'px'}, {height:to + 'px'}], {duration: Math.min(300, 160 + Math.abs(to-now)/6), easing:'cubic-bezier(.2,.8,.2,1)', fill:'forwards'}); folds.set(d, st);
+    const end = () => { if (st.over) return; st.over = true; folds.delete(d); if (closing) d.open = false; d.style.overflow = d.style.boxSizing = ''; st.a.cancel(); };
+    st.a.onfinish = end; setTimeout(end, 450); });
   // Learn <-> a case's page: where the browser supports view transitions, the case diagram flies between its card and
   // the case page while the rest cross-fades. Elsewhere (or with animations off) the usual fade is used.
   let vtNow = false;
@@ -1994,14 +2054,16 @@ const CubeLab = (() => {
   try { history.scrollRestoration = 'manual'; } catch(e){}
   function navigate(route, root, $){ const to = location.hash.slice(1), toCase = /^case-/.test(to);
     const from = root && !root.hidden ? (root.querySelector('section.view:not([hidden])') || {}).id : null;
-    const pair = (from === 'v-learn' && toCase) || (from === 'v-case' && !toCase && (to === 'learn' || to === ''));
+    // from the 3D viewer's Details button, the cube itself flies to the diagram on the case page
+    const view3d = root && !root.hidden && toCase ? root.querySelector('#sheet:not([hidden]) #vStage') : null;
+    const pair = !!view3d || (from === 'v-learn' && toCase) || (from === 'v-case' && !toCase && (to === 'learn' || to === ''));
     if (!pair || !document.startViewTransition || !animOn()){ route(); return; }
     const id = toCase ? to.slice(5) : (root.querySelector('#caseBody .chero [data-v3]') || {dataset:{}}).dataset.v3;
     const inView = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0; };
     const cardPic = () => [...root.querySelectorAll('#v-learn [data-v3="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]')].find(inView);
     const heroPic = () => root.querySelector('#caseBody .chero [data-v3]');
     const named = []; const name = el => { if (el){ el.style.viewTransitionName = 'casepic'; named.push(el); } };
-    name(toCase ? cardPic() : heroPic());
+    name(view3d || (toCase ? cardPic() : heroPic()));
     vtNow = true; let y = null;
     // keep the browser from shifting the page while the transition plays (the app puts Learn's scroll back itself)
     const de = document.documentElement; de.style.overflowAnchor = 'none';
@@ -2064,7 +2126,7 @@ const CubeLab = (() => {
       const key = el.textContent; if (pbSeen.get(el) === key) continue; pbSeen.set(el, key);
       const typed = document.activeElement && /^sTypeIn/.test(document.activeElement.id || '');
       if (Date.now() - lastStop < 2500 || typed) burst(el.querySelector('.big') || pb, (+el.dataset.pbn || 1) > 1); } });
-  function watch(){ for (const r of Object.values(roots)){ r.querySelectorAll('.timer').forEach(t => timerObs.observe(t, {attributes:true, attributeFilter:['class'], attributeOldValue:true})); const sl = r.querySelector('#sLast'); if (sl) lastObs.observe(sl, {childList:true, subtree:true, characterData:true}); } }
+  function watch(){ for (const r of Object.values(roots)){ r.querySelectorAll(SWAPS).forEach(e => swapObs.observe(e, {childList:true, attributes:true, attributeFilter:['hidden']})); r.querySelectorAll('.timer').forEach(t => timerObs.observe(t, {attributes:true, attributeFilter:['class'], attributeOldValue:true})); const sl = r.querySelector('#sLast'); if (sl) lastObs.observe(sl, {childList:true, subtree:true, characterData:true}); } }
 
   // practice settings are shared: the most recently changed value wins and is copied to the other puzzle
   const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim', 'multi', 'parts', 'hints', 'hideT', 'entry', 'scHide'];
@@ -2227,7 +2289,7 @@ const CubeLab = (() => {
   window.addEventListener('pointerup', () => { if (eat) eat = Math.min(eat, Date.now() + 150); }, true);
   window.addEventListener('pointercancel', () => { if (eat) eat = Math.min(eat, Date.now() + 150); }, true);
   window.addEventListener('click', e => { if (eat && Date.now() < eat){ e.stopPropagation(); e.preventDefault(); } }, true);
-  return {backupDue, bkSet,  scope, register, src, loadThree, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
+  return {leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
 })();
 
 // ---------- full solves: one timer, stats and sessions for both puzzles; each puzzle hands in what differs ----------
@@ -4933,7 +4995,13 @@ const Viewer = (() => {
   function jumpStep(i){ const ends = stepEnds(); if (!ends || !ok || settingUp) return; const a = i ? ends[i-1] : 0; playing = false; stopAt = null; queue = [];
     const go = () => { if (busy) return setTimeout(go, 30); state = a ? Cube.apply(base, toks.slice(0, a).join(' ')) : base.slice(); pos = a; off = 0; if (inited) paint(); renderToks(); }; go(); }
   function load(i){ const o=opts[i]; base=o.state.slice(); state=base.slice(); toks=Cube.fmt(Cube.parse(o.alg)).split(' ').filter(Boolean); pos=0; off=0; playing=false; queue=[]; settingUp=false;
-    const su=o.setup!=null?o.setup:setupFor(o.state,o.alg); setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=!ok||!setupToks.length; document.querySelector('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=ftHTML(o.alg); $('#vFtWrap').hidden=!$('#vFt').innerHTML; if(inited) paint(); renderToks(); }
+    const su=o.setup!=null?o.setup:setupFor(o.state,o.alg); setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=!ok||!setupToks.length; $('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=ftHTML(o.alg); renderTabs(); if(inited) paint(); renderToks(); }
+  // Algs, Fingertricks and Turn it: only the ones that have something, on the tab you used last
+  let vTab = 'algs';
+  function renderTabs(){ const on = {algs: !!curCase, ft: !!$('#vFt').innerHTML, turn: true}, list = Object.keys(on).filter(k=>on[k]), now = on[vTab] ? vTab : list[0];
+    $('#vTabs').hidden = list.length < 2; $('#vTabs').querySelectorAll('[data-vt]').forEach(b=>{ b.hidden = !on[b.dataset.vt]; b.setAttribute('aria-pressed', b.dataset.vt===now); });
+    $('#sheet').querySelectorAll('[data-vp]').forEach(p=>{ p.hidden = p.dataset.vp!==now; }); }
+  $('#vTabs').addEventListener('click', e=>{ const b = e.target.closest('[data-vt]'); if (!b) return; vTab = b.dataset.vt; renderTabs(); CubeLab.fade($('#sheet [data-vp="'+vTab+'"]')); });
   function setupFromSolved(){ if(!ok||settingUp||!setupToks.length) return; playing=false; queue=[];
     const go=()=>{ if(busy) return setTimeout(go,30); state=S0.slice(); paint(); settingUp=true; pos=0; off=0; renderToks();
       setupToks.forEach((t,i)=>queue.push([t,speed(), i===setupToks.length-1 ? ()=>{ settingUp=false; state=base.slice(); paint(); pos=0; off=0; } : null])); run(); };
@@ -4941,7 +5009,8 @@ const Viewer = (() => {
   function show(title, group, list, idx){ stopAt = null; if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
     opts=list; $('#vTitle').textContent=title; $('#vGroup').textContent=group;
     curIdx=idx||0; renderOpts();
-    $('#sheet').hidden=false; open=true; document.body.style.overflow='hidden';
+    { const a = $('#vDetails'), h = curCase ? '#case-' + curCase.id : ''; a.hidden = !h || location.hash===h; if (h) a.setAttribute('href', h); } $('#sheet').classList.toggle('oncase', !!curCase);
+    $('#sheet').hidden=false; $('#sheet').classList.remove('closing'); open=true; document.body.style.overflow='hidden';
     if(!ok && window.THREE) ok = true;
     if(!ok){ const failMsg = '<div class="err">The 3D view could not load on this device. The algorithm player below still lists each move.</div>';
       $('#vStage').innerHTML = threeFailed ? failMsg : '<div class="err">Loading 3D…</div>';
@@ -4955,14 +5024,14 @@ const Viewer = (() => {
     return l; }
   function renderOpts(){ const mi = curCase ? mineIdx(curCase) : null;
     $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && (o.li===mi && (o.li>=0 || D.custom[curCase.id])); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
-    $('#vAlgSel').hidden = opts.length<2;
+    $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
     if (curCase){ const o=opts[curIdx], me = o.li===mi && (o.li>=0 || !!D.custom[curCase.id]); $('#vMine').hidden = me; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
   function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.li===mineIdx(c) && (o.li>=0 || D.custom[c.id]))) : l.findIndex(o=>o.li===idx); show(c.name, c.g, l, i<0?0:i); }
   function openSolve(title, group, st, steps){ curCase=null; nextHint = 'Drag to look around. The cube starts scrambled, white on top, green in front.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
     show(title, group, [{src:'Auto solve', alg: steps.map(x=>x.moves).join(' '), state: st.slice(), li:0, setup:'', steps}], 0); }
   function openRaw(o){ curCase=null; nextHint = 'Drag to look around.'; $('#vNotes').innerHTML=''; $('#vSpot').hidden=true; show(o.title, o.group, [{src:'Algorithm', alg:o.alg, state:o.state, li:0}], 0); }
-  function close(){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); $('#sheet').hidden=true; document.body.style.overflow=''; }
+  function close(){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); CubeLab.sheetOut($('#sheet')); document.body.style.overflow=''; }
   $('#vClose').addEventListener('click', close);
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });
   $('#vAlgSel').addEventListener('click', e=>{ const b=e.target.closest('[data-ai]'); if(!b) return; curIdx=+b.dataset.ai; renderOpts(); load(curIdx); });
@@ -5103,8 +5172,8 @@ const HELP = {
 const Help = (() => { const sh = $('#helpSheet');
   function open(k){ const h = HELP[k]; if (!h) return; $('#hTitle').textContent = h.t;
     $('#hBody').innerHTML = h.s.map(([t, items])=>`<section><h3>${t}</h3><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul></section>`).join('');
-    sh.hidden = false; document.body.style.overflow = 'hidden'; $('#hClose').focus(); }
-  function close(){ sh.hidden = true; document.body.style.overflow = ''; }
+    sh.hidden = false; sh.classList.remove('closing'); document.body.style.overflow = 'hidden'; $('#hClose').focus(); }
+  function close(){ CubeLab.sheetOut(sh); document.body.style.overflow = ''; }
   document.addEventListener('click', e=>{ const b = e.target.closest('[data-help]'); if (b) open(b.dataset.help); });
   $('#hClose').addEventListener('click', close);
   sh.addEventListener('click', e=>{ if (e.target===sh) close(); });
@@ -8250,7 +8319,13 @@ const Viewer = (() => {
   function jumpStep(i){ const ends = stepEnds(); if (!ends || !ok || settingUp) return; const a = i ? ends[i-1] : 0; playing = false; stopAt = null; queue = [];
     const go = () => { if (busy) return setTimeout(go, 30); state = a ? Cube.apply(base, toks.slice(0, a).join(' ')) : base.slice(); pos = a; off = 0; if (inited) paint(); renderToks(); }; go(); }
   function load(i){ const o=opts[i]; base=o.state.slice(); state=base.slice(); toks=o.alg ? Cube.fmt(Cube.parse(o.alg)).split(' ').filter(Boolean) : []; pos=0; off=0; playing=false; queue=[]; settingUp=false;
-    const su=o.setup||''; setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=!ok||!setupToks.length; document.querySelector('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=o.alg?ftHTML(o.alg):''; $('#vFtWrap').hidden=!$('#vFt').innerHTML; if(inited) paint(); renderToks(); }
+    const su=o.setup||''; setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=!ok||!setupToks.length; $('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=o.alg?ftHTML(o.alg):''; renderTabs(); if(inited) paint(); renderToks(); }
+  // Algs, Fingertricks and Turn it: only the ones that have something, on the tab you used last
+  let vTab = 'algs';
+  function renderTabs(){ const on = {algs: !!curCase, ft: !!$('#vFt').innerHTML, turn: true}, list = Object.keys(on).filter(k=>on[k]), now = on[vTab] ? vTab : list[0];
+    $('#vTabs').hidden = list.length < 2; $('#vTabs').querySelectorAll('[data-vt]').forEach(b=>{ b.hidden = !on[b.dataset.vt]; b.setAttribute('aria-pressed', b.dataset.vt===now); });
+    $('#sheet').querySelectorAll('[data-vp]').forEach(p=>{ p.hidden = p.dataset.vp!==now; }); }
+  $('#vTabs').addEventListener('click', e=>{ const b = e.target.closest('[data-vt]'); if (!b) return; vTab = b.dataset.vt; renderTabs(); CubeLab.fade($('#sheet [data-vp="'+vTab+'"]')); });
   function setupFromSolved(){ if(!ok||settingUp||!setupToks.length) return; playing=false; queue=[];
     const go=()=>{ if(busy) return setTimeout(go,30); state=opts[curIdx].from ? opts[curIdx].from.slice() : S0.slice(); paint(); settingUp=true; pos=0; off=0; renderToks();
       setupToks.forEach((t,i)=>queue.push([t,speed(), i===setupToks.length-1 ? ()=>{ settingUp=false; state=base.slice(); paint(); pos=0; off=0; } : null])); run(); };
@@ -8258,7 +8333,8 @@ const Viewer = (() => {
   function show(title, group, list, idx){ stopAt = null; if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
     opts=list; $('#vTitle3').textContent=title; $('#vGroup').textContent=group;
     curIdx=idx||0; renderOpts();
-    $('#sheet').hidden=false; open=true; document.body.style.overflow='hidden';
+    { const a = $('#vDetails'), h = curCase ? '#case-' + curCase.id : ''; a.hidden = !h || location.hash===h; if (h) a.setAttribute('href', h); } $('#sheet').classList.toggle('oncase', !!curCase);
+    $('#sheet').hidden=false; $('#sheet').classList.remove('closing'); open=true; document.body.style.overflow='hidden';
     if(!ok && window.THREE) ok = true;
     if(!ok){ const failMsg = '<div class="err">The 3D view could not load on this device. The move list below still steps through each move.</div>';
       $('#vStage').innerHTML = threeFailed ? failMsg : '<div class="err">Loading 3D…</div>';
@@ -8274,7 +8350,7 @@ const Viewer = (() => {
   function setupBase(c, a){ const b = recolor(Cube.apply(c.state, a)); return b; }
   function renderOpts(){ const mi = curCase ? mineIdx(curCase) : null;
     $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && (o.li===mi && (o.li>=0 || D.custom[curCase.id])); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
-    $('#vAlgSel').hidden = opts.length<2;
+    $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
     if (curCase){ const o=opts[curIdx], me = o.li===mi && (o.li>=0 || !!D.custom[curCase.id]); $('#vMine').hidden = me; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
   function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.li===mineIdx(c) && (o.li>=0 || D.custom[c.id]))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
@@ -8282,7 +8358,7 @@ const Viewer = (() => {
     const ss = steps.map(x=>{ const t = x.moves ? Cube.fmt(Cube.parse(x.moves)).split(' ').filter(Boolean) : []; return {...x, n:t.length, cnt:t.filter(m=>!'xyz'.includes(m[0])).length}; });
     show(title, group, [{src:'Auto solve', alg: ss.map(x=>x.moves).filter(Boolean).join(' '), state: st.slice(), li:0, setup:'', steps:ss}], 0); }
   function openRaw(o){ curCase=null; nextHint = 'Drag to look around.'; $('#vNotes').innerHTML=''; $('#vSpot').hidden=true; show(o.title, o.group, [{src:'', alg:o.alg||'', state:o.state, setup:o.setup||'', li:0}], 0); }
-  function close(){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); $('#sheet').hidden=true; document.body.style.overflow=''; }
+  function close(){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); CubeLab.sheetOut($('#sheet')); document.body.style.overflow=''; }
   $('#vClose').addEventListener('click', close);
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });
   $('#vAlgSel').addEventListener('click', e=>{ const b=e.target.closest('[data-ai]'); if(!b) return; curIdx=+b.dataset.ai; renderOpts(); load(curIdx); });
@@ -8545,8 +8621,8 @@ const HELP = {
 const Help = (() => { const sh = $('#helpSheet');
   function open(k){ const h = HELP[k]; if (!h) return; $('#hTitle3').textContent = h.t;
     $('#hBody').innerHTML = h.s.map(([t, items])=>`<section><h3>${t}</h3><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul></section>`).join('');
-    sh.hidden = false; document.body.style.overflow = 'hidden'; $('#hClose').focus(); }
-  function close(){ sh.hidden = true; document.body.style.overflow = ''; }
+    sh.hidden = false; sh.classList.remove('closing'); document.body.style.overflow = 'hidden'; $('#hClose').focus(); }
+  function close(){ CubeLab.sheetOut(sh); document.body.style.overflow = ''; }
   document.addEventListener('click', e=>{ const b = e.target.closest('[data-help]'); if (b) open(b.dataset.help); });
   $('#hClose').addEventListener('click', close);
   sh.addEventListener('click', e=>{ if (e.target===sh) close(); });
