@@ -1209,6 +1209,14 @@ def main():
             zb = {x for x in pg.evaluate(names, 200) if not x.endswith('perm')}; check(len(zb) > 20, f'all of them when asked: {len(zb)}')
             visible(pg, '#tGroups [data-g="ZBLL"]').click(); time.sleep(0.3); check(pg.locator('#app3 #tZBRow').is_hidden() and pg.locator('#app3 #tSets .tdd').count() == 0 and pg.locator('#app3 #tSub .chip').count() == 5, 'one set: just its buttons')
             visible(pg, '#tPrac [data-tp="cross"]').click(); time.sleep(0.4); check(pg.locator('#app3 #tGroups').is_hidden(), 'no set row in the Cross drill')
+            # the 2x2 works the same way
+            open_puzzle(pg, '2'); pg.goto(site.url + '#timer'); time.sleep(0.8); visible(pg, '#tKind [data-tk="alg"]').click(); time.sleep(0.3)
+            check(pg.locator('#app2 #tGroups').is_visible() and not pg.locator('#app2 #tSettings').evaluate('e => e.open'), '2x2: the sets show without opening Options')
+            visible(pg, '#tGroups [data-g="Ortega"]').click(); time.sleep(0.3)
+            for mode in ('weak', 'random', 'deck'):
+                pg.evaluate("m => document.querySelector(`#app2 #tMode [data-tm=\"${m}\"]`).click()", mode); got = pg.evaluate("async n => { const o = []; for (let i = 0; i < n; i++){ document.querySelector('#app2 #tNext').click(); await new Promise(r => setTimeout(r, 2)); o.push(document.querySelector('#app2 #tHold b').textContent); } return o; }", 400); cll = sum('CLL' in x for x in got)
+                check(140 <= cll <= 260, f'2x2 {mode}: CLL and Ortega take about equal turns: {cll} of 400 {got[:4]}'); check(all(a != b for a, b in zip(got, got[1:])), f'2x2 {mode}: no case twice in a row')
+            visible(pg, '#tPrac [data-tp="first"]').click(); time.sleep(0.3); check(pg.locator('#app2 #tGroups').is_hidden(), '2x2: no set row in First side')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_onelook():
