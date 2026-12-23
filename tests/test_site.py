@@ -1357,6 +1357,15 @@ def main():
             visible(pg, '#caseBody [data-act="parts"]').click(); time.sleep(0.4)
             names = pg.evaluate("[...[...document.querySelectorAll('#caseBody')].find(x => x.offsetParent).querySelector('.chero .aparts').querySelectorAll('.ap small')].map(e => e.firstChild.textContent)")
             check(names == ['Mounted fish (Alg 2)', 'Shoelaces'], f'Y perm parts: {names}')
+            # an alternate is named wherever it's used, with or without the U turn that lines it up, and on the 2x2 too
+            nm = "a => AlgParts.split(a, [], false, null).map(p => p.name || p.t.join(' '))"
+            for alg, want in (("F U' R' U2 R U R' U R", ["F U'", 'Sune (Alg 2)']), ("F R' U2 R U R' U R", ['F', 'Sune (Alg 2)']),
+                              ("F R' U' R U' R' U2 R", ['F', 'Anti-Sune (Alg 2)']), ("F R U R' U R U2 R'", ['F', 'Sune'])):
+                check(pg.evaluate(nm, alg) == want, f'{alg}: {pg.evaluate(nm, alg)}')
+            open_puzzle(pg, '2'); pg.goto(site.url + '#case-CLL-Pi-2'); time.sleep(1)
+            t2 = pg.evaluate("[...document.querySelectorAll('#app2 #caseBody .altitem .aparts')].map(e => e.textContent.replace(/\\s+/g, ' ')).join(' | ')")
+            check('CLL H 1 (Alg 2)' in t2, f'2x2 alternates are named in parts: {t2}')
+            open_puzzle(pg, '3')
             pg.goto(site.url + '#case-OLL-29'); time.sleep(1)
             sc = pg.evaluate("[...[...document.querySelectorAll('#caseBody')].find(x => x.offsetParent).querySelectorAll('.altitem .aparts')].map(e => e.textContent.replace(/\\s+/g, ' ').trim())")
             check(any(t.startswith("S'") and 'Shoelaces' in t and t.endswith('U S') for t in sc), f"Spotted chameleon S' (Shoelaces) U S: {sc}")

@@ -1752,14 +1752,16 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 // Also builds the trigger buttons and Known algs picker under "Your own algorithm".
 const AlgParts = (() => {
   const TRIG = [['Sexy',"R U R' U'"],['Reverse sexy',"U R U' R'"],['Sledge',"R' F R F'"],['Hedge',"F R' F' R"]], MAIN = new Set(TRIG.map(x=>x[0]));
-  const MORE = [['Anti sexy',"R' U' R U"],['Wide sexy',"r U R' U'"],['Left sexy',"L' U' L U"],['Left anti sexy',"L U L' U'"],['Left sledge',"L F' L' F"],['Wide sledge',"r' F R F'"],['Sune',"R U R' U R U2 R'"],['Anti-Sune',"R U2 R' U' R U' R'"],['Anti-Sune (alternate)',"R' U' R U' R' U2 R"]];
+  const MORE = [['Anti sexy',"R' U' R U"],['Wide sexy',"r U R' U'"],['Left sexy',"L' U' L U"],['Left anti sexy',"L U L' U'"],['Left sledge',"L F' L' F"],['Wide sledge',"r' F R F'"]];
   // hand-checked breakdowns, used instead of the automatic one when an alg matches exactly
   const HAND = {};
   const toks = alg => splitMoves(String(alg||'').replace(/[()[\]]/g,' ').replace(/[’`´′]/g,"'").trim()).map(t=>{
     let m = t.match(/^([RLUDFB])w(.*)$/); if (m) t = m[1].toLowerCase()+m[2];
     return t.replace(/^(\w)3$/,"$1'").replace(/^(\w)(3'|'3)$/,'$1').replace(/^(\w)1$/,'$1').replace(/^(\w)2'$/,'$1'+'2').replace(/^(\w)'2$/,'$1'+'2').replace(/^(\w)1'$/,"$1'"); });
   const lib = new Map();   // moves joined by spaces -> {name, t, kind}
-  function add(name, alg, kind, id){ const t = toks(alg), k = t.join(' '); if (t.length < (kind==='trig'?2:5) || lib.has(k)) return; lib.set(k, {name, t, kind, id}); }
+  // a U turn at the start only lines up the top layer, so it isn't part of the alg: Sune's Alg 2 is found with or without it
+  const noAuf = t => t.length > 1 && t[0][0] === 'U' ? t.slice(1) : t;
+  function add(name, alg, kind, id){ const t = kind==='trig' ? toks(alg) : noAuf(toks(alg)), k = t.join(' '); if (t.length < (kind==='trig'?2:5) || lib.has(k)) return; lib.set(k, {name, t, kind, id}); }
   TRIG.forEach(([n,a])=>add(n,a,'trig')); MORE.forEach(([n,a])=>add(n,a,'trig'));
   function hand(parts){ HAND[toks(parts.map(p=>p[1]).join(' ')).join(' ')] = parts.map(([n,a])=>({name:n||null, t:toks(a), kind:n?'alg':null})); }
   // best split: longer matches count for more (len²), so Shoelaces beats Sexy + Sledge; a match is never the whole alg
@@ -1810,7 +1812,7 @@ const AlgParts = (() => {
   ['input','keyup','click','select'].forEach(ev=>document.addEventListener(ev, e=>{ const t = e.target; if (!t || !t.matches) return;
     if (t.matches('.srow input.mono')){ caret.set(t, t.selectionStart ?? t.value.length); if (ev==='input') preview(t); }
     if (ev==='input' && t.matches('input.apq')){ const q = t.value.trim().toLowerCase(); t.parentNode.querySelectorAll('.aplist button').forEach(b=>{ b.hidden = !!q && !b.dataset.apn.includes(q) && !b.dataset.apins.toLowerCase().includes(q); }); } }, true));
-  const mk = (name, alg, id) => ({name, t:toks(alg), kind:'alg', id});
+  const mk = (name, alg, id) => ({name, t:noAuf(toks(alg)), kind:'alg', id});
   // algs you've learned, from both puzzles (each registers its own), for suggesting alts built from them
   const knownFor = {};
   // what you know apart from one case's own algs. One from the other puzzle says so (2x2 CLL L 3), as names overlap
@@ -3848,7 +3850,9 @@ const LINK3 = {'ORT-OLL-1':'OLL-27','ORT-OLL-2':'OLL-26','ORT-OLL-3':'OLL-21','O
     setSt(id, st, from); snap[id] = status(id); save(); try { if (!$('#v-learn').hidden) renderLearn(); renderProgress(); } catch(e){} });
   take(); setTimeout(()=>{ for (const id of Object.keys(TO3)) if (status(id)!=='new') StatusLink.send('3', TO3[id], status(id), true, stFrom(id)); }, 0); }
 // ---- alg parts (triggers and algs you know inside an alg) ----
-const partsX = () => [...ALL_CASES2.filter(c=>status(c.id)!=='new').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.full, a, c.id))), ...CASES.filter(c=>c.g==='CLL'||c.g==='Ortega').map(c=>AlgParts.mk(c.full, c.alg, c.id))].filter(e=>e.t.length>=5);
+// defaults first, then the other listed algs, like the 3x3's OLLs and PLLs
+const PART2 = CASES.filter(c=>c.g==='CLL'||c.g==='Ortega');
+const partsX = () => [...ALL_CASES2.filter(c=>status(c.id)!=='new').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.full, a, c.id))), ...PART2.map(c=>AlgParts.mk(c.full, c.alg, c.id)), ...PART2.flatMap(c=>algList(c).slice(1).map(x=>AlgParts.mk(`${c.full} (Alg ${x.n})`, x.alg, c.id)))].filter(e=>e.t.length>=5);
 AlgParts.setExtra('app2', partsX);
 const usedCase = id => (D.times[id]||[]).length > 0 || !!D.custom[id];
 AlgParts.setUsed('2', usedCase);
