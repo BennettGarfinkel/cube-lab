@@ -67,7 +67,6 @@ code,.mono{font-family:var(--f-mono)}
 button{font:inherit;color:inherit;cursor:pointer}
 .btn{border:0;background:var(--ink);color:var(--bg);font-weight:600;padding:11px 16px;border-radius:10px;font-size:15px}
 .btn.alt{background:var(--chip);color:var(--ink)}
-.btn.yellow{background:var(--accent);color:var(--accent-ink)}
 .btn.good{background:var(--good);color:#fff}.btn.bad{background:var(--bad);color:#fff}
 .btn:disabled{opacity:.4;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -821,7 +820,7 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-r
 /* pressing things feels physical */
 .btn,.chip,.seg button,.gsum,.linkbtn,.qbtn,.gear{transition:transform .12s ease,background-color .15s ease,color .15s ease,box-shadow .2s ease,border-color .15s ease}
 .btn:active,.chip:active,.seg button:active,.gsum:active,.qbtn:active{transform:scale(.97)}
-.btn.yellow{box-shadow:none}
+.ctxt>.btn{min-width:200px}
 /* cards: soft depth, and a gentle lift under the pointer on laptops */
 .case,.card,.panel.card,.drawer{box-shadow:var(--shadow)}
 @media (hover:hover) and (pointer:fine){
@@ -1233,7 +1232,7 @@ window.CubeLabHost = {
     <details class="sdrop" id="backup"><summary>Backup and restore</summary>
       <p class="lede" style="font-size:13.5px">Moves all of your progress (2x2, 3x3 and More) to another device or browser.</p>
       <h3>Send from this device</h3>
-      <div class="row"><button class="btn yellow bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
+      <div class="row"><button class="btn bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
       <div class="bkCodeBox" hidden><span class="bkCode"></span><span class="stats bkCodeNote"></span></div>
       <p class="msg bkSendMsg" aria-live="polite"></p>
       <details class="bkFull"><summary class="rec" style="cursor:pointer">Or copy the full code (works offline)</summary><div style="display:flex;flex-direction:column;gap:8px;padding-top:8px">
@@ -1299,7 +1298,7 @@ window.CubeLabHost = {
     <div class="ctrl">
       <button class="btn alt" id="vReset">Reset</button>
       <button class="btn alt" id="vBack" aria-label="Step back"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M9.5 1.5 2.5 6l7 4.5z" fill="currentColor"/></svg></button>
-      <button class="btn yellow" id="vPlay">Play</button>
+      <button class="btn" id="vPlay">Play</button>
       <button class="btn alt" id="vStep" hidden>Play step</button>
       <button class="btn alt" id="vFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
       <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="60">Pro (~13 turns/sec)</option></select>
@@ -1513,7 +1512,7 @@ window.CubeLabHost = {
     <details class="sdrop" id="backup"><summary>Backup and restore</summary>
       <p class="lede" style="font-size:13.5px">Moves all of your progress (2x2, 3x3 and More) to another device or browser.</p>
       <h3>Send from this device</h3>
-      <div class="row"><button class="btn yellow bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
+      <div class="row"><button class="btn bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
       <div class="bkCodeBox" hidden><span class="bkCode"></span><span class="stats bkCodeNote"></span></div>
       <p class="msg bkSendMsg" aria-live="polite"></p>
       <details class="bkFull"><summary class="rec" style="cursor:pointer">Or copy the full code (works offline)</summary><div style="display:flex;flex-direction:column;gap:8px;padding-top:8px">
@@ -1579,7 +1578,7 @@ window.CubeLabHost = {
     <div class="ctrl">
       <button class="btn alt" id="vReset">Reset</button>
       <button class="btn alt" id="vBack" aria-label="Step back"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M9.5 1.5 2.5 6l7 4.5z" fill="currentColor"/></svg></button>
-      <button class="btn yellow" id="vPlay">Play</button>
+      <button class="btn" id="vPlay">Play</button>
       <button class="btn alt" id="vStep" hidden>Play step</button>
       <button class="btn alt" id="vFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
       <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro (~12 turns/sec)</option></select>
@@ -1654,7 +1653,7 @@ window.CubeLabHost = {
     <details class="sdrop" id="backup"><summary>Backup and restore</summary>
       <p class="lede" style="font-size:13.5px">Moves all of your progress (2x2, 3x3 and More) to another device or browser.</p>
       <h3>Send from this device</h3>
-      <div class="row"><button class="btn yellow bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
+      <div class="row"><button class="btn bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
       <div class="bkCodeBox" hidden><span class="bkCode"></span><span class="stats bkCodeNote"></span></div>
       <p class="msg bkSendMsg" aria-live="polite"></p>
       <details class="bkFull"><summary class="rec" style="cursor:pointer">Or copy the full code (works offline)</summary><div style="display:flex;flex-direction:column;gap:8px;padding-top:8px">
@@ -4139,14 +4138,14 @@ function renderCard(){
   const c=cardCur, s=cardShown?c.state:cardView;
   const ra = recAvg(c.id);
   if (!cardShown && cardMode==='timed' && !cardArmed){ cancelAnimationFrame(cardRaf);
-    $('#cardStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${diagOf(c, Array(24).fill('X'), cardG==='all')}</div></div><div class="ctxt"><p class="lede" style="text-align:center">The case appears when you tap Start, and the clock starts with it.</p><button class="btn yellow" data-g="arm">Start</button></div>`; return; }
+    $('#cardStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${diagOf(c, Array(24).fill('X'), cardG==='all')}</div></div><div class="ctxt"><p class="lede" style="text-align:center">The case appears when you tap Start, and the clock starts with it.</p><button class="btn" data-g="arm">Start</button></div>`; return; }
   const in3d = cardShow==='3d' && !cardShown;
   $('#cardStage').innerHTML = `<div class="cpic">${cardShown || cardMode!=='timed' ? `<span class="gbadge">${c.g==='Ortega'?'Ortega '+c.set:c.g}</span>` : ''}${in3d ? `<div class="stage3d" id="card3d" aria-label="3D cube, drag to turn it"></div><p class="stats" style="text-align:center;margin:0">Drag to turn it.</p>` : `<div class="big">${diagOf(c, s, cardG==='all')}</div>`}</div><div class="ctxt">
     ${cardShown ? `${cardRec!==null?`<p class="stats" style="text-align:center">Recognized in <b style="color:var(--ink)">${cardRec.toFixed(2)}s</b>${ra?` · your average ${ra.toFixed(2)}s`:''}. Tap Got it only if you named it right.</p>`:''}<h2>${c.name}</h2><div class="alg">${esc(algOf(c))}</div>${alsoOf(c).map(a=>`<div class="alg">${esc(a)}</div>`).join('')}${spot(c,true)}${noteHTML(c)}<p class="rec setup" style="text-align:center">Setup from solved: <code>${esc(setupOf(c))}</code></p><p class="rec" style="text-align:center">Shown in this set's standard hold.</p>
       <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn bad" data-g="m">Missed it</button><button class="btn good" data-g="h">Got it</button></div>${statusSeg(c)}`
     : cardMode==='timed'
-      ? `<div class="recog" id="cardClock" aria-live="off">0.00</div><p class="lede" style="text-align:center">Tap as soon as you know which case it is (or press space). The top may be turned.</p><button class="btn yellow" data-g="show">I know it</button>`
-      : `<span class="hidden-alg">· · · · · · ·</span><p class="lede" style="text-align:center">Name the case and say the algorithm in your head. The top may be turned; find the angle you'd start from.</p><button class="btn yellow" data-g="show">Show answer</button>`}</div>`;
+      ? `<div class="recog" id="cardClock" aria-live="off">0.00</div><p class="lede" style="text-align:center">Tap as soon as you know which case it is (or press space). The top may be turned.</p><button class="btn" data-g="show">I know it</button>`
+      : `<span class="hidden-alg">· · · · · · ·</span><p class="lede" style="text-align:center">Name the case and say the algorithm in your head. The top may be turned; find the angle you'd start from.</p><button class="btn" data-g="show">Show answer</button>`}</div>`;
   if (in3d){ OL3D.mount($('#card3d'), s, card3dFresh, true); card3dFresh=false; }
   if (!cardShown && cardMode==='timed'){ cardT0=performance.now(); cancelAnimationFrame(cardRaf); cardRaf=requestAnimationFrame(cardTick); }
 }
@@ -7066,13 +7065,13 @@ function renderCard(){
   const ra = recAvg(c.id);
   const pic = st => view==='iso' ? isoSVG(c, st, {cmap:cardMap}) : topSVG(c, st, {arrows:[], cmap:cardMap});
   if (!cardShown && cardMode==='timed' && !cardArmed){ cancelAnimationFrame(cardRaf);
-    $('#cardStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${view!=='top'?isoSVG(null, blankState(), {mode:'all'}):topSVG(c, blankState(), {mode:'pll', arrows:[]})}</div></div><div class="ctxt"><p class="lede" style="text-align:center">The case appears when you tap Start, and the clock starts with it.</p><button class="btn yellow" data-g="arm">Start</button></div>`; return; }
+    $('#cardStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${view!=='top'?isoSVG(null, blankState(), {mode:'all'}):topSVG(c, blankState(), {mode:'pll', arrows:[]})}</div></div><div class="ctxt"><p class="lede" style="text-align:center">The case appears when you tap Start, and the clock starts with it.</p><button class="btn" data-g="arm">Start</button></div>`; return; }
   $('#cardStage').innerHTML = `<div class="cpic">${cardShown || cardMode!=='timed' ? `<span class="gbadge">${esc(c.g)} · ${esc(SET_SHORT[c.set]||c.set)}</span>` : ''}${view==='3d' ? stage3dHTML('card3d') : `<div class="big">${cardShown ? (view==='iso' ? isoSVG(c, c.state, {cmap:cardMap}) : topSVG(c, c.state, {cmap:cardMap})) : pic(s)}</div>`}${cardMap && !cardShown ? `<p class="rec" style="text-align:center">${CNAME[cardMap.D]} cross</p>` : ''}</div><div class="ctxt">
     ${cardShown ? `${cardRec!==null?`<p class="stats" style="text-align:center">Recognized in <b style="color:var(--ink)">${cardRec.toFixed(2)}s</b>${ra?` · your average ${ra.toFixed(2)}s`:''}. Tap Got it only if you named it right.</p>`:''}<h2>${esc(c.full)}</h2><div class="alg">${esc(algOf(c))}</div>${alsoOf(c).map(a=>`<div class="alg">${esc(a)}</div>`).join('')}${spot(c,true)}${noteHTML(c)}<p class="rec setup" style="text-align:center">Setup from solved: <code>${esc(setupOf(c))}</code></p>
       <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn bad" data-g="m">Missed it</button><button class="btn good" data-g="h">Got it</button></div>${statusSeg(c)}`
     : cardMode==='timed'
-      ? `<div class="recog" id="cardClock" aria-live="off">0.00</div><p class="lede" style="text-align:center">Tap as soon as you know which case it is (or press space). The top may be turned.</p><button class="btn yellow" data-g="show">I know it</button>`
-      : `<span class="hidden-alg">· · · · · · ·</span><p class="lede" style="text-align:center">Name the case and say the algorithm in your head. The top may be turned; find the angle you'd start from.</p><button class="btn yellow" data-g="show">Show answer</button>`}</div>`;
+      ? `<div class="recog" id="cardClock" aria-live="off">0.00</div><p class="lede" style="text-align:center">Tap as soon as you know which case it is (or press space). The top may be turned.</p><button class="btn" data-g="show">I know it</button>`
+      : `<span class="hidden-alg">· · · · · · ·</span><p class="lede" style="text-align:center">Name the case and say the algorithm in your head. The top may be turned; find the angle you'd start from.</p><button class="btn" data-g="show">Show answer</button>`}</div>`;
   if (view==='3d'){ if (!card3d) card3d = variant(c).map(v=>cardMap ? cardMap[v] : v); Cube3D.mount($('#card3d'), card3d, card3dFresh); card3dFresh = false; }
   if (!cardShown && cardMode==='timed'){ cardT0=performance.now(); cancelAnimationFrame(cardRaf); cardRaf=requestAnimationFrame(cardTick); }
 }
@@ -7806,12 +7805,12 @@ function rdTick(){ const el=$('#rdClock'); if (!el || !rd || rd.done) return; el
 function renderRd(){ if (!rd) return; const c = rd.c, view0 = cardViewOf(isF2Lg(c)), view = view0==='3d' && rd.done ? (isF2Lg(c) ? 'iso' : 'top') : view0;
   const pic = view==='3d' ? stage3dHTML('rd3d') : `<div class="big">${view==='iso' ? isoSVG(c, rd.st, {cmap:rd.cmap}) : topSVG(c, rd.st, {arrows:[], cmap:rd.cmap})}</div>`;
   const mount = () => { if (view==='3d'){ Cube3D.mount($('#rd3d'), rd.st.map(v=>rd.cmap[v]), rd.fresh3d); rd.fresh3d = false; } };
-  if (!rd.armed){ $('#rdStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${view!=='top'?isoSVG(null, blankState(), {mode:'all'}):topSVG(c, blankState(), {mode:'pll', arrows:[]})}</div></div><div class="ctxt"><p class="lede" style="text-align:center">Tap Start (or press space). The case appears and the clock runs until you pick an answer.</p><button class="btn yellow" data-rd="arm">Start</button></div>`; return; }
+  if (!rd.armed){ $('#rdStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${view!=='top'?isoSVG(null, blankState(), {mode:'all'}):topSVG(c, blankState(), {mode:'pll', arrows:[]})}</div></div><div class="ctxt"><p class="lede" style="text-align:center">Tap Start (or press space). The case appears and the clock runs until you pick an answer.</p><button class="btn" data-rd="arm">Start</button></div>`; return; }
   if (rd.done){ const ok = rd.done.ok, pk = rd.done.pick;
     $('#rdStage').innerHTML = `<p class="verdict ${ok?'ok':'no'}">${ok?'Right':'Not quite'} · ${rd.done.t.toFixed(2)}s</p><div class="cpic">${pic}</div><div class="ctxt">
       ${ok?'':`<p class="stats" style="text-align:center">You picked <b style="color:var(--ink)">${esc(pk.full)}</b>.</p>`}
       <h2>${esc(c.full)}</h2><div class="alg">${esc(algOf(c))}</div>${spot(c,true)}
-      <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn yellow" data-rd="next">Next</button></div>${statusSeg(c)}</div>`; return; }
+      <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn" data-rd="next">Next</button></div>${statusSeg(c)}</div>`; return; }
   const choices = rd.opts ? `<div class="pick">${rd.opts.map(o=>`<button data-ans="${o.id}">${topSVG(o, o.state, {arrows:[]})}<span>${esc(o.name)}</span></button>`).join('')}</div>`
     : `<div class="names">${GSETS.PLL.map(s=>`<div class="nrow"><span class="label">${esc(SET_SHORT[s]||s)}</span><div class="nbtns">${CASES.filter(x=>x.set===s).map(o=>`<button data-ans="${o.id}">${esc(o.name)}</button>`).join('')}</div></div>`).join('')}</div>`;
   $('#rdStage').innerHTML = `<div class="recog" id="rdClock" aria-live="off">0.00</div><div class="cpic">${pic}</div><div class="ctxt"><p class="stats" style="text-align:center">${c.g==='PLL'?'Which PLL is it?':'Which case is it?'} The top may be turned, and any side may be in front.</p>${choices}</div>`;

@@ -1809,7 +1809,26 @@ def main():
             ms = pg.evaluate("s => { CubeLab.restoreBackup({'3': {status: s, prefs: {zbll: true, learnGroup: 'ZBLL'}}}); location.hash = 'learn'; const t = performance.now(); const K = AlgParts.known('3'); for (let i = 0; i < 5; i++) for (const e of K) AlgParts.near(e.t.join(' '), '3', e.id); return (performance.now() - t) / 5; }", sets); print(f'      {ms:.0f} ms to check all {len(K)} algs'); check(ms < 400, f'{ms} ms')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
-        for name, fn in [('almost a whole alg you know, in every set', t_near),
+        def t_buttons():
+            """Every tab's main button is the same one, in both themes and on every puzzle."""
+            LOOK = """() => [...document.querySelectorAll('.btn')].filter(e => e.offsetParent && !e.disabled && !/\\b(alt|good|bad|warn|danger|red|green)\\b/.test(e.className)).map(e => { const c = getComputedStyle(e); return [e.textContent.trim().slice(0, 24), c.backgroundColor, c.color, c.borderRadius, c.boxShadow]; })"""
+            for th in ('dark', 'light'):
+                ctx = r.context(reduced_motion='reduce'); pg = r.page(ctx, site.url); looks = {}
+                pg.evaluate("t => CubeLab.restoreBackup({'2': {status: {}, prefs: {theme: t}}, '3': {status: {}, prefs: {theme: t}}, 'm': {events: {}, prefs: {theme: t}}})", th); time.sleep(0.8)
+                def look(where):
+                    for name, *l in pg.evaluate(LOOK): looks.setdefault(tuple(l[:2]), []).append(f'{where}: {name}')
+                for pz in ('2', '3', 'm'):
+                    open_puzzle(pg, pz)
+                    for h in (('solve', 'prefs') if pz == 'm' else ('learn', 'cards', 'timer', 'solve', 'onelook', 'prefs')):
+                        pg.goto(site.url + '#' + h); time.sleep(0.6); pg.evaluate("() => document.querySelectorAll('#app' + (CubeLab.current === 'm' ? 'M' : CubeLab.current) + ' section:not([hidden]) details').forEach(d => { d.open = true; })"); time.sleep(0.2); look(f'{pz} {h}')
+                        if h == 'cards':
+                            for m in range(1, pg.locator(f'#app{pz} #v-cards [data-cm]').count()):
+                                pg.evaluate("([p, m]) => document.querySelectorAll('#app' + p + ' #v-cards [data-cm]')[m].click()", [pz, m]); time.sleep(0.4); look(f'{pz} cards mode {m}'); pg.keyboard.press('Space'); time.sleep(0.3); look(f'{pz} cards mode {m} running')
+                check(len(looks) == 1 and sum(map(len, looks.values())) > 20, f'{th}: main buttons come in {len(looks)} looks: ' + ' // '.join(f'{k} {v[:6]}' for k, v in looks.items()))
+                check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        for name, fn in [('one button style on every tab, puzzle and theme', t_buttons),
+                         ('almost a whole alg you know, in every set', t_near),
                          ('3x3 Details names the algs you know', t_details_known),
                          ('stats: every number against a separate calculation', t_stats), ('stats: folding, live updates, sessions, drills, algs learned', t_stats_use),
                          ('One-look buttons match the site and work', t_onelook_look),
