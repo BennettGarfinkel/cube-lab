@@ -41,7 +41,8 @@ jobs:
       - name: Stamp build
         run: |
           sed -i "0,/data-build=\"dev\" data-built=\"\"/s//data-build=\"${GITHUB_SHA::7}\" data-built=\"$(git log -1 --format=%cI)\"/" index.html
-          grep -m1 -o 'data-build="[^"]*" data-built="[^"]*"' index.html
+          # Stop here if the stamp didn't take: without it nobody is told about updates
+          grep -m1 -oE "<html[^>]* data-build=\"${GITHUB_SHA::7}\" data-built=\"[0-9]{4}-[^\"]+\"" index.html
       # Only the page's own inline scripts may run: put their hashes into the Content-Security-Policy
       - name: Content-Security-Policy
         run: python3 tests/csp.py --write

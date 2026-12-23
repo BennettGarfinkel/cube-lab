@@ -1072,7 +1072,7 @@ def main():
                 check(w and all(x['err'] is None and x['msgs'] for x in w), f'{pz}: workers run: {w}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
-        def t_review():
+        def t_review_site():
             """a learned case not practiced in 3 weeks comes back as a quick review, until it's drilled or marked still known"""
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '2'); open_puzzle(pg, '3')
             for pz, key, g, a, b in (('3', ST3, 'PLL', 'PLL-Jb', 'PLL-T'), ('2', ST2, 'CLL', 'CLL-Sune-1', 'CLL-Sune-2')):
@@ -1557,7 +1557,58 @@ def main():
             check(a['cll-lab-v1']['notes'] == {'CLL-Sune-1': 'hi'} and len(a['cube-lab-more-v1']['events']['555']['sessions'][0]['solves']) == 5, 'Undo puts everything back')
             check(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'fits a phone'); check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
-        for name, fn in [('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
+        def t_two_tabs():
+            K3, KM = 'cube-lab-333-v1', 'cube-lab-more-v1'
+            ctx = r.context(); a = r.page(ctx, site.url); open_puzzle(a, '3'); b = r.page(ctx, site.url)
+            get = lambda k=K3: a.evaluate('k => JSON.parse(localStorage.getItem(k))', k)
+            learn = lambda pg: pg.evaluate("() => { const b = [...document.querySelectorAll('[data-nxstart]')].find(e => e.offsetParent); b.click(); return b.dataset.nxstart; }")
+            # the case that used to lose progress: start a case in each tab
+            one = learn(a); time.sleep(0.8); two = learn(b); time.sleep(0.6)
+            check(one != two, 'the second tab saw the first one start its case and moved on to the next')
+            check(get()['status'] == {one: 'learning', two: 'learning'}, f"both tabs' cases are kept: {get()['status']}")
+            # at the same moment, before either has saved
+            a.goto(site.url + '#solve'); b.goto(site.url + '#solve'); set_entry(a, site.url, 'type'); b.reload(); time.sleep(1.2)
+            typ = lambda pg, v: (visible(pg, '#sTypeIn3').fill(v), visible(pg, '#sTypeGo').click())
+            typ(a, '1111'); typ(b, '2222'); time.sleep(0.8); typ(a, '3333'); time.sleep(0.8)
+            times = lambda: sorted(x[0] for z in get()['sessions'] for x in z['solves'])
+            check(times() == [11110, 22220, 33330], f'solves from both tabs, none twice: {get()["sessions"]}')
+            check(len(get()['sessions']) == 1, f"one session, not an extra empty one: {[z['name'] for z in get()['sessions']]}")
+            # reset in one tab: the other must not bring the old progress back
+            a.goto(site.url + '#prefs'); time.sleep(0.5); a.locator('#app3 .rsBox > summary').click(); time.sleep(0.2); a.locator('#app3 [data-rs="3"]').click()
+            go = a.locator('#app3 .rsGo'); go.click(); go.click(); time.sleep(0.7)
+            check(not get()['status'] and times() == [], 'reset clears it')
+            typ(b, '4444'); time.sleep(0.8); check(not get()['status'] and times() == [44440], f"only the new solve after a reset: {get()['status']} {times()}")
+            # Undo brings the old ones back and keeps the solve made since
+            a.locator('.toast button').first.click(); time.sleep(0.8)
+            check(times() == [11110, 22220, 33330, 44440] and len(get()['status']) == 2, f"undo after another tab's solve: {times()} {get()['status']}")
+            check(not ctx.errors, f'page errors: {ctx.errors}')
+            # the merge itself, two tabs that both have unsaved changes: M(base, tab 1, tab 2) saves 1 then 2, then loads 1 again
+            M = lambda base, one, two: a.evaluate("""([base, one, two]) => { const K = 'cube-lab-test', S = JSON.stringify; localStorage.setItem(K, S(base));
+              const tab = d => { const D = JSON.parse(S(base)), t = makeTabSync({K, D, busy: () => false, refresh(){}}); t.start(S(base)); for (const k of Object.keys(D)) delete D[k]; Object.assign(D, JSON.parse(S(d))); return {D, t}; };
+              const x = tab(one), y = tab(two); x.t.write(); y.t.write(); x.t.take(); const same = S(x.D) === localStorage.getItem(K) || S(Object.entries(x.D).sort()) === S(Object.entries(JSON.parse(localStorage.getItem(K))).sort());
+              // saving again with nothing new changes nothing
+              const was = localStorage.getItem(K); x.t.write(); y.t.write(); const calm = localStorage.getItem(K) === was; localStorage.removeItem(K); return [JSON.parse(was), same, calm]; }""", [base, one, two])
+            def merged(what, base, one, two, want):
+                got, same, calm = M(base, one, two)
+                check(got == want, f'{what}: {got}'); check(same and calm, f'{what}: both tabs should end up the same and settle ({same}, {calm})')
+            sv = lambda i: [1000 + i, 0, 100 + i, f'R{i}']; se = lambda *n, **k: {'id': 's1', 'name': 'A', 'solves': [sv(i) for i in n], **k}
+            merged('a custom alg deleted in one tab stays deleted', {'custom': {'x': 'R U', 'y': 'F'}, 'notes': {}}, {'custom': {'y': 'F'}, 'notes': {}}, {'custom': {'x': 'R U', 'y': 'F'}, 'notes': {'x': 'hi'}}, {'custom': {'y': 'F'}, 'notes': {'x': 'hi'}})
+            merged('the same, deleted in the tab that saves last', {'custom': {'x': 'R U'}, 'notes': {}}, {'custom': {'x': 'R U'}, 'notes': {'x': 'hi'}}, {'custom': {}, 'notes': {}}, {'custom': {}, 'notes': {'x': 'hi'}})
+            merged('one tab deletes a solve, the other adds one', {'sessions': [se(1, 2)]}, {'sessions': [se(2)]}, {'sessions': [se(1, 2, 3)]}, {'sessions': [se(2, 3)]})
+            merged('a penalty and a new solve', {'sessions': [se(1)]}, {'sessions': [{**se(1), 'solves': [[1001, 2, 101, 'R1']]}]}, {'sessions': [se(1, 2)]}, {'sessions': [{**se(1), 'solves': [[1001, 2, 101, 'R1'], sv(2)]}]})
+            merged('new solves go in date order', {'sessions': [se(1)]}, {'sessions': [se(1, 3)]}, {'sessions': [se(1, 2)]}, {'sessions': [se(1, 2, 3)]})
+            merged('a session deleted in one tab stays deleted', {'sessions': [se(1), {**se(5), 'id': 's2'}]}, {'sessions': [se(1)]}, {'sessions': [se(1, 2), {**se(5), 'id': 's2'}]}, {'sessions': [se(1, 2)]})
+            merged('the same file imported in both tabs counts once', {'sessions': [se(1)]}, {'sessions': [se(1, 2, 3)]}, {'sessions': [se(1, 2, 3)]}, {'sessions': [se(1, 2, 3)]})
+            merged('times and counts for one case add up', {'times': {'x': [1, 2]}, 'cstat': {'x': {'n': 2, 'd': 0}}}, {'times': {'x': [1, 2, 3]}, 'cstat': {'x': {'n': 3, 'd': 0}}}, {'times': {'x': [1, 2, 4]}, 'cstat': {'x': {'n': 4, 'd': 1}}}, {'times': {'x': [1, 2, 3, 4]}, 'cstat': {'x': {'n': 5, 'd': 1}}})
+            merged('a reset in one tab, one new time in the other', {'times': {'x': [1, 2]}, 'cstat': {'x': {'n': 2}}, 'status': {'x': 'learned'}}, {'times': {}, 'cstat': {}, 'status': {}}, {'times': {'x': [1, 2, 3]}, 'cstat': {'x': {'n': 3}}, 'status': {'x': 'learned'}}, {'times': {'x': [3]}, 'cstat': {'x': {'n': 1}}, 'status': {}})
+            # More, through the page
+            a.goto(site.url + '#solve'); open_puzzle(a, 'm'); open_puzzle(b, 'm'); mt = lambda pg, v: (visible(pg, '#appM .typebox input').fill(v), visible(pg, '#appM .typebox .btn').click())
+            mt(a, '5555'); mt(b, '6666'); time.sleep(0.6); mt(a, '7777'); time.sleep(0.5)
+            got = sorted(x[0] for e in get(KM)['events'].values() for z in e['sessions'] for x in z['solves']); check(got == [55550, 66660, 77770], f'More keeps both: {got}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        for name, fn in [('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
+                         ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
                          ('drill results keep the scramble, N works in every mode', t_drill_scramble), ('long notes clamp on Learn cards', t_notes_clamp),
@@ -1580,7 +1631,7 @@ def main():
                          ('backup keeps Also algs, switches, custom algs and linked statuses', t_backup_new),
                          ('sweep: full sessions carry on, csTimer imports skip repeats, More import, consistency, held timer, small phones', t_sweep),
                          ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),
-                         ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review),
+                         ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review_site),
                          ('reset data: counts, two taps, settings kept, linked cases, undo', t_reset),
                          ('typed times in the Case timer, both puzzles; entry in Settings', t_case_typed),
                          ('learn next: 3 picks by what you know and how common', t_learn_next3),
