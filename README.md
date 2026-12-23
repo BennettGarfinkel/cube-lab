@@ -38,8 +38,9 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - Full solve timer with WCA inspection, practice and competition sessions, and averages that follow WCA rules in competition sessions.
 - How to record times (Settings, shared by every puzzle): Timer, Splits, Type (enter times from your own timer, on Solve, the Case timer and drills: 123 is 1.23, + for a +2, DNF with the time), or Smart cube where the browser has Bluetooth.
 - Splits that record each step of a solve (first side and last layer on the 2x2; cross, F2L, OLL, and PLL on the 3x3; first block, second block, CMLL, and LSE in Roux mode). Mark an OLL, PLL, LL, or CMLL skip on a split solve and that step is left out of your split averages and best splits; the solve still counts in every normal average. A very quick step highlights the matching skip so you can confirm it with one tap. Skips go into the comment when you export to csTimer and come back when you import.
-- A target time for each session, a chart for each session, and a chart of your best and average for each day.
-- Consistency (in Progress over time): the mean, spread (σ) and middle 80% of your last 100 solves in the session, a histogram of them, and whether your recent solves are steadier than the ones before.
+- A target time for each session, and a chart for each session. Under your splits, a line says which step takes the most time and which varies the most.
+- Stats tab: your average and best for each day, each time your best single fell, consistency, your steps over time, drills, and algs learned.
+- Consistency (in Stats): the mean, spread (σ) and middle 80% of your last 100 solves in the session, a histogram of them, and whether your recent solves are steadier than the ones before.
 - A session holds 1,500 solves. When one fills up, the next solve starts a new session of the same type and target, so no solve is ever deleted.
 - On the 3x3, each solve keeps the method it was timed with (CFOP or Roux). Sessions hold both; once you use Roux, an All / CFOP / Roux switch picks which solves the stats, charts and list count, and the method goes into the csTimer comment and comes back on import.
 - An auto solver that shows a step-by-step solution for any scramble.

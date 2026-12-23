@@ -5,8 +5,10 @@ features that are easy to break: loading, backups and short codes, updates, dril
 progress charts. Firestore is simulated, so no network is needed. Exits non-zero if any test fails,
 which stops the deploy.
 """
-import json, os, re, shutil, socket, subprocess, sys, tempfile, time, traceback
+import json, os, random, re, shutil, socket, subprocess, sys, tempfile, time, traceback
 from playwright.sync_api import sync_playwright
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import stats_check as SC
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHROME = os.environ.get('CHROME_PATH')  # optional: use an installed Chrome instead of Playwright's
@@ -283,16 +285,11 @@ def main():
         def t_progress():
             ctx, pg = seeded(r, site)
             for pz in ['3', '2']:
-                open_puzzle(pg, pz); pg.goto(site.url + '#solve'); time.sleep(1)
-                visible(pg, '#sTrend').locator('> summary').click(); time.sleep(1)
-                closed = pg.evaluate("[...document.querySelectorAll('#sTrend')].find(x => x.offsetParent).querySelectorAll('details.tsec[open]').length")
-                check(closed == 0 or pz == '2', 'the extra sections start folded')
-                sums = pg.evaluate("[...[...document.querySelectorAll('#sTrend')].find(x => x.offsetParent).querySelectorAll('.tsum')].map(e => e.textContent)")
+                open_puzzle(pg, pz); pg.goto(site.url + '#solve'); time.sleep(1); visible(pg, 'nav.tabs a[href="#stats"]').click(); time.sleep(1)
+                check(pg.evaluate("[...document.querySelectorAll('#v-stats')].find(x => x.offsetParent).querySelectorAll('details.tsec[open]:not([hidden])').length") == 4, 'every section starts open')
+                sums = pg.evaluate("[...[...document.querySelectorAll('#v-stats')].find(x => x.offsetParent).querySelectorAll('.tsum')].map(e => e.textContent)")
                 check(all(sums), f'folded sections show a summary: {sums}')
-                for sec in ['#sBreak', '#sDrill', '#sLearn']:
-                    d = visible(pg, f'#sTrend {sec}')
-                    if not d.evaluate('e => e.open'): d.locator('> summary').click(); time.sleep(0.4)
-                st = pg.evaluate("""() => { const d = [...document.querySelectorAll('#sTrend')].find(x => x.offsetParent);
+                st = pg.evaluate("""() => { const d = [...document.querySelectorAll('#v-stats')].find(x => x.offsetParent);
                   return Object.fromEntries(['#sTrendChart', '#sBreak', '#sDrill', '#sLearn'].map(s => { const e = d.querySelector(s); return [s, !e.hidden && !!e.querySelector('svg')]; })); }""")
                 check(all(st.values()), f'{pz}x{pz} progress charts missing: {st}')
             lrn = pg.evaluate("JSON.parse(localStorage.getItem('cube-lab-333-v1')).lrn")
@@ -350,9 +347,7 @@ def main():
             check(pg.locator('#celebrate').count() == 0, 'celebration canvas should be removed')
             # with Animations off, charts are fully drawn (not left invisible by the draw-in effect)
             pg.evaluate("document.body.classList.add('noanim')")
-            visible(pg, '#sTrend').locator('> summary').click(); time.sleep(0.6)
-            d = visible(pg, '#sTrend #sDrill')
-            if not d.evaluate('e => e.open'): d.locator('> summary').click(); time.sleep(0.5)
+            pg.goto(site.url + '#stats'); time.sleep(0.8)
             off = pg.evaluate("(() => { const p = [...document.querySelectorAll('#sDrillChart path.draw')].find(x => x.getBoundingClientRect().width); return p ? getComputedStyle(p).strokeDasharray : 'none-found'; })()")
             check(off in ('none', ''), f'with Animations off the chart line should not use the draw-in dash: {off}')
             pg.evaluate('celebrate(null, true)'); time.sleep(0.1)
@@ -706,7 +701,7 @@ def main():
             # consistency: shows once there are 5 solves, with a histogram
             for t in ['2210', '2290', '2400', '2150']:
                 visible(pg, '[id^="sTypeIn"]').fill(t); visible(pg, '#sTypeGo').click(); time.sleep(0.25)
-            pg.evaluate("() => { const a = document.getElementById('app3'); a.querySelector('#sTrend').open = true; a.querySelector('#sCons').open = true; }"); time.sleep(0.5)
+            pg.goto(site.url + '#stats'); time.sleep(0.6)
             check(pg.locator('#app3 #sConsBody svg rect').count() >= 2 and 'σ' in pg.locator('#app3 #sConsSum').inner_text(), 'consistency histogram and spread show')
             set_entry(pg, site.url, 'timer')   # how times are recorded is shared, so More times with the clock again
             # csTimer: a 3x3 session and a 4x4 one; importing twice adds nothing the second time
@@ -1607,7 +1602,144 @@ def main():
             got = sorted(x[0] for e in get(KM)['events'].values() for z in e['sessions'] for x in z['solves']); check(got == [55550, 66660, 77770], f'More keeps both: {got}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
-        for name, fn in [('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
+        READ = """() => { const pz = CubeLab.current, A = document.getElementById(pz === 'm' ? 'appM' : 'app' + pz), q = s => A.querySelector(s), t = e => e && !e.hidden ? e.textContent.replace(/\\s+/g, ' ').trim() : null, all = s => [...A.querySelectorAll(s)];
+          const v = all((pz === 'm' ? '#mStats' : '#sStats') + ' > .v').map(t), o = {rows: [], ok: !/NaN|undefined|Infinity|null|60\\.00(?!\\d)/.test(A.querySelector(pz === 'm' ? '#v-more' : '#v-solve').innerText)}; while (v.length) o.rows.push(v.splice(0, 3));
+          const three = b => b ? [...b.querySelectorAll('.splits.three b')].map(t) : [];
+          if (pz === 'm') return Object.assign(o, {cons: three(q('#mConsBody')), blind: t(q('#mBlind'))});
+          return Object.assign(o, {split: q('#sSplitPanel').hidden ? [] : all('#sSplitBars .splits > span').map(e => [t(e.querySelector('b')), t(e.querySelector('small')), e.querySelector('.sbest') ? t(e.querySelector('.sbest')) : '']), line: t(q('.stepline')) || ''}); }"""
+        STATS = """() => { const A = document.getElementById('app' + CubeLab.current), q = s => A.querySelector(s), t = e => e && !e.hidden ? e.textContent.replace(/\\s+/g, ' ').trim() : null, all = s => [...A.querySelectorAll(s)];
+          return {ok: !/NaN|undefined|Infinity/.test(q('#v-stats').innerHTML), none: t(q('#stNone')), shown: !q('#sTrend').hidden, days: all('#sTrendChart title').map(t), pbs: all('#sPbList > div').map(d => [...d.children].map(t).join('|')),
+            cons: q('#sCons').hidden ? null : all('#sConsBody .splits.three b').map(t), consT: t(q('#sConsBody .rec')), brk: q('#sBreak').hidden ? null : t(q('#sBreakSum')), learn: q('#sLearn').hidden ? null : t(q('#sLearnSum')), drill: q('#sDrill').hidden ? null : t(q('#sDrillNote')),
+            clip: all('#v-stats svg text').filter(e => e.getBoundingClientRect().left < e.closest('svg').getBoundingClientRect().left - .5).length, wide: document.documentElement.scrollWidth > innerWidth}; }"""
+
+        def t_stats():
+            """Every number on Solve, Stats and More against a separate calculation (tests/stats_check.py)."""
+            ctx = r.context(timezone_id='America/Chicago', locale='en-US', reduced_motion='reduce'); pg = r.page(ctx, site.url); rnd = random.Random(int(os.environ.get('SEED', '7'))); now = int(time.time()) - 60; done = 0
+            ses = lambda *lists, comp=(): [dict(id=f's{i}', name=f'Session {i + 1}', solves=l, **({'comp': True} if i in comp else {})) for i, l in enumerate(lists)]
+            def go(h): pg.evaluate('h => { location.hash = h; }', h); time.sleep(0.12)
+            def one(pz, sessions, cur, what, filt=None, meth='cfop'):
+                nonlocal done; prefs = {'method': meth, **({'sFilt': filt} if filt else {})}
+                go('#solve'); pg.evaluate('([pz, d]) => CubeLab.restoreBackup({[pz]: d})', [pz, {'status': {}, 'sessions': sessions, 'cur': cur, 'prefs': prefs}]); time.sleep(0.08)
+                used = pz == '3' and (meth == 'roux' or any(SC.method(x) == 'roux' for z in sessions for x in z['solves'])); f = filt if used and filt in ('cfop', 'roux') else None
+                keep = (lambda x: SC.method(x) == f) if f else (lambda x: True); m = None if pz == '2' else f or meth
+                got = pg.evaluate(READ); any_ = any(z['solves'] for z in sessions)
+                check(got['ok'], f'{what}: a broken number on Solve')
+                if any_: check(got['rows'] == SC.grid(sessions, cur, keep=keep), f"{what}: averages\n page {got['rows']}\n want {SC.grid(sessions, cur, keep=keep)}")
+                sp = SC.splits(sessions, cur, SC.STEPS[m or '2'], m)
+                check((got['split'], got['line']) == (sp or ([], '')), f"{what}: splits\n page {got['split']} {got['line']}\n want {sp}")
+                go('#stats'); got = pg.evaluate(STATS); has, days, pbs = SC.trend(sessions, cur, keep); here = [x for x in next(z for z in sessions if z['id'] == cur)['solves'] if keep(x)]; cs = SC.spread(here)
+                check(got['ok'] and not got['clip'] and not got['wide'], f"{what}: Stats page: clean {got['ok']}, labels cut off {got['clip']}, too wide {got['wide']}")
+                check(got['shown'] == has and bool(got['none']) != has, f"{what}: empty message {got['none']}")
+                if has: check((got['days'], got['pbs']) == (days, pbs), f"{what}: by day\n page {got['days']} {got['pbs']}\n want {days} {pbs}")
+                check(got['cons'] == (None if not here else cs[0] if cs else []), f"{what}: consistency page {got['cons']} want {cs}")
+                if cs: check(f'last {cs[1]} ' in got['consT'] and (f'leaving out {cs[2]} DNF' in got['consT']) == (cs[2] > 0), f"{what}: {got['consT']}")
+                done += 1
+            X = lambda ms, p=0, ago=0, *rest: [ms, p, now - ago, "R U", *rest]
+            for pz in ['2', '3']:
+                open_puzzle(pg, pz)
+                edge = {'nothing yet': [], 'one solve': [X(9870)], 'one DNF': [X(9870, 2)], 'a DNF with no time': [X(0, 2)], 'all DNFs': [X(9000 + i, 2, 50 - i) for i in range(12)], '4 solves': [X(8000 + i * 10, 0, 9 - i) for i in range(4)],
+                        '5 the same': [X(10000, 0, 9 - i) for i in range(5)], '5 with a DNF': [X(8000 + i * 70, 2 if i == 2 else 0, 9 - i) for i in range(5)], 'two DNFs in 5': [X(8000 + i * 70, 2 if i in (1, 4) else 0, 9 - i) for i in range(5)],
+                        'rounds up to a minute': [X(59990 + 10 * (i % 2), 0, 9 - i) for i in range(5)], 'rounds up to two minutes': [X(v, 0, 9 - i) for i, v in enumerate([119990, 120000, 119990, 120000, 120000])], 'around a minute': [X(55000 + i * 1370, 1 if i % 5 == 0 else 0, (20 - i) * 86400) for i in range(20)],
+                        'over ten minutes': [X(600000 + i * 7770, 0, (9 - i) * 86400) for i in range(9)], 'very fast': [X(490 + i * 30, 0, (9 - i) * 86400) for i in range(9)], 'odd milliseconds': [X(12345 + i * 7, 0, 9 - i) for i in range(12)], 'no dates': [[9000 + i * 10, 0, 0, ''] for i in range(6)],
+                        'days either side of midnight': [X(9000 + i * 100, 0, 3600 * 7 * (14 - i)) for i in range(14)]}
+                for name, l in edge.items(): one(pz, ses(l), 's0', f'{pz}x{pz}, {name}')
+                for name, l in edge.items(): one(pz, ses(l, SC.make(rnd, 7, pz, now), comp=(0,)), 's0', f'{pz}x{pz} competition, {name}')
+                one(pz, ses([], SC.make(rnd, 30, pz, now)), 's0', f'{pz}x{pz}, empty session beside a full one')
+                for n in [11, 12, 13, 49, 50, 51, 52, 99, 100, 101, 103, 240]: one(pz, ses(SC.make(rnd, n, pz, now, dnf=0 if n % 2 else .08)), 's0', f'{pz}x{pz}, {n} solves')
+                for i in range(int(os.environ.get('ROUNDS', '12'))):
+                    s_ = ses(*[SC.make(rnd, rnd.choice([0, 3, 14, 60, 130]), pz, now, dnf=rnd.choice([0, .05, .4]), hi=rnd.choice([15000, 90000]), days=rnd.choice([1, 9, 45])) for _ in range(3)], comp=rnd.sample(range(3), rnd.randrange(3)))
+                    one(pz, s_, f's{rnd.randrange(3)}', f'{pz}x{pz}, random {i}')
+            # Roux, CFOP and both in one session, with every filter
+            for i, (mix, meth) in enumerate([(1., 'roux'), (.5, 'roux'), (.5, 'cfop'), (0., 'roux'), (.1, 'cfop')]):
+                for filt in ['all', 'cfop', 'roux']:
+                    for n in (4, 70): one('3', ses(SC.make(rnd, n, '3', now, roux=mix), SC.make(rnd, 20, '3', now, roux=mix)), 's0', f'3x3 {meth}, {mix:.0%} Roux, showing {filt}, {n} solves', filt, meth)
+            # every skip there is, in each method
+            for meth, masks in [('cfop', [4, 8, 12]), ('roux', [4])]:
+                for k in masks: one('3', ses([X(20000 + j * 130, 0, 20 - j, [2000 + j * 40, 11000, 15000 + j * 9], k, *(['r'] if meth == 'roux' else [])) for j in range(8)]), 's0', f'3x3 {meth}, skip {k} on every solve', None, meth)
+            check(not ctx.errors, f'page errors: {ctx.errors}')
+            # More: every event, blind included
+            open_puzzle(pg, 'm'); go('#solve'); evs = ['444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'clock', 'fto', '333bf', '444bf']
+            for ev in evs:
+                for i, n in enumerate([0, 1, 4, 5, 12, 55, 130]):
+                    lo, hi = ((30000, 400000) if ev in ('444', '555', '666', '777', 'minx', '333bf', '444bf') else (2000, 20000)); bl = ev.endswith('bf'); s_ = ses(SC.make(rnd, n, 'm', now, lo, hi, dnf=.5 if bl else .08), SC.make(rnd, 9, 'm', now, lo, hi), comp=(0,) if i % 2 else ())
+                    if bl: s_ = [{**z, 'solves': [x + [x[0] // 30 * 10] if j % 3 else x for j, x in enumerate(z['solves'])]} for z in s_]
+                    pg.evaluate("d => CubeLab.restoreBackup({m: d})", {'ev': ev, 'events': {ev: {'sessions': s_, 'cur': 's0'}}, 'prefs': {'blind': True}}); pg.evaluate("() => { document.querySelector('#appM #mCons').open = true; }"); time.sleep(0.08)
+                    got = pg.evaluate(READ); want = SC.grid(s_, 's0', bl); cs = SC.spread(s_[0]['solves']); check(got['ok'] and got['rows'] == want, f"More {ev}, {n} solves\n page {got['rows']}\n want {want}"); check(got['cons'] == (cs[0] if cs else []), f"More {ev}, {n} solves: consistency {got['cons']}, want {cs}")
+                    if bl and n:
+                        ok = [x for x in s_[0]['solves'] if x[1] != 2]; sp = [x for x in ok if len(x) > 4]; mean = lambda l: SC.fmt(sum(l) / len(l)) if l else SC.DASH
+                        w = f"Success rate{len(ok)} of {n} ({int(100 * len(ok) / n + .5)}%)Average success{mean([SC.val(x) for x in ok])}" + (f"Average memo{mean([x[4] for x in sp])}Average solving{mean([x[0] - x[4] for x in sp])}" if sp else ''); check(got['blind'] == w, f"More {ev}: {got['blind']} want {w}")
+                    done += 1
+            check(not ctx.errors, f'page errors: {ctx.errors}'); print(f'      {done} sets of solves checked'); ctx.close()
+
+        def t_stats_use():
+            """Using it: tab, folding, live updates, sessions, filter, drills, algs learned, DNFs without a time."""
+            ctx = r.context(timezone_id='America/Chicago', locale='en-US'); pg = r.page(ctx, site.url); now = int(time.time()) - 60; get = lambda k='cube-lab-333-v1': json.loads(pg.evaluate('k => localStorage.getItem(k)', k))
+            open_puzzle(pg, '3'); visible(pg, 'nav.tabs a[href="#stats"]').click(); time.sleep(0.6)
+            check('No practice solves yet' in visible(pg, '#stNone').inner_text() and pg.locator('#app3 #v-stats details:visible').count() == 0, 'a new user sees one line, not empty charts')
+            # OLL 27 and its 2-look twin are one case; the 2x2 has its own list
+            day = 86400000; ms = int(time.time() * 1000)
+            pg.evaluate('d => CubeLab.restoreBackup(d)', {'3': {'status': {'OLL-27': 'learned', 'PLL-T': 'mastered', 'PLL-Y': 'learning', 'F2L-1': 'learned'}, 'lrn': {'PLL-T': [ms - 9 * day, ms - 2 * day], 'F2L-1': [ms - 4 * day, 0]}, 'sessions': [{'id': 'a', 'name': 'Main', 'solves': [[20000 + i * 100, 0, now - (6 - i) * 86400, 'R U'] for i in range(6)]}, {'id': 'b', 'name': 'Comp 1', 'comp': True, 'solves': [[15000, 0, now, 'R U']]}], 'cur': 'a',
+              'prac': {'cross-any': [[4, now - 2 * 86400], [2, now - 2 * 86400], [2.5, now]], 'f2l': [[8, now]]}, 'prefs': {}}}); time.sleep(0.8)
+            tx = lambda s: pg.locator(f'#app3 {s}').inner_text()
+            twins = [k for k in get()['status'] if get()['status'][k] in ('learned', 'mastered')]; check(len(twins) == 4, f'OLL 27 brings its 2-look twin: {twins}')
+            check(tx('#sLearnSum') == '3 learned, 1 mastered', f"twins count once: {tx('#sLearnSum')}")
+            check('went from 3.00 to 2.50' in tx('#sDrillNote'), tx('#sDrillNote')); pg.locator('#app3 #sDrillPick button', has_text='F2L').click(); time.sleep(0.2); check('F2L: 1 solve so far' in tx('#sDrillNote'), tx('#sDrillNote'))
+            # sessions: picking the competition one switches what the page counts, and Solve follows
+            pg.locator('#app3 #stSess').select_option('b'); time.sleep(0.3); check('competition session' in tx('#sTrendNote') and 'in Main' not in tx('#sConsBody'), tx('#sTrendNote'))
+            pg.goto(site.url + '#solve'); time.sleep(0.6); check(pg.locator('#app3 #sSess').input_value() == 'b', 'Solve shows the picked session'); pg.locator('#app3 #sSess').select_option('a')
+            # a new solve shows up when you come back, with no reload
+            set_entry(pg, site.url, 'type'); visible(pg, '#sTypeIn3').fill('1234'); visible(pg, '#sTypeGo').click(); time.sleep(0.5)
+            visible(pg, '.morestats').click(); time.sleep(0.6); check('12.34' in tx('#sPbList') and 'Your last 7 solves in Main' in tx('#sConsBody'), 'the new solve is counted')
+            # a folded section stays folded after a reload
+            pg.locator('#app3 #sCons > summary').click(); time.sleep(0.6); pg.reload(); time.sleep(1.4); is_open = lambda s: pg.locator(f'#app3 {s}').evaluate('e => e.open'); check(not is_open('#sCons') and is_open('#sLearn'), 'folded sections are remembered'); pg.locator('#app3 #sCons > summary').click(); time.sleep(0.5); check(pg.locator('#app3 #sConsBody svg').count() == 1, 'opens again')
+            # a DNF typed without a time can't turn into a 0.00 record
+            for app, k in [('#app3', 'cube-lab-333-v1'), ('#appM', 'cube-lab-more-v1')]:
+                if app == '#appM': open_puzzle(pg, 'm')
+                pg.goto(site.url + '#solve'); time.sleep(0.8); visible(pg, f'{app} .typebox input').fill('dnf'); visible(pg, f'{app} .typebox .btn').click(); time.sleep(0.5)
+                pg.locator(f'{app} [data-spen="0"], {app} [data-mpen="0"]').first.click(); time.sleep(0.6); check('without a time' in pg.locator('.toast').first.inner_text(), 'says why')
+                check('0.00' not in pg.locator(f'{app} {"#mStats" if app == "#appM" else "#sStats"}').inner_text(), 'no 0.00 best')
+            # every width: tabs fit, nothing runs off the side; and both themes draw
+            open_puzzle(pg, '3'); pg.goto(site.url + '#stats')
+            for w in [320, 360, 375, 390, 768, 1280]:
+                pg.set_viewport_size({'width': w, 'height': 844}); time.sleep(0.5); fit = pg.evaluate("() => { const n = document.querySelector('#app3 nav.tabs'); return [n.scrollWidth <= n.clientWidth, document.documentElement.scrollWidth <= innerWidth]; }")
+                check(fit[1] and (fit[0] or w < 360), f'{w}px wide: tabs fit {fit[0]}, page fits {fit[1]}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_onelook_look():
+            """One-look's buttons match the rest of the site on both puzzles, and every step still works."""
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            for pz, st, go, arm, x in [('2', '#olStage', '#olGo', '#olArm', 'olx'), ('3', '#o3Stage', '#o3Go', '#o3Arm', 'o3x')]:
+                open_puzzle(pg, pz); pg.goto(site.url + '#onelook'); time.sleep(0.8); A = f'#app{pz} '
+                def plain(w): check(pg.locator(f'{A}{st} .btn.yellow').count() == 0, f'{pz}x{pz} {w}: no yellow buttons')
+                check(pg.locator(f'{A}{st} .o3intro .o3pic svg').count() == 1, f'{pz}x{pz}: start screen has its picture'); plain('start')
+                pg.keyboard.press('Space'); pg.wait_for_function(f"() => {{ const b = document.querySelector('{A}{arm}'); return b && !b.disabled; }}", timeout=20000); plain('scramble')
+                pg.locator(A + arm).click(); time.sleep(0.4); plain('round'); pg.locator(f'{A}{st} [data-{x}="skip"]').click(); time.sleep(0.3); plain('answer')
+                check('Skipped' in pg.locator(f'{A}{st} .verdict').inner_text(), 'Skip shows the answer'); pg.locator(f'{A}{st} [data-{x}="home"]').click(); time.sleep(0.3); check(pg.locator(f'{A}{st} .o3intro').count() == 1, 'Home goes back')
+                if pz == '2':
+                    pg.locator('#app2 #olSettings > summary').click()
+                    for d, w in [('hard', '20 seconds'), ('mixed', '10 to 20 seconds'), ('full', '15 seconds')]:
+                        pg.locator(f'#app2 [data-od="{d}"]').click(); time.sleep(0.3); check(w in pg.locator('#app2 #olStage').inner_text(), f'{d}: {pg.locator("#app2 #olStage").inner_text()}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_details_known():
+            """A 3x3 Details page names the algs you know by their 3x3 names first (CMLL L 3 is the same alg as OLL 35, Fish salad)."""
+            ctx = r.context(reduced_motion='reduce'); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            def body(three, i='CMLL-L-3'):
+                pg.evaluate("s => CubeLab.restoreBackup({'2': {status: {'CLL-L-3': 'learned'}}, '3': {status: s, prefs: {method: 'roux'}}})", three); time.sleep(0.5)
+                pg.evaluate("() => { location.hash = 'learn'; }"); time.sleep(0.4); pg.evaluate("i => { location.hash = 'case-' + i; }", i); time.sleep(0.6); return pg.locator('#app3 #caseBody').inner_text()
+            t = body({'OLL-35': 'mastered'}); check('Same as Fish salad' in t and t.index('Same as Fish salad') < t.index('Same corners as 2x2 CLL L 3'), f'the OLL you know is named first: {t[:300]}')
+            t = body({}); check('Same as 2x2 CLL L 3' in t and 'Same as Fish salad' not in t, f'only the 2x2 one known: {t[:300]}')
+            t = body({'OLL-35': 'mastered', 'CMLL-L-3': 'mastered'}); check('Same as' not in t and 'Same corners' not in t, f'mastered cases have no hints: {t[:300]}')
+            # what you know doesn't depend on the method, or on which extra sets are on
+            K = lambda prefs: pg.evaluate("p => { CubeLab.restoreBackup({'3': {status: {'OLL-35': 'mastered', 'PLL-T': 'learned', 'COLL-L-1': 'learned', 'CMLL-T-1': 'learned'}, prefs: p}}); return new Promise(r => setTimeout(() => r(AlgParts.known('3').map(e => e.id).filter(i => !i.startsWith('CLL')).sort()), 500)); }", prefs)
+            ks = [K(p) for p in ({'method': 'roux'}, {'method': 'cfop'}, {'method': 'cfop', 'coll': True})]; check(ks[0] == ks[1] == ks[2] and {'OLL-35', 'PLL-T', 'COLL-L-1', 'CMLL-T-1'} <= set(ks[0]), f'known algs change with settings: {ks}')
+            t = body({'OLL-35': 'mastered'}, 'OLL-35'); check('CLL L 3' not in t, f'OLL 35 never calls itself CLL L 3: {t[:300]}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        for name, fn in [('3x3 Details names the algs you know', t_details_known),
+                         ('stats: every number against a separate calculation', t_stats), ('stats: folding, live updates, sessions, drills, algs learned', t_stats_use),
+                         ('One-look buttons match the site and work', t_onelook_look),
+                         ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
                          ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
