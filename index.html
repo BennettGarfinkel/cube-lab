@@ -337,7 +337,10 @@ table.cst td.hot{color:var(--bad);font-weight:600}
 .tsec>summary .tsum{color:var(--muted);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
 .tsec>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);flex:none;transition:transform .15s}
 .tsec[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
-.tsec .tbody{display:flex;flex-direction:column;gap:8px;padding:2px 0 14px}
+.tsec .tbody{display:flex;flex-direction:column;gap:8px;padding:2px 0 14px}.tsec .tbody .tbody{padding:0}.tsec .tbody>select{align-self:flex-start;max-width:100%}
+.pbhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 0 8px}.pbhead[hidden]{display:none}
+.slowrow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:8px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.slowrow>span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}.slowrow b{font-size:14px}.slowrow .mono{flex:none;font-size:14px}.slowrow small{font-size:12px;color:var(--muted)}
 .tkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted)}.tkey span{display:inline-flex;align-items:center;gap:6px}
 .tkey i.sw{width:12px;height:3px;border-radius:2px;display:inline-block}.tkey i.ln{margin-left:0}.tkey i.ln.mst{background:var(--mast)}
 .rscr{overflow-wrap:anywhere;margin:0}.rscr .mono{color:var(--ink)}
@@ -1171,13 +1174,14 @@ window.CubeLabHost = {
   </section>
 
   <section class="view" id="v-stats" hidden>
-    <div class="vhead"><div class="ttl"><h2>Stats</h2><button class="qbtn" data-help="stats" aria-label="How this tab works">?</button></div><select id="stSess" aria-label="Session"></select></div>
+    <div class="vhead"><div class="ttl"><h2>Stats</h2><button class="qbtn" data-help="stats" aria-label="How this tab works">?</button></div><div class="seg sm" id="stType" role="group" aria-label="Which sessions this page counts" hidden></div></div>
     <p class="rec emptynote" id="stNone" hidden></p>
     <div class="panel first" id="sTrend"><span class="label">Your times by day</span>
-      <p class="rec" id="sTrendNote"></p><div class="chartwrap" id="sTrendChart"></div><div class="hist" id="sPbList"></div>
+      <p class="rec" id="sTrendNote"></p><div class="chartwrap" id="sTrendChart"></div><div class="pbhead" id="sPbHead" hidden><span class="label">Each time your best fell</span><div class="seg sm" id="sPbK" role="group" aria-label="Which best to show"></div></div><div class="hist" id="sPbList"></div>
     </div>
     <div class="tsecs">
-    <details class="tsec" id="sCons" hidden><summary><span class="tlabel">Consistency</span><span class="tsum" id="sConsSum"></span></summary><div class="tbody" id="sConsBody"></div></details>
+    <details class="tsec" id="sCons" hidden><summary><span class="tlabel">Consistency</span><span class="tsum" id="sConsSum"></span></summary><div class="tbody"><select id="stSess" aria-label="Session"></select><div class="tbody" id="sConsBody"></div></div></details>
+    <details class="tsec" id="sSlow" hidden><summary><span class="tlabel">Slowest cases</span><span class="tsum" id="sSlowSum"></span></summary><div class="tbody" id="sSlowBody"></div></details>
     <details class="tsec" id="sBreak" hidden><summary><span class="tlabel">Steps over time</span><span class="tsum" id="sBreakSum"></span></summary><div class="tbody"><p class="rec" id="sBreakNote"></p><div class="chartwrap" id="sBreakChart"></div><div class="legend tkey" id="sBreakKey"></div></div></details>
     <details class="tsec" id="sDrill" hidden><summary><span class="tlabel">Drills</span><span class="tsum" id="sDrillSum"></span></summary><div class="tbody"><div class="chips" id="sDrillPick" role="group" aria-label="Which drill"></div><div class="chartwrap" id="sDrillChart"></div><p class="rec" id="sDrillNote"></p></div></details>
     <details class="tsec" id="sLearn" hidden><summary><span class="tlabel">Algs learned</span><span class="tsum" id="sLearnSum"></span></summary><div class="tbody"><div class="chartwrap" id="sLearnChart"></div><div class="legend tkey"><span><i class="ln"></i>Learned</span><span><i class="ln mst"></i>Mastered</span></div><p class="rec" id="sLearnNote"></p></div></details>
@@ -1439,14 +1443,15 @@ window.CubeLabHost = {
   </section>
 
   <section class="view" id="v-stats" hidden>
-    <div class="vhead"><div class="ttl"><h2>Stats</h2><button class="qbtn" data-help="stats" aria-label="How this tab works">?</button></div><select id="stSess" aria-label="Session"></select></div>
+    <div class="vhead"><div class="ttl"><h2>Stats</h2><button class="qbtn" data-help="stats" aria-label="How this tab works">?</button></div><div class="seg sm" id="stType" role="group" aria-label="Which sessions this page counts" hidden></div></div>
     <div class="seg sm" id="stFilt" role="group" aria-label="Which solves the stats count" style="align-self:flex-start" hidden></div>
     <p class="rec emptynote" id="stNone" hidden></p>
     <div class="panel first" id="sTrend"><span class="label">Your times by day</span>
-      <p class="rec" id="sTrendNote"></p><div class="chartwrap" id="sTrendChart"></div><div class="hist" id="sPbList"></div>
+      <p class="rec" id="sTrendNote"></p><div class="chartwrap" id="sTrendChart"></div><div class="pbhead" id="sPbHead" hidden><span class="label">Each time your best fell</span><div class="seg sm" id="sPbK" role="group" aria-label="Which best to show"></div></div><div class="hist" id="sPbList"></div>
     </div>
     <div class="tsecs">
-    <details class="tsec" id="sCons" hidden><summary><span class="tlabel">Consistency</span><span class="tsum" id="sConsSum"></span></summary><div class="tbody" id="sConsBody"></div></details>
+    <details class="tsec" id="sCons" hidden><summary><span class="tlabel">Consistency</span><span class="tsum" id="sConsSum"></span></summary><div class="tbody"><select id="stSess" aria-label="Session"></select><div class="tbody" id="sConsBody"></div></div></details>
+    <details class="tsec" id="sSlow" hidden><summary><span class="tlabel">Slowest cases</span><span class="tsum" id="sSlowSum"></span></summary><div class="tbody" id="sSlowBody"></div></details>
     <details class="tsec" id="sBreak" hidden><summary><span class="tlabel">Steps over time</span><span class="tsum" id="sBreakSum"></span></summary><div class="tbody"><p class="rec" id="sBreakNote"></p><div class="chartwrap" id="sBreakChart"></div><div class="legend tkey" id="sBreakKey"></div></div></details>
     <details class="tsec" id="sDrill" hidden><summary><span class="tlabel">Drills</span><span class="tsum" id="sDrillSum"></span></summary><div class="tbody"><div class="chips" id="sDrillPick" role="group" aria-label="Which drill"></div><div class="chartwrap" id="sDrillChart"></div><p class="rec" id="sDrillNote"></p></div></details>
     <details class="tsec" id="sLearn" hidden><summary><span class="tlabel">Algs learned</span><span class="tsum" id="sLearnSum"></span></summary><div class="tbody"><div class="chartwrap" id="sLearnChart"></div><div class="legend tkey"><span><i class="ln"></i>Learned</span><span><i class="ln mst"></i>Mastered</span></div><p class="rec" id="sLearnNote"></p></div></details>
@@ -1621,6 +1626,7 @@ window.CubeLabHost = {
     <div class="card" id="mLast" hidden></div>
     <div class="panel"><span class="label">Stats</span><div class="sgrid" id="mStats"></div><div class="sgrid mblind" id="mBlind" hidden></div></div>
     <details class="drawer" id="mCons"><summary><span class="dlabel">Consistency</span><span class="dsum" id="mConsSum"></span></summary><div class="dbody" id="mConsBody"></div></details>
+    <details class="drawer" id="mProg" hidden><summary><span class="dlabel">Progress</span><span class="dsum" id="mProgSum"></span></summary><div class="dbody"><p class="rec" id="mProgNote"></p><div class="chartwrap" id="mProgChart"></div><div><div class="pbhead"><span class="label">Each time your best fell</span><div class="seg sm" id="mPbK" role="group" aria-label="Which best to show"></div></div><div class="hist" id="mPbList"></div></div></div></details>
     <div class="panel"><div class="row" style="justify-content:space-between"><span class="label">Solves</span><span class="stats" id="mCount"></span></div><div class="hist" id="mList"></div></div>
   </section>
   <section class="view" id="v-mprefs" hidden>
@@ -2337,6 +2343,45 @@ function makePracCat(X){ const {$, D, save, esc} = X; let all = false, open = -1
   $('#pcList').addEventListener('click', act);
   $('#pcList').addEventListener('keydown', e=>{ if ((e.key==='Enter' || e.key===' ') && e.target.matches('[data-pci]')){ e.preventDefault(); act(e); } });
   return { render, reset(){ open = -1; all = false; } }; }
+// ---- progress over days, shared by every puzzle's stats ----
+const labRoom = l => Math.max(52, Math.ceil(Math.max(0, ...l.map(t=>t.length))*6.7) + 10);
+const dayNum = d => d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate();
+const dl = d => d.toLocaleDateString(undefined, {month:'short', day:'numeric'});
+// Line chart over days. series: {vals (null = no point), color, line, dots, width, tip(k)}. o: {ms, zero, label}
+function drawDays(el, days, series, o){
+  const W = Math.max(280, Math.round(el.clientWidth || 600)), H = o.h || 180, R = 14, T = 12, B = 26; let L = o.ms ? 52 : 36;
+  const all = series.flatMap(sr=>sr.vals).filter(v=>v!==null && isFinite(v));
+  let lo = o.zero ? 0 : Math.min(...all), hi = Math.max(...all);
+  if (o.ms){ if (hi-lo < 500){ lo -= 250; hi += 250; } const pad = (hi-lo)*0.1; lo = o.zero ? 0 : Math.max(0, lo-pad); hi += pad; }
+  else { hi = Math.max(hi, lo + 4); hi += (hi-lo)*0.08; }
+  const n = days.length, x = k => L + (n===1 ? (W-L-R)/2 : k*(W-L-R)/(n-1)), y = v => T + (1-(v-lo)/(hi-lo))*(H-T-B);
+  const step = o.ms ? ([100,200,250,500,1000,2000,5000,10000,20000,30000,60000].find(st=>(hi-lo)/st <= 4) || 120000) : ([1,2,5,10,20,25,50,100,200,500].find(st=>(hi-lo)/st <= 4) || 1000);
+  const fy = o.ms ? fmtTime : v=>String(v);
+  if (o.ms) L = labRoom([Math.floor(hi/step)*step, Math.ceil(lo/step)*step].map(fmtTime));
+  let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}">`;
+  for (let v = Math.ceil(lo/step)*step; v <= hi; v += step) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${fy(v)}</text>`;
+  g += `<text x="${L}" y="${H-6}" font-size="11" fill="var(--muted)">${dl(days[0])}</text>` + (n>1 ? `<text x="${W-R}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--muted)">${dl(days[n-1])}</text>` : '');
+  for (const sr of series){
+    if (sr.line !== false){ let d = '', pen = false; sr.vals.forEach((v,k)=>{ if (v!==null && isFinite(v)){ d += (pen?'L':'M') + x(k).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; } else if (!sr.join) pen = false; });
+      if (d) g += `<path class="draw" pathLength="1" d="${d}" fill="none" stroke="${sr.color}" stroke-width="${sr.width||2}" stroke-linejoin="round" stroke-linecap="round"/>`; }
+    if (sr.dots) sr.vals.forEach((v,k)=>{ if (v!==null && isFinite(v)) g += `<circle class="pop" style="--i:${k}" cx="${x(k).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${sr.r||4}" fill="${sr.color}" stroke="var(--surface)" stroke-width="2">${sr.tip ? `<title>${esc(sr.tip(k))}</title>` : ''}</circle>`; }); }
+  el.innerHTML = g + '</svg>'; }
+// solves (oldest first) grouped by day: the last 30 days with one that counted, each with its best and average
+function byDay(all, val){ const days = new Map(); for (const x of all){ const v = val(x); if (!isFinite(v)) continue; const d = new Date(x[2]*1000), k = dayNum(d); let e = days.get(k); if (!e) days.set(k, e = {d, ok:[], xs:[]}); e.ok.push(v); e.xs.push(x); }
+  const list = [...days.values()].slice(-30); for (const e of list){ e.best = Math.min(...e.ok); e.mean = e.ok.reduce((a,b)=>a+b,0)/e.ok.length; } return list; }
+function drawTrend(el, list){ if (list.length < 2){ el.innerHTML = '<p class="rec">Time solves on two different days and your trend shows here.</p>'; return; }
+  drawDays(el, list.map(e=>e.d), [
+    {vals:list.map(e=>e.mean), color:'var(--ink)'},
+    {vals:list.map(e=>e.best), color:'var(--muted)', line:false, dots:true, tip:k=>`${dl(list[k].d)}: best ${fmtTime(list[k].best)}, average ${fmtTime(list[k].mean)}, ${list[k].ok.length} solve${list[k].ok.length===1?'':'s'}`}],
+    {ms:true, label:'Best single and average for each day you practiced', h:190}); }
+// each time your best single, ao5 or ao12 fell. lists: one per session (an average never spans two), DNFs already left out for practice.
+// An average is dated by its last solve
+const PB_KS = [['s','Single'],['5','Ao5'],['12','Ao12']], pbKind = v => PB_KS.some(([k])=>k===v) ? v : 's';
+function pbRuns(lists, k, val, avgOf){ const pts = [], n = k==='s' ? 1 : +k;
+  for (const so of lists) for (let i=n-1; i<so.length; i++){ const t = so[i][2], v = n===1 ? val(so[i]) : avgOf(so.slice(i+1-n, i+1)); if (t && isFinite(v)) pts.push({t, v}); }
+  pts.sort((a,b)=>a.t-b.t); let pb = null; const out = []; for (const p of pts) if (pb===null || p.v < pb){ out.push({...p, prev:pb}); pb = p.v; } return out; }
+const pbSeg = k => PB_KS.map(([v,l])=>`<button aria-pressed="${v===k}" data-pbk="${v}">${l}</button>`).join('');
+const pbRows = (pbs, k) => pbs.length ? pbs.slice(-6).reverse().map(p=>`<div><span>${new Date(p.t*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</span><span class="mono">${fmtTime(p.v)}${p.prev!==null?` <span class="stats">−${fmtTime(p.prev-p.v)}</span>`:''}</span></div>`).join('') : `<p class="rec">${k==='s' ? 'No finished solves yet.' : `Your first ao${k} needs ${k} solves in one session.`}</p>`;
 // consistency: how spread out a list of times (ms, DNFs already left out, oldest first) is, and a histogram of them
 function consistHTML(v, fmt, W){
   const n = v.length; if (n < 5) return {sum:'', html:'<p class="rec">Time at least 5 solves in this session to see how consistent you are.</p>'};
@@ -2787,7 +2832,6 @@ function makeSV(X){
     $('#sList').innerHTML = rows.join('') + more;
   }
   let chartPts = [];
-  const labRoom = l => Math.max(52, Math.ceil(Math.max(0, ...l.map(t=>t.length))*6.7) + 10);
   function renderChart(){
     const so = shown(), start = Math.max(0, so.length-100), W = Math.max(280, Math.round($('#sChart').clientWidth || 600)), H = 200, R = 12, T = 12, B = 26; let L = 52;
     const pts = []; for (let i=start;i<so.length;i++) pts.push({i, v:val(so[i]), a:aoAt(so,i,5)});
@@ -2873,56 +2917,42 @@ function makeSV(X){
     const vary = cv[C[0]] >= cv[C[1]]*1.15 && cv[C[0]] >= .02 ? `<b>${STEPS[C[0]]}</b> varies the most, usually by about ${Math.round(cv[C[0]]*100)}% of its average.` : 'Your steps are about equally steady.';
     return `<p class="rec stepline">${most} ${vary}</p>`; }
   // ---- progress over time: one point per day you practiced, across every session of this type ----
-  const dayKey = d => d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate();
-  const dl = d => d.toLocaleDateString(undefined, {month:'short', day:'numeric'});
-  // Line chart over days. series: {vals (null = no point), color, line, dots, width, tip(k)}. o: {ms, zero, label}
-  function drawDays(el, days, series, o){
-    const W = Math.max(280, Math.round(el.clientWidth || 600)), H = o.h || 180, R = 14, T = 12, B = 26; let L = o.ms ? 52 : 36;
-    const all = series.flatMap(sr=>sr.vals).filter(v=>v!==null && isFinite(v));
-    let lo = o.zero ? 0 : Math.min(...all), hi = Math.max(...all);
-    if (o.ms){ if (hi-lo < 500){ lo -= 250; hi += 250; } const pad = (hi-lo)*0.1; lo = o.zero ? 0 : Math.max(0, lo-pad); hi += pad; }
-    else { hi = Math.max(hi, lo + 4); hi += (hi-lo)*0.08; }
-    const n = days.length, x = k => L + (n===1 ? (W-L-R)/2 : k*(W-L-R)/(n-1)), y = v => T + (1-(v-lo)/(hi-lo))*(H-T-B);
-    const step = o.ms ? ([100,200,250,500,1000,2000,5000,10000,20000,30000,60000].find(st=>(hi-lo)/st <= 4) || 120000) : ([1,2,5,10,20,25,50,100,200,500].find(st=>(hi-lo)/st <= 4) || 1000);
-    const fy = o.ms ? fmt : v=>String(v);
-    if (o.ms) L = labRoom([Math.floor(hi/step)*step, Math.ceil(lo/step)*step].map(fmt));
-    let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label)}">`;
-    for (let v = Math.ceil(lo/step)*step; v <= hi; v += step) g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="var(--f-mono)">${fy(v)}</text>`;
-    g += `<text x="${L}" y="${H-6}" font-size="11" fill="var(--muted)">${dl(days[0])}</text>` + (n>1 ? `<text x="${W-R}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--muted)">${dl(days[n-1])}</text>` : '');
-    for (const sr of series){
-      if (sr.line !== false){ let d = '', pen = false; sr.vals.forEach((v,k)=>{ if (v!==null && isFinite(v)){ d += (pen?'L':'M') + x(k).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; } else if (!sr.join) pen = false; });
-        if (d) g += `<path class="draw" pathLength="1" d="${d}" fill="none" stroke="${sr.color}" stroke-width="${sr.width||2}" stroke-linejoin="round" stroke-linecap="round"/>`; }
-      if (sr.dots) sr.vals.forEach((v,k)=>{ if (v!==null && isFinite(v)) g += `<circle class="pop" style="--i:${k}" cx="${x(k).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${sr.r||4}" fill="${sr.color}" stroke="var(--surface)" stroke-width="2">${sr.tip ? `<title>${esc(sr.tip(k))}</title>` : ''}</circle>`; }); }
-    el.innerHTML = g + '</svg>'; }
-  function renderTrend(){ if ($('#v-stats').hidden) return; const comp = isComp(), all = [];
-    $('#stSess').innerHTML = sessions().map(s=>`<option value="${s.id}">${esc(s.name)} (${s.comp?'Comp, ':''}${s.solves.length})</option>`).join(''); $('#stSess').value = D.cur;
-    const f = mFilt(), M = aggM(); for (const s of sessions()) if (!!s.comp===comp) for (const x of s.solves) if (x[2] && (f==='all' || mOf(x)===f)) all.push(x);
+  const dayKey = dayNum;
+  function renderTrend(){ if ($('#v-stats').hidden) return; const comp = isComp(), all = [], ss = sessions(), here = ss.filter(s=>!!s.comp===comp);
+    // practice or competition: only shown once you have both
+    { const t = $('#stType'); t.hidden = here.length===ss.length; if (!t.hidden) t.innerHTML = [['p','Practice'],['c','Competition']].map(([v,l])=>`<button aria-pressed="${(v==='c')===comp}" data-sttype="${v}">${l}</button>`).join(''); }
+    $('#stSess').hidden = here.length < 2; $('#stSess').innerHTML = here.map(s=>`<option value="${s.id}">${esc(s.name)} (${s.solves.length})</option>`).join(''); $('#stSess').value = D.cur;
+    const f = mFilt(), M = aggM(); for (const s of here) for (const x of only(s.solves, f)) if (x[2]) all.push(x);
     all.sort((a,b)=>a[2]-b[2]);
-    const days = new Map(); for (const x of all){ const d = new Date(x[2]*1000), k = dayKey(d); let e = days.get(k); if (!e) days.set(k, e = {d, ok:[], best:null, sp:[]});
-      const v = val(x); if (isFinite(v)){ e.ok.push(v); if (e.best===null || v < e.best) e.best = v; if (hasSplits(x) && (!MX || mOf(x)===M)) e.sp.push(stepParts(x).map((v,i)=>skipped(x,i) ? null : v)); } }
-    const list = [...days.values()].filter(e=>e.ok.length).slice(-30); for (const e of list) e.mean = e.ok.reduce((a,b)=>a+b,0)/e.ok.length;
+    const list = byDay(all, val); for (const e of list) e.sp = e.xs.filter(x=>hasSplits(x) && (!MX || mOf(x)===M)).map(x=>stepParts(x).map((v,i)=>skipped(x,i) ? null : v));
     $('#sTrendNote').textContent = `${f==='all' ? 'Every' : `Your ${f==='roux'?'Roux':'CFOP'} solves in every`} ${comp?'competition':'practice'} session on this puzzle. Each dot is a day's best single; the line is that day's average.`;
     // nothing timed yet of this kind: say so instead of an empty chart (drills and algs learned still show)
     $('#sTrend').hidden = !all.length; { const e = $('#stNone'); e.hidden = !!all.length; e.textContent = `No ${f==='roux'?'Roux ':f==='cfop'?'CFOP ':''}${comp?'competition':'practice'} solves yet. Time some on Solve and your progress shows here.`; }
-    let pb = null; const pbs = []; for (const x of all){ const v = val(x); if (isFinite(v) && (pb===null || v < pb)){ pbs.push({t:x[2], v, prev:pb}); pb = v; } }
-    $('#sPbList').innerHTML = pbs.length ? '<span class="label" style="padding:10px 0 6px">Your best single, each time it fell</span>' + pbs.slice(-6).reverse().map(p=>`<div><span>${new Date(p.t*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</span><span class="mono">${fmt(p.v)}${p.prev!==null?` <span class="stats">−${fmt(p.prev-p.v)}</span>`:''}</span></div>`).join('') : '';
-    const el = $('#sTrendChart');
-    if (list.length < 2) el.innerHTML = '<p class="rec">Time solves on two different days and your trend shows here.</p>';
-    else drawDays(el, list.map(e=>e.d), [
-      {vals:list.map(e=>e.mean), color:'var(--ink)'},
-      {vals:list.map(e=>e.best), color:'var(--muted)', line:false, dots:true, tip:k=>`${dl(list[k].d)}: best ${fmt(list[k].best)}, average ${fmt(list[k].mean)}, ${list[k].ok.length} solve${list[k].ok.length===1?'':'s'}`}],
-      {ms:true, label:'Best single and average for each day you practiced', h:190});
-    lastList = list; renderCons(); renderBreak(list); renderDrill(); renderLearned(); }
+    renderPbs(); drawTrend($('#sTrendChart'), list);
+    lastList = list; renderCons(); renderSlow(); renderBreak(list); renderDrill(); renderLearned(); }
+  function renderPbs(){ const k = pbKind(D.prefs.pbK), comp = isComp(), f = mFilt(); $('#sPbHead').hidden = $('#sTrend').hidden; $('#sPbK').innerHTML = pbSeg(k);
+    $('#sPbList').innerHTML = pbRows(pbRuns(sessions().filter(s=>!!s.comp===comp).map(s=>{ const l = only(s.solves, f); return comp ? l : l.filter(x=>x[1]!==2); }), k, val, avgOf), k); }
+  $('#sPbK').addEventListener('click', e=>{ const b = e.target.closest('[data-pbk]'); if (!b) return; D.prefs.pbK = b.dataset.pbk; save(); renderPbs(); });
+  // the other kind of session: opens the one you used last
+  $('#stType').addEventListener('click', e=>{ const b = e.target.closest('[data-sttype]'); if (!b || (b.dataset.sttype==='c')===isComp()) return; const c = b.dataset.sttype==='c', at = s => s.solves.length ? s.solves[s.solves.length-1][2]||0 : -1;
+    const to = sessions().filter(s=>!!s.comp===c).reduce((a,s)=>!a || at(s) >= at(a) ? s : a, null); if (!to) return; sOpen = null; D.cur = to.id; pbNote = ''; save(); render(false); });
+  // slowest cases: how far each case's average is over your usual for its set, times how often it comes up
+  function renderSlow(){ const sec = $('#sSlow'), R = X.slowCases(); sec.hidden = !R; if (!R) return;
+    $('#sSlowSum').textContent = R.length ? R[0].name : 'None stand out'; if (!sec.open) return;
+    $('#sSlowBody').innerHTML = R.length ? `<p class="rec">The cases costing you the most time, from your drill times and how often each one comes up. Tap one to drill it.</p><div>${R.map(c=>`<button type="button" class="slowrow" data-sslow="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${c.odds ? `${esc(c.odds)}, your` : 'Your'} usual ${esc(c.set)} is ${c.usual.toFixed(2)}</small></span><span class="mono">${c.avg.toFixed(2)} <span class="stats">+${(c.avg-c.usual).toFixed(2)}</span></span></button>`).join('')}</div>`
+      : '<p class="rec">No case is much slower than the rest of its set.</p>'; }
+  $('#sSlowBody').addEventListener('click', e=>{ const b = e.target.closest('[data-sslow]'); if (b) X.drillCase(b.dataset.sslow); });
   // the sections below start open; the ones you fold up stay folded, and charts draw only when open
   let lastList = [];
   const shut = () => (typeof D.prefs.stShut==='string' ? D.prefs.stShut : '').split(',').filter(Boolean);
   // consistency: the spread of this session's last 100 solves (DNFs left out), with a histogram
   function renderCons(){ const sec = $('#sCons'), so = shown(), ok = so.slice(-100).filter(x=>x[1]!==2).map(val);
-    sec.hidden = !so.length; if (!so.length) return; const dnf = so.slice(-100).length - ok.length;
+    // an empty session still shows its picker when another one has solves
+    sec.hidden = !so.length && !sessions().some(s=>!!s.comp===isComp() && only(s.solves, mFilt()).length); if (sec.hidden) return; const dnf = so.slice(-100).length - ok.length;
     const r = consistHTML(ok, fmt, $('#sConsBody').clientWidth || ($('#sTrendChart').clientWidth) || 600); $('#sConsSum').textContent = r.sum || `${ok.length} of 5 solves`;
     if (!sec.open) return;
     $('#sConsBody').innerHTML = (ok.length >= 5 ? `<p class="rec">Your last ${ok.length} ${mFilt()==='all' ? '' : mFilt()==='roux' ? 'Roux ' : 'CFOP '}solves in ${esc(cur().name)}${dnf ? `, leaving out ${dnf} DNF${dnf===1?'':'s'}` : ''}.</p>` : '') + r.html; }
-  for (const [id, fn] of [['#sCons', ()=>renderCons()], ['#sBreak', ()=>renderBreak(lastList)], ['#sDrill', ()=>renderDrill()], ['#sLearn', ()=>renderLearned()]]){
+  for (const [id, fn] of [['#sCons', ()=>renderCons()], ['#sSlow', ()=>renderSlow()], ['#sBreak', ()=>renderBreak(lastList)], ['#sDrill', ()=>renderDrill()], ['#sLearn', ()=>renderLearned()]]){
     const el = $(id); el.open = !shut().includes(id.slice(1));
     el.addEventListener('toggle', ()=>{ const k = id.slice(1), l = shut(); if (l.includes(k) === el.open){ D.prefs.stShut = (el.open ? l.filter(x=>x!==k) : l.concat(k)).join(','); save(); } if (el.open && !$('#v-stats').hidden) fn(); }); }
   $('#stSess').addEventListener('change', ()=>{ sOpen = null; D.cur = $('#stSess').value; pbNote = ''; save(); render(false); });
@@ -4928,11 +4958,18 @@ const Viewer = (() => {
   $('#vSolveHere').addEventListener('click', e=>{ const btn=e.currentTarget; if(settingUp) return; playing=false; queue=[]; const go=()=>{ if(busy) return setTimeout(go,30); AutoSolve.run(state.slice(), 'Auto solve', btn); }; go(); });
   return { open: openCase, openRaw, openSolve, close };
 })();
+// for Stats: cases timed 3+ times that are at least 10% (and 0.1s) over your usual for their set, which needs 4 of its cases timed.
+// Ranked by the time they cost you per solve: how far over, times how often the case comes up
+function slowCases(){ const by = {}, seen = new Set(), out = []; for (const c of CASES) if ((D.times[c.id]||[]).length >= 3) (by[c.g] = by[c.g] || []).push({c, a:avg(c.id)});
+  const sets = Object.values(by).filter(l=>l.length >= 4); if (!sets.length) return null;
+  for (const l of sets){ const u = median(l.map(x=>x.a)); for (const {c, a} of l) if (a-u >= .1 && a >= u*1.1){ const o = {p:1/CASES.filter(x=>x.g===c.g).length, text:''}; out.push({id:c.id, name:c.full, set:c.g, avg:a, usual:u, odds:o.text, cost:(a-u)*o.p, key:c.id}); } }
+  return out.sort((x,y)=>y.cost-x.cost).filter(x=>!seen.has(x.key) && seen.add(x.key)).slice(0, 5); }
 // ---------- full solves ----------
 const SPLIT_STEPS = ['First side','Last layer'], SPLIT_SAY = ['the first side','the last layer'];
 const SV = makeSV({pz:'2', sfx:'', document, window, $, D, save, esc, Cube, S0, SPLIT_STEPS, SPLIT_SAY,
   SKIPS:[{name:'LL skip', steps:[1]}], SKIP_HINT:{1:800},
   drillName:k=>{ const m = /^fs-(cn-)?(face|layer)$/.exec(k); return m ? `First ${m[2]}${m[1]?' (any color)':''}` : null; },
+  slowCases, drillCase(id){ drillCase(id); location.hash = '#timer'; },
   get AutoSolve(){ return AutoSolve; }, get netSVG(){ return netSVG; }, get shareSet(){ return shareSet; }, get touchDay(){ return touchDay; }, get GROUPS(){ return GROUPS; }, get CASES(){ return CASES; }, get Toast(){ return Toast; }, get status(){ return status; }, get OL3D(){ return OL3D; }, get wcaScramble(){ return wcaScramble; }, get whenReady(){ return whenReady; }, get rnd(){ return rnd; }, get tState(){ return tState; }});
 
 function leaveRun(keep){ if(keep!=='timer'){ if(tState==='running'){ stopTimer(); if(tState==='stopped') setTState('idle'); } else if(tState!=='idle'){ clearTimeout(tHoldT); setTState('idle'); } } if(keep!=='solve') SV.leave(); }
@@ -5011,8 +5048,9 @@ const HELP = {
     ['Splits',['Set <b>How to record times</b> to <b>Splits</b> in Settings. While the clock runs, tap (or press a key) when the first side is done, then once more when the cube is solved.','<b>Where your time goes</b> then shows how long each part takes on average.']],
     ['Targets and trends',['Set a <b>target time</b> in the Session panel to draw it on the chart and count how many recent solves beat it.','The <b>Stats</b> tab shows your progress by day, how consistent you are, your drills and the algs you\'ve learned.']]]},
   stats:{t:'Stats', s:[
-    ['Your times by day',['One point for each day you practiced, across every session of the same type (practice or competition). Pick a session at the top to switch between them.','Below the chart: each time your best single fell.']],
+    ['Your times by day',['One point for each day you practiced, across every session of the same type (practice or competition). Once you have both, a switch at the top picks which.','Below the chart: each time your best single, ao5 or ao12 fell.']],
     ['Consistency',['How spread out your last 100 solves in the picked session are, DNFs left out. A smaller spread means steadier solves.']],
+    ['Slowest cases',['Cases you drill much slower than the rest of their set, ranked by how far over your usual they are and how often they come up. A case needs 3 times, and its set needs 4 cases timed.']],
     ['Steps over time',['Your average for each step on days you timed solves with Splits.']],
     ['Drills and algs learned',['Daily times for each drill, and how many cases you had learned and mastered by each day.','Tap a heading to fold a section. It stays folded until you open it again.']]]},
   onelook:{t:'One-look drill', s:[
@@ -8341,6 +8379,14 @@ const AutoSolve = (() => {
 
 
 
+// for Stats: cases timed 3+ times that are at least 10% (and 0.1s) over your usual for their set, which needs 4 of its cases timed.
+// Ranked by the time they cost you per solve: how far over, times how often the case comes up
+function slowCases(){ const by = {}, seen = new Set(), out = []; for (const c of CASES) if ((D.times[c.id]||[]).length >= 3) (by[c.g] = by[c.g] || []).push({c, a:avg(c.id)});
+  const sets = Object.values(by).filter(l=>l.length >= 4); if (!sets.length) return null;
+  for (const l of sets){ const u = median(l.map(x=>x.a)); for (const {c, a} of l) if (a-u >= .1 && a >= u*1.1){ const o = slowOdds(c); out.push({id:c.id, name:c.full, set:c.g, avg:a, usual:u, odds:o.text, cost:(a-u)*o.p, key:canon(c)}); } }
+  return out.sort((x,y)=>y.cost-x.cost).filter(x=>!seen.has(x.key) && seen.add(x.key)).slice(0, 5); }
+// a last-layer case by its real odds; the rest count as equally likely in their set, with four F2L pairs a solve
+const slowOdds = c => { const f = freqOf(c); return f ? {p:f.n/f.t, text:`1 in ${f.one} solves`} : {p:(isF2Lg(c) ? 4 : 1)/CASES.filter(x=>x.g===c.g).length, text:''}; };
 // ---------- full solves ----------
 const SPLIT_STEPS = ['Cross','F2L','OLL','PLL'], SPLIT_SAY = ['the cross','F2L','OLL','PLL'];
 const SV = makeSV({pz:'3', sfx:'3', canonId:id=>CANON[id] || id, document, window, $, D, save, esc, Cube, S0, smart:SC, smSteps, keepReplay, readReplay,
@@ -8348,6 +8394,7 @@ const SV = makeSV({pz:'3', sfx:'3', canonId:id=>CANON[id] || id, document, windo
     cfop:{STEPS:SPLIT_STEPS, SAY:SPLIT_SAY, SKIPS:[{name:'OLL skip', steps:[2]}, {name:'PLL skip', steps:[3]}, {name:'LL skip', steps:[2,3]}], SKIP_HINT:{2:1000, 3:1000}},
     roux:{STEPS:['FB','SB','CMLL','LSE'], SAY:['first block','second block','CMLL','LSE'], SKIPS:[{name:'CMLL skip', steps:[2]}], SKIP_HINT:{2:900}}}},
   drillName:k=>{ if (blkDrillName(k)) return blkDrillName(k); if (lseDrillName(k)) return lseDrillName(k); let m = /^cross-(cn-)?(any|\d|x)$/.exec(k); if (m) return m[2]==='x' ? `X-cross${m[1]?' any color':''}` : `Cross${m[2]==='any'?'':' ('+m[2]+' moves)'}${m[1]?' any color':''}`; return k==='f2l' ? 'F2L' : k==='f2lcn' ? 'F2L any color' : null; },
+  slowCases, drillCase(id){ drillCase(id); location.hash = '#timer'; },
   get AutoSolve(){ return AutoSolve; }, get netSVG(){ return netSVG; }, get shareSet(){ return shareSet; }, get touchDay(){ return touchDay; }, get GROUPS(){ return GROUPS; }, get CASES(){ return CASES; }, get Toast(){ return Toast; }, get status(){ return status; }, get Scr(){ return Scr; }, get Viewer(){ return Viewer; }});
 
 function leaveRun(keep){ if(keep!=='timer'){ if(tState==='running'){ stopTimer(); if(tState==='stopped') setTState('idle'); } else if(tState!=='idle'){ clearTimeout(tHoldT); setTState('idle'); } } if(keep!=='solve') SV.leave(); }
@@ -8434,8 +8481,9 @@ const HELP = {
     ['Splits',['Set <b>How to record times</b> to <b>Splits</b> in Settings. While the clock runs, tap (or press a key) as you finish the cross, F2L and OLL, then once more when the cube is solved.','<b>Where your time goes</b> then shows your average for each step.']],
     ['Targets and trends',['Set a <b>target time</b> in the Session panel to draw it on the chart and count how many recent solves beat it.','The <b>Stats</b> tab shows your progress by day, how consistent you are, your drills and the algs you\'ve learned.']]]},
   stats:{t:'Stats', s:[
-    ['Your times by day',['One point for each day you practiced, across every session of the same type (practice or competition). Pick a session at the top to switch between them.','Below the chart: each time your best single fell.']],
+    ['Your times by day',['One point for each day you practiced, across every session of the same type (practice or competition). Once you have both, a switch at the top picks which.','Below the chart: each time your best single, ao5 or ao12 fell.']],
     ['Consistency',['How spread out your last 100 solves in the picked session are, DNFs left out. A smaller spread means steadier solves.']],
+    ['Slowest cases',['Cases you drill much slower than the rest of their set, ranked by how far over your usual they are and how often they come up. A case needs 3 times, and its set needs 4 cases timed.']],
     ['Steps over time',['Your average for each step on days you timed solves with Splits or a smart cube.']],
     ['Drills and algs learned',['Daily times for each drill, and how many cases you had learned and mastered by each day.','Tap a heading to fold a section. It stays folded until you open it again.']]]},
   onelook:{t:'One-look drill', s:[
@@ -9042,7 +9090,7 @@ function renderList(){ const so = cur().solves, c = isComp(), el = $('#mList');
     if (o) rows.push(`<section class="sdet">${penSeg(x, `data-mpi="${i}" data-p`)}<span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${halves(x) ? `<span class="stats">${halves(x)}</span>` : ''}${x[3] ? `<code class="${D.ev==='minx'?'lines':''}">${esc(x[3])}</code><span class="row" style="gap:6px"><button class="linkbtn" data-mredo="${i}">Do it again</button><button class="linkbtn" data-mcopy="${i}">Copy</button><span class="msg smsg" aria-live="polite"></span></span>` : ''}</section>`); }
   const more = so.length > 12 ? (all ? `<button class="linkbtn sall" data-mall="0">Show fewer</button>` : `<button class="linkbtn sall" data-mall="1">Show all ${Math.min(so.length,100)}${so.length>100?' latest':''}</button>`) : '';
   el.innerHTML = rows.join('') + more; }
-function render(showLast){ renderEvents(); renderEntry(); renderSessions(); renderLast(!!showLast); renderStats(); renderCons(); renderList(); if (state==='idle') setS('idle'); }
+function render(showLast){ renderEvents(); renderEntry(); renderSessions(); renderLast(!!showLast); renderStats(); renderCons(); renderProg(); renderList(); if (state==='idle') setS('idle'); }
 // consistency: the spread of this session's last 100 solves (DNFs left out), with a histogram; drawn only while open
 function renderCons(){ const so = cur().solves, ok = so.slice(-100).filter(x=>x[1]!==2).map(val), dnf = so.slice(-100).length - ok.length, box = $('#mCons');
   const r = consistHTML(ok, fmt, $('#mConsBody').clientWidth || 600); $('#mConsSum').textContent = r.sum || 'Needs 5 solves';
@@ -9050,6 +9098,16 @@ function renderCons(){ const so = cur().solves, ok = so.slice(-100).filter(x=>x[
   $('#mConsBody').innerHTML = (ok.length >= 5 ? `<p class="rec">Your last ${ok.length} solves in this session${dnf ? `, leaving out ${dnf} DNF${dnf===1?'':'s'}` : ''}.</p>` : '') + r.html; }
 $('#mCons').addEventListener('toggle', ()=>{ D.prefs.consOpen = $('#mCons').open; save(); if ($('#mCons').open) renderCons(); });
 $('#mCons').open = !!D.prefs.consOpen;
+// progress: every session of this event and type, by day, and each time your best fell; drawn only while open
+function renderProg(){ const box = $('#mProg'), comp = isComp(), ss = evData(D.ev).sessions.filter(s=>!!s.comp===comp), lists = ss.map(s=>comp ? s.solves : s.solves.filter(x=>x[1]!==2));
+  const list = byDay([].concat(...ss.map(s=>s.solves)).filter(x=>x[2]).sort((a,b)=>a[2]-b[2]), val); box.hidden = !list.length; if (!list.length) return;
+  const a = list[0], z = list[list.length-1], d = a.mean - z.mean; $('#mProgSum').textContent = list.length < 2 ? 'Needs a second day' : Math.abs(d) < a.mean*.01 ? 'Average about the same' : `Average ${d > 0 ? 'down' : 'up'} ${fmt(Math.abs(d))}`;
+  if (!box.open) return; const k = pbKind(D.prefs.pbK);
+  $('#mProgNote').textContent = `Every ${comp?'competition':'practice'} session of ${EV[D.ev].name}. Each dot is a day's best single; the line is that day's average.`;
+  drawTrend($('#mProgChart'), list); $('#mPbK').innerHTML = pbSeg(k); $('#mPbList').innerHTML = pbRows(pbRuns(lists, k, val, avgOf), k); }
+$('#mProg').addEventListener('toggle', ()=>{ D.prefs.progOpen = $('#mProg').open; save(); if ($('#mProg').open) renderProg(); });
+$('#mPbK').addEventListener('click', e=>{ const b = e.target.closest('[data-pbk]'); if (!b) return; D.prefs.pbK = b.dataset.pbk; save(); renderProg(); });
+$('#mProg').open = !!D.prefs.progOpen;
 
 // ---- events ----
 box.addEventListener('pointerdown', e=>{ e.preventDefault(); try{ box.setPointerCapture(e.pointerId); }catch(_){} press(); });

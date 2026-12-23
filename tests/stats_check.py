@@ -102,6 +102,19 @@ def trend(sessions, cur, keep=lambda x: True):
     return bool(all_), days if len(days) > 1 else [], pbs[-6:][::-1]
 
 
+def pb_runs(sessions, cur, k, keep=lambda x: True):
+    """Each time the best ao5 or ao12 fell: averages stay inside one session and are dated by their last solve."""
+    comp = bool(next(z for z in sessions if z['id'] == cur).get('comp')); pts = []
+    for z in sessions:
+        if bool(z.get('comp')) != comp: continue
+        so = [x for x in z['solves'] if keep(x) and (comp or x[1] != 2)]
+        pts += [(so[i + k - 1][2], window([val(x) for x in so[i:i + k]], k)) for i in range(len(so) - k + 1)]
+    out, pb = [], None
+    for t, v in sorted((p for p in pts if p[0] and p[1] < INF), key=lambda p: p[0]):
+        if pb is None or v < pb: out.append(f'{nice(day(t))}, {day(t).year}|{fmt(v)}' + (f' −{fmt(pb - v)}' if pb is not None else '')); pb = v
+    return out[-6:][::-1]
+
+
 def make(rnd, n, pz, now, lo=8000, hi=30000, dnf=.08, plus=.06, split=.8, roux=0., skips=.15, days=12):
     """Random solves, oldest first."""
     out = []

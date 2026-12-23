@@ -287,7 +287,7 @@ def main():
             for pz in ['3', '2']:
                 open_puzzle(pg, pz); pg.goto(site.url + '#solve'); time.sleep(1); visible(pg, 'nav.tabs a[href="#stats"]').click(); time.sleep(1)
                 check(pg.evaluate("[...document.querySelectorAll('#v-stats')].find(x => x.offsetParent).querySelectorAll('details.tsec[open]:not([hidden])').length") == 4, 'every section starts open')
-                sums = pg.evaluate("[...[...document.querySelectorAll('#v-stats')].find(x => x.offsetParent).querySelectorAll('.tsum')].map(e => e.textContent)")
+                sums = pg.evaluate("[...[...document.querySelectorAll('#v-stats')].find(x => x.offsetParent).querySelectorAll('.tsec:not([hidden]) .tsum')].map(e => e.textContent)")
                 check(all(sums), f'folded sections show a summary: {sums}')
                 st = pg.evaluate("""() => { const d = [...document.querySelectorAll('#v-stats')].find(x => x.offsetParent);
                   return Object.fromEntries(['#sTrendChart', '#sBreak', '#sDrill', '#sLearn'].map(s => { const e = d.querySelector(s); return [s, !e.hidden && !!e.querySelector('svg')]; })); }""")
@@ -1640,7 +1640,11 @@ def main():
                 check(got['ok'] and not got['clip'] and not got['wide'], f"{what}: Stats page: clean {got['ok']}, labels cut off {got['clip']}, too wide {got['wide']}")
                 check(got['shown'] == has and bool(got['none']) != has, f"{what}: empty message {got['none']}")
                 if has: check((got['days'], got['pbs']) == (days, pbs), f"{what}: by day\n page {got['days']} {got['pbs']}\n want {days} {pbs}")
-                check(got['cons'] == (None if not here else cs[0] if cs else []), f"{what}: consistency page {got['cons']} want {cs}")
+                for k in (5, 12):
+                    if not has: break
+                    pb = pg.evaluate("k => { const A = document.getElementById('app' + CubeLab.current); A.querySelector(`#sPbK [data-pbk=\"${k}\"]`).click(); return [...A.querySelectorAll('#sPbList > div')].map(d => [...d.children].map(e => e.textContent.replace(/\\s+/g, ' ').trim()).join('|')); }", k); check(pb == SC.pb_runs(sessions, cur, k, keep), f"{what}: ao{k} bests\n page {pb}\n want {SC.pb_runs(sessions, cur, k, keep)}")
+                kind = bool(next(z for z in sessions if z['id'] == cur).get('comp')); some = any(keep(x) for z in sessions if bool(z.get('comp')) == kind for x in z['solves'])
+                check(got['cons'] == (None if not some else cs[0] if cs else []), f"{what}: consistency page {got['cons']} want {cs}")
                 if cs: check(f'last {cs[1]} ' in got['consT'] and (f'leaving out {cs[2]} DNF' in got['consT']) == (cs[2] > 0), f"{what}: {got['consT']}")
                 done += 1
             X = lambda ms, p=0, ago=0, *rest: [ms, p, now - ago, "R U", *rest]
@@ -1672,8 +1676,12 @@ def main():
                 for i, n in enumerate([0, 1, 4, 5, 12, 55, 130]):
                     lo, hi = ((30000, 400000) if ev in ('444', '555', '666', '777', 'minx', '333bf', '444bf') else (2000, 20000)); bl = ev.endswith('bf'); s_ = ses(SC.make(rnd, n, 'm', now, lo, hi, dnf=.5 if bl else .08), SC.make(rnd, 9, 'm', now, lo, hi), comp=(0,) if i % 2 else ())
                     if bl: s_ = [{**z, 'solves': [x + [x[0] // 30 * 10] if j % 3 else x for j, x in enumerate(z['solves'])]} for z in s_]
-                    pg.evaluate("d => CubeLab.restoreBackup({m: d})", {'ev': ev, 'events': {ev: {'sessions': s_, 'cur': 's0'}}, 'prefs': {'blind': True}}); pg.evaluate("() => { document.querySelector('#appM #mCons').open = true; }"); time.sleep(0.08)
+                    pg.evaluate("d => CubeLab.restoreBackup({m: d})", {'ev': ev, 'events': {ev: {'sessions': s_, 'cur': 's0'}}, 'prefs': {'blind': True}}); pg.evaluate("() => { document.querySelector('#appM #mCons').open = true; document.querySelector('#appM #mProg').open = true; }"); time.sleep(0.08)
                     got = pg.evaluate(READ); want = SC.grid(s_, 's0', bl); cs = SC.spread(s_[0]['solves']); check(got['ok'] and got['rows'] == want, f"More {ev}, {n} solves\n page {got['rows']}\n want {want}"); check(got['cons'] == (cs[0] if cs else []), f"More {ev}, {n} solves: consistency {got['cons']}, want {cs}")
+                    has, days, pbs = SC.trend(s_, 's0'); some = any(x[1] != 2 for z in s_ if bool(z.get('comp')) == bool(i % 2) for x in z['solves'])
+                    pr = pg.evaluate("() => { const A = document.querySelector('#appM'), t = e => e.textContent.replace(/\\s+/g, ' ').trim(), o = {hidden: A.querySelector('#mProg').hidden, days: [...A.querySelectorAll('#mProgChart title')].map(t)}; for (const k of ['5', '12', 's']){ A.querySelector(`#mPbK [data-pbk=\"${k}\"]`)?.click(); o[k] = [...A.querySelectorAll('#mPbList > div')].map(d => [...d.children].map(t).join('|')); } return o; }")
+                    check(pr['hidden'] == (not some), f'More {ev}, {n} solves: Progress hidden {pr["hidden"]}')
+                    if some: check((pr['days'], pr['s'], pr['5'], pr['12']) == (days, pbs, SC.pb_runs(s_, 's0', 5), SC.pb_runs(s_, 's0', 12)), f"More {ev}, {n} solves: progress\n page {pr}\n want {days} {pbs}")
                     if bl and n:
                         ok = [x for x in s_[0]['solves'] if x[1] != 2]; sp = [x for x in ok if len(x) > 4]; mean = lambda l: SC.fmt(sum(l) / len(l)) if l else SC.DASH
                         w = f"Success rate{len(ok)} of {n} ({int(100 * len(ok) / n + .5)}%)Average success{mean([SC.val(x) for x in ok])}" + (f"Average memo{mean([x[4] for x in sp])}Average solving{mean([x[0] - x[4] for x in sp])}" if sp else ''); check(got['blind'] == w, f"More {ev}: {got['blind']} want {w}")
@@ -1694,11 +1702,18 @@ def main():
             check(tx('#sLearnSum') == '3 learned, 1 mastered', f"twins count once: {tx('#sLearnSum')}")
             check('went from 3.00 to 2.50' in tx('#sDrillNote'), tx('#sDrillNote')); pg.locator('#app3 #sDrillPick button', has_text='F2L').click(); time.sleep(0.2); check('F2L: 1 solve so far' in tx('#sDrillNote'), tx('#sDrillNote'))
             # sessions: picking the competition one switches what the page counts, and Solve follows
-            pg.locator('#app3 #stSess').select_option('b'); time.sleep(0.3); check('competition session' in tx('#sTrendNote') and 'in Main' not in tx('#sConsBody'), tx('#sTrendNote'))
+            check(pg.locator('#app3 #stSess').is_hidden(), 'one session of a kind needs no picker'); pg.locator('#app3 #stType [data-sttype="c"]').click(); time.sleep(0.3); check('competition session' in tx('#sTrendNote') and 'in Main' not in tx('#sConsBody'), tx('#sTrendNote'))
             pg.goto(site.url + '#solve'); time.sleep(0.6); check(pg.locator('#app3 #sSess').input_value() == 'b', 'Solve shows the picked session'); pg.locator('#app3 #sSess').select_option('a')
             # a new solve shows up when you come back, with no reload
             set_entry(pg, site.url, 'type'); visible(pg, '#sTypeIn3').fill('1234'); visible(pg, '#sTypeGo').click(); time.sleep(0.5)
             visible(pg, '.morestats').click(); time.sleep(0.6); check('12.34' in tx('#sPbList') and 'Your last 7 solves in Main' in tx('#sConsBody'), 'the new solve is counted')
+            # slowest cases: over your usual for the set, ranked by that times how often the case comes up; tapping one drills it
+            check(pg.locator('#app3 #sSlow').is_hidden(), 'no slowest cases without drill times')
+            T = lambda v, n=3: [v] * n
+            pg.evaluate('d => CubeLab.restoreBackup(d)', {'3': {**get(), 'times': {'PLL-T': T(2), 'PLL-H': T(3), 'PLL-Ua': T(1), 'PLL-Ub': T(1), 'PLL-Y': T(1), 'PLL-Z': T(1), 'PLL-Ga': T(9, 2), 'OLL-1': T(9), 'OLL-2': T(1)}}}); time.sleep(0.6)
+            rows = pg.evaluate("[...document.querySelectorAll('#app3 .slowrow')].map(e => e.innerText.replace(/\\s+/g, ' ').trim())")
+            check(len(rows) == 2 and rows[0].startswith('T perm 1 in 18 solves') and '+1.00' in rows[0] and rows[1].startswith('H perm 1 in 72 solves'), f'slowest cases: {rows}')
+            pg.locator('#app3 .slowrow').first.click(); time.sleep(0.8); check(pg.url.endswith('#timer') and 'T perm' in pg.locator('#app3 #v-timer').inner_text(), 'tapping one opens its drill'); pg.goto(site.url + '#stats'); time.sleep(0.6)
             # a folded section stays folded after a reload
             pg.locator('#app3 #sCons > summary').click(); time.sleep(0.6); pg.reload(); time.sleep(1.4); is_open = lambda s: pg.locator(f'#app3 {s}').evaluate('e => e.open'); check(not is_open('#sCons') and is_open('#sLearn'), 'folded sections are remembered'); pg.locator('#app3 #sCons > summary').click(); time.sleep(0.5); check(pg.locator('#app3 #sConsBody svg').count() == 1, 'opens again')
             # a DNF typed without a time can't turn into a 0.00 record
