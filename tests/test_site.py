@@ -1879,6 +1879,25 @@ def main():
             open_puzzle(pg, '3'); pg.evaluate("() => { const b = document.querySelector('#app3 #vTabs'); return b.hidden; }")
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_method_words():
+            # nothing on 3x3 talks about the other method: help, Settings, and which solver and drill it picks
+            cf = r'CFOP|\bOLL\b|\bPLL\b|F2L|\b[Cc]ross\b|2-look|ZBLL|COLL|Winter|Lookahead</b>'; rx = r'Roux|CMLL|\bLSE\b|\bblock\b|\bFB\b|\bSB\b|EOLR'
+            ctx, pg = seeded(r, site); open_puzzle(pg, '3')
+            pg.goto(site.url + '#timer'); time.sleep(0.6)
+            for m, bad in (('roux', cf), ('cfop', rx)):
+                pg.goto(site.url + '#prefs'); time.sleep(0.6); visible(pg, f'[data-gm="{m}"]').click(); time.sleep(0.5)
+                note = pg.evaluate("[...document.querySelectorAll('#app3 #pasteNote, #app3 #gCNNote')].map(e => e.textContent)")
+                check(len(note) == 2 and all(note) and not any(re.search(bad, x) for x in note), f'{m}: Settings should describe the method in use: {note}')
+                for k in ('learn', 'cards', 'timer', 'solve', 'stats', 'onelook', 'improve'):
+                    pg.evaluate("k => document.querySelector(`#app3 [data-help=\"${k}\"]`).click()", k)
+                    h = pg.evaluate("document.querySelector('#app3 #hBody').innerHTML"); check(len(h) > 300 and '[[' not in h and '||' not in h and '<li></li>' not in h and '<ul></ul>' not in h, f'{m} {k}: help should read cleanly')
+                    hits = [re.sub('<[^>]+>', '', x)[:90] for x in re.findall(r'<li>.*?</li>|<h3>.*?</h3>', h) if re.search(bad, x)]
+                    check(not hits, f'{m} {k}: help talks about the other method: {hits}'); pg.keyboard.press('Escape'); time.sleep(0.3)
+                # Stats opens on a drill from this method; the others stay a tap away
+                pg.evaluate("""() => CubeLab.restoreBackup({'3': {...JSON.parse(localStorage.getItem('cube-lab-333-v1')), prac: {f2l: [[9, 1790000000, "R U R'", '', 'D', '']], fb: [[8, 1780000000, "R U R'", '', 'D', '']]}}})""")
+                pg.goto(site.url + '#stats'); time.sleep(0.9)
+                sel = pg.evaluate("(document.querySelector('#app3 #sDrillPick [aria-pressed=true]') || {}).textContent"); check(sel == ('First block' if m == 'roux' else 'F2L'), f'{m}: Stats opened on {sel}')
+
         def t_motion():
             """Closing, folding and redrawing are animated; Animations off turns all of it off, and nothing gets stuck."""
             ctx, pg = seeded(r, site); open_puzzle(pg, '3')
@@ -1895,7 +1914,7 @@ def main():
             pg.locator('#app3 #v-solve [data-help]').first.click(); pg.keyboard.press('Escape'); check(pg.locator('#app3 #helpSheet').is_hidden(), 'help closes at once')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
-        for name, fn in [('3D viewer: tabs, Play in reach, Details button', t_viewer), ('animations: folding, closing, redraws, and off', t_motion),
+        for name, fn in [('3D viewer: tabs, Play in reach, Details button', t_viewer), ('animations: folding, closing, redraws, and off', t_motion), ('settings and help follow the 3x3 method', t_method_words),
                          ('Alg hints setting', t_hints_setting),
                          ('one button style on every tab, puzzle and theme', t_buttons),
                          ('almost a whole alg you know, in every set', t_near),
