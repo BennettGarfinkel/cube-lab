@@ -1,7 +1,7 @@
 {
   "name": "Cube Lab",
   "short_name": "Cube Lab",
-  "description": "A 2x2 and 3x3 trainer: learn algorithms, drill cases, and time full solves.",
+  "description": "A trainer for the 2x2, 3x3 and every other puzzle: learn algorithms, drill cases, and time full solves.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

@@ -112,6 +112,8 @@ class Runner:
     def context(self, **kw):
         ctx = self.browser.new_context(**{'viewport': {'width': 390, 'height': 844}, **kw})
         ctx.errors = []
+        # as someone who has been here before: no puzzle picker or opening animation over the page (t_welcome tests those)
+        ctx.add_init_script("try { localStorage.setItem('cube-lab-welcome', '1'); sessionStorage.setItem('cube-lab-open', '1'); } catch (e) {}")
         return ctx
 
     def page(self, ctx, url):
@@ -929,6 +931,39 @@ def main():
                 visible(pg, a + '[data-tk="atk"]').click(); time.sleep(0.5); check(not pg.locator(a + '#tPrevWrap').is_visible(), 'not during an attack'); visible(pg, a + '[data-tk="scr"]').click(); time.sleep(0.3)
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_welcome():
+            """The puzzle picker on a first visit and from the logo, and the opening animation."""
+            def fresh(before='', **kw):
+                c = r.browser.new_context(**{'viewport': {'width': 390, 'height': 844}, **kw}); c.errors = []
+                if before: c.add_init_script(before)
+                p = c.new_page(); p.on('pageerror', lambda e: c.errors.append(str(e))); p.on('console', lambda m: m.type == 'error' and 'Content Security Policy' in m.text and c.errors.append(m.text)); return c, p
+            up = lambda p: p.locator('#welcome:not([hidden])').count() == 1
+            # first visit: animation, then the picker. Leaving without picking brings it back; picking doesn't
+            c, p = fresh(); p.goto(site.url); check(p.locator('#splash').count() == 1, 'the animation plays'); p.wait_for_function("() => !document.querySelector('#splash')", timeout=15000); check(up(p), 'the picker opens on a first visit'); check(p.locator('#welcome [data-wp]').count() == 14 and p.locator('#welcome .wtile svg').count() == 14, 'every puzzle has a picture')
+            p.keyboard.press('Escape'); check(up(p), 'a first visit picks one'); p.reload(); time.sleep(1.5); check(p.locator('#splash').count() == 0 and up(p), 'still there after a reload, with no second animation')
+            p.locator('[data-wp="minx"]').click(); time.sleep(0.5); check(not up(p) and p.locator('#mEv [data-mev="minx"]').get_attribute('aria-pressed') == 'true' and p.evaluate("location.hash") == '#learn' and p.locator('#appM #lpSets .case').count() > 0, 'Megaminx opens on Learn')
+            p.reload(); time.sleep(1.5); check(not up(p) and p.locator('#appM').is_visible() and p.locator('#mEv [data-mev="minx"]').get_attribute('aria-pressed') == 'true', 'the next visit opens on the last puzzle')
+            # the logo opens it from any puzzle, the current one is marked, and every tile goes to its puzzle
+            for pid in ['2', '3', '333oh', '444', '555', '666', '777', 'pyram', 'minx', 'skewb', 'sq1', 'fto', 'clock', 'rmini']:
+                visible(p, '[data-home]').click(); time.sleep(0.15); p.locator(f'[data-wp="{pid}"]').click(); time.sleep(0.35); got = p.evaluate("CubeLab.where()"); check(got == pid and not up(p), f'{pid} opened {got}'); visible(p, '[data-home]').click(); time.sleep(0.1)
+                check(p.locator('#welcome [aria-current]').get_attribute('data-wp') == pid, f'{pid} is marked'); p.keyboard.press('Escape'); time.sleep(0.1); check(not up(p), 'Escape closes it')
+            # from Settings or a case page, picking a puzzle leaves them
+            for h, pid, on in (('#prefs', '444', '#appM #lpSets'), ('#case-444-ooll-1', '2', '#app2 #learnSets'), ('#prefs', '2', '#app2 #learnSets')): p.goto(site.url + h); time.sleep(0.5); visible(p, '[data-home]').click(); time.sleep(0.1); p.locator(f'[data-wp="{pid}"]').click(); time.sleep(0.6); check(p.locator(on).is_visible(), f'{pid} from {h}')
+            # keys and taps behind it do nothing
+            visible(p, '[data-home]').click(); p.locator('[data-wp="3"]').click(); time.sleep(0.4); p.goto(site.url + '#solve'); time.sleep(2); visible(p, '[data-home]').click(); time.sleep(0.2); p.keyboard.down('Space'); time.sleep(0.8); p.keyboard.up('Space'); time.sleep(0.3); check(up(p) and not p.evaluate("document.body.classList.contains('focus')"), 'Space starts no timer behind it')
+            p.keyboard.press('Tab'); check(p.evaluate("!!document.activeElement.closest('#welcome')"), 'Tab stays in it'); p.locator('[data-wx]').click(); time.sleep(0.3); check(p.evaluate("location.hash") == '#solve' and p.evaluate("document.body.style.overflow") == '', 'closing changes nothing'); p.keyboard.down('Space'); time.sleep(0.8); p.keyboard.up('Space'); time.sleep(0.3); check(p.evaluate("document.body.classList.contains('focus')"), 'and the timer works again')
+            check(not c.errors, f'page errors: {c.errors}'); c.close()
+            # someone with progress never sees the picker by itself; a tap skips the animation; it lands on the header's logo
+            c, p = fresh("if (!localStorage.getItem('cube-lab-333-v1')) { localStorage.setItem('cube-lab-333-v1', JSON.stringify({status:{'PLL-T':'learned'}})); localStorage.setItem('cube-lab-puzzle', '3'); }"); p.goto(site.url); check(p.locator('#splash .spc i').count() == 9, 'the 3x3 logo'); p.wait_for_function("() => !document.querySelector('#splash')", timeout=15000); check(not up(p) and p.evaluate("getComputedStyle(document.querySelector('#app3 .mark')).visibility") == 'visible', 'straight to the app, logo back'); check(not c.errors, f'{c.errors}'); c.close()
+            c, p = fresh(); p.goto(site.url); p.evaluate("document.querySelector('#splash') && document.querySelector('#splash').dispatchEvent(new PointerEvent('pointerdown', {bubbles:true}))"); time.sleep(0.5); check(p.locator('#splash').count() == 0, 'a tap skips it'); c.close()
+            # none with Animations off or reduced motion, and a link to a case goes to the case
+            c, p = fresh(reduced_motion='reduce'); p.goto(site.url); check(p.locator('#splash').count() == 0, 'reduced motion'); time.sleep(1); check(up(p), 'the picker still opens'); c.close()
+            c, p = fresh("localStorage.setItem('cll-lab-v1', JSON.stringify({status:{}, prefs:{anim:false}}))"); p.goto(site.url); check(p.locator('#splash').count() == 0, 'Animations off'); c.close()
+            c, p = fresh(); p.goto(site.url + '#case-CLL-Sune-1'); p.wait_for_function("() => !document.querySelector('#splash')", timeout=15000); check(not up(p), 'a case link opens the case'); c.close()
+            # small and wide screens
+            for w, h in ((320, 568), (1280, 800)):
+                c, p = fresh(viewport={'width': w, 'height': h}); p.goto(site.url); time.sleep(2.5); check(p.evaluate("(() => { const e = document.querySelector('#welcome'); return e.scrollWidth <= e.clientWidth && [...e.querySelectorAll('.wtile span')].every(x => x.scrollWidth <= x.parentNode.clientWidth); })()"), f'fits {w} wide'); c.close()
+
         def t_relays():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate; go = lambda h: (J("h => { location.hash = h; }", h), time.sleep(0.35))
             go('#learn'); visible(pg, '#mEv [data-mev="rmini"]').click(); time.sleep(0.5)
@@ -1141,7 +1176,7 @@ def main():
             check(pg.locator('#appM .timer.running').count() == 0, 'letting go afterwards does not start a solve')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
             # the header fits on a 320px phone
-            c2 = r.browser.new_context(viewport={'width': 320, 'height': 640}); c2.errors = []; p2 = r.page(c2, site.url)
+            c2 = r.context(viewport={'width': 320, 'height': 640}); p2 = r.page(c2, site.url)
             for pz in ['2', '3', 'm']:
                 open_puzzle(p2, pz)
                 w = p2.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]")
@@ -2372,7 +2407,7 @@ def main():
                          ('start learning opens the case, suggestions animate', t_start_learning),
                          ('drill sets: on the page, equal turns, started ZBLLs', t_drill_sets),
                          ('More sets: every alg, auto solves and step drills', t_more_sets), ('More pages: Learn, guides, 3D, Cards, Drill, case pages, backup', t_more_pages),
-                         ('relays: Mini Guildford, splits, build your own, saves', t_relays), ('builds on what you know on every other puzzle', t_builds_more), ('Net, 3D and speeds match on every puzzle', t_views_match), ('More matches the 2x2 and 3x3: Drill, Cards, Solve, Stats', t_more_parity)]
+                         ('relays: Mini Guildford, splits, build your own, saves', t_relays), ('builds on what you know on every other puzzle', t_builds_more), ('Net, 3D and speeds match on every puzzle', t_views_match), ('welcome: puzzle picker and opening animation', t_welcome), ('More matches the 2x2 and 3x3: Drill, Cards, Solve, Stats', t_more_parity)]
         for name, fn in pick_shard([t for t in tests if not os.environ.get('ONLY') or os.environ['ONLY'] in t[0]], os.environ.get('SHARD')): r.run(name, fn)
         r.browser.close()
     site.close()
