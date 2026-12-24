@@ -840,9 +840,42 @@ def main():
         def t_more_sets():
             out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_more.js'), '6'], capture_output=True, text=True, check=True).stdout)
             check(not out['bad'], f"More sets, solvers or drills: {out['bad'][:8]}")
-            check(out['counts'] == {'333oh': 120, '444': 109, '555': 128, '666': 134, '777': 114, 'pyram': 39, 'skewb': 103, 'sq1': 595, 'minx': 455, 'fto': 315}, f"More set sizes: {out['counts']}")
+            check(out['counts'] == {'333oh': 120, '444': 136, '555': 128, '666': 134, '777': 114, 'pyram': 50, 'skewb': 277, 'sq1': 654, 'minx': 455, 'fto': 315}, f"More set sizes: {out['counts']}")
             t = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_turns.js')], capture_output=True, text=True, check=True).stdout.strip().split('\n')[-1]); check(t['n'] > 25 and not t['bad'], f'3D turns that do not line up: {t}')
             most = {'444': 190, '555': 270, '666': 520, '777': 780, 'pyram': 18, 'skewb': 22, 'sq1': 30, 'minx': 200, 'fto': 60}; check(all(out['moves'][k] <= v for k, v in most.items()), f"More auto solves got long: {out['moves']}")
+
+        def t_more_parity():
+            """More's tabs work the way the 2x2's and 3x3's do."""
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate; go = lambda h: (J("h => { location.hash = h; }", h), time.sleep(0.4)); data = lambda: J("JSON.parse(localStorage.getItem('cube-lab-more-v1'))")
+            hold = lambda: (pg.keyboard.down('Space'), time.sleep(0.4), pg.keyboard.up('Space'), time.sleep(0.4), pg.keyboard.press('Space'), time.sleep(0.5))
+            for ev in ['333oh', '444', '777', 'pyram', 'skewb', 'minx', 'sq1', 'fto']:
+                go('#learn'); visible(pg, f'#mEv [data-mev="{ev}"]').click(); time.sleep(0.3)
+                n = J("() => [...document.querySelectorAll('#lpGroups [data-lg]')].map(b => b.dataset.lg).map(g => { document.querySelector(`#lpGroups [data-lg=\"${g}\"]`).click(); const t = +document.querySelector(`#lpGroups [data-lg=\"${g}\"] span`).textContent.split('/')[1].split(' ')[0]; return [t, document.querySelectorAll('#lpSets .case').length]; })"); check(all(a == b for a, b in n), f'{ev}: every case shows without a button {n}')
+                check(J("!document.querySelector('[data-lmore]') && !/lowcubes/i.test(document.body.innerHTML)"), 'no show more, no outside links')
+                go('#timer'); ready = lambda: pg.wait_for_function("() => document.querySelector('#ldScr .mv') || document.querySelector('#ldHold .atklist')", timeout=30000); ready()
+                check(pg.locator('#ldNext').inner_text() == 'New scramble' and pg.locator('#ldLabel').text_content() == 'Scramble', f'{ev} drill words')
+                J("document.querySelector('#ldPrevWrap').open = true"); visible(pg, '#ldPrevView [data-pv="3d"]').click(); pg.wait_for_function("() => document.querySelector('#ldPrev canvas.m3d')", timeout=15000); visible(pg, '#ldPrevView [data-pv="net"]').click(); check(pg.locator('#ldPrev svg.mnet').count() == 1, f'{ev} drill net'); J("document.querySelector('#ldPrevWrap').open = false")
+                visible(pg, '[data-ltk="alg"]').click(); ready(); time.sleep(0.2); check(pg.locator('#ldNext').inner_text() == 'New case' and pg.locator('#ldHold code').count() == 1, f'{ev} alg only shows the alg')
+                visible(pg, '[data-ltk="atk"]').click(); time.sleep(0.3); check(pg.locator('#ldHold .atklist code').count() > 0, f'{ev} attack lists algs'); visible(pg, '[data-ltk="scr"]').click(); time.sleep(0.2)
+            # the scramble really is the case: solving with the listed alg works
+            bad = J("""async () => { const I = CubeLab.lab.info, out = []; for (const [ev, set] of [['444','b4ll'],['444','opa4'],['minx','moll'],['skewb','seg2'],['pyram','l3c'],['sq1','sep']]) for (let i=0;i<MORE_SETS[set].length;i+=9){ const c = MORE_SETS[set][i], s = I.start(ev, set, c[2]); for (const a of c.slice(2)) if (I.solves(ev, set, s, a) === null) out.push(set + c[0]); } return out; }"""); check(not bad, f'cases: {bad}')
+            # penalties, deleting, sorting and one case at a time
+            visible(pg, '#mEv [data-mev="pyram"]').click(); go('#timer'); pg.wait_for_function("() => document.querySelector('#ldScr .mv')"); hold(); d = data(); k = list(d['times'])[0]; check(len(d['times'][k]) == 1 and d['cstat'][k]['n'] == 1, 'a drill time is saved')
+            visible(pg, '#ldResult [data-lrpen="2"]').click(); d = data(); check(not d['times'].get(k) and d['cstat'][k]['d'] == 1, 'DNF takes the time out and counts'); visible(pg, '#ldResult [data-lrpen="0"]').click(); check(len(data()['times'][k]) == 1, 'and back')
+            visible(pg, '#ldTable [data-lsort="best"]').click(); check(pg.locator('#ldTable th[aria-sort="descending"]').count() == 1, 'columns sort'); visible(pg, '#ldTable tr[data-lrow]').click(); time.sleep(0.3); check(pg.locator('#ldFocus').is_visible(), 'a row drills that case'); visible(pg, '#ldFocusOff').click()
+            visible(pg, '#ldHist [data-lrdel]').click(); check(not data()['times'].get(k), 'a recent solve can be deleted')
+            visible(pg, '#ldOpts summary').click(); visible(pg, '[data-ltm="daily"]').click(); time.sleep(0.3); check('Daily' in pg.locator('#ldOptSum').text_content() and '0 of 5' in pg.locator('#ldOptSum').text_content(), 'daily list ' + pg.locator('#ldOptSum').text_content()); hold(); check('1 of 5' in pg.locator('#ldOptSum').text_content(), 'daily counts'); visible(pg, '[data-ltm="weak"]').click()
+            visible(pg, '[data-ltk="atk"]').click(); time.sleep(0.3); pg.keyboard.down('Space'); time.sleep(0.4); pg.keyboard.up('Space'); time.sleep(0.3); check(J("document.body.classList.contains('atkrun')") and pg.locator('#ldHold .atklist').is_visible(), 'the list stays up during an attack'); pg.keyboard.press('Space'); time.sleep(0.4); check(len(data()['prac']['pyram-atk']) == 1 and 'attack' in pg.locator('#ldResult').inner_text(), 'attack saves'); visible(pg, '[data-ltk="scr"]').click()
+            # timed cards
+            go('#cards'); visible(pg, '[data-lm="timed"]').click(); visible(pg, '[data-larm]').click(); time.sleep(0.3); check(pg.locator('#lcClock').is_visible(), 'the clock runs'); pg.keyboard.press('Space'); time.sleep(0.2); visible(pg, '[data-lgot="1"]').click(); check(len(data()['recog']) == 1, 'recognition is saved')
+            # Solve: type, name, target, chart, rounds, share, and Stats
+            go('#solve'); pg.wait_for_function("() => document.querySelector('#mScr .mv')"); hold(); time.sleep(0.4); hold(); check(pg.locator('#mChart circle').count() == 2, 'times chart'); visible(pg, '#mSettings summary').click()
+            pg.fill('#mGoalIn', '1000'); visible(pg, '#mGoalSave').click(); check('target' in pg.locator('#mChart').inner_html(), 'target line'); visible(pg, '#mRenameBtn').click(); pg.fill('#mRenameIn', '<b>Evening'); visible(pg, '#mRenameSave').click(); check(data()['events']['pyram']['sessions'][0]['name'] == '<b>Evening' and pg.locator('#mNameNow b').count() == 0, 'rename')
+            visible(pg, '#mShare').click(); pg.wait_for_function("() => document.querySelector('#mShareImg').src.startsWith('data:image/png')"); visible(pg, '#mShareClose').click()
+            go('#stats'); check(pg.locator('#mPbList div').count() >= 1 and pg.locator('#mCons').is_visible(), 'bests and consistency'); go('#solve'); visible(pg, '#mType [data-mtype="c"]').click(); check(data()['events']['pyram']['sessions'][0].get('comp') is True and pg.locator('#mRounds').is_visible(), 'competition rounds')
+            pg.reload(); time.sleep(1); check(list(data()['prefs']['goals'].values()) == [10000] and len(data()['recog']) == 1, 'all kept after a reload')
+            # the 3x3's scrambled cube has the same Net and 3D switch
+            open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.5); J("[...document.querySelectorAll('#sPrevWrap')].find(x => x.offsetParent).open = true"); visible(pg, '#sPrevView [data-pv="3d"]').click(); time.sleep(1.5); check(pg.locator('#app3 #sPrev canvas').count() == 1, '3x3 solve in 3D'); visible(pg, '#sPrevView [data-pv="net"]').click()
 
         def t_relays():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate; go = lambda h: (J("h => { location.hash = h; }", h), time.sleep(0.35))
@@ -895,10 +928,10 @@ def main():
                 check(pg.locator('#lpStart .grow:visible').count() >= 2, f'{ev}: someone new sees the start card')
                 for g in J("[...document.querySelectorAll('#lpGroups [data-lg]')].map(b => b.dataset.lg)"):
                     J("g => document.querySelector(`#lpGroups [data-lg=\"${g}\"]`).click()", g); time.sleep(0.08)
-                    n = J("() => { const c = [...document.querySelectorAll('#lpSets .case')]; return [c.length, c.filter(x => !x.querySelector('svg.lpic path')).length]; }"); check(n[0] and not n[1], f'{ev} {g}: cards and pictures {n}')
+                    n = J("() => { const c = [...document.querySelectorAll('#lpSets .case')]; return [c.length, c.filter(x => !x.querySelector('svg.lpic :is(path, rect, polygon)')).length]; }"); check(n[0] and not n[1], f'{ev} {g}: cards and pictures {n}')
                 visible(pg, '#v-mlearn .gbtn').click(); time.sleep(0.15); ks = J("[...document.querySelectorAll('#mhBody [data-mhelp]')].map(b => b.dataset.mhelp)"); check(len(ks) >= 2, f'{ev}: guides')
                 for k in ks:
-                    visible(pg, f'#mhBody [data-mhelp="{k}"]').click(); time.sleep(0.1); check(J("[...document.querySelectorAll('#mhBody figure')].every(f => f.querySelector('path'))"), f'{ev} {k}: every figure draws'); visible(pg, '#mhBody [data-mhelp="guides"]').click(); time.sleep(0.1)
+                    visible(pg, f'#mhBody [data-mhelp="{k}"]').click(); time.sleep(0.1); check(J("[...document.querySelectorAll('#mhBody figure')].every(f => f.querySelector('path, rect, polygon'))"), f'{ev} {k}: every figure draws'); visible(pg, '#mhBody [data-mhelp="guides"]').click(); time.sleep(0.1)
                 pg.keyboard.press('Escape'); time.sleep(0.3); go('#solve'); pg.wait_for_function("() => document.querySelector('#mScr .mv')", timeout=30000); visible(pg, '#mAuto').click()
                 pg.wait_for_function("() => !document.querySelector('#mvSheet').hidden", timeout=90000); check(J("document.querySelector('#mvSheet').dataset.solved") == '1', f'{ev}: auto solve should end solved')
                 visible(pg, '#mvFwd').click(); pg.wait_for_function("() => document.querySelectorAll('#mvToks .done').length > 0 || document.querySelectorAll('#mvSteps .done').length > 0", timeout=8000); pg.keyboard.press('Escape'); time.sleep(0.3)
@@ -1433,7 +1466,7 @@ def main():
             data = lambda: json.loads(pg.evaluate("localStorage.getItem('cube-lab-more-v1')"))
             check(pg.locator('#appM [data-mev$="bf"]').count() == 0, 'blind is off by default')
             pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '#mInsp').check(); visible(pg, '#mBld').check(); visible(pg, '#mSetDone').click(); time.sleep(0.8)
-            check(pg.locator('#mTitle').inner_text() == '3x3 Blind' and pg.locator('#appM [data-mev$="bf"]').count() == 2, 'turning it on adds both and opens 3x3 Blind')
+            check(pg.locator('#mEv [aria-pressed="true"]').inner_text() == '3x3 Blind' and pg.locator('#appM [data-mev$="bf"]').count() == 2, 'turning it on adds both and opens 3x3 Blind')
             # every scramble applies, and the orientations cover all 24 ways to hold the cube
             res = pg.evaluate("""() => [3, 4].map(n => { const m = MoreEngine.cube(n, true), len = n===3 ? 25 : 40, ends = new Set(); let bad = 0;
               for (let i=0;i<400;i++){ const t = m.scramble().split(' '); if (t.length < len || t.length > len+2 || t.some(x => !m.parse(x))) bad++; ends.add(t.slice(len).join(' ')); } MoreEngine.applyTwisty(m, m.scramble()); return [bad, ends.size]; })""")
@@ -1466,7 +1499,7 @@ def main():
             check(d3['prefs'].get('blind') is True and d3['events']['333bf']['sessions'][-1]['solves'] == so, 'csTimer import brings blind back and turns it on'); c3.close()
             # off hides them and keeps the solves
             pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '#mBld').uncheck(); visible(pg, '#mSetDone').click(); time.sleep(0.5)
-            check(pg.locator('#appM [data-mev$="bf"]').count() == 0 and pg.locator('#mTitle').inner_text() == '4x4' and pg.locator('#mBlind').is_hidden() and len(data()['events']['333bf']['sessions'][0]['solves']) == 3, 'turning it off hides blind and keeps the solves')
+            check(pg.locator('#appM [data-mev$="bf"]').count() == 0 and pg.locator('#mEv [aria-pressed="true"]').inner_text() == '4x4' and pg.locator('#mBlind').is_hidden() and len(data()['events']['333bf']['sessions'][0]['solves']) == 3, 'turning it off hides blind and keeps the solves')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_start_learning():
@@ -1576,7 +1609,7 @@ def main():
             check('m' in parts, f'More part should parse: {parts}')
             open_puzzle(pg, 'm'); time.sleep(0.6)
             check(pg.evaluate('window.__x') is None, 'nothing from the backup ran')
-            check(pg.locator('#appM img').count() == 0, 'no markup from the backup reached the page')
+            check(pg.locator('#appM img:not(#mShareImg)').count() == 0, 'no markup from the backup reached the page')
             d = json.loads(pg.evaluate("localStorage.getItem('cube-lab-more-v1')"))
             ss = d['events']['444']['sessions']
             check([x['id'] for x in ss] == ['ok1'], f'the session with a bad id is dropped: {[x["id"] for x in ss]}')
@@ -1997,15 +2030,16 @@ def main():
                 for k in masks: one('3', ses([X(20000 + j * 130, 0, 20 - j, [2000 + j * 40, 11000, 15000 + j * 9], k, *(['r'] if meth == 'roux' else [])) for j in range(8)]), 's0', f'3x3 {meth}, skip {k} on every solve', None, meth)
             check(not ctx.errors, f'page errors: {ctx.errors}')
             # More: every event, blind included
-            open_puzzle(pg, 'm'); go('#solve'); evs = ['444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', '333oh', 'fto', '333bf', '444bf']
+            open_puzzle(pg, 'm'); go('#stats'); evs = ['444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', '333oh', 'fto', '333bf', '444bf']
             for ev in evs:
                 for i, n in enumerate([0, 1, 4, 5, 12, 55, 130]):
                     lo, hi = ((30000, 400000) if ev in ('444', '555', '666', '777', 'minx', '333bf', '444bf') else (2000, 20000)); bl = ev.endswith('bf'); s_ = ses(SC.make(rnd, n, 'm', now, lo, hi, dnf=.5 if bl else .08), SC.make(rnd, 9, 'm', now, lo, hi), comp=(0,) if i % 2 else ())
                     if bl: s_ = [{**z, 'solves': [x + [x[0] // 30 * 10] if j % 3 else x for j, x in enumerate(z['solves'])]} for z in s_]
-                    pg.evaluate("d => CubeLab.restoreBackup({m: d})", {'ev': ev, 'events': {ev: {'sessions': s_, 'cur': 's0'}}, 'prefs': {'blind': True}}); pg.evaluate("() => { document.querySelector('#appM #mCons').open = true; document.querySelector('#appM #mProg').open = true; }"); time.sleep(0.08)
-                    got = pg.evaluate(READ); want = SC.grid(s_, 's0', bl); cs = SC.spread(s_[0]['solves']); check(got['ok'] and got['rows'] == want, f"More {ev}, {n} solves\n page {got['rows']}\n want {want}"); check(got['cons'] == (cs[0] if cs else []), f"More {ev}, {n} solves: consistency {got['cons']}, want {cs}")
+                    pg.evaluate("d => CubeLab.restoreBackup({m: d})", {'ev': ev, 'events': {ev: {'sessions': s_, 'cur': 's0'}}, 'prefs': {'blind': True}}); pg.evaluate("() => { document.querySelector('#appM #mCons').open = true; }"); time.sleep(0.08)
+                    got = pg.evaluate(READ); want = SC.grid(s_, 's0', bl); cs = SC.spread(s_[0]['solves'] or s_[1]['solves']);   # an empty session shows the next one with solves
+                    check(got['ok'] and got['rows'] == want, f"More {ev}, {n} solves\n page {got['rows']}\n want {want}"); check(got['cons'] == (cs[0] if cs else []), f"More {ev}, {n} solves: consistency {got['cons']}, want {cs}")
                     has, days, pbs = SC.trend(s_, 's0'); some = any(x[1] != 2 for z in s_ if bool(z.get('comp')) == bool(i % 2) for x in z['solves'])
-                    pr = pg.evaluate("() => { const A = document.querySelector('#appM'), t = e => e.textContent.replace(/\\s+/g, ' ').trim(), o = {hidden: A.querySelector('#mProg').hidden, days: [...A.querySelectorAll('#mProgChart title')].map(t)}; for (const k of ['5', '12', 's']){ A.querySelector(`#mPbK [data-pbk=\"${k}\"]`)?.click(); o[k] = [...A.querySelectorAll('#mPbList > div')].map(d => [...d.children].map(t).join('|')); } return o; }")
+                    pr = pg.evaluate("() => { const A = document.querySelector('#appM'), t = e => e.textContent.replace(/\\s+/g, ' ').trim(), o = {hidden: A.querySelector('#lsTrend').hidden, days: [...A.querySelectorAll('#lsChart title')].map(t)}; for (const k of ['5', '12', 's']){ A.querySelector(`#mPbK [data-pbk=\"${k}\"]`)?.click(); o[k] = [...A.querySelectorAll('#mPbList > div')].map(d => [...d.children].map(t).join('|')); } return o; }")
                     check(pr['hidden'] == (not some), f'More {ev}, {n} solves: Progress hidden {pr["hidden"]}')
                     if some: check((pr['days'], pr['s'], pr['5'], pr['12']) == (days, pbs, SC.pb_runs(s_, 's0', 5), SC.pb_runs(s_, 's0', 12)), f"More {ev}, {n} solves: progress\n page {pr}\n want {days} {pbs}")
                     if bl and n:
@@ -2286,7 +2320,7 @@ def main():
                          ('start learning opens the case, suggestions animate', t_start_learning),
                          ('drill sets: on the page, equal turns, started ZBLLs', t_drill_sets),
                          ('More sets: every alg, auto solves and step drills', t_more_sets), ('More pages: Learn, guides, 3D, Cards, Drill, case pages, backup', t_more_pages),
-                         ('relays: Mini Guildford, splits, build your own, saves', t_relays)]
+                         ('relays: Mini Guildford, splits, build your own, saves', t_relays), ('More matches the 2x2 and 3x3: Drill, Cards, Solve, Stats', t_more_parity)]
         for name, fn in pick_shard([t for t in tests if not os.environ.get('ONLY') or os.environ['ONLY'] in t[0]], os.environ.get('SHARD')): r.run(name, fn)
         r.browser.close()
     site.close()
