@@ -845,6 +845,7 @@ def main():
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_more_sets():
+            out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_walk.js'), '4'], capture_output=True, text=True, check=True).stdout); check(not out['bad'] and out['steps'] > 300, f'worked examples: {out}')
             out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_more.js'), '6'], capture_output=True, text=True, check=True).stdout)
             check(not out['bad'], f"More sets, solvers or drills: {out['bad'][:8]}")
             check(out['counts'] == {'333oh': 120, '444': 136, '555': 128, '666': 134, '777': 114, 'pyram': 50, 'skewb': 277, 'sq1': 654, 'minx': 455, 'fto': 315}, f"More set sizes: {out['counts']}")
@@ -1128,6 +1129,17 @@ def main():
             p2.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {'pyram-l4e-1':'learned', 'x<img>':'learned', 'fto-fll-9':7}; d.times = {'pyram-l4e-1':'no'}; d.prac = [1]; d.custom = {'pyram-l4e-2':'<img src=x onerror=alert(1)>'}; d.notes = {'pyram-l4e-2':'<b>hi</b>'}; localStorage.setItem(k, JSON.stringify(d)); }", K); p2.reload(); time.sleep(1.2)
             p2.goto(site.url + '#case-pyram-l4e-2'); open_puzzle(p2, 'm'); p2.goto(site.url + '#case-pyram-l4e-2'); time.sleep(0.4); check(p2.locator('#lkBody b:has-text("hi")').count() == 0 and p2.evaluate("document.querySelector('#lkNote').value") == '<b>hi</b>', 'notes stay text')
             e = json.loads(p2.evaluate("k => { document.querySelector('#lkBody [data-mst]').click(); return localStorage.getItem(k); }", K)); check('x<img>' not in e['status'] and 'custom' not in e, 'only known cases and real algs get through'); check(not c2.errors, f'page errors: {c2.errors}'); c2.close()
+            # every guide with an example builds one, plays a step with its reason under the moves, and closing it comes back to the guide
+            for ev in ['333oh', '444', '777', 'pyram', 'skewb', 'sq1', 'minx', 'fto']:
+                pick(pg, ev); go('#learn'); visible(pg, '#appM .gbtn').click(); time.sleep(0.2); gs = J("[...document.querySelectorAll('#mhBody [data-mhelp^=\"g-\"]')].map(b => b.dataset.mhelp)"); seen = 0
+                for g in gs:
+                    visible(pg, f'#mhBody [data-mhelp="{g}"]').click(); time.sleep(0.15)
+                    if pg.locator('#mhEx').count():
+                        pg.wait_for_selector('#mhEx [data-lex]', timeout=90000); seen += 1; n = pg.locator('#mhEx [data-lex]').count(); check(n == (5 if g == 'g-cen' and ev in ('444', '777') else 1), f'{ev} {g}: {n} parts'); pg.locator('#mhEx [data-lex]').last.click(); time.sleep(0.5)
+                        t = visible(pg, '#mvNow').inner_text(); check('Step 1 of' in t and len(t) > 60, f'{ev} {g}: {t}'); visible(pg, '#mvStep').click(); time.sleep(0.3); pg.locator('#mvClose').click(); time.sleep(0.4); check(pg.locator('#mhSheet').is_visible() and pg.locator('#mhEx [data-lex]').count() == n, f'{ev} {g}: back in the guide')
+                    visible(pg, '#mhBody [data-mhelp="guides"]').click(); time.sleep(0.15)
+                check(seen > 0, f'{ev} has examples'); visible(pg, '#mhClose').click(); time.sleep(0.3)
+            open_puzzle(pg, '2'); go('#learn'); visible(pg, '#app2 [data-help="guides"]').click(); visible(pg, '#app2 [data-help="first"]').click(); time.sleep(0.2); visible(pg, '#app2 [data-gex="1"]').click(); time.sleep(0.6); check('Step 1 of 3' in visible(pg, '#app2 #vNow').inner_text(), 'the 2x2 example says why'); visible(pg, '#app2 #vClose').click(); time.sleep(0.4); check(pg.locator('#app2 #helpSheet').is_visible(), 'back in the 2x2 guide'); visible(pg, '#app2 #hClose').click(); time.sleep(0.3); pick(pg, 'pyram')
             go('#learn'); check(pg.locator('.pz, #mEv').count() == 0, 'the logo is the only switch')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 

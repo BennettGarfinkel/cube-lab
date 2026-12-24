@@ -608,6 +608,10 @@ details.sdrop[open]>*:not(summary){margin-top:10px}
 .gex{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .gex code{font-family:var(--f-mono);font-size:14px;word-spacing:3px;color:var(--ink)}
 .vstep .why{font-size:13px;color:var(--muted);line-height:1.4}
+/* the step you're on, with its reason, stays right under the moves; the list below is for jumping around */
+.vnow{border:1px solid var(--accent);box-shadow:inset 0 0 0 1px var(--accent);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.45}.vnow[hidden]{display:none}.vnow b{font-weight:700}.vnow .stats{font-size:12px}
+.vnow:not([hidden])~.vsteps .why{display:none}
+@media (max-width:640px) and (max-height:900px){.sheet:has(.vnow:not([hidden])) .stage3d{max-width:250px}}
 #helpSheet .inner{max-width:480px}
 /* performance + touch */
 .dgroup[hidden]{display:none}
@@ -1415,6 +1419,7 @@ window.CubeLabHost = {
       <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="60">Pro (~13 turns/sec)</option></select>
     </div>
     <div class="toks" id="vToks"></div>
+    <div class="vnow" id="vNow" hidden></div>
     <p class="stats" id="vNote"></p>
     <div class="vsteps" id="vSteps" hidden></div>
     <div class="setuprow"><span class="rec setup">Setup from solved: <code id="vSetup"></code></span><button class="btn alt sm" id="vSetupBtn">Set up from solved</button></div>
@@ -1707,6 +1712,7 @@ window.CubeLabHost = {
       <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro (~12 turns/sec)</option></select>
     </div>
     <div class="toks" id="vToks"></div>
+    <div class="vnow" id="vNow" hidden></div>
     <p class="stats" id="vNote"></p>
     <div class="vsteps" id="vSteps" hidden></div>
     <div class="setuprow"><span class="rec setup">Setup from solved: <code id="vSetup"></code></span><button class="btn alt sm" id="vSetupBtn">Set up from solved</button></div>
@@ -1748,6 +1754,7 @@ window.CubeLabHost = {
       <select id="mvSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro (~12 turns/sec)</option></select>
     </div>
     <div class="toks" id="mvToks"></div>
+    <div class="vnow" id="mvNow" hidden></div>
     <p class="stats" id="mvNote"></p>
     <div class="vsteps" id="mvSteps" hidden></div>
     <div class="setuprow" id="mvSetupRow"><span class="rec setup">Setup from solved: <code id="mvSetup"></code></span><button class="btn alt sm" id="mvSetupBtn">Set up from solved</button></div>
@@ -2540,7 +2547,10 @@ const CubeLab = (() => {
   window.addEventListener('pointerup', () => { if (eat) eat = Math.min(eat, Date.now() + 150); }, true);
   window.addEventListener('pointercancel', () => { if (eat) eat = Math.min(eat, Date.now() + 150); }, true);
   window.addEventListener('click', e => { if (eat && Date.now() < eat){ e.stopPropagation(); e.preventDefault(); } }, true);
-  return { go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
+  // the step an example or solve is on, and why it's done that way
+  const escN = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
+  const stepNow = (steps, k, off) => { const s = steps && steps[k]; return !s || !s.why || off ? '' : `<span class="stats">Step ${k+1} of ${steps.length}</span><b>${escN(s.label || s.k)}</b><span>${escN(s.why)}</span>`; };
+  return { stepNow, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
 })();
 
 // ---------- full solves: one timer, stats and sessions for both puzzles; each puzzle hands in what differs ----------
@@ -5273,15 +5283,15 @@ const Viewer = (() => {
   if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);
   $('#vSpeed').addEventListener('change', ()=>{ D.prefs.vSpeed = $('#vSpeed').value; save(); });
   function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos]; queue.push([t,speed(),()=>{pos++;}]); run(); }
-  function renderSteps(){ const o=opts[curIdx], el=$('#vSteps'); if(!o || !o.steps || !o.steps.length){ el.hidden=true; return; } el.hidden=false; let k=0;
+  function renderSteps(){ const o=opts[curIdx], el=$('#vSteps'); if(!o || !o.steps || !o.steps.length){ el.hidden=true; $('#vNow').hidden=true; return; } el.hidden=false; let k=0;
     el.innerHTML = o.steps.map((st,si)=>{ const a=k, b=k+st.n; k=b; const cls = off ? '' : pos>=b ? 'done' : pos>=a ? 'cur' : '';
-      return `<div class="vstep ${cls}" data-step="${si}" role="button" tabindex="0" aria-label="Go to ${esc(st.label)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(st.label)}</b><span class="stats">${st.cnt ? st.cnt+' move'+(st.cnt>1?'s':'') : 'rotation'}</span></div><code>${esc(st.moves)}</code></div>`; }).join(''); }
+      return `<div class="vstep ${cls}" data-step="${si}" role="button" tabindex="0" aria-label="Go to ${esc(st.label)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(st.label)}</b><span class="stats">${st.cnt ? st.cnt+' move'+(st.cnt>1?'s':'') : 'rotation'}</span></div><code>${esc(st.moves)}</code>${st.why?`<span class="why">${esc(st.why)}</span>`:''}</div>`; }).join(''); { let e=0, w=o.steps.length-1; for (let i=0;i<o.steps.length;i++){ e+=o.steps[i].n; if (pos<e){ w=i; break; } } const h=CubeLab.stepNow(o.steps, w, off), n=$('#vNow'); n.hidden=!h; if (n.innerHTML!==h) n.innerHTML=h; } }
   function renderToks(){ renderSteps();
     $('#vToks').innerHTML = toks.map((t,i)=>`<span class="${i<pos?'done':''} ${i===pos&&!off?'cur':''}">${t}</span>`).join('');
     $('#vPlay').textContent = playing ? 'Pause' : (pos>=toks.length&&!off ? 'Replay' : 'Play');
     $('#vBack').disabled = off>0 || pos===0; $('#vFwd').disabled = off>0 || pos>=toks.length;
     $('#vSetupBtn').disabled = settingUp; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
-    $('#vNote').textContent = off ? `You've made ${off} move${off>1?'s':''} of your own. Reset to go back to the algorithm.` : (pos>=toks.length ? (opts[curIdx] && opts[curIdx].steps ? 'Solved.' : 'Solved (up to a final U or D turn).') : '');
+    $('#vNote').textContent = off ? `You've made ${off} move${off>1?'s':''} of your own. Reset to go back to the algorithm.` : (pos>=toks.length ? (opts[curIdx] && opts[curIdx].steps ? opts[curIdx].end || 'Solved.' : 'Solved (up to a final U or D turn).') : '');
   }
 
   // auto solve: Play step plays one step and stops; tapping a step jumps the cube to where it starts
@@ -5291,7 +5301,7 @@ const Viewer = (() => {
   renderToks = function(){ _renderToks(); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
     b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
     if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all';
-    if (!playing && !off && pos > 0 && pos < toks.length){ const st = opts[curIdx].steps[ends.findIndex(e => e > pos)]; if (st) $('#vNote').textContent = `Next: ${st.label}. Play step plays just that.`; } };
+    if (!playing && !off && pos > 0 && pos < toks.length){ const st = opts[curIdx].steps[ends.findIndex(e => e > pos)]; if (st && !st.why) $('#vNote').textContent = `Next: ${st.label}. Play step plays just that.`; } };
   function jumpStep(i){ const ends = stepEnds(); if (!ends || !ok || settingUp) return; const a = i ? ends[i-1] : 0; playing = false; stopAt = null; queue = [];
     const go = () => { if (busy) return setTimeout(go, 30); state = a ? Cube.apply(base, toks.slice(0, a).join(' ')) : base.slice(); pos = a; off = 0; if (inited) paint(); renderToks(); }; go(); }
   function load(i){ const o=opts[i]; base=o.state.slice(); state=base.slice(); toks=Cube.fmt(Cube.parse(o.alg)).split(' ').filter(Boolean); pos=0; off=0; playing=false; queue=[]; settingUp=false;
@@ -5328,10 +5338,11 @@ const Viewer = (() => {
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
     if (curCase){ const o=opts[curIdx], me = o.li===mi && (o.li>=0 || !!D.custom[curCase.id]); $('#vMine').hidden = me; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
   function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.li===mineIdx(c) && (o.li>=0 || D.custom[c.id]))) : l.findIndex(o=>o.li===idx); show(c.name, c.g, l, i<0?0:i); }
-  function openSolve(title, group, st, steps){ curCase=null; nextHint = 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
-    show(title, group, [{src:'Auto solve', alg: steps.map(x=>x.moves).join(' '), state: st.slice(), li:0, setup:'', steps}], 0); }
+  let after = null;   // where closing goes back to (a guide)
+  function openSolve(title, group, st, steps, hint, more){ curCase=null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
+    show(title, group, [{src:'Auto solve', alg: steps.map(x=>x.moves).join(' '), state: st.slice(), li:0, setup:'', steps, end:more && more.end}], 0); after = more && more.then || null; }
   function openRaw(o){ curCase=null; nextHint = 'Drag to look around.'; $('#vNotes').innerHTML=''; $('#vSpot').hidden=true; show(o.title, o.group, [{src:'Algorithm', alg:o.alg, state:o.state, li:0}], 0); }
-  function close(){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); CubeLab.sheetOut($('#sheet')); document.body.style.overflow=''; }
+  function close(){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); CubeLab.sheetOut($('#sheet')); document.body.style.overflow=''; const t = after; after = null; if (t) t(); }
   $('#vClose').addEventListener('click', close);
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });
   $('#vAlgSel').addEventListener('click', e=>{ const b=e.target.closest('[data-ai]'); if(!b) return; curIdx=+b.dataset.ai; renderOpts(); load(curIdx); });
@@ -5423,14 +5434,32 @@ $('#gEntry').addEventListener('click', e=>{ const b=e.target.closest('[data-en]'
 $('#setDone').addEventListener('click', ()=>{ location.hash = '#' + (lastTab || 'learn'); });
 // ---------- per-tab help ----------
 // ---- guides: the card for new cubers on Learn, and the Guides menu ----
-const guideList = () => [{t:'What the letters mean', sub:"R, U', F2 and the rest", done:!!D.prefs.gLetters, attr:'data-help="moves"'}, {t:'How to get faster', sub:'A practice plan and tips', attr:'data-help="improve"'}];
+const guideList = () => [{t:'What the letters mean', sub:"R, U', F2 and the rest", done:!!D.prefs.gLetters, attr:'data-help="moves"'}, {t:'How to do the first side', sub:'One layer, corner by corner', attr:'data-help="first"'}, {t:'How to get faster', sub:'A practice plan and tips', attr:'data-help="improve"'}];
 // the card shows until you finish it, tap I know this, learn a case or time 10 solves
 function startOn2(){ return !D.prefs.gStart && !CASES.some(c=>isOn(status(c.id))) && (D.sessions||[]).reduce((n, s)=>n+s.solves.length, 0) < 10; }
 function renderStart(){ const el = $('#startCard'), on = startOn2(); el.hidden = !on; if (on) el.innerHTML = startHTML('New to 2x2?', [guideList()[0], {t:'Learn Ortega', sub:'12 algs, the quickest way to start', attr:'data-gfirst="Ortega"'}]); }
 const START_KEY = () => 'gStart', readGuide = k => { if (k==='moves' && !D.prefs.gLetters){ D.prefs.gLetters = true; shareSet('gLetters'); } renderStart(); };
+// worked examples of the first side: [what, moves, why]. Checked in tests/check_guides.js. Hold: yellow on top, green in front
+const GUIDE_EX2 = [
+  {name:'Three easy corners', scr:"R' F2 R2 U R2 U' R2 F'", end:'The first layer is done.', steps:[
+    ['White-green-orange corner', "R", "The white-red-blue corner is already at the bottom back left, so build around it: whatever you add has to match it. This corner is at the bottom back right, one turn away. R brings it to the front with white facing down."],
+    ['White-blue-orange corner', "R' U R", "It's at the top back left, and its spot is at the bottom back right. R' lifts that spot to the top, and takes the corner you just solved to the back for a moment. U moves the new corner into the lifted spot. R brings both down together. Without the U in between, you'd only undo the R'."],
+    ['White-red-green corner', "F U F'", "The last one is at the top front left, right above its spot, but white faces the front, so it can't just go down. F lifts the empty spot to the top and moves this corner to the right. U puts it into the lifted spot, now with white facing left. F' brings it down with white on the bottom, and the solved corner beside it comes back too."]]},
+  {name:'A corner that starts on the bottom', scr:"U2 F' U2 R' F U2 R' F'", end:'The first layer is done.', steps:[
+    ['White-blue-orange corner', "F' R'", "White-red-blue is already home. This corner is on the bottom at the front left, but white faces the front. F' moves it to the right side, still with white in front. R' takes it to the back and puts white on the bottom. Only one corner is solved so far, and neither turn touches it."],
+    ['White-green-orange corner', "R U' R'", "It's at the top front left, with white facing left. Its spot is at the bottom front right. R lifts the spot up, U' moves the corner into it, and R' brings it down. When white faces the side, this lift, turn, lower move is all you need."],
+    ['White-red-green corner', "F U' F'", "It's at the top back left. The same move from the front: F lifts the empty spot, U' brings the corner around into it, and F' lowers it. F also moves the finished corner next to it, and F' puts that one back."]]}];
+const firstHTML = () => `<p>Build one white side on the bottom first. White goes down so the pieces you still need stay in view.</p>
+  <section><h3>What to aim for</h3><ul><li><b>A layer:</b> four white stickers on the bottom, and the colors around the sides match too. You need this for CLL.</li><li><b>A face:</b> only the white side has to be done. The sides don't have to match, so it takes fewer turns. Ortega and EG start from here.</li></ul></section>
+  <section><h3>One corner at a time</h3><ul><li><b>Pick any white corner</b> and put white on the bottom. A 2x2 has no middle pieces, so the first corner decides where every color goes.</li><li><b>Next corner:</b> it has to share a side color with the one beside it. If the bottom is white but the sides don't match, the corner is in the wrong spot.</li><li><b>On top, white facing the side:</b> lift its spot, turn the corner into it, and lower it. On the right that is <b>R U R'</b> or <b>R U' R'</b>.</li><li><b>On top, white facing up:</b> do <b>R U2 R'</b> above its spot to tip white onto the side, then put it in.</li><li><b>On the bottom, but twisted:</b> take it out with <b>R U R'</b>, then put it in the right way.</li></ul></section>
+  <section><h3>Why lift, turn, lower works</h3><ul><li>The lift brings the empty spot up to the top layer. It also moves a finished corner out of place.</li><li>The turn swaps your corner into the spot. If you skipped it, the lower would just undo the lift.</li><li>The lower brings the new corner down and puts the finished one back.</li></ul></section>
+  <section><h3>Get faster</h3><ul><li>Look for two white corners that already match each other, and keep them together.</li><li>Every first layer can be done in 7 turns or fewer, and most faces in 4 or fewer. Try to plan all of it before you start.</li></ul></section>
+  <section><h3>Watch some examples</h3><p>Scramble with yellow on top and green in front if you want to follow along. Each step says why.</p>${GUIDE_EX2.map((x, i)=>`<div class="gex"><b>${i+1}. ${x.name}</b><code>${esc(x.scr)}</code><button class="btn alt sm" data-gex="${i}">Watch it</button></div>`).join('')}</section>
+  <button class="linkbtn" data-help="moves" style="align-self:flex-start">What the letters mean</button>`;
 const HELP = {
   guides:{t:'Guides', html:()=>`<div>${guideList().map(g=>guideRow(g)).join('')}</div>`},
   moves:{t:'What the letters mean', html:()=>movesHTML(2)},
+  first:{t:'How to do the first side', html:firstHTML},
   learn:{t:'Learn', s:[
     ['Track your progress',['Tap a group at the top to switch to it.','Tap a case\'s status to cycle <b>New → Learning → Learned → Mastered</b>.','Tap any diagram to watch the alg on a 3D cube.']],
     ['Status suggestions',['After solves in the Case timer, Cube Lab offers to move a case up: to <b>Learned</b> after 5 clean solves in a row, and to <b>Mastered</b> after 10 clean in a row that average at or under your usual for the learned cases in that group (it needs 3 timed ones to compare).','A mastered case that starts slipping (2 DNFs in its last 10, or clearly slower times) gets an offer to move back. <b>Not yet</b> hides the offer for 10 more solves.']],
@@ -5486,6 +5515,9 @@ const Help = (() => { const sh = $('#helpSheet');
   function close(){ CubeLab.sheetOut(sh); document.body.style.overflow = ''; }
   document.addEventListener('click', e=>{ const b = e.target.closest('[data-help]'); if (b) open(b.dataset.help); });
   $('#hClose').addEventListener('click', close);
+  // an example opens in the 3D viewer, and closing that comes back to the same place in the guide
+  $('#hBody').addEventListener('click', e=>{ const b = e.target.closest('[data-gex]'); if (!b) return; const x = GUIDE_EX2[+b.dataset.gex], box = sh.querySelector('.inner'), y = box.scrollTop; close();
+    Viewer.openSolve(x.scr, x.name, Cube.apply(S0, x.scr), x.steps.map(([label, moves, why])=>({label, moves, why, n:Cube.parse(moves).length, cnt:moves.split(' ').length})), 'Yellow on top, green in front, white on the bottom. Drag to look around.', {end:x.end, then:()=>{ open('first'); box.scrollTop = y; }}); });
   sh.addEventListener('click', e=>{ if (e.target===sh) close(); });
   // while the guide is open, keys go to it, not the timers
   window.addEventListener('keydown', e=>{ if (sh.hidden) return; if (e.key==='Escape') close(); if (!e.target.closest('#helpSheet') || e.key==='Escape' || e.code==='Space'){ e.stopImmediatePropagation(); if (e.code==='Space') e.preventDefault(); } }, true);
@@ -8836,9 +8868,9 @@ const Viewer = (() => {
   if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);
   $('#vSpeed').addEventListener('change', ()=>{ D.prefs.vSpeed = $('#vSpeed').value; save(); });
   function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos]; queue.push([t,speed(),()=>{pos++;}]); run(); }
-  function renderSteps(){ const o=opts[curIdx], el=$('#vSteps'); if(!o || !o.steps || !o.steps.length){ el.hidden=true; return; } el.hidden=false; let k=0;
+  function renderSteps(){ const o=opts[curIdx], el=$('#vSteps'); if(!o || !o.steps || !o.steps.length){ el.hidden=true; $('#vNow').hidden=true; return; } el.hidden=false; let k=0;
     el.innerHTML = o.steps.map((st,si)=>{ const a=k, b=k+st.n; k=b; const cls = off ? '' : pos>=b && st.n ? 'done' : pos>=a && pos<b ? 'cur' : '';
-      return `<div class="vstep ${cls}" data-step="${si}" role="button" tabindex="0" aria-label="Go to ${esc(st.label)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(st.label)}</b><span class="stats">${st.cnt ? st.cnt+' move'+(st.cnt>1?'s':'') : st.n ? 'rotation' : 'skip'}</span></div>${st.moves?`<code>${esc(st.moves)}</code>`:''}${st.why?`<span class="why">${esc(st.why)}</span>`:''}</div>`; }).join(''); }
+      return `<div class="vstep ${cls}" data-step="${si}" role="button" tabindex="0" aria-label="Go to ${esc(st.label)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(st.label)}</b><span class="stats">${st.cnt ? st.cnt+' move'+(st.cnt>1?'s':'') : st.n ? 'rotation' : 'skip'}</span></div>${st.moves?`<code>${esc(st.moves)}</code>`:''}${st.why?`<span class="why">${esc(st.why)}</span>`:''}</div>`; }).join(''); { let e=0, w=o.steps.length-1; for (let i=0;i<o.steps.length;i++){ e+=o.steps[i].n; if (pos<e){ w=i; break; } } const h=CubeLab.stepNow(o.steps, w, off), n=$('#vNow'); n.hidden=!h; if (n.innerHTML!==h) n.innerHTML=h; } }
   function renderToks(){ renderSteps();
     $('#vToks').innerHTML = toks.map((t,i)=>`<span class="${i<pos?'done':''} ${i===pos&&!off?'cur':''}">${t}</span>`).join('');
     $('#vPlay').textContent = playing ? 'Pause' : (pos>=toks.length&&!off&&toks.length ? 'Replay' : 'Play');
@@ -8854,7 +8886,7 @@ const Viewer = (() => {
   renderToks = function(){ _renderToks(); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
     b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
     if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all';
-    if (!playing && !off && pos > 0 && pos < toks.length){ const st = opts[curIdx].steps[ends.findIndex(e => e > pos)]; if (st) $('#vNote').textContent = `Next: ${st.label}. Play step plays just that.`; } };
+    if (!playing && !off && pos > 0 && pos < toks.length){ const st = opts[curIdx].steps[ends.findIndex(e => e > pos)]; if (st && !st.why) $('#vNote').textContent = `Next: ${st.label}. Play step plays just that.`; } };
   function jumpStep(i){ const ends = stepEnds(); if (!ends || !ok || settingUp) return; const a = i ? ends[i-1] : 0; playing = false; stopAt = null; queue = [];
     const go = () => { if (busy) return setTimeout(go, 30); state = a ? Cube.apply(base, toks.slice(0, a).join(' ')) : base.slice(); pos = a; off = 0; if (inited) paint(); renderToks(); }; go(); }
   function load(i){ const o=opts[i]; base=o.state.slice(); state=base.slice(); toks=o.alg ? Cube.fmt(Cube.parse(o.alg)).split(' ').filter(Boolean) : []; pos=0; off=0; playing=false; queue=[]; settingUp=false;
@@ -9132,27 +9164,27 @@ $('#setDone').addEventListener('click', ()=>{ location.hash = '#' + (lastTab || 
 const GUIDE_EX = {
   cfop:[
     {name:'Mostly easy edges', scr:"D' R2 B' D' L2 U2 F L B2", end:'The cross is done.', steps:[
-      ['White-orange edge', "R2", "It's on top with white facing up, and it's already over orange. Turn that side twice to drop it in."],
-      ['White-blue edge', "L' U B2", "It's in the middle layer. L' brings it to the top with white facing up, U puts it over blue, and B2 drops it in."],
-      ['White-red edge', "L2", "On top, white facing up, already over red."],
-      ['White-green edge', "U F2", "White is facing up, so turn the top until it's over green, then drop it in."]]},
+      ['White-orange edge', "R2", "Start with the easiest one. It's on top with white facing up, and it's already over orange. A half turn brings it straight down with white on the bottom. A quarter turn would leave it stuck in the middle layer."],
+      ['White-blue edge', "L' U B2", "It's in the middle layer between front and left, and blue isn't on the blue side, so it can't drop in yet. L' brings it to the top with white facing up. F would bring it up too, but with white facing the front, which is the wrong way around. U puts it over blue, and B2 drops it in. None of these turns touch white-orange."],
+      ['White-red edge', "L2", "The U you just did carried this one over red, with white facing up. So it's the easy case again: a half turn. Watching where the other edges go saves you a turn like this in most solves."],
+      ['White-green edge', "U F2", "White is facing up, so turn the top until it's over green, then drop it in. Turning the top is always safe, because every finished edge is on the bottom."]]},
     {name:'An edge facing the wrong way', scr:"U' B2 U2 L U2 B' R' U F'", end:'The cross is done.', steps:[
-      ['White-green edge', "F", "It's in the middle layer and its green already matches the green side, so one front turn drops it in."],
-      ['White-orange edge', "R", "The same thing on the orange side."],
-      ['White-blue edge', "U L' B", "It's on top, but white faces the side, so turning twice would put it in flipped. U and L' move it into the middle layer next to blue. Then B drops it in the right way around."],
-      ['White-red edge', "U' L2", "White is facing up. Turn the top until it's over red, then drop it in."]]},
+      ['White-green edge', "F", "It's in the middle layer, and its green is already on the green side. When that happens, one turn of that side drops it in with white on the bottom. These cost a single turn, so do them first."],
+      ['White-orange edge', "R", "The same thing on the orange side. It also moves the white-red edge, but that one isn't solved, so nothing is lost."],
+      ['White-blue edge', "U L' B", "It's on top, but white faces the side, so a half turn would put it in flipped. Go through the middle layer instead. U puts it over red, the side next to blue. L' takes it down to the middle, where its blue sits on the blue side. Now B drops it in the right way around. L' is safe because red's spot on the bottom is still empty."],
+      ['White-red edge', "U' L2", "The B turn just now lifted this edge to the top with white facing up. U' puts it over red, and a half turn finishes the cross."]]},
     {name:'Using the bottom layer', scr:"F2 D' B2 D B' U B2 R' L", end:'The cross is done.', steps:[
-      ['White-green edge', "L D", "L drops it into the bottom next to red. Nothing is solved yet, so you can just turn the bottom to carry it to green."],
-      ['White-orange edge', "R", "Its orange already matches, so one turn drops it in."],
-      ['White-red edge', "D F' D'", "Its red doesn't face the red side, so L would put it in flipped. D brings red's spot to the front, F' drops the edge in, and D' turns everything back."],
-      ['White-blue edge', "B'", "Its blue already matches, so one turn finishes the cross."]]}],
+      ['White-green edge', "L D", "L drops it into the bottom with white facing down, but next to red. Nothing else is solved yet, so just turn the bottom to carry it to green. That trick is free for the first edge only: after this, turning the bottom moves finished edges too."],
+      ['White-orange edge', "R", "Its orange is already on the orange side, so one turn drops it in. Always check for these before anything longer."],
+      ['White-red edge', "D F' D'", "It's next to the red side, but white is the part facing red, so L would put it in flipped. Only a front turn puts it in the right way, so bring its spot to the front. D turns the whole bottom until red's empty spot is there, F' drops the edge in, and D' turns the bottom back so all three edges line up."],
+      ['White-blue edge', "B'", "Its blue is already on the blue side, so one turn finishes the cross. It has to be B' here: B would take the edge up to the top instead of down."]]}],
   roux:[
     {name:'First block', scr:"F' D L B' U' R B' L'", end:'The first block is done.', steps:[
-      ['Bottom edge', "D'", "The white-red edge is already on the bottom, so turn it next to red."],
-      ['Back pair', "L U L'", "L brings the white-red-blue corner next to its red-blue edge, so they join. U moves the pair to the back, and L' puts it in."],
+      ['Bottom edge', "D'", "The white-red edge is already on the bottom, so turn it next to red. This edge goes first because both pairs have to line up with it."],
+      ['Back pair', "L U L'", "L brings the white-red-blue corner next to its red-blue edge, so they join. U moves the pair to the back, and L' puts it in. Joining them before they go in is the point: two pieces go in with the turns of one. L' also brings the bottom edge back."],
       ['Front pair', "R F' U F'", "R and F' bring the white-red-green corner next to its red-green edge. U moves the pair to the left, and F' puts it in."]]},
     {name:'Second block', scr:"R U' R' U R U r2 U' M'", end:'Both blocks are done.', steps:[
-      ['Bottom edge', "R", "The first block is already on the left. The white-orange edge is in the middle layer, so one turn puts it on the bottom."],
+      ['Bottom edge', "R", "The first block is already on the left. From here only R, r, U and M turns are safe, because every other turn breaks it. The white-orange edge is in the middle layer, so one turn puts it on the bottom."],
       ['Front pair', "U' R U R'", "U' and R bring the white-orange-green corner next to its orange-green edge. U moves the pair to the front, and R' puts it in."],
       ['Back pair', "r' U R", "The orange-blue edge is stuck at the bottom. r' brings it up next to its corner, U moves the pair to the right, and R puts it in."]]},
     {name:'Both blocks', scr:"F' L2 U F' L' D' B2 D2", end:'Both blocks are done.', steps:[
@@ -9164,8 +9196,8 @@ const GUIDE_EX = {
       ['Second block: back pair', "R' U' R", "R' brings the corner next to its edge. U' moves the pair to the back, and R puts it in."]]}],
   zz:[
     {name:'4 bad edges', scr:"B' U F L2 F2 R2 B2 D' F'", end:'EOCross done: the cross is solved and every edge is good.', steps:[
-      ['Fix the bad edges', "D' B", "Three bad edges are on the back and one is on the bottom left. D' brings that one to the back too, so B flips all four good. White-blue lands in the right spot as well."],
-      ['White-orange edge', "R2", "On top, white facing up, already over orange."],
+      ['Fix the bad edges', "D' B", "Three bad edges are on the back and one is on the bottom left. D' brings that one to the back too, so B flips all four good. This comes before the cross because a single F or B turn later would flip edges bad again. White-blue lands in the right spot as well."],
+      ['White-orange edge', "R2", "On top, white facing up, already over orange. R2 is safe: right and left turns never change good or bad."],
       ['White-red edge', "L2", "The same thing over red."],
       ['White-green edge', "U2 F2", "Turn the top until it's over green, then drop it in. F2 is fine: only single F and B turns flip edges."]]},
     {name:'2 bad edges', scr:"B' U2 B' D F2 R2 L' B2 D'", end:'EOCross done: the cross is solved and every edge is good.', steps:[
@@ -9987,7 +10019,7 @@ const LabSolve = (E, C, SETS) => {
       beam = [...nx.values()].sort((a, b) => a.n + a.h - b.n - b.h).slice(0, wide); if (!beam.length) return null; }
     const e = beam[0], steps = []; e.l.forEach((w, i) => { i += from || 0; const s = steps[steps.length-1]; if (s && s.k === S[i][0]) s.w = C.tidy(q, [...s.w, ...w]); else steps.push({k:S[i][0], w:w.slice(), why:S[i][2]}); });
     if (!only){ const z = Z.m.get(Z.key(e.st)); if (z.w.length) steps.push({k:'Last three triples', w:z.w, c:z.c, set:z.c && 'f3t', why:''}); }
-    return {hold:e.hold, steps, n:steps.reduce((a, s) => a + s.w.length, 0)}; }
+    return {hold:e.hold, steps, raw:e.l, n:steps.reduce((a, s) => a + s.w.length, 0)}; }
   const ftoFrom = (q, st, a, b) => fto(q, st, b, a);
 
   // ---- 4x4 to 7x7: centers, edge pairing, then a 3x3 ----
@@ -10029,7 +10061,7 @@ const LabSolve = (E, C, SETS) => {
       for (const c of cuts) for (const a of A) for (const x of X) M.push([c + a, ...x, flipS(c + a)]);
       const pure = []; for (let k=2;k<=n>>1;k++) for (const c of sets.l2e) for (const a of c.a.slice(0, 1)) pure.push(C.toks(a).map(t => t.replace(/^([rufldb])/, (k > 2 ? k : '') + '$1')));
       const inv = l => C.words(q, l).map(x => ({w:x.w, n:x.n, b:C.invP(x.p)})); return {S:[{w:[], n:0, b:q.id}, ...inv(S.slice(1))], M:inv(M), pure:inv(pure)}; });
-    const need = P.pairs.length, W = []; let sc = score(f, st, P.pairs, q.id), guard = 0;
+    const need = P.pairs.length, W = [], rounds = []; let sc = score(f, st, P.pairs, q.id), guard = 0;
     while (sc < need){ if (++guard > 80) return null; let b = null; const pool = sc >= need - (n-2) ? [...E1.M, ...E1.pure] : E1.M; const cenOk = m => { for (const i of keep) if (f[m[i]] !== f[i]) return false; return true; }; pool.forEach(m => { if (m.ok === undefined) m.ok = cenOk(m.b); });
       for (const s of E1.S) for (const m of pool){ if (!m.ok) continue; const L = s.n + m.n; if (b && (need - sc)/L < b.r) continue; let c = 0; for (const [a0, b0, x0, y0] of P.pairs){ const a = s.b[m.b[a0]], x = s.b[m.b[x0]]; if (f[st[a]] === f[st[x]] && f[st[s.b[m.b[b0]]]] === f[st[s.b[m.b[y0]]]]) c++; } const r = (c - sc)/L; if (c > sc && (!b || r > b.r)) b = {r, c, s, m}; }
       if (!b){ // two edges left that no single alg fixes: bring them to the top front and top back, then chain last-two-edges algs
@@ -10037,10 +10069,10 @@ const LabSolve = (E, C, SETS) => {
         if (!r){ // more than two: shuffle them a little without losing pairs, then look again
           const o = []; for (const s of E1.S) for (const m of E1.pure) if (s.n < 2){ const c = score(f, st, P.pairs, Uint16Array.from({length:q.N}, (_, i) => s.b[m.b[i]])); if (c >= sc - 1) o.push([...s.w, ...m.w]); if (o.length > 40) break; }
           for (const s of E1.S) if (s.n === 2) o.push(s.w); r = o[(guard*37 + 11) % o.length]; }
-        st = at(q, st, r); W.push(...r); sc = score(f, st, P.pairs, q.id); continue; }
-      const w = [...b.s.w, ...b.m.w]; st = at(q, st, w); W.push(...w); sc = b.c; }
+        st = at(q, st, r); W.push(...r); rounds.push({l:r}); sc = score(f, st, P.pairs, q.id); continue; }
+      const w = [...b.s.w, ...b.m.w]; st = at(q, st, w); W.push(...w); rounds.push({s:b.s.w, m:b.m.w}); sc = b.c; }
     merged.push({k:'Edge pairing', w:C.tidy(q, W), why:'Every edge gets its matching pieces side by side.'});
-    if (half) return {hold, steps:merged};
+    if (half) return {hold, steps:merged, rounds};
     // read it as a 3x3
     const three = () => { const m = (n-1)/2, c3 = [[0], [Math.floor(m)], [n-1]].map(x => x[0]), out = []; const at3 = new Map(P.cs.map((c, i) => [f[i] + ':' + c.map(P.lay).join(), i])); const L = v => c3[v]; const F3 = E.cube(3); return F3.stickers.map((s, i) => { const l = s.c.map(v => Math.round((v + 2/3)*1.5)); return f[st[at3.get(s.f + ':' + l.map((v, a) => Math.abs(s.c[a]) > .999 ? (s.c[a] > 0 ? n-1 : 0) : c3[v]).join())]]; }); };
     const mid = t => n === 4 ? t : t.replace(/^([rl])/, (_, f) => '2-3' + f.toUpperCase() + 'w').replace(/^Uw/, '3Uw');   // on the 6x6, both inner layers together
@@ -10189,6 +10221,206 @@ const LabInfo = (E, C, S, SETS) => {
   const colorsAt = (ev, scr, hold) => { const z = q(ev); return {z}; };
   return {PZ, q, cols, mask, def, reached, start, solves, setup, drill, solve, ST, paired}; };
 /*labcore>*/
+/*<walk*/// ---------- worked examples: solves done the way a person would, with a reason for every turn. Runs in the worker and in tests ----------
+const LabWalk = (E, C, S, SETS, I) => {
+  const once = S.once, NAMES = {'#FFFFFF':'white','#D6322E':'red','#1FA34A':'green','#F5D80F':'yellow','#F2851D':'orange','#2463D6':'blue','#8E44C9':'purple','#9BE36A':'light green','#F59BC6':'pink','#7FC8F0':'light blue','#F7EFA0':'cream','#9AA1AD':'gray'};
+  const cap = s => s[0].toUpperCase() + s.slice(1), num = n => ['no','one','two','three','four','five','six'][n] || n, and = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length-1];
+  // ---- big cube centers ----
+  // Always the same picture: the side being built is on top, and new bars are made in front. U R F D L B = 0 1 2 3 4 5
+  const SIDE = ['top','right side','front','bottom','left side','back'], ROT = {x:{0:5, 5:3, 3:2, 2:0, 1:1, 4:4}, z:{0:1, 1:3, 3:4, 4:0, 2:2, 5:5}};
+  // the one place that names an inner slice. k counts from the right (or top), 2 is next to the outside
+  const slice = (n, v, k, amt) => { const near = k <= Math.ceil(n/2), j = near ? k : n + 1 - k, f = v ? (near ? 'R' : 'L') : (near ? 'U' : 'D'), a = near ? amt : (4 - amt) % 4; return (j === 2 ? f + 'w' : j + f.toLowerCase()) + ['', '', '2', "'"][a]; };
+  const T4 = f => ['', f, f + '2', f + "'"], opp = t => t.endsWith('2') ? t : C.flip(t);
+  // how a slice carries one side onto another: [from, to] -> [vertical slice?, quarter turns]
+  const CARRY = {'1>2':[0,1], '4>2':[0,3], '5>2':[0,2], '3>2':[1,1], '0>2':[1,3], '2>0':[1,1], '3>0':[1,2], '5>0':[1,3], '0>5':[1,1], '2>5':[1,2], '1>5':[0,3], '4>5':[0,1], '3>5':[1,3], '2>3':[1,3], '5>3':[1,1], '0>3':[1,2], '2>1':[0,3], '5>1':[0,1], '4>1':[0,2], '2>4':[0,1], '5>4':[0,3], '1>4':[0,2]};
+  const F1 = ['U','R','F','D','L','B'];
+  const geo = n => once('wG' + n, () => { const q = I.q('' + n*111), cs = q.P.stickers.map(s => s.c), lay = v => Math.max(0, Math.min(n-1, Math.round((v + 1 - 1/n)*n/2))), cen = [[],[],[],[],[],[]], L = [[],[],[],[],[],[]], m = n - 2;
+    cs.forEach((c, i) => { const ax = c.map(Math.abs).findIndex(v => v > .999), o = [0,1,2].filter(a => a !== ax), l = o.map(a => lay(c[a])); if (l.every(v => v > 0 && v < n-1)) cen[q.face[i]].push([i, l, o]); });
+    // every row and column of every center: {v: which way it runs, o: 0 .. m-1 across, t: how far from the edge of the block, cells}
+    cen.forEach((l, f) => { for (const d of [0, 1]) for (let o=0;o<m;o++) L[f].push({d, o, t:Math.min(o, m-1-o), cells:l.filter(x => x[1][d] === o + 1).map(x => x[0])}); });
+    // which of those lines stand up when you look at the front (x stays the same)
+    const upright = l => { const xs = l.cells.map(i => cs[i][0]); return Math.max(...xs) - Math.min(...xs) < 1e-6; };
+    const all = cen.flat().map(x => x[0]), mk = w => { const p = q.alg(w.join(' ')), inv = new Uint16Array(q.N); for (const i of all) inv[p[i]] = i; return inv; };
+    // slide a line from one side to another, turn the side it landed on, and slide back
+    const make = (x, y, preX, preY) => { const o = [], [v, a] = CARRY[y + '>' + x]; for (let k=2;k<n;k++) for (const px of preX ? T4(F1[x]) : ['']) for (const py of preY ? T4(F1[y]) : ['']) for (const t of T4(F1[x]).slice(1)){ const s = slice(n, v, k, a), w = [py, px, s, t, opp(s)].filter(Boolean); const e = {w, inv:mk(w), py, px, s, t, x, y, v, k}; if (x === 2) e.half = mk([py, px, s].filter(Boolean)); o.push(e); } return o; };
+    const toF = once('wF' + n, () => [1,4,5,3,0].flatMap(y => make(2, y, true, true))), toU = once('wU' + n, () => make(0, 2, true, true));
+    // moving stray pieces somewhere useful: never through the front, or out of the front to a side
+    const park = once('wP' + n, () => [[5,0],[1,2],[4,2],[3,2],[1,5],[4,5],[1,4],[5,3],[3,5]].flatMap(([x, y]) => make(x, y, false, y === 2 || y === 0)));
+    // three pieces trade places and nothing else moves
+    const trio = () => once('wT' + n, () => { const o = [], sl = []; for (let k=2;k<n;k++) for (const a of [1]) sl.push([k, slice(n, 1, k, a)]); for (const [a, s] of sl) for (const [b, r] of sl) if (a !== b) for (const t of ['U', "U'"]) for (const pf of T4('F')) for (const pu of T4('U')){ const w = [pf, pu, s, t, r, opp(t), opp(s), t, opp(r), opp(t)].filter(Boolean); o.push({w, inv:mk(w), pf, pu, trio:1, s, t, r}); } return o; });
+    return {q, n, m, cen:cen.map(l => l.map(x => x[0])), L, upright, toF, toU, park, trio, mk}; });
+  function centers(ev, scr){ const G = geo(+ev[0]), {q, n, m, cen, L} = G, f = q.face, odd = n % 2, mid = (m-1)/2; let st = q.apply(q.id, scr), col = Array.from(st, i => f[i]); const st0 = st, CN = q.P.colors.map(c => NAMES[c]);
+    const parts = []; let steps, told = 0; const go = w => { st = q.apply(st, w.join(' ')); col = Array.from(st, i => f[i]); }, put = (k, w, why) => { go(w); steps.push({k, w, why}); };
+    const after = (inv, i) => col[inv[i]], cnt = (l, c, inv) => { let a = 0; for (const i of l) if ((inv ? col[inv[i]] : col[i]) === c) a++; return a; };
+    const best = (fc, c, t, inv) => { let b = null; for (const l of L[fc]) if (l.t === t){ const k = cnt(l.cells, c, inv); if (!b || k > b.k) b = {k, l}; } return b; };
+    // the rows already in the top side: with each one's distance from the edge, twice when both are in
+    const rows = (fc, c, ts, inv) => { for (const d of [0, 1]) for (const r of [0, 1]) if (ts.every(o => cnt(L[fc][d*m + (r ? m-1-o : o)].cells, c, inv) === m)) return true; return false; };
+    let full = {};   // finished sides: side -> color
+    const safe = inv => { for (const s in full) if (cnt(cen[s], full[s], inv) < m*m) return false; return true; };
+    const turn = (k, r, why) => { const o = {}; for (const s in full) o[ROT[r[0]][s]] = full[s]; if (/2$/.test(r)){ const p = {...o}; for (const s in o) delete o[s]; for (const s in p) o[ROT[r[0]][s]] = p[s]; } full = o; put(k, [r], why); };
+    // ---- one bar in front, a piece at a time ----
+    function bar(c, t, ts, label){ const nm = CN[c], ok = inv => safe(inv) && (!ts.length || rows(0, c, ts, inv)), unit = m === 2 ? 'pair' : 'bar'; let guard = 0, b = best(2, c, t), first = true;
+      while (b.k < m){ if (++guard > 40) return false; let pick = null;
+        for (const x of G.toF){ const k = best(2, c, t, x.inv).k; if (k <= b.k) continue; const v = (k - b.k)*10 - x.w.length*2.2 - (x.y === 5 || x.y === 3 ? .5 : 0) - (x.y === 0 ? 1 : 0) - (best(2, c, t, x.half).k >= k ? 0 : 3); if ((!pick || v > pick.v) && ok(x.inv)) pick = {v, x, k}; }
+        if (!pick){ // no piece can come straight in: move one to where it can
+          let p2 = null; for (const y of G.park){ if (p2 && y.w.length >= p2.y.w.length) continue; if (best(2, c, t, y.inv).k < b.k || !ok(y.inv)) continue; const c0 = col; col = Array.from(col, (v, i) => y.inv[i] || cen.some(l => l.includes(i)) ? c0[y.inv[i]] : v); let hit = false; for (const x of G.toF) if (best(2, c, t, x.inv).k > b.k && ok(x.inv)){ hit = true; break; } col = c0; if (hit) p2 = {y}; }
+          if (!p2) return false; const y = p2.y; put(`${cap(nm)}: move a piece`, y.w, `Every ${nm} piece that's left is somewhere it can't join the bar from: ${y.y === 0 ? `on top, but not in a finished ${unit}` : y.y === 2 ? 'already in front, but not in the bar' : `on the ${SIDE[y.y]}`}. So move one first. ${y.py ? `${y.py} lines it up, ` : ''}${y.s} slides it to the ${SIDE[y.x]}, ${y.t} turns it out of the way there, and ${opp(y.s)} puts the other layers back.`); b = best(2, c, t); continue; }
+        const {x, k} = pick, g = k - b.k, L0 = b.l, w = [], src = SIDE[x.y]; w.push(b.k === 0 ? `There's no ${nm} piece in front yet, so bring ${g > 1 ? num(g) : 'one'} from the ${src}.` : first && !label ? `Start with the ${b.k > 1 ? num(b.k) + ' ' + nm + ' pieces' : nm + ' piece'} already in front.` : ''); first = false;
+        if (b.k) w.push(g > 1 ? `${cap(num(g))} more are together on the ${src}.` : `The next one is on the ${src}.`);
+        // is the bar really standing in the way of the slice, as the words say?
+        const mate = best(2, c, t, x.half).k >= k, long = told++ < 2, more = b.k > 1 ? 'some of the ones' : 'the one', rest = Object.keys(full).length || ts.length;
+        if (x.py) w.push(`${x.py} turns the ${src} so ${g > 1 ? 'they line' : 'it lines'} up with ${b.k ? 'the gap' : 'the front'}.`);
+        if (x.px) w.push(`${x.px} turns the front so the bar ${x.v ? 'lies flat, across the slice' : 'stands up, across the slice'}.`);
+        const it = g > 1 ? 'them' : 'it';
+        if (!b.k) w.push(`${x.s} slides ${it} over.`, long ? `${x.t} turns ${it} out of that layer, because sliding back right away would just take ${it} home again.` : `${x.t} turns ${it} out of that layer.`, `Then ${opp(x.s)} puts everything else back.`);
+        else if (mate) w.push(`${x.s} slides ${it} into the gap.`, long ? `Sliding back now would pull ${it} out again, so first ${x.t} turns the whole ${unit} out of that layer.` : `${x.t} turns the ${unit} out of that layer to keep it.`, `Then ${opp(x.s)} puts everything else back${long && rest ? ', so the finished parts are whole again' : ''}.`);
+        else w.push(`${x.s} slides ${it} in, and ${more} you had slides off the front for a moment.`, `${x.t} moves the new ${g > 1 ? 'ones' : 'one'} out of that layer.`, `Then ${opp(x.s)} brings everything back, with ${more} you had right beside ${it}.`);
+        w.push(k === m ? `That's the whole ${unit}.` : `Now ${k} of ${m}.`);
+        put(`${cap(nm)} ${unit}: ${k} of ${m}`, x.w, w.filter(Boolean).join(' ')); b = best(2, c, t); }
+      return true; }
+    // ---- put the bar in front into the top side ----
+    function lift(c, t, ts){ const nm = CN[c], unit = m === 2 ? 'pair' : 'bar', want = [...ts, ts.includes(t) ? m-1-t : t], done = want.length === m; let p = null; for (const x of G.toU){ if (p && x.w.length >= p.w.length) continue; if (rows(0, c, want, x.inv) && safe(x.inv)) p = x; } if (!p) return false;
+      const w = [`The ${unit} is ready, so lift it into the top.`]; if (p.px) w.push(`${p.px} turns the top so the ${ts.length > 1 ? 'finished rows run' : 'finished row runs'} front to back.`); const twin = ts.includes(t) && t !== m-1-t && p.t.endsWith('2'); if (p.py) w.push(`${p.py} stands the new ${unit} up so a slice can lift it.`); if (twin) w.push(`It sits right under the finished ${m === 2 ? 'pair' : 'row that matches it'}, not under the gap. That looks wrong, but U2 is about to swap the two sides.`);
+      w.push(`${p.s} carries it up.`, p.t.endsWith('2') ? `${p.t} swaps the two sides of the top, so the new ${unit} is safe on the other side and an unfinished row sits in the slice instead.` : `${p.t} turns the top, so the new ${unit} is safely across the slice.`, `${opp(p.s)} takes that unfinished row down to the front and puts everything else back.`, done ? `The ${nm} center is done.` : `${want.length} of ${m} ${nm} rows are in.`);
+      put(done ? `${cap(nm)} center done` : `${cap(nm)}: put the ${unit} in`, p.w, w.join(' ')); return want; }
+    // ---- a whole center: the first bar in front, the cube tipped back so it's on top, then the rest ----
+    const order = odd ? [mid, ...Array.from({length:mid}, (_, i) => [mid-1-i, mid-1-i]).flat()] : Array.from({length:m/2}, (_, i) => [m/2-1-i, m/2-1-i]).flat();
+    function center(c, tip){ const nm = CN[c]; if (cnt(cen[2], c) === m*m){ turn(`${cap(nm)} is already done`, 'x', `Lucky: this center solved itself. x tips it onto the top.`); return true; }
+      if (!bar(c, order[0], [], '')) return false; turn('Tip the cube back', 'x', tip); let ts = [order[0]];
+      // a scramble (or luck) may have more rows in already
+      for (const t of order.slice(1)){ const nx = [...ts, ts.includes(t) ? m-1-t : t]; if (rows(0, c, nx)){ ts = nx; continue; } if (!bar(c, t, ts, 1)) return false; const r = lift(c, t, ts); if (!r) return false; ts = r; } full[0] = c; return true; }
+    const start = title => { steps = []; told = 0; parts.push({title, st, steps, full:{...full}}); };
+    // 1. the best color to see on camera is white: turn it to the front
+    start('White, the first center'); { let r = null; for (const w of ['', 'x', "x'", 'y', "y'", 'x2']){ const s = w ? q.apply(st, w) : st, c0 = col; col = Array.from(s, i => f[i]); const okC = !odd || (() => { const l = L[2].find(z => z.o === mid && z.d === 0).cells; return col[l[Math.floor(m/2)]] === 0; })(), v = best(2, 0, order[0]).k - (w ? .1 : 0); col = c0; if (okC && (!r || v > r.v)) r = {v, w}; }
+      if (r.w) put('Pick where to start', [r.w], odd ? 'The middle piece of each side never moves, so white has to be built around the white middle piece. This turn puts it in front, where you can see it.' : `Nothing is fixed on a ${n}x${n}, so you can build white anywhere. This side has the most white in its middle already. Turn it to the front.`);
+      if (!center(0, `x tips the front up, so the first ${m === 2 ? 'pair' : 'bar'} is on top. Now you can build the next one in front, where it's easy to see, without touching this one.`)) return null; }
+    start('Yellow, on the opposite side'); turn('Bring yellow\'s side to the front', 'x', `Yellow is always across from white. x puts white at the back, so the side across from it is in front. Up, down, left and right are all free to use.`);
+    if (!center(3, 'x again: yellow goes on top and white goes to the bottom. From here, every slice you do has to come back, or white falls apart.')) return null;
+    // 3. the four sides: white and yellow go to the left and right, so slices never touch them
+    const ring = () => { const p = S.holds(q).find(h => [0,1,2,3,4,5].every(s => full[s] === undefined || S.faceIn(q, h, s) === full[s])); return p && [0,1,2,3,4,5].map(s => S.faceIn(q, p, s)); };
+    start('The third center'); turn('Turn the cube on its side', 'z', 'Now white and yellow are on the left and right. The slices you use next all run between them, so they can\'t be broken.');
+    { let c3; if (odd) c3 = col[L[2].find(z => z.o === mid && z.d === 0).cells[Math.floor(m/2)]]; else c3 = [1,2,4,5].map(c => [best(2, c, order[0]).k*4 + cnt(cen[2], c), c]).sort((a, b) => b[0] - a[0])[0][1];
+      const n0 = steps.length; if (!center(c3, 'x tips it onto the top, and you carry on in front.')) return null; steps[n0].why = (odd ? `The middle piece in front is ${CN[c3]}, so that's the color to build here. ` : `Any of the four colors can go here. ${cap(CN[c3])} has the best start in front, so take that. `) + steps[n0].why; }
+    start('The fourth center'); { const c4 = ring()[2], c3 = full[0], n0 = steps.length; if (!center(c4, `x tips it onto the top. ${cap(CN[c3])} goes to the back, where it's finished and safe.`)) return null;
+      steps[n0].why = (odd ? `The middle piece in front says ${CN[c4]}. ` : `This time the color isn't up to you. With ${CN[c3]} on top and these sides left and right, ${CN[c4]} has to be in front, or the cube can't be solved at the end. Check this every time. `) + steps[n0].why; }
+    start('The last two centers'); turn('Put the last two on top and in front', 'x', 'Everything that isn\'t finished is now on these two sides. Finish the top one and the front one finishes itself, since there is nowhere else for its pieces to be.');
+    { const r = ring(), cu = r[0], cf = r[2], nm = CN[cu], set = SETS[{4:'c4', 5:'c5', 6:'c6', 7:'c7'}[n]], fin = inv => cnt(cen[0], cu, inv) === m*m && cnt(cen[2], cf, inv) === m*m && safe(inv), algs = once('wA' + n, () => set.flatMap(c => c.slice(2, 3).flatMap(a => T4('F').flatMap(pf => T4('U').map(pu => { const w = [pf, pu, ...C.toks(a)].filter(Boolean); return {w, inv:G.mk(w), c:c[0], pf, pu, a}; })))));
+      let guard = 0; while (cnt(cen[0], cu) < m*m){ if (++guard > 40) return null; const k0 = cnt(cen[0], cu), left = m*m - k0; let a = null; for (const x of algs) if ((!a || x.w.length < a.w.length) && fin(x.inv)) a = x;
+        if (a){ put('Finish with an alg', a.w, `This is the "${a.c}" case from the Last centers set: ${left} ${left === 1 ? 'piece is' : 'pieces are'} on the wrong side. ${a.pf || a.pu ? `${[a.pf, a.pu].filter(Boolean).join(' and ')} line${a.pf && a.pu ? '' : 's'} it up with the picture, then do the alg. ` : ''}Every slice in it comes back, so nothing else moves.`); break; }
+        let p = null; for (const x of [...G.toU, ...G.trio()]){ const g = cnt(cen[0], cu, x.inv) - k0; if (g <= 0) continue; const v = g/(x.w.length + 1) + (x.trio ? 0 : .02); if ((!p || v > p.v) && safe(x.inv)) p = {v, g, x}; } if (!p) return null; const {x, g} = p, now = `Now ${k0 + g} of ${m*m} are in.`;
+        if (x.trio) put(`${cap(nm)}: one piece`, x.w, `This piece can't come up with a whole row without taking a good one down, so use the one-piece trick. ${x.pf || x.pu ? `${[x.pf, x.pu].filter(Boolean).join(' and ')} line${x.pf && x.pu ? '' : 's'} it up. ` : ''}${x.s} lifts it, ${x.t} moves it aside, and ${x.r} takes a wrong piece down. The last four moves are the same turns undone, so only three pieces trade places. ${now}`);
+        else put(`${cap(nm)}: ${g === 1 ? 'one piece' : num(g) + ' pieces'}`, x.w, `The front has a row with ${nm} in it, and the top has a row with less. Swap them. ${x.py ? `${x.py} lines up the front. ` : ''}${x.px ? `${x.px} lines up the top. ` : ''}${x.s} lifts the row up, ${x.t} turns the worse row into the slice, and ${opp(x.s)} takes that one down. ${now}`); } }
+    return cen.every(l => l.every(i => col[i] === col[l[0]])) ? {ev, scr, hold:'White on top, green in front.', parts} : null; }
+  // ---- pieces: every other puzzle is explained by watching the piece you place and the ones already home, turn by turn ----
+  const GENS = {pyram:['U','L','R','B'], skewb:['R','F','L','B'], minx:C.MF, fto:C.FF, '555':F1, '444':F1, '666':F1, '777':F1};
+  const pieces = (ev, z) => once('wP' + ev, () => { const g = [...(ev === 'pyram' ? ['U','L','R','B','u','l','r','b'] : ev === 'skewb' ? ['R','F','L','B','r','f','l','b'] : GENS[ev])].map(x => z.move(x)), m = new Map(); for (let i=0;i<z.N;i++){ const k = g.map(p => p[i] !== i ? 1 : 0).join(''); if (!/1/.test(k)) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(i); } const l = []; for (const v of m.values()){ const f = v.map(i => z.face[i]); if (new Set(f).size === f.length) l.push(v); else for (const i of v) l.push([i]); } const of = new Int16Array(z.N).fill(-1); l.forEach((p, k) => p.forEach(i => { of[i] = k; })); return {l, of}; });
+  // where a spot is, in the words the guides use
+  const PLACE = {skewb:['top','right','front','bottom','left','back'], pyram:['front','left','right','bottom'], minx:['top','front','right','back right','back left','left','lower front right','lower right','lower back','lower left','lower front left','bottom'], fto:null};
+  const spot = (ev, z, cells) => { const f = [...new Set(cells.map(i => z.face[i]))], P = PLACE[ev]; if (ev === 'fto') return f.length > 1 ? 'the ' + f.map(i => C.FF[i]).join('-') + ' spot' : 'the ' + C.FF[f[0]] + ' side'; const l = f.map(x => (P || SIDE)[x].replace(' side', '')); return l.length < 2 ? 'the ' + l[0] : l.length > 2 ? 'the ' + l.sort((a, b) => (b === 'top' || b === 'bottom') - (a === 'top' || a === 'bottom') || (b === 'front' || b === 'back') - (a === 'front' || a === 'back')).join(' ') + ' corner' : `between the ${l[0]} and the ${l[1]}`; }, toSpot = (...a) => { const t = spot(...a); return /^between/.test(t) ? t : 'to ' + t; }, inSpot = (...a) => { const t = spot(...a); return /^between/.test(t) ? t : (/corner$|spot$/.test(t) ? 'in ' : 'on ') + t; };
+  // the shortest turns that bring one more piece home without losing the ones that are. Pieces that look alike can swap
+  function reach(z, st, keep, wants, gens, max, cap = 160000){ const mv = gens.map(t => [t, z.move(t)]), k0 = keep.flat(), pos = new Uint16Array(z.N); st.forEach((v, i) => { pos[v] = i; }); let best = null;
+    for (const w of wants){ const goal = [...k0, ...w.home], from = [...k0.map(h => pos[h]), ...w.now.map(i => i)]; if (goal.every((g, i) => g === from[i])) return {w:[], want:w}; const seen = new Set([from.join()]); let fr = [[from, null, null]]; let hit = null;
+      for (let d=1;d<=(best ? best.w.length - 1 : max) && fr.length && !hit;d++){ const nx = []; for (const n of fr){ for (const [t, p] of mv){ if (n[1] && n[1].replace(/[2']/g, '') === t.replace(/[2']/g, '')) continue; const s = n[0].map(i => p[i]), k = s.join(); if (seen.has(k)) continue; seen.add(k); const e = [s, t, n]; if (s.every((v, i) => v === goal[i])){ hit = e; break; } nx.push(e); } if (hit || seen.size > cap) break; } fr = nx; }
+      if (hit){ const l = []; for (let e=hit;e[1];e=e[2]) l.unshift(e[1]); if (!best || l.length < best.w.length) best = {w:l, want:w}; } } return best; }
+  // what each turn does. go: the piece on its way ({home, now, name}); done: finished pieces ({cells, name})
+  function tell(ev, z, st, w, go, done, o = {}){ const out = []; let s = st, at = go.now.slice(), away = new Set(); const nm = l => l.length > 2 ? 'some finished pieces' : and(l.map(i => 'the ' + done[i].name));
+    w.forEach((t, i) => { const p = z.move(t), n = z.run(s, p), at2 = at.map(x => p[x]), moved = at2.some((x, j) => x !== at[j]), out2 = new Set(); done.forEach((d, j) => { if (d.cells.some(c => n[c] !== d.ids(c))) out2.add(j); });
+      const lost = [...out2].filter(x => !away.has(x)), back = [...away].filter(x => !out2.has(x)), last = i === w.length-1, home = at2.every((x, j) => x === go.home[j]); let c;
+      if (home && !out2.size) c = moved ? `${t} puts it in${back.length ? `, and ${nm(back)} ${back.length > 1 ? 'are' : 'is'} back too` : ''}` : `${t} brings ${nm(back) || 'everything'} back around it`;
+      else if (moved && at2.slice().sort().join() === at.slice().sort().join()) c = `${t} ${at.length > 2 ? 'twists' : 'flips'} it where it is${back.length ? `, and ${nm(back)} ${back.length > 1 ? 'come' : 'comes'} back` : ''}`;
+      else if (moved) c = `${t} takes it ${toSpot(ev, z, at2)}${lost.length ? `, and ${nm(lost)} ${lost.length > 1 ? 'move' : 'moves'} out for now` : back.length ? `, and ${nm(back)} ${back.length > 1 ? 'come' : 'comes'} back` : ''}`;
+      else if (lost.length) c = `${t} opens its spot by moving ${nm(lost)} aside`; else if (back.length) c = `${t} puts ${nm(back)} back`; else if (out2.size) c = `${t} lines up the spot with it`; else c = `${t} makes room`;
+      out.push(c); s = n; at = at2; away = out2; });
+    return out.map((c, i) => cap(c) + '.').join(' '); }
+  const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  // put pieces in one at a time, always the closest one next. list: {home, name}. free: pieces that look alike may go in each other's place
+  function place(ev, z, st, list, o){ const {of, l} = pieces(ev, z), f = z.face, steps = [], done = (o.done || []).slice(), todo = list.slice(), hue = i => o.hue(i); let n = 0;
+    while (todo.length){ const cand = []; for (const h of todo){ if (h.free){ for (let i=0;i<z.N;i++) if (l[of[i]] && l[of[i]].length === 1 && f[st[i]] === f[h.home[0]] && !done.some(d => d.cells.includes(i) && d.free)) cand.push({...h, now:[i]}); } else cand.push({...h, now:h.home.map(x => st.indexOf(x))}); }
+      const keep = done.map(d => d.cells), keepIds = done.flatMap(d => d.cells.map(c => [c, st[c]])); // finished pieces are followed as they are now, so look-alikes stay put
+      const pos = Uint16Array.from({length:z.N}, (_, i) => i), r = reach(z, pos, keep, cand, o.gens, o.max || 9, o.cap); if (!r) return null; const x = r.want, home = todo.findIndex(h => same(h.home, x.home)); todo.splice(home, 1);
+      const d2 = done.map(d => { const m = new Map(d.cells.map(c => [c, st[c]])); return {...d, ids:c => m.get(c)}; }), why = r.w.length ? `${n++ ? o.next ? o.next(x, todo) : `The closest piece left is the ${x.name}. ` : `Start with the ${x.name}, since it's the closest. `}${x.home.slice().sort().join() === x.now.slice().sort().join() ? `It's already in its spot, but ${x.home.length > 2 ? 'twisted' : 'flipped'}` : `It's ${inSpot(ev, z, x.now)}`}${r.w.length === 1 ? ', just one turn away' : ''}. ${tell(ev, z, st, r.w, x, d2)}${x.note ? ' ' + x.note : ''}` : `The ${x.name} is already home, so leave it.`;
+      if (r.w.length || !o.quiet) steps.push({k:cap(x.name), w:r.w, why}); st = z.run(st, r.w.reduce((p, t) => C.compose(p, z.move(t)), z.id)); done.push({cells:x.home, name:x.name, free:x.free}); }
+    return {st, steps, done}; }
+  const signs = (l, two) => l.flatMap(x => two ? [x, x + "'", x + '2', x + "2'"] : [x, x + "'"]), colorName = (z, i) => NAMES[z.P.colors[i]];
+  // ---- Pyraminx: centers, then two edges ----
+  function vee(){ const ev = 'pyram', z = I.q(ev), {l} = pieces(ev, z), scr = C.back(S.pyShort(z, z.apply(z.id, z.P.scramble().replace(/ [ulrb]'?/g, '')))).join(' '); let st = z.apply(z.id, scr); const steps = [], nm = c => c.map(i => colorName(z, z.face[i])).join('-'), CORNER = {'0,1,2':'top', '0,1,3':'left', '0,2,3':'right', '1,2,3':'back'}, LET = {top:'U', left:'L', right:'R', back:'B'};
+    const cen = l.filter(p => p.length === 3 && p.some(i => z.move('u')[i] === i && z.move('l')[i] === i && z.move('r')[i] === i && z.move('b')[i] === i)), w = [], t = []; for (const p of cen){ const c = CORNER[p.map(i => z.face[i]).sort().join()], L = LET[c]; for (const m of ['', L, L + "'"]) if (p.every(i => z.face[(m ? z.apply(st, m) : st)[i]] === z.face[i])){ if (m){ st = z.apply(st, m); w.push(m); t.push(`${m} fixes the ${c} one`); } break; } }
+    steps.push({k:'Centers', w, why:`A center is the piece right under a tip. It can only spin where it sits, so each one is at most one turn from right. ${t.length ? cap(and(t)) + '. ' : 'All four are right already. '}They're done first because they show you which color each side is: green in front and yellow on the bottom.`});
+    const eds = l.filter(p => p.length === 2 && p.some(i => z.face[i] === 3) && !p.some(i => z.face[i] === 0)).map(p => ({home:p, name:nm(p) + ' edge'}));
+    const r = place(ev, z, st, eds, {gens:signs(['R','L','U','B']), done:cen.map(p => ({cells:p, name:CORNER[p.map(i => z.face[i]).sort().join()] + ' center'})), next:x => `Now the ${x.name}. `, quiet:1}); if (!r) return null; steps.push(...r.steps); steps[steps.length-1].why += ' The two edges make the V. The open spot is in front, ready for a Last 4 edges alg.';
+    return {ev, scr, hold:I.PZ.pyram.hold, parts:[{title:'The V', st:z.apply(z.id, scr), steps, plain:1}]}; }
+  // ---- Megaminx star ----
+  function star(){ const ev = 'minx', z = I.q(ev), hold = S.flipHold(z, 11), scr = [...Array(30)].reduce(o => { let f; do f = C.MF[Math.floor(Math.random()*12)]; while (o.length && o[o.length-1].replace(/[2']/g, '') === f); o.push(f + ['', "'", '2', "2'"][Math.floor(Math.random()*4)]); return o; }, []).join(' '), st = S.rehold(z, z.apply(z.id, scr), hold), inv = C.invP(hold), hue = i => colorName(z, z.face[inv[i]]), {l} = pieces(ev, z);
+    const list = l.filter(p => p.length === 2 && p.some(i => z.face[i] === 11)).map(p => { const o = p.slice().sort((a, b) => (z.face[b] === 11) - (z.face[a] === 11)); return {home:o, name:o.map(hue).join('-') + ' edge'}; }), r = place(ev, z, st, list, {gens:signs(C.MF, 1), max:4, next:(x, left) => `Next is the ${x.name}. ${left.length === 3 ? "It's the closest one left, and going by distance beats going in color order. " : ''}`}); if (!r) return null;
+    r.steps[0].why = 'White goes on the bottom, so the sides you still have to solve stay in view. Each white edge has to match two centers: white below, and its other color on the side. ' + r.steps[0].why; r.steps[r.steps.length-1].why += " That's the star: five white edges, each matching the side it touches.";
+    return {ev, scr, hold:'White on top, green in front.', parts:[{title:'The star', st:z.run(z.apply(z.id, scr), hold), steps:r.steps, id:1}]}; }
+  // ---- Skewb layer ----
+  function layer(){ const ev = 'skewb', z = I.q(ev), {l} = pieces(ev, z), scr = Array.from({length:9}).reduce(o => { let f; do f = 'RFLB'[Math.floor(Math.random()*4)]; while (o.length && o[o.length-1][0] === f); o.push(f + (Math.random() < .5 ? "'" : '')); return o; }, []).join(' '), st0 = z.apply(z.id, scr), cor = l.filter(p => p.length === 3 && p.some(i => z.face[i] === 3)), mid = z.face.map((f, i) => i).find(i => z.face[i] === 3 && !cor.some(p => p.includes(i))); let b = null;
+    const H = S.holds(z).filter(h => h[z.face.map((f, i) => i).find(i => z.face[i] === 0 && l[pieces(ev, z).of[i]].length === 1)] === mid);
+    for (const h of H){ const st = S.rehold(z, st0, h), inv = C.invP(h), hue = i => colorName(z, z.face[inv[i]]); const m = st.indexOf(mid); for (const y of ['']){ const list = cor.map(p => { const o = p.slice().sort((a, c) => (z.face[c] === 3) - (z.face[a] === 3)); return {home:o, name:o.map(hue).join('-') + ' corner'}; }); const r = place(ev, z, st, [{home:[mid], name:'white center'}, ...list], {gens:signs(['R','F','L','B']), max:4, cap:9000, quiet:1, next:(x, left) => `Next, the ${x.name}. ${left.length === 2 ? 'Its side colors have to match the corners beside it, not just the white. ' : ''}`}); if (r){ const n = r.steps.reduce((a, s) => a + s.w.length, 0); if (n > 2 && n < 13) b = {n, r, h}; } } if (b) break; }
+    if (!b) return null; const s = b.r.steps; s[0].why = "White is the side to build, and it goes on the bottom so you can see what's left. " + s[0].why; s[s.length-1].why += ' All four corners match each other, so the layer is done.';
+    return {ev, scr, hold:'White on top, green in front. These are alg letters: R, F, L and B are the top corners.', parts:[{title:'The first layer', st:z.run(st0, b.h), steps:s, id:1}]}; }
+  // ---- groups: a center or a triple comes together over a few turns, so say when two pieces join and when they go home ----
+  function group(ev, z, st, w, homes, done, hue, o){ const end = z.run(st, w.reduce((p, t) => C.compose(p, z.move(t)), z.id)), {l, of} = pieces(ev, z), kind = {1:'triangle', 2:'edge', 4:'corner'}, G = homes.map(h => ({home:h, now:h.map(c => st.indexOf(end[c])), name:[...new Set(h.map(c => hue(end[c])))].join('-') + ' ' + (kind[h.length] || 'corner')}));
+    const D = done.map(c => ({c, id:c.map(x => st[x])})), H = S.holds(z), joined = at => { let n = 0; const on = new Set(); for (let i=0;i<G.length;i++) for (let j=i+1;j<G.length;j++) if (H.some(h => [i, j].every(k => G[k].home.every((c, x) => h[c] === at[k][x])))){ n++; on.add(i); on.add(j); } return {n, on}; };
+    const out = []; let s = st, at = G.map(g => g.now), J = joined(at), away = 0, top = J.n, cur = null; const flush = () => { if (cur){ out.push(cur); cur = null; } };
+    w.forEach((t, i) => { const p = z.move(t), n = z.run(s, p), a2 = at.map(l => l.map(x => p[x])), mv = G.map((g, k) => k).filter(k => a2[k].some((x, j) => x !== at[k][j])), j2 = joined(a2), off = D.filter(d => d.c.some((c, x) => n[c] !== d.id[x])).length, homeN = a2.filter((l, k) => l.every((x, j) => x === G[k].home[j])).length, fresh = [...j2.on].filter(k => !J.on.has(k)); let c;
+      const tail = off > away ? (off > 1 ? ', moving some finished pieces out for now' : ', moving a finished piece out for now') : off < away ? (off ? ', and some finished pieces come back' : ', and everything finished is back') : '';
+      if (homeN === G.length && !off) c = `${t} ${mv.length ? `puts ${G.length > 1 ? o.all : 'it'} in place` : 'puts the finished pieces back around ' + (G.length > 1 ? 'them' : 'it')}`;
+      else if (j2.n > J.n) c = fresh.length ? `${t} joins the ${and(fresh.slice(0, 2).map(k => G[k].name).filter((x, i, l) => l.indexOf(x) === i))}${fresh.length === 1 && J.on.size ? ' to the rest' : ''}${tail}` : `${t} brings the joined parts together${tail}`;
+      else if (j2.n < J.n) c = `${t} splits them for a moment to make room${tail}`;
+      else if (mv.length) c = `${t} takes ${mv.length > 1 ? (mv.every(k => J.on.has(k)) ? 'the joined pieces' : 'them') : 'the ' + G[mv[0]].name} ${mv.length > 1 ? 'along' : toSpot(ev, z, a2[mv[0]])}${tail}`;
+      else c = off > away ? `${t} opens a spot${tail}` : off < away ? `${t} puts finished pieces back` : `${t} lines things up`;
+      cur = cur || {w:[], t:[]}; cur.w.push(t); { const rest = c.slice(t.length + 1), y = cur.t[cur.t.length-1]; if (y && y[1] === rest && !/puts .* in place/.test(rest)) y[0].push(t); else cur.t.push([[t], rest]); } s = n; at = a2; J = j2; away = off; if (j2.n > top || i === w.length-1){ top = Math.max(top, j2.n); cur.n = J.on.size; flush(); } });
+    // too many tiny steps read worse than a few good ones
+    const m = []; for (const x of out){ const y = m[m.length-1]; if (y && y.w.length + x.w.length <= 3){ y.w.push(...x.w); y.t.push(...x.t); y.n = x.n; } else m.push(x); }
+    return {st:end, steps:m.map((x, i) => ({k:m.length > 1 ? `${o.k}: part ${i+1}` : o.k, w:x.w, why:(i ? '' : o.why + ' ') + x.t.map(([l, r]) => cap(l.length > 1 ? `${and(l)} ${r.replace(/^(\w+)s /, '$1 ')}` : `${l[0]} ${r}`) + '.').join(' ') + (i === m.length-1 && o.end ? ' ' + o.end : '')}))}; }
+  function octa(k){ const ev = 'fto', z = I.q(ev), P = S.ftoPlan(z), r = I.drill(ev, k); if (!r || !r.r || !r.r.raw) return null; const hold = r.r.hold, st0 = z.apply(z.id, r.scr), inv = C.invP(hold), hue = i => colorName(z, z.face[inv[i]]), {l, of} = pieces(ev, z), homeC = X => [...P.H[X].ord.map(i => l[of[i]]), ...P.H[X].bag.map(i => [i])], homeT = i => [P.T[i].c, ...P.T[i].ord.slice(1).map(x => [x])], flat = l => l.map(x => x.slice());
+    let st = S.rehold(z, st0, hold); const steps = [], raw = r.r.raw, home = (st, hs) => hs.every(h => h.every(c => z.face[st[c]] === z.face[c])), run = (w, hs, done, o) => { const x = group(ev, z, st, w, hs, done, hue, o); st = x.st; steps.push(...x.steps); };
+    const dn = (...a) => a.flat();
+    if (k === 'fcen') run(raw[0], homeC('D'), [], {k:'First center', all:'the last of them', why:`This builds the ${hue(z.face.indexOf(7))} center on the bottom: three edges and three triangles. You're free to turn anything, since nothing is finished yet. Join pieces to each other first and worry about where they sit later.`, end:'All six match, and the sides of the edges match each other too.'});
+    if (k === 'ftri'){ const a = home(z.run(st, S.perm(z, raw[0])), homeT(2)) ? [2, 1] : [1, 2]; run(raw[0], homeT(a[0]), homeC('D'), {k:'One triple', all:'the triple', why:'A triple is a corner with the two triangles that sit beside it. Put them together away from the bottom, then drop all three in at once. The center under it may move while you work, as long as it comes back.'}); run(raw[1], homeT(a[1]), dn(homeC('D'), homeT(a[0])), {k:'The other triple', all:'the triple', why:'The same thing on the other side. Leave the front right spot open: you need that space for the next centers.'}); }
+    if (k === 'fc2'){ const base = dn(homeC('D'), homeT(1), homeT(2)); run(raw[0], homeC('B'), base, {k:'Back center', all:'the last of the center', why:'The next center goes at the back, between the two triples. The front right is still open, so turns there have room to work.'}); run(raw[1], homeC('L'), dn(base, homeC('B')), {k:'Left center', all:'the last of the center', why:'Two centers are left, and only the front and top still have loose pieces. Build the left one. Every turn that moves a finished piece has to be undone before you stop.'}); if (raw[2] && raw[2].length) run(raw[2], homeC('R'), dn(base, homeC('B'), homeC('L')), {k:'Right center', all:'the last of the center', why:'The right center is made from what\'s left, so it only needs its pieces turned into order.'}); }
+    if (k === 'flbt') run(raw[0], homeT(0), dn(homeC('D'), homeT(1), homeT(2), homeC('B'), homeC('L'), homeC('R')), {k:'Last bottom triple', all:'the triple', why:'Everything on the bottom is done except the front right corner and its two triangles. All four centers have to survive, so these are short sequences that lift a center piece out and put it straight back.', end:'The bottom is finished, and only the three triples on top are left.'});
+    return {ev, scr:r.scr, hold:r.hold, parts:[{title:I.ST[k][0], st:z.run(st0, hold), steps, id:1}]}; }
+  // ---- big cube edges: slice two matching pieces together, swap the pair out, slice back ----
+  const ORD = ['white','yellow','green','blue','red','orange'];
+  function edges(ev){ const z = I.q(ev), n = I.PZ[ev].n, r = I.drill(ev, 'edges'); if (!r || !r.r || !r.r.rounds) return null; const hold = r.r.hold, st0 = z.apply(z.id, r.scr), inv = C.invP(hold), hue = i => colorName(z, z.face[inv[i]]), f = z.face, P = S.bigPlan(z, n), steps = []; let st = S.rehold(z, st0, hold);
+    const ok = (s, [a, b, x, y]) => f[s[a]] === f[s[x]] && f[s[b]] === f[s[y]], got = s => P.pairs.filter(p => ok(s, p)), nm = (s, p) => [s[p[0]], s[p[1]]].map(hue).sort((a, b) => ORD.indexOf(a) - ORD.indexOf(b)).join('-'), key = (s, p) => nm(s, p) + '|' + p.map(i => s[i]).sort((a, b) => a - b).join(), whole = s => P.slots.filter(sl => sl.slice(1).every((p, i) => ok(s, [sl[i][0], sl[i][1], p[0], p[1]]))).length;
+    const names = S2 => S2 && [...new Set(S2)]; let i = 0; const sets = SETS.l2e; for (const R of r.r.rounds){ const before = new Set(got(st).map(p => key(st, p))); let why, k; const w = R.l || [...R.s, ...R.m], end = S.at(z, st, w), won = got(end).filter(p => !before.has(key(end, p))), nw = names(won.map(p => nm(end, p))), c = whole(end);
+      if (R.l){ k = c === 12 ? 'The last edges' : 'Set up the last edges'; why = "There's no unfinished edge left to swap in, so slicing and slicing back would only undo itself. That's what the Last edges algs are for: turn the two edges to the top front and top back, then do the alg that fits."; }
+      else { const m = R.m, s1 = S.at(z, st, R.s), s2 = S.at(z, s1, [m[0]]), mid = got(s2).filter(p => !got(s1).some(q => key(s1, q) === key(s2, p))), hit = mid.filter(p => won.some(q => key(end, q) === key(s2, p))), x = m.slice(1, -1), flip = x.length > 4, alg = m.length > 7 || !/^\d?[udUD]w?/.test(m[0]);
+        k = `Pair ${and(nw.slice(0, 2))}`;
+        if (alg) why = `Few edges are left, so there's nothing free to swap in. ${R.s.length ? `${R.s.join(' ')} puts the two edges at the top front and top back. ` : ''}This is an alg from the Last edges set.`;
+        else { const hn = hit.length ? nm(s2, hit[0]) : '', rest = nw.filter(q => q !== hn), tip = i ? '' : 'Look for two matching edge pieces you can get next to each other quickly. Outside turns never split a pair or a center, so set up with those. ';
+          if (hn) why = `${tip}${R.s.length ? `${R.s.join(' ')} lines up two ${hn} pieces at different heights. ` : `Two ${hn} pieces are already at different heights, ready to go. `}${m[0]} slides them together ${spot(ev, z, [hit[0][0], hit[0][1]])}. ${flip ? `Then ${x.join(' ')} flips that edge, so its pieces stay together when you slide back.` : `If you slid back now they'd come apart, so ${x.join(' ')} takes the pair out of the slice and puts another edge there.`} ${m[m.length-1]} fixes the centers${rest.length ? `, and joins ${and(rest)} on the way back` : ''}.`;
+          else why = `${tip}This one joins on the way back. ${R.s.length ? `${R.s.join(' ')} sets it up. ` : ''}${m[0]} opens the slice, ${x.join(' ')} ${flip ? 'flips the edge in it' : 'swaps in the edge you need'}, and ${m[m.length-1]} closes it again: the centers are fixed and ${and(nw)} ${nw.length > 1 ? 'are' : 'is'} joined.`; } }
+      why += c === 12 ? ' All 12 edges are done, so from here it solves like a 3x3.' : ` ${cap(num(c) === 'no' ? 'no edges are' : c === 1 ? 'one edge is' : (num(c)) + ' edges are')} finished.`; steps.push({k, w, why}); st = end; i++; }
+    return whole(st) === 12 ? {ev, scr:r.scr, hold:r.hold, parts:[{title:'Edge pairing', st:z.run(st0, hold), steps, id:1}]} : null; }
+  // ---- Square-1 ----
+  const sqShape = () => once('wSq', () => { const X = S.sqx, m = new Map(); for (const c of SETS.scs){ const s = C.sq.run(C.sq.solved(), C.sq.inv(c[2])); if (s) m.set(X.cls(s.s), c[0]); } return m; });
+  function square(k){ const X = S.sqx, r = I.drill('sq1', k), str = l => C.sq.str(l), corners = (s, a) => new Set(s.s.slice(a, a+12).filter(x => x < 8)).size, steps = [];
+    if (k === 'shape'){ const w = r.steps[0].w; let s = C.sq.run(C.sq.solved(), r.scr), i = 0; const N = sqShape(), D = s => X.D.get(X.cls(s.s)); if (D(s) < 3) return null;
+      while (i < w.length){ const j = w.indexOf('/', i), part = j < 0 ? w.slice(i) : w.slice(i, j+1), a = [corners(s, 0), corners(s, 12)], n0 = N.get(X.cls(s.s)), t = part.find(x => x !== '/'), e = C.sq.run(s, part), b = [corners(e, 0), corners(e, 12)], n1 = N.get(X.cls(e.s)), d = D(e);
+        steps.push({k:n0 ? `From ${n0}` : 'Next slash', w:part, why:`${steps.length ? '' : 'Ignore the colors and count corners: they are the wide pieces, and each layer of a cube has four. '}${a[0] === a[1] ? 'Both layers have 4 corners, but not in the right places yet.' : `The top has ${a[0]} corner${a[0] === 1 ? '' : 's'} and the bottom has ${a[1]}.`} ${t ? `${str([t])} ${steps.length ? 'lines up a straight cut again, with the pieces to trade on the right.' : 'turns the layers so a straight cut runs through both. Without one, the slash is blocked. It also puts the pieces you want to trade on the right.'}` : 'The cut is already lined up.'} ${j < 0 ? '' : `The slash trades the right halves. ${a.join() === b.join() ? `Still ${b[0]} and ${b[1]}, but closer together` : `Now it's ${b[0]} and ${b[1]}`}.`} ${d ? `That's ${n1 ? `the ${n1} shape, ` : ''}${d} slash${d > 1 ? 'es' : ''} from a cube.` : "That's a cube again. The colors come next."}`}); s = e; i += part.length; }
+      return {ev:'sq1', scr:r.scr, hold:r.hold, parts:[{title:'Back to a cube', scr:r.scr, steps}]}; }
+    const Y = {'Orient both layers':'It is already a cube, so now look only at white and yellow. The goal is all white on top and all yellow on the bottom. Match the picture on both layers, then do the alg.', 'Corners':'White and yellow are sorted. Now look at the corners: a side with two matching corners tells you which swap you need. Corners go first because this alg may mix the edges, and nothing is lost yet.', 'Edges':'The corners are in order, so only edges are left. Read the top and the bottom as two separate edge cases. This alg moves edges only, so the corners stay put.', 'Line up the layers':'Every layer is right on its own. Turn them until the sides match.', 'Middle layer':'The middle layer is crooked. These slashes with half turns flip its right half and bring everything else back.'};
+    return {ev:'sq1', scr:r.scr, hold:r.hold, parts:[{title:'After cubeshape', scr:r.scr, steps:r.steps.map(s => { const a = s.w.find(x => x !== '/'), first = s.w[0] !== '/' ? str([s.w[0]]) : ''; return {...s, why:`${Y[s.k] || s.why || ''}${s.c && first && s.w.length > 1 ? ` The first turn, ${first}, lines the layers up with the picture.` : ''}`}; })}]}; }
+  // ---- last layers ----
+  const LLWHY = {ooll:['First make the whole top yellow. Look only at yellow: is it a dot, a line, an L or a cross on top, and where does it point on the sides?', 'The top is yellow, but its pieces may be in the wrong order.'], opll:['The top is yellow, so now read the sides. Look for matching corners (headlights) and full bars to tell which PLL it is.', 'Everything is solved.'], moll:['First make the whole top gray. Count the gray edges on top, then see which way the corners point.', 'The top is gray. Now its pieces need to go in order.'], mpll:['The top is gray, so read the sides: matching corners and blocks of two tell you which case it is.', 'Everything is solved.'], f3t:['Only the three triples on top are left. Look at the corners first, then the triangles beside them.', 'Everything is solved.']};
+  function lasts(ev){ const r = I.drill(ev, 'll'), z = I.q(ev), f = z.face; if (!r.steps.length) return null; let e = z.apply(z.id, r.scr); for (const s of r.steps) e = S.at(z, e, s.w);
+    // the last turn of the top, when the alg leaves it off by one
+    const done = s => f.every((c, j) => f[s[j]] === f[s[f.indexOf(c)]]), u = done(e) ? '' : ['U', "U'", 'U2', "U2'"].find(t => z.move(t) && done(z.apply(e, t))); if (u === undefined) return null; const more = u ? [{k:'Line up the top', w:[u], why:'Every piece is in the right order. One turn of the top matches it with the sides, and it\'s solved.'}] : []; const pre = /^U[2']*$/; return {ev, scr:r.scr, hold:r.hold, parts:[{title:'The last layer', scr:r.scr, steps:r.steps.map(s => { const u0 = pre.test(s.w[0]) && !SETS[s.set].some(c => c[0] === s.c && C.toks(c[2])[0] === s.w[0]) ? s.w[0] : '', t = LLWHY[s.set] || ['', '']; return {...s, why:`${t[0]} This one is ${s.c}. ${u0 ? `${u0} turns the top until it looks like the picture, then do the alg.` : 'It already looks like the picture, so go straight into the alg.'} ${u && t[1] === 'Everything is solved.' ? '' : t[1]}`.trim()}; }).concat(more)}]}; }
+  // the scramble is a fresh one each time; now and then a way isn't found, so take another
+  const tryIt = (n, f) => { for (let i=0;i<n;i++){ const r = f(); if (r) return r; } return null; };
+  function walk(ev, k){ const z = ev === 'sq1' ? null : I.q(ev);
+    if (k === 'cen') return tryIt(60, () => centers(ev, z.P.scramble()));
+    if (k === 'v') return tryIt(20, vee); if (k === 'star') return tryIt(20, star); if (k === 'layer') return tryIt(80, layer);
+    if (k === 'edges') return tryIt(6, () => edges(ev)); if (['fcen','ftri','fc2','flbt'].includes(k)) return tryIt(12, () => octa(k)); if (ev === 'sq1') return tryIt(30, () => square(k)); if (k === 'll') return tryIt(6, () => lasts(ev));
+    return null; }
+  return {walk, centers};
+};
+/*walk>*/
 // every case: [name, group, alg, other algs...]. Square-1, Skewb, Pyraminx, one-handed CMLL and 4x4 parity algs come from cubingapp (MIT); the rest were
 // searched for and checked on simulated puzzles for Cube Lab. tests/check_more.js checks them all.
 const MORE_SETS = {"l3e":[["Sune","","R U R' U R U R'","R' U R U R' U R","L U L' U L U L'"],
@@ -12494,10 +12726,18 @@ const BIG_MOVES = n => ({k:'moves', t:'What the letters mean', sub:'R, r, Rw and
   ['One side', ['<b>R</b> turns the right side a quarter turn clockwise, as if you were looking straight at it. <b>L, U, D, F, B</b> are the left, top, bottom, front and back.', "<b>R'</b> goes the other way, and <b>R2</b> is a half turn."], [['R', "R"], ['U', 'U'], ['F', 'F']]],
   ['More than one layer', ['<b>Rw</b> turns the two outside layers on the right together.', ...(n > 5 ? ['<b>3Rw</b> turns three layers together.'] : []), '<b>r</b> (lower case) turns only the second layer from the right, and leaves the outside alone. So <b>Rw</b> is R and r together.', ...(n > 5 ? [`<b>3r</b> turns only the third layer.${n === 7 ? ' <b>4r</b> is the one in the middle.' : ''}`] : []), ...(n === 6 ? ['<b>2-3Rw</b> turns the second and third layers together, without the outside.'] : [])], [['Rw', 'Rw'], ['r', 'r'], ...(n > 5 ? [['3Rw', '3Rw']] : [['Uw', 'Uw']])]],
   ['The whole cube', ['<b>x</b> turns the whole cube the way R goes, <b>y</b> the way U goes, and <b>z</b> the way F goes.']]]});
-const CENTERS = n => ({k:'cen', t:'How to do the centers', sub:n === 4 ? 'Six 2x2 blocks of one color' : `Six ${n-2}x${n-2} blocks of one color`, ex:'cen', s:[
-  ['What you are building', [n % 2 ? 'The middle piece of each side never moves, so it tells you that side\'s color.' : `A ${n}x${n} has no fixed middle piece, so you decide where each color goes. Know your colors: white is across from yellow, green from blue, and red from orange. With white on the bottom and green in front, red is on the left.`, 'Do white first, then yellow on the opposite side, then the four sides in between.'], [['Centers done', '', 'cen']]],
-  ['Build in bars', [n === 4 ? 'Pair two stickers of the same color into a bar, then put two bars side by side.' : `Line up ${n-2} stickers of the same color into a bar, then put the bars side by side.${n % 2 ? ' Start with the middle bar, since its middle piece is already there.' : ''}`, "To put a bar in: line it up in front, turn its layer up with <b>Rw</b> (or the layer it's in), turn the top to move the bar out of the way, and turn the layer back down."], [['Bar in front', "Rw U Rw'", 'cen']]],
-  ['The last four', ['White on the bottom and yellow on top now. Turn only layers that bring them back when you are done.', 'Work around the sides. When two centers are left, use the <b>Last centers</b> set in Learn.', ...(n % 2 ? [] : ['Check the order before you go on: with green in front and white on the bottom, orange goes on the right.'])]]]});
+const CENTERS = n => { const m = n - 2, odd = n % 2, bar = n === 4 ? 'pair' : 'bar', mid = 'the middle piece'; return {k:'cen', t:'How to do the centers', sub:n === 4 ? 'Six 2x2 blocks of one color' : `Six ${m}x${m} blocks of one color`, ex:'cen', s:[
+  ['What you are building', [`Each side has a block of ${m*m} center pieces. Get all ${m*m} to be one color, on all six sides. After that and the edges, it solves like a 3x3.`,
+    odd ? `${mid[0].toUpperCase() + mid.slice(1)} of each side never moves, so it tells you what color that side has to be.` : `No center piece is fixed on a ${n}x${n}, so you choose where each color goes. The colors still have to go around in the right order: white across from yellow, green from blue, red from orange. With white on the bottom and green in front, orange is on the right.`,
+    `The ${m*m} pieces of one color look the same${n > 4 ? ', but each one has its own distance from the middle. A corner of the block can never become a piece from beside the middle' : ', so any of them can go in any spot of the block'}.${n > 5 ? ' Some also come in left and right versions, so a piece can be the right distance away and still not fit. Look for another one.' : ''}`], [['Centers done', '', 'cen']]],
+  ['The order, and why', ['<b>White first.</b> Nothing is finished yet, so every turn is free. This is the easiest center.', '<b>Yellow second,</b> because it is across from white. With white on the bottom and yellow on top, sideways slices can never touch either one.', '<b>Then the four sides,</b> with white and yellow held on the left and right. Up and down slices only run through the sides you are still building.', 'Do two sides that are next to each other last. Then their pieces are only one slice apart.']],
+  ['The one move behind all of it', [`<b>1. Slide in.</b> A slice like <b>Rw</b> carries a row from one side to the next.`, '<b>2. Turn it away.</b> Turn the side it landed on. If you slid back now, the row would go right back where it came from. The turn moves it out of that slice.', `<b>3. Slide back.</b> <b>Rw'</b> returns every other side to how it was. This is what protects the centers you already finished.`, 'So a slice is never left open. If a finished center has a wrong stripe in it, a slide back is missing.', `<b>Rw</b> and <b>r</b> do the same thing to the centers. Rw is easier to turn, and the edges it moves are not solved yet anyway.`],
+    [['1. Slide in', 'Rw', 'cen'], ['2. Turn it away', 'Rw U', 'cen'], ['3. Slide back', "Rw U Rw'", 'cen']]],
+  [`Make a ${bar} in front`, [n === 4 ? 'A pair is two pieces of one color side by side. Two pairs make a center.' : `A bar is ${m} pieces of one color in a row. ${m} bars make a center.${odd ? ' Do the middle bar first, since the middle piece is already in it.' : ' Do the two inner bars first, then the outer ones.'}`,
+    `Keep the ${bar} you are making in front, where you can see it. Find the next piece on another side.`, `<b>From the left, right or back:</b> stand the ${bar} up, so it crosses every sideways layer. Turn the other side until the piece is level with the gap, slide it in with <b>Uw</b> or <b>Dw</b>, turn the front, and slide back.`, `<b>From the top or bottom:</b> the same thing on its side. Lay the ${bar} flat and use <b>Rw</b> or <b>Lw</b>.`, `<b>Already in front, but in the wrong place:</b> slide it to a side first, then bring it back in.`]],
+  [`Put the ${bar} in`, [`The center you are building sits on top, and the finished ${bar} stands up in front. Turn the top so its finished rows run front to back.`, `Put the new ${bar} in the same slice as its finished partner, not under the gap. Then <b>Rw U2 Rw'</b>: Rw lifts it, U2 swaps the two sides of the top, and Rw' takes an unfinished row down instead of the good one.`, 'It looks wrong before the U2. That is normal.'], [['It goes up', 'Rw', 'cen'], ['The sides swap', 'Rw U2', 'cen'], ['And down', "Rw U2 Rw'", 'cen']]],
+  ['The last two', ['Put them on top and in front. Every piece that is wrong on one belongs on the other, so finishing one finishes both.', `Swap whole ${bar}s while you can. When one or two pieces are left, use the <b>Last centers</b> set in Learn.`, "<b>The one-piece trick</b> always works: <b>Rw U Lw' U' Rw' U Lw U'</b>. The second half undoes the first half, so only three pieces end up moved.", ...(odd ? [] : ['Check the colors before you start the fourth center. If two sides are in the wrong places, the cube cannot be finished, and you have to swap them.'])]],
+  ['Get faster', ['Look for pieces that are already next to each other. Moving two at once costs the same as moving one.', 'While you slide one piece in, look for the next one.', 'White and yellow can each be planned a little before you start. The last four go faster once you only turn the cube when you have to.']]]}; };
 const EDGES = n => ({k:'edges', t:'How to pair the edges', sub:'Turning it into a 3x3', ex:'edges', s:[
   ['What a paired edge is', [n === 4 ? 'Each edge of a 4x4 is two pieces with the same two colors. Put them side by side, with the colors lined up.' : `Each edge of a ${n}x${n} is ${n-2} pieces with the same two colors. Get them next to each other, all facing the same way.`, 'Once all 12 are done, the puzzle acts like a 3x3.'], [['Edges paired', '', 'pairs']]],
   ['Slice, flip, slice back', ['Hold the two matching pieces in the front left and front right edges, at different heights.', 'Slice the middle with <b>Uw</b> (or <b>u</b>) so they meet.', "Take the finished edge out and put an unfinished one in with <b>R U R'</b> or <b>F' U' F</b>, or flip the edge in place with <b>R U R' F R' F' R</b>.", "Undo the slice. The centers come back."], [['Mid slice', 'Uw', 'all']]],
@@ -12546,7 +12786,7 @@ const GUIDES_M = {
     {k:'cen2', t:'The other three centers', sub:'One, then two together', ex:'fc2', s:[['Second center', ['Build the center at the back, between the two triples. <b>R</b>, <b>U</b> and <b>D</b> turns do most of the work, because the front right is still open.']], ['Last two', ['The right and left centers are made from the last pieces, so when one is done the other is too. If the edges are in and triangles are swapped, use the <b>Last two centers</b> algs in Learn.']]]},
     {k:'lbt', t:'The last bottom triple', sub:'The front right corner', ex:'flbt', s:[['One piece at a time', ["Get the corner and both triangles together on top, then put them in with <b>L R L' R'</b> kinds of turns. All four centers stay solved.", 'The two moves to know are the sledgehammer and its reverse: they shuffle the top and leave every center alone.'], [["R' L R L'","R' L R L'"],["R B' R' B","R B' R' B"]]], ['In one alg', ['<b>Last bottom triple</b> in Learn has all {flb} cases. Learn the ones with the corner already in the slot, or two pieces together, first.']]]},
     {k:'l3t', t:'The last three triples', sub:'Two short algs, or one', ex:'ll', s:[['Two steps', ['<b>Pairs</b> ({fpf} cases) puts the top color on top. Then <b>Finish the triples</b> ({ftc} cases) puts everything in place. Learn these first.']], ['One step', ['<b>Last three triples</b> does both at once. It has {f3t} cases, and most are 8 to 14 turns.']]]}]};
-CubeLab.lab = (() => { let c, s, i; return { get core(){ return c || (c = LabCore(MoreEngine)); }, get solve(){ return s || (s = LabSolve(MoreEngine, this.core, MORE_SETS)); }, get info(){ return i || (i = LabInfo(MoreEngine, this.core, this.solve, MORE_SETS)); } }; })();
+CubeLab.lab = (() => { let c, s, i, w; return { get core(){ return c || (c = LabCore(MoreEngine)); }, get solve(){ return s || (s = LabSolve(MoreEngine, this.core, MORE_SETS)); }, get info(){ return i || (i = LabInfo(MoreEngine, this.core, this.solve, MORE_SETS)); }, get walk(){ return w || (w = LabWalk(MoreEngine, this.core, this.solve, MORE_SETS, this.info)); } }; })();
 </script>
 <script>
 (function(){ const __s = CubeLab.scope('m'), document = __s.document, window = __s.window;
@@ -13059,6 +13299,7 @@ const Lab = (() => {
       $('#mvToks').querySelectorAll('span').forEach((s, j) => { const i = a0 + j; s.classList.toggle('done', i < at); s.classList.toggle('cur', i === at && !off); });
       const mu = multi(), seg = playing && stopAt !== null; $('#mvPlay').textContent = seg ? 'Play all' : playing ? 'Pause' : at >= N && !off && N ? 'Replay' : 'Play'; $('#mvPlay').disabled = !N; $('#mvBack').disabled = off > 0 || !at; $('#mvFwd').disabled = off > 0 || at >= N; $('#mvStep').hidden = !mu; $('#mvStep').textContent = seg ? 'Pause' : 'Play step'; $('#mvStep').disabled = off > 0 || setting; $('#mvSetupBtn').disabled = setting;
       $('#mvNote').textContent = setting ? 'Setting up from a solved puzzle…' : off ? `You've made ${off} move${off > 1 ? 's' : ''} of your own. Reset to go back${N ? ' to the algorithm' : ''}.` : N && at >= N ? cur.end || (mu ? 'Solved.' : 'Step done.') : mu && !playing && at > 0 ? `Next: ${cur.steps[k0].k}. Play step plays just that.` : '';
+      { const h = mu ? CubeLab.stepNow(cur.steps, k0, off) : '', w = $('#mvNow'); w.hidden = !h; if (w.innerHTML !== h) w.innerHTML = h; if (h && !setting && !off && at < N) $('#mvNote').textContent = ''; }
       let n = 0; $('#mvSteps').querySelectorAll('.vstep').forEach((e, k) => { const a = n, b = n += cur.steps[k].w.length; e.classList.toggle('done', !off && at >= b && b > a); e.classList.toggle('cur', !off && at >= a && at < b); }); }
     const still = () => Dr.show3D($('#mvStage'), polys(state(at)), at || cur.shown || off ? undefined : VIEW[cur.ev] || null);
     let clock = null;   // when the last turn was due to end, so Play runs one turn into the next
@@ -13114,10 +13355,10 @@ const Lab = (() => {
 
   // ---- the worker: auto solves and step drills ----
   let wk = null, wn = 0; const wait = new Map();
-  function ask(msg){ return new Promise((res, rej) => { const id = ++wn; wait.set(id, {res, rej}); try { if (!wk){ const src = CubeLab.src('moreeng') + '\n' + CubeLab.src('labcore') + '\nvar I=null;onmessage=function(e){var m=e.data;if(m.sets){var C=LabCore(MoreEngine),S=LabSolve(MoreEngine,C,m.sets);I=LabInfo(MoreEngine,C,S,m.sets);return;}try{postMessage({id:m.id,r:m.k?I.drill(m.ev,m.k):I.solve(m.ev,m.scr)});}catch(x){postMessage({id:m.id,err:String(x)});}};';
+  function ask(msg){ return new Promise((res, rej) => { const id = ++wn; wait.set(id, {res, rej}); try { if (!wk){ const src = CubeLab.src('moreeng') + '\n' + CubeLab.src('labcore') + '\n' + CubeLab.src('walk') + '\nvar I=null,W=null;onmessage=function(e){var m=e.data;if(m.sets){var C=LabCore(MoreEngine),S=LabSolve(MoreEngine,C,m.sets);I=LabInfo(MoreEngine,C,S,m.sets);W=LabWalk(MoreEngine,C,S,m.sets,I);return;}try{postMessage({id:m.id,r:m.walk?W.walk(m.ev,m.walk):m.k?I.drill(m.ev,m.k):I.solve(m.ev,m.scr)});}catch(x){postMessage({id:m.id,err:String(x)});}};';
           wk = new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'}))); wk.onmessage = e => { const w = wait.get(e.data.id); wait.delete(e.data.id); if (w) e.data.err ? w.rej(new Error(e.data.err)) : w.res(e.data.r); }; wk.onerror = () => { for (const w of wait.values()) w.rej(new Error('worker')); wait.clear(); wk = null; }; wk.postMessage({sets:MORE_SETS}); }
         wk.postMessage({id, ...msg}); } catch(e){ // no worker here: do it on the page
-        setTimeout(() => { try { res(msg.k ? INFO.drill(msg.ev, msg.k) : INFO.solve(msg.ev, msg.scr)); } catch(x){ rej(x); } }, 20); wait.delete(id); } }); }
+        setTimeout(() => { try { res(msg.walk ? CubeLab.lab.walk.walk(msg.ev, msg.walk) : msg.k ? INFO.drill(msg.ev, msg.k) : INFO.solve(msg.ev, msg.scr)); } catch(x){ rej(x); } }, 20); wait.delete(id); } }); }
   // the puzzle as it looks in the hold a solution is written for
   function held(ev, scr, r){ if (ev === 'sq1') return {scr}; const z = INFO.q(ev), id = [...Array(z.P.faces.length).keys()]; const p = E.applyTwisty(z.P, scr.replace(/\n/g, ' ')); // colors after the scramble, by place
     const first = new Map(); z.face.forEach((f, i) => { if (!first.has(f)) first.set(f, i); }); const s = new Uint16Array(z.N); p.forEach((f, i) => { s[i] = first.get(f); }); return {st:r && r.hold ? z.run(s, r.hold) : s, map:id}; }
@@ -13452,14 +13693,22 @@ const Lab = (() => {
     more:{t:'Solve', s:[['Each solve', ['Do the scramble, then hold the timer and let go to start. <b>Show the scrambled puzzle</b> has a net and a 3D view.', '<b>Auto solve</b> walks you through the scramble one step at a time.']], ['Splits', ['Set <b>How to record times</b> to <b>Splits</b> in Settings. Tap as you finish each step, and your average for every step shows under your stats.']], ['Sessions', ['Open <b>Session</b> to rename it, set a target time, or switch to competition rules.']]]},
     one:{t:'One-look drill', s:[['What it trains', ['Seeing the next case before you get there. You get one case, do your alg in your head, and name the case it leaves.', 'On Pyraminx and Skewb you start a few moves before the case, and the moves are given.']], ['A round', ['Tap Start and the clock runs. When time is up the puzzle hides, and you answer from memory.', 'If another listed alg would leave a different case, that answer counts too.']], ['Lookahead', ['Real solves on your own puzzle. It times how long you take to recognize each case.']]]},
     stats:{t:'Stats', s:[['What it shows', ['Your times by day, each time your best fell and how consistent you are.', 'Your slowest cases, your drills, and how many algs you\'ve learned.']]]}};
+  // a worked example of the step: a solve made the way a person would do it, in parts, with a reason for every turn. Kept until you ask for another
+  let exs = {}; const exNow = k => exs[D.ev + k], exMoves = p => p.steps.reduce((a, s) => a + s.w.filter(t => D.ev === 'sq1' ? t === '/' : !/^[xyz]/.test(t)).length, 0);
+  function exHTML(k){ const x = exNow(k), many = x && x.parts && x.parts.length > 1; return `<h3>Watch ${many ? 'a full example' : 'an example'}</h3>` + (!x ? '<p class="stats">Building one…</p>' : x.fail ? '<p class="stats">Couldn\'t build an example.</p><button class="btn alt sm" data-lexnew>Try again</button>'
+    : `<p>Every step says what the turns do and why. ${many ? 'The parts are one solve, so do them in order. ' : ''}To follow along on your own puzzle, scramble it first.</p><div class="gex"><b>Scramble</b><span class="stats">${esc(x.hold)}</span><code>${esc(x.scr)}</code></div>` + x.parts.map((p, i) => `<div class="gex"><b>${many ? `${i+1}. ` : ''}${esc(p.title)}</b><span class="stats">${p.steps.length} step${p.steps.length > 1 ? 's' : ''} · ${exMoves(p)} ${D.ev === 'sq1' ? 'slash' : 'move'}${exMoves(p) === 1 ? '' : D.ev === 'sq1' ? 'es' : 's'}</span><button class="btn alt sm" data-lex="${i}">Watch it</button></div>`).join('') + '<button class="linkbtn" data-lexnew style="align-self:flex-start">Make another example</button>'); }
+  function exMake(k){ const ev = D.ev, put = x => { exs[ev + k] = x; const el = $('#mhEx'); if (!hs.hidden && el && el.dataset.k === ev + k){ el.innerHTML = exHTML(k); CubeLab.fade(el); } }; const el = $('#mhEx'); if (el){ el.dataset.k = ev + k; el.innerHTML = exHTML(k); } ask({ev, walk:k}).then(r => put(r || {fail:1})).catch(() => put({fail:1})); }
   function guide(k){ const b = $('#mhBody'); if (k === 'how'){ const h = HOWM[view === 'case' ? 'learn' : view] || HOWM.learn; $('#mhTitle').textContent = h.t; b.innerHTML = h.s.map(([t, l]) => `<section><h3>${t}</h3><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></section>`).join(''); }
     else if (k === 'guides'){ $('#mhTitle').textContent = EV[D.ev].name + ' guides'; b.innerHTML = '<div>' + guides().map(g => guideRow({t:g.t, sub:g.sub, attr:`data-mhelp="g-${g.k}"`, done:read(g.k)})).join('') + '</div>'; }
-    else { const g = guides().find(x => 'g-' + x.k === k); if (!g) return; if (!D.prefs[gkey(g.k)]){ D.prefs[gkey(g.k)] = true; save(); } $('#mhTitle').textContent = g.t; b.innerHTML = g.s.map(([t, l, f]) => `<section>${t ? `<h3>${t}</h3>` : ''}${f ? `<div class="gfigs">${f.map(gfig).join('')}</div>` : ''}<ul>${l.map(x => `<li>${x.replace(/\{(\w+)\}/g, (m, k) => MORE_SETS[k] ? MORE_SETS[k].length : m)}</li>`).join('')}</ul></section>`).join('') + `<div class="ltools">${g.ex ? `<button class="btn sm" data-lex="${g.ex}">Watch an example</button>` : ''}<button class="linkbtn" data-mhelp="guides">All guides</button></div>`; if (view === 'learn') renderStart(); }
+    else { const g = guides().find(x => 'g-' + x.k === k); if (!g) return; if (!D.prefs[gkey(g.k)]){ D.prefs[gkey(g.k)] = true; save(); } $('#mhTitle').textContent = g.t; b.innerHTML = g.s.map(([t, l, f]) => `<section>${t ? `<h3>${t}</h3>` : ''}${f ? `<div class="gfigs">${f.map(gfig).join('')}</div>` : ''}<ul>${l.map(x => `<li>${x.replace(/\{(\w+)\}/g, (m, k) => MORE_SETS[k] ? MORE_SETS[k].length : m)}</li>`).join('')}</ul></section>`).join('') + (g.ex ? `<section id="mhEx">${exHTML(g.ex)}</section>` : '') + `<div class="ltools"><button class="linkbtn" data-mhelp="guides">All guides</button></div>`; if (view === 'learn') renderStart(); if (g.ex && !exNow(g.ex)) exMake(g.ex); }
     hs.hidden = false; hs.classList.remove('closing'); document.body.style.overflow = 'hidden'; hs.querySelector('.inner').scrollTop = 0; $('#mhClose').focus(); }
   function shut(){ if (hs.hidden) return; CubeLab.sheetOut(hs); document.body.style.overflow = ''; }
   $('#mhClose').addEventListener('click', shut); hs.addEventListener('click', e => { if (e.target === hs) shut(); }); window.addEventListener('keydown', e => { if (hs.hidden) return; if (e.key === 'Escape') shut(); if (!e.target.closest('#mhSheet') || e.key === 'Escape' || e.code === 'Space'){ e.stopImmediatePropagation(); if (e.code === 'Space' && !e.target.closest('button')) e.preventDefault(); } }, true);
-  hs.addEventListener('click', e => { const b = e.target.closest('[data-lex]'); if (!b) return; const ev = D.ev, k = b.dataset.lex, g = $('#mhBody'), t = $('#mhTitle').textContent, id = guides().find(x => x.t === t), was = b.textContent; b.disabled = true; b.textContent = 'Building one…';
-    ask({ev, k}).then(r => { b.disabled = false; b.textContent = was; if (hs.hidden || D.ev !== ev) return; shut(); const x = {ev, kind:k, ...r}; const z = ev === 'sq1' ? null : INFO.q(ev); let o; if (!z) o = {scr:x.scr}; else { const s = z.apply(z.id, x.scr); o = x.r && x.r.hold ? {st:z.run(s, x.r.hold), map:[...Array(z.P.faces.length).keys()]} : {st:s, map:INFO.cols(ev)}; } V.open({ev, title:INFO.ST[k][0], group:EV[ev].name + ' example', hint:(x.r ? holdText(ev, x.r, x.scr) : PZ[ev].hold) + ' Drag to look around.', steps:x.steps, ...o, then:() => id && D.ev === ev && guide('g-' + id.k)}); }).catch(() => { b.disabled = false; b.textContent = was; Toast.show("Couldn't build an example. Try again."); }); });
+  hs.addEventListener('click', e => { const g = guides().find(x => x.t === $('#mhTitle').textContent); if (!g || !g.ex) return; if (e.target.closest('[data-lexnew]')){ delete exs[D.ev + g.ex]; exMake(g.ex); return; }
+    const b = e.target.closest('[data-lex]'), x = b && exNow(g.ex); if (!x) return; const ev = D.ev, i = +b.dataset.lex, p = x.parts[i], box = hs.querySelector('.inner'), y = box.scrollTop, z = ev === 'sq1' ? null : INFO.q(ev); shut();
+    // each part starts where the one before it ended
+    const o = !z ? {scr:p.scr} : p.st ? {st:Uint16Array.from(p.st), map:[...Array(z.P.faces.length).keys()]} : {st:z.apply(z.id, p.scr), map:INFO.cols(ev)};
+    V.open({ev, title:p.title, group:`${EV[ev].name} example${x.parts.length > 1 ? ` · part ${i+1} of ${x.parts.length}` : ''}`, hint:'Play step plays one step and stops. Drag to look around.', steps:p.steps, end:i < x.parts.length-1 ? `Done. Next: ${x.parts[i+1].title.toLowerCase()}.` : 'Done.', ...o, then:() => { if (D.ev === ev){ guide('g-' + g.k); box.scrollTop = y; } }}); });
   function renderStart(){ const el = $('#lpStart'), g = guides(), fresh = !D.prefs['gStart_' + D.ev] && !allCases(D.ev).some(c => on(c.id)) && (D.events[D.ev] ? D.events[D.ev].sessions.reduce((n, s) => n + s.solves.length, 0) : 0) < 10; el.hidden = !fresh || !g.length; if (el.hidden) return; el.innerHTML = startHTML(`New to ${EV[D.ev].name}?`, g.slice(0, 3).map(x => ({t:x.t, sub:x.sub, attr:`data-mhelp="g-${x.k}"`, done:read(x.k)}))); }
 
   // ---- taps shared by every tab ----

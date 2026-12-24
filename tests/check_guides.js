@@ -25,4 +25,10 @@ if (Cube.apply(S0, "F' R U")[19] !== 'D') bad.push('flipped-edge picture');
 if (Cube.apply(S0, 'F2')[7] !== 'D' || !Cube.apply(S0, "F'").some((c, i) => i === 12 && c === 'D' || i === 23 && c === 'D') || badN(Cube.apply(S0, "F'")) !== 4) bad.push('other pictures');
 // the joined-pair picture: the corner and edge touch with matching colors
 { const t = Cube.apply(S0, "L U2 L'"); if (t[5] !== t[8] || t[10] !== t[9] || [t[5], t[10]].sort().join('') !== 'BL') bad.push('joined-pair picture'); }
+// 2x2: each corner is home after its step, and stays there
+{ const e = html.slice(html.indexOf('/*<engine2*/'), html.indexOf('/*engine2>*/')), C2 = new Function(html.match(/const splitMoves = [^\n]*\n/)[0] + e.replace(/if \(typeof module[^\n]*\n/, '') + '; return Cube;')(), i2 = html.indexOf('const GUIDE_EX2 = ['), X2 = new Function('return ' + html.slice(i2 + 18, html.indexOf('}];\n', i2) + 2))(), S2 = C2.apply(C2.solved ? C2.solved() : 'UUUURRRRFFFFDDDDLLLLBBBB'.split(''), 'U U\'');
+  // sides of the bottom corners, found by which three stickers move together
+  const L = {R:'orange', F:'green', L:'red', B:'blue', D:'white', U:'yellow'}, id = S2.map((_, i) => i), sig = i => ['U','D','R','L','F','B'].map(m => C2.apply(id, m)[i] !== i || C2.apply(id, m).indexOf(i) !== i ? 1 : 0).join(''), at = {}; id.forEach(i => { (at[sig(i)] = at[sig(i)] || []).push(i); });
+  const cor = Object.values(at).filter(p => p.some(i => S2[i] === 'D')), name = p => p.map(i => L[S2[i]]).sort().join();
+  for (const x of X2){ n++; let s = C2.apply(S2, x.scr); const keep = [cor.find(p => name(p) === 'blue,red,white')]; for (const [what, moves] of x.steps){ s = C2.apply(s, moves); keep.push(cor.find(p => name(p) === what.toLowerCase().replace(' corner', '').split('-').sort().join())); if (!keep.every(p => p && p.every(i => s[i] === S2[i]))) bad.push(`2x2, ${x.name}: ${what}`); } if (keep.length !== 4) bad.push('2x2 layer not finished'); } }
 console.log(JSON.stringify({bad, n}));
