@@ -87,10 +87,13 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 
 - Relays, in More: Mini Guildford (with or without Clock), 2x2 to 4x4, 2x2 to 5x5, 2x2 to 7x7, or build your own. One time for all of them, with an optional tap after each puzzle for splits. Each relay has its own sessions and stats.
 - 3x3 One-Handed, 4x4, 5x5, 6x6, 7x7, Pyraminx, Skewb, Megaminx, Square-1 and FTO, each with Learn, Cards, Drill, Solve and Stats tabs. (Clock shows up only if you already have Clock solves.) The FTO follows Bencisco, the method most fast FTO solvers use: Learn has the last three triples (in one or two steps), the last bottom triple and the last two centers, and Drill and Auto solve go step by step.
-- Learn: about 1,700 cases with pictures, statuses, search, notes and your own algs, which are checked before they're saved. Tap a picture to watch the alg in 3D.
+- Megaminx has its own F2L (40 cases a 3x3 never has: free pairs, making a pair, corner and edge apart) and S2L star sets.
+- Learn: about 1,750 cases with pictures, statuses, search, notes and your own algs, which are checked before they're saved. Tap a picture to watch the alg in 3D.
 - Guides for each puzzle: what the letters mean, then each step (cubeshape, centers, edge pairing, parity, the V, the star and so on), most with an example you can watch.
 - Auto solve for every one of them, step by step in 3D. It solves the way a person would, not in the fewest moves.
-- Drill: time single cases, or one step of a solve (centers, edge pairing, cubeshape, last layer...) with a good answer shown after.
+- Drill: time single cases, or one step of a solve (centers, edge pairing, cubeshape, last layer...) with a good answer shown after. Compare any time you've kept with the auto solver's answer to that scramble.
+- Each set can be split into its own smaller sets in Drill, Cards and One-look, with a dropdown for each when more than one is picked.
+- The 3D viewer has a key for every turn on every puzzle (listed under Turn it), and tapping a move in the alg plays it.
 - The puzzle logic is in `src/js/more`: `LabCore` (moves, `lab-core.js`), `LabSolve` (solvers, `lab-solve.js`) and `LabInfo` (sets, goals and drills, `lab-info.js`). It also runs in a background worker. `tests/check_more.js` checks every alg, the solvers and the drills.
 - Random-move scrambles in WCA notation at csTimer lengths. They work offline.
 - Show the scrambled puzzle as a flat net or as a 3D model you can drag.
@@ -134,6 +137,8 @@ Commit `index.html` together with the source. The deploy stops if the two don't 
 The 2x2 algorithms come from CubingApp, Speedcube.com.au, SpeedCubeDB, and Speedcube.us. Cube Lab's own solver generated the few that none of those sites list.
 
 The 3x3 algorithms come from SolveTheCube and from standard algorithms that most cubers learn. The ZBLL, COLL and Winter Variation algorithms come from SpeedCubeDB, and the ZZ F2L, OCLS, CPLS, TSLE and TTLL algorithms from ZZ solvers' sheets (CPLS by PapaSmurf, itsrrraven and Jæzzy; ZZ-CT by Swagrid and others), by way of the MIT-licensed [@moishy/algsets](https://github.com/moishy-r/moishy-cubing) collection.
+
+The Megaminx F2L and S2L algorithms come from [CubeRoot's sheet](https://blog.cuberoot.me/wp-content/uploads/2019/11/301-Megaminx-F2L-S2L.pdf), each one checked on the site's own Megaminx.
 
 For the puzzles in More, the Square-1, Skewb, Pyraminx, one-handed CMLL and 4x4 PLL parity algorithms come from [cubingapp](https://github.com/spencerchubb/cubingapp) (MIT). So does Square-1 shape and parity, and 40 of its edge cases. The other Square-1 edge cases, 4x4 OLL with parity, Skewb EG2, Pyraminx last 3 centers, Megaminx, FTO, last centers and most last edges algorithms, and the other algs listed for Pyraminx and Skewb cases, were found by search programs written for Cube Lab. The FTO steps are from the Bencisco method by Ben Streeter. The big cube OLL and PLL sets are the 3x3 lists. The one-handed OLL and PLL algorithms are picked from the 3x3 lists.
 

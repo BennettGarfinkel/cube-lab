@@ -848,7 +848,7 @@ def main():
             out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_walk.js'), '4'], capture_output=True, text=True, check=True).stdout); check(not out['bad'] and out['steps'] > 300, f'worked examples: {out}')
             out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_more.js'), '6'], capture_output=True, text=True, check=True).stdout)
             check(not out['bad'], f"More sets, solvers or drills: {out['bad'][:8]}")
-            check(out['counts'] == {'333oh': 120, '444': 136, '555': 128, '666': 134, '777': 114, 'pyram': 50, 'skewb': 277, 'sq1': 654, 'minx': 455, 'fto': 315}, f"More set sizes: {out['counts']}")
+            check(out['counts'] == {'333oh': 120, '444': 136, '555': 128, '666': 134, '777': 114, 'pyram': 50, 'skewb': 277, 'sq1': 654, 'minx': 502, 'fto': 315}, f"More set sizes: {out['counts']}")
             t = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_turns.js')], capture_output=True, text=True, check=True).stdout.strip().split('\n')[-1]); check(t['n'] > 25 and not t['bad'], f'3D turns that do not line up: {t}')
             most = {'444': 190, '555': 270, '666': 520, '777': 780, 'pyram': 18, 'skewb': 22, 'sq1': 30, 'minx': 200, 'fto': 60}; check(all(out['moves'][k] <= v for k, v in most.items()), f"More auto solves got long: {out['moves']}")
 
@@ -1119,8 +1119,8 @@ def main():
             code = J('CubeLab.backupCode()'); c2 = r.context(); p2 = r.page(c2, site.url); p2.evaluate('async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))', code); time.sleep(0.6); e = json.loads(p2.evaluate("k => localStorage.getItem(k)", K))
             check(all(e[k] == d[k] for k in ('status', 'notes', 'custom', 'times', 'prac', 'cstat', 'algt')), 'a backup keeps everything from More')
             # Extra sets are off until you turn them on in that puzzle's Settings, and they come along in a backup
-            pick(p2, 'skewb'); p2.goto(site.url + '#learn'); time.sleep(0.3); sets = lambda: p2.evaluate("[...document.querySelectorAll('#lpGroups [data-lg]')].map(b => b.dataset.lg)"); check(sets() == ['sint', 'sadv'], f'EG2 starts off: {sets()}')
-            p2.goto(site.url + '#prefs'); time.sleep(0.3); visible(p2, '#mXSets [data-xs="seg2"]').click(); p2.goto(site.url + '#learn'); time.sleep(0.3); check(sets() == ['sint', 'sadv', 'seg2'], 'turned on')
+            pick(p2, 'skewb'); p2.goto(site.url + '#learn'); time.sleep(0.3); sets = lambda: p2.evaluate("[...document.querySelectorAll('#lpGroups [data-lg]')].map(b => b.dataset.lg)"); check(sets() == ['sint'], f"Sarah's Advanced and EG2 start off: {sets()}")
+            p2.goto(site.url + '#prefs'); time.sleep(0.3); visible(p2, '#mXSets [data-xs="sadv"]').click(); visible(p2, '#mXSets [data-xs="seg2"]').click(); p2.goto(site.url + '#learn'); time.sleep(0.3); check(sets() == ['sint', 'sadv', 'seg2'], 'turned on')
             pick(p2, 'pyram'); p2.goto(site.url + '#prefs'); time.sleep(0.3); check(p2.locator('#mXSets').is_hidden(), 'a puzzle with no extra sets has no such part'); c3 = r.context(); p3 = r.page(c3, site.url); p3.evaluate('async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))', p2.evaluate('CubeLab.backupCode()')); time.sleep(0.5); pick(p3, 'skewb'); check(p3.locator('#lpGroups [data-lg="seg2"]').count() == 1, 'a backup keeps which sets are on')
             # an older backup: big cube algs in the old letters are rewritten, and an extra set you had worked on is on
             old = p3.evaluate('''async () => { const c = await CubeLab.parseBackup(await CubeLab.backupCode()), f = o => { if (o && typeof o === 'object'){ if (o.events && o.prefs && 'innerR' in o.prefs){ delete o.prefs.innerR; delete o.prefs.x_moll; o.custom = {'444-b4ll-1':"2R U Rw r' 3R2", 'pyram-l4e-1':"r U R'"}; o.status = {'minx-moll-3':'learned', '444-b4ll-1':'learned'}; return true; } return Object.values(o).some(f); } }; const hit = f(c); CubeLab.restoreBackup(c); return hit; }'''); time.sleep(0.5); e = json.loads(p3.evaluate("k => localStorage.getItem(k)", K))
@@ -1758,19 +1758,78 @@ def main():
             visible(pg, '#tPrac [data-tp="first"]').click(); time.sleep(0.3); check(pg.locator('#app2 #tGroups').is_hidden(), '2x2: no set row in First side')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_result_card():
+            """Alg only: the result card keeps the alg that was timed when you change the penalty, and the scramble note says what the case is."""
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '2'); open_puzzle(pg, '3')
+            for pz, key, grp in (('3', ST3, 'PLL'), ('2', ST2, 'CLL')):
+                pg.evaluate("([k, g]) => { const d = JSON.parse(localStorage.getItem(k)); d.prefs.tKind = 'alg'; d.prefs.tG = [g]; d.prefs.multi = true; localStorage.setItem(k, JSON.stringify(d)); }", [key, grp])
+            pg.reload(); time.sleep(1.2)
+            for pz, key, grp in (('3', ST3, 'PLL'), ('2', ST2, 'CLL')):
+                open_puzzle(pg, pz); pg.goto(site.url + '#timer'); time.sleep(1); A = f'#app{pz} '; moved = 0
+                for _ in range(4):
+                    want = pg.locator(A + '#tHold code').inner_text(); pg.keyboard.down('Space'); time.sleep(0.45); pg.keyboard.up('Space'); time.sleep(0.3); pg.keyboard.press('KeyA'); time.sleep(0.3)
+                    card = lambda: pg.locator(A + '#tResult .result .alg').first.inner_text(); first = card(); moved += pg.locator(A + '#tHold code').inner_text() != want
+                    for p_ in ('+2', ''): pg.locator(A + f'#tResult [data-pen="{p_}"]').click(); time.sleep(0.15); check(card() == first, f'{pz}: the card changed to another alg after {p_ or "OK"}: {first} -> {card()}')
+                    check(want.endswith(first.replace('(', '').replace(')', '')) or want.replace('(', '').replace(')', '').endswith(first.replace('(', '').replace(')', '')), f'{pz}: the card shows the alg that was timed: {want} / {first}')
+                    check(pg.locator(A + '#tResult .mytag').count() == 0, f'{pz}: Also yours only shows for an alg you added')
+                check(moved, 'the next case was a different one')
+            open_puzzle(pg, '3'); pg.goto(site.url + '#timer'); visible(pg, '#tKind [data-tk="scr"]').click()
+            pg.wait_for_function("() => /F2L and OLL end up solved.*order of the top/.test(document.querySelector('#app3 #tHold').textContent)", timeout=20000)
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_viewer_keys():
+            """More's 3D viewer: tapping a move plays it, and every turn on the pad has a key, typed as fast as you like."""
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate
+            KEYS = {'444-c4-1': [('w', 'r', 0), ('s', 'r', 0), ('s', 'u', 1), ('', 'x', 0)], '777-c7-1': [('w3', 'r', 0), ('s3', 'l', 1), ('s', 'f', 0)], 'minx-meo-1': [('', k, 0) for k in 'iejsowbd'], 'sq1-scs-3': [('', 'u', 0), ('3', 'd', 1), ('', 'd', 1)], 'pyram-l3e-1': [('s', 'r', 0), ('', 'b', 1)], 'fto-fpf-1': [('', 'i', 0), ('', 'e', 1)]}
+            for cid, keys in KEYS.items():
+                ev = cid.split('-')[0]; J("e => CubeLab.go('m', e)", ev); J('h => { location.hash = h; }', '#case-' + cid); time.sleep(0.5); visible(pg, '#lkBody .dbtn').click(); pg.wait_for_function("() => document.querySelector('#mvStage canvas')", timeout=20000)
+                pg.select_option('#mvSpeed', '700') if pg.locator('#mvSpeed option[value="700"]').count() else None
+                n = pg.locator('#mvToks span').count(); k = min(2, n - 1); done = lambda: J("() => document.querySelectorAll('#mvToks .done').length"); pg.locator('#mvToks span').nth(k).click(); check(done() == k, f'{ev}: the tapped move has not happened yet, so you see it turn'); pg.wait_for_function('k => document.querySelectorAll("#mvToks .done").length === k', arg=k + 1, timeout=6000)
+                pg.select_option('#mvSpeed', '70'); visible(pg, '[data-mvt="turn"]').click(); check(len(pg.locator('#mvKeys').text_content()) > 40, f'{ev}: the keys are listed')
+                for held, key, sh in keys:
+                    for x in held + ('S' if False else ''): pg.keyboard.down(x)
+                    if sh: pg.keyboard.down('Shift')
+                    pg.keyboard.press('Key' + key.upper())
+                    if sh: pg.keyboard.up('Shift')
+                    for x in held: pg.keyboard.up(x)
+                pg.wait_for_function("n => document.querySelector('#mvNote').textContent.includes(n + ' move')", arg=str(len(keys)), timeout=12000); pg.keyboard.press('Escape'); time.sleep(0.3)
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_set_dropdowns():
+            """Sets inside each set: dropdowns in Drill and Cards on every puzzle, kept after a reload; step drills compare with the auto solver."""
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate; go = lambda h: (J('h => { location.hash = h; }', h), time.sleep(0.5)); txt = lambda q: [' '.join(x.split()) for x in J("q => [...document.querySelectorAll(q)].map(e => e.textContent)", q)]; data = lambda: J("JSON.parse(localStorage.getItem('cube-lab-more-v1'))")
+            J("CubeLab.go('m', 'fto')"); go('#timer'); [pg.locator(f'#ldSets [data-ls="{x}"]').click() for x in ('ftc', 'flb', 'fl2')]; J("document.querySelector('#ldOpts').open = true")
+            check(txt('#ldGr .tdd') == ['Last bottom triple All', 'Last two centers All'], f"a dropdown for each set that can be split: {txt('#ldGr .tdd')}")
+            pg.locator('#ldGr .tdd').nth(1).click(); names = txt('#ldGr [data-lgr]')[1:]; pg.locator('#ldGr [data-lgr]').nth(1).click(); time.sleep(0.2); check(txt('#ldGr .tdd')[1] == f'Last two centers {len(names)-1} of {len(names)}', 'one turned off')
+            check(all(x.startswith('fl2:') for x in data()['prefs']['dGr_fto'].split('|')), 'saved with its set'); pg.reload(); time.sleep(1); go('#timer'); check(txt('#ldGr .tdd')[1] == f'Last two centers {len(names)-1} of {len(names)}', 'kept after a reload')
+            go('#cards'); J("document.querySelector('#lcOpts').open = true"); pg.locator('#lcSets [data-ls="*"]').click(); time.sleep(0.2); check(len(txt('#lcGr .tdd')) == 2, 'the same in Cards')
+            # a set saved the old way, from when only one could be split
+            J("() => { const k = 'cube-lab-more-v1', d = JSON.parse(localStorage.getItem(k)); d.prefs.dSets_fto = 'fl2'; d.prefs.dGr_fto = [...new Set(MORE_SETS.fl2.map(c => c[1]))][0]; localStorage.setItem(k, JSON.stringify(d)); }"); pg.reload(); time.sleep(1); go('#timer'); check(J("document.querySelectorAll('#ldGr [data-lgr][aria-pressed=true]').length") == 1, 'an older save still works')
+            for ev, kind in (('pyram', 'v'), ('sq1', 'shape'), ('minx', 'star'), ('444', 'edges'), ('fto', 'ftri'), ('333oh', 'll')):
+                J("e => CubeLab.go('m', e)", ev); go('#timer'); pg.locator(f'#ldKind [data-lk="{kind}"]').click(); pg.wait_for_function("() => { const e = document.querySelector('#ldScr'); return e.textContent.trim() && !e.querySelector('.loading'); }", timeout=40000)
+                pg.keyboard.down('Space'); time.sleep(0.5); pg.keyboard.up('Space'); time.sleep(0.2); pg.keyboard.press('KeyA'); time.sleep(0.4); check(pg.locator('#ldResult [data-lsee]').inner_text() == 'Compare with the auto solver', f'{ev}: the button says what it does')
+                pg.locator('#ldHist [data-lcmp]').first.click(); pg.wait_for_function("() => !document.querySelector('#mvSheet').hidden", timeout=40000); check(pg.locator('#mvToks span').count() > 0, f'{ev} {kind}: a past time has an answer'); pg.keyboard.press('Escape'); time.sleep(0.3)
+                pg.locator('#ldHist [data-lrdel]').first.click(); check(not data()['prac'][f'{ev}-{kind}'], f'{ev}: a step time can be deleted'); pg.locator('.toast button', has_text='Undo').click(); check(len(data()['prac'][f'{ev}-{kind}']) == 1, 'and brought back')
+            for pz, first in (('2', 'CLL'), ('3', 'PLL')):
+                open_puzzle(pg, pz); go('#cards'); A = f'#app{pz} '; J("q => { document.querySelector(q).closest('details').open = true; }", A + '#cardG'); pg.locator(A + '#cardG [data-cgp="all"]').click(); time.sleep(0.2); check(txt(A + '#cardSets .tdd')[0] == first + ' All', f'{pz}: All has a dropdown for each group')
+                pg.locator(A + '#cardSets .tdd').first.click(); pg.locator(A + '#cardSets [data-cset]').first.click(); time.sleep(0.7); want = txt(A + '#cardSets .tdd')[0]; check(' of ' in want, want); pg.locator(A + f'#cardG [data-cgp="{first}"]').click(); time.sleep(0.2); pg.locator(A + '#cardSets [data-cset]').nth(1).click(); time.sleep(0.7); on = txt(A + '#cardSets [data-cset][aria-pressed=true]')
+                pg.reload(); time.sleep(1.2); check(txt(A + '#cardSets [data-cset][aria-pressed=true]') == on, f'{pz}: the sets picked in Cards are kept: {on}'); J("q => { document.querySelector(q).closest('details').open = true; }", A + '#cardG'); pg.locator(A + '#cardG [data-cgp="all"]').click(); check(txt(A + '#cardSets .tdd')[0] == want, f'{pz}: and what All leaves out')
+            open_puzzle(pg, '2'); go('#timer'); J("document.querySelector('#app2 #tSettings').open = true"); pg.locator('#app2 #tGroups [data-g="Ortega"]').click(); time.sleep(0.3); check(len(txt('#app2 #tSets .tdd')) == 2, '2x2 case timer: CLL and Ortega get their own dropdowns')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_onelook():
-            # Mixed deals one of each tier every 3 rounds; OLL → PLL picks a time; Skip and End show the answer
+            # Mixed picks a tier at random every round; OLL → PLL picks a time; Skip and End show the answer
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#onelook'); time.sleep(0.6)
             q = lambda js: pg.evaluate("() => { " + js + " }")
             q("document.querySelector('#o3Diff [data-o3d=mixed]').click()"); time.sleep(0.2)
             secs = []
-            for _ in range(6):
+            for _ in range(10):
                 q("const g = document.querySelector('#o3Go'); g && g.click()"); time.sleep(0.3)
                 pg.wait_for_function("() => { const a = document.querySelector('#o3Arm'); return a && !a.disabled }", timeout=15000)
                 secs.append(q("return document.querySelector('#o3Arm').textContent.match(/(\\d+)s/)[1]"))
                 q("document.querySelector('#o3Stage [data-o3x=skip]').click()"); time.sleep(0.2)
                 check('Skipped' in q("return document.querySelector('#o3Stage .verdict').textContent"), 'Skip shows the answer')
-            check(sorted(secs[:3]) == ['10', '15', '20'] and sorted(secs[3:]) == ['10', '15', '20'], f'Mixed should give one of each time per 3 rounds: {secs}')
+            check(set(secs) <= {'10', '15', '20'} and len(set(secs)) > 1, f'Mixed picks a time at random every round: {secs}')
             q("document.querySelector('#o3Mode [data-o3m=pll]').click()"); time.sleep(0.2)
             check(q("return document.querySelector('#o3DiffLabel').textContent") == 'Time', 'OLL → PLL picks a time, not a difficulty')
             q("document.querySelector('#o3Go').click()"); time.sleep(0.3)
@@ -2496,6 +2555,7 @@ def main():
                          ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),
                          ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review_site),
                          ('reset data: counts, two taps, settings kept, linked cases, undo', t_reset),
+                         ('result card keeps the timed alg; scramble notes', t_result_card), ('More viewer: tap a move, a key for every turn', t_viewer_keys), ('set dropdowns everywhere, drills against the auto solver', t_set_dropdowns),
                          ('typed times in the Case timer, both puzzles; entry in Settings', t_case_typed),
                          ('learn next: 3 picks by what you know and how common', t_learn_next3),
                          ('background workers run, no fallback to the page', t_workers),

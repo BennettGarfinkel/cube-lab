@@ -30,8 +30,8 @@ const LabInfo = (E, C, S, SETS) => {
     return {pcs, goal, cols:cl, setup:z.inv(ins ? a + ' ' + ins : a), white:w, sides:new Set(p.split(/[. ]/).concat(w || []).map(n => FN.indexOf(n)))}; });
   const centers = z => (C.pieces(z), z.pcs.find(p => p.length > 3));
   // turns left before every one of these stickers is home, up to 3, with the turns a pair goes in with
-  function nearIn(z, s, home){ const G = once('mxg', () => ['U','F','R'].flatMap(f => ['', "'", '2', "2'"].map(x => [f, z.run(z.id, z.alg(f + x))]))), go = (l, d, last) => { if (l.every((v, k) => v === home[k])) return true; if (!d) return false; for (const [f, p] of G) if (f !== last){ if (go(l.map(v => p.at[v]), d-1, f)) return true; } return false; };
-    for (const [, p] of G) if (!p.at){ p.at = new Uint16Array(z.N); p.forEach((v, k) => { p.at[v] = k; }); } const at = new Map(); s.forEach((v, k) => at.set(v, k)); return go(home.map(h => at.get(h)), 3, ''); }
+  function nearIn(z, s, home){ const G = once('mxg', () => ['U','F','R'].flatMap(f => ['', "'", '2', "2'"].map(x => [f, z.run(z.id, z.alg(f + x))]))), go = (l, d, last) => { if (l.every((v, k) => v === home[k])) return true; if (!d) return false; for (const [f, p] of G) if (f !== last){ if (go(l.map(v => p.to[v]), d-1, f)) return true; } return false; };
+    for (const [, p] of G) if (!p.to){ p.to = new Uint16Array(z.N); p.forEach((v, k) => { p.to[v] = k; }); } const at = new Map(); s.forEach((v, k) => at.set(v, k)); return go(home.map(h => at.get(h)), 3, ''); }
   function slotDone(sl, st){ const z = q('minx'), cen = centers(z); for (const h of S.holds(z)){ const s = z.run(st, h); if (!cen.every(i => s[i] === i)) continue; if (!sl.goal) return sl.pcs.every(p => p.every(i => s[i] === i));
         const at = p => p.map(v => s.indexOf(v)), e = at(sl.pcs[0]), k = at(sl.pcs[1]), joined = e.every(i => k.some(j => z.face[i] === z.face[j] && z.face[s[i]] === z.face[s[j]])); return joined || (sl.goal === 'near' && nearIn(z, s, sl.pcs.flat())); } return false; }
   // the places a goal looks at, and how: 'c' = must show the right color
