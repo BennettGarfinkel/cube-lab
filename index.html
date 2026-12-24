@@ -1931,7 +1931,7 @@ const AlgParts = (() => {
   // (if your alg has none, the alternate with the most of them is named instead)
   function glance(c, mine, algs, moves, pz, out){ const K = knownBut(pz, c.id), k = knownCov(mine, K), two = n => n.slice(0,2).join(' and ') + (n.length>2?' and more':'');
     const nr = near(mine, pz, c.id); if (nr && nr.cov > k.cov) return nearText(nr);
-    if (k.names.length) return k.cov >= .99 && k.names.length === 1 ? `Same as ${k.names[0]}` : `Has ${two(k.names)}`;
+    if (k.names.length) return k.cov >= .99 && k.hits.length === 1 ? `Same as ${k.names[0]}` : `Has ${two(k.names)}`;
     let best = null; for (const x of algs){ if (x.alg === mine) continue; const a = knownCov(x.alg, K); if (a.names.length && (!best || a.cov > best.cov)) best = {...a, n:x.n}; }
     if (best) return `Alg ${best.n} has ${two(best.names)}`;
     for (const x of algs){ if (x.alg === mine) continue; const a = near(x.alg, pz, c.id); if (a && (!best || a.cov > best.cov)) best = {...a, n:x.n}; }
@@ -1949,14 +1949,14 @@ const AlgParts = (() => {
   // counts first; if it has nothing, the listed alternate with the most. items: [{c, id, mine, algs:[{n, alg}]}]; more: puts ties in order
   function builds(items, pz, more){ const has = [], almost = [];
     for (const x of items){ const K = knownBut(pz, x.id), alts = x.algs.filter(a=>a.alg !== x.mine); let k = knownCov(x.mine, K), n = 0, alg = x.mine;
-      if (!k.names.length){ const nr = near(x.mine, pz, x.id); if (nr){ almost.push({...x, cov:nr.cov, nr, alg, n:0}); continue; }
-        for (const a of alts){ const b = knownCov(a.alg, K); if (b.names.length && b.cov > k.cov){ k = b; n = a.n; alg = a.alg; } } }
+      if (!k.names.length){ const nr = near(x.mine, pz, x.id); for (const a of alts){ const b = knownCov(a.alg, K); if (b.names.length && b.cov > k.cov){ k = b; n = a.n; alg = a.alg; } }
+        if (nr && nr.cov >= k.cov){ almost.push({...x, cov:nr.cov, nr, alg:x.mine, n:0}); continue; } }
       if (k.names.length){ has.push({...x, cov:k.cov, k, alg, n}); continue; }
       let best = null; for (const a of alts){ const nr = near(a.alg, pz, x.id); if (nr && (!best || nr.cov > best.cov)) best = {...x, cov:nr.cov, nr, alg:a.alg, n:a.n}; }
       if (best) almost.push(best); }
     const by = (a, b) => Math.round(b.cov*10) - Math.round(a.cov*10) || (more ? more(b.c) - more(a.c) : 0) || b.cov - a.cov;
     return {has:has.sort(by), near:almost.sort(by), any:knownBut(pz, null).length > 0}; }
-  const buildsWhy = x => x.nr ? nearText(x.nr, true) : x.k.cov >= .99 && x.k.names.length === 1 ? `Same moves as your ${x.k.names[0]}` : `Uses your ${x.k.names.slice(0,2).join(' and ')}${x.k.names.length > 2 ? ' and more' : ''}`;
+  const buildsWhy = x => x.nr ? nearText(x.nr, true) : x.k.cov >= .99 && x.k.hits.length === 1 ? `Same moves as your ${x.k.names[0]}` : `Uses your ${x.k.names.slice(0,2).join(' and ')}${x.k.names.length > 2 ? ' and more' : ''}`;
   // the alg with the part you know boxed, and whatever is different or extra left plain
   function buildsRow(x, pz){ if (x.nr) return nearHTML(x.nr, pz, false); const t = toks(x.alg), ps = []; let at = 0;
     for (const [i, e] of x.k.hits){ if (i > at) ps.push({name:null, t:t.slice(at, i)}); ps.push({name:e.name, t:e.t, kind:'alg'}); at = i + e.t.length; } if (at < t.length) ps.push({name:null, t:t.slice(at)}); return row(ps, pz); }
@@ -1971,9 +1971,9 @@ const AlgParts = (() => {
   // the listed alg that reuses the most of what you know: at least half its moves, clearly more than yours, at most 2 moves longer
   function suggest(algs, mine, moves, selfId, pz){ const K = knownBut(pz, selfId), base = knownCov(mine, K).cov, mm = moves(mine);
     let best = null; algs.forEach(x => { if (x.alg === mine) return; const k = knownCov(x.alg, K), m = moves(x.alg);
-      if (k.cov >= .5 && k.cov >= base + .25 && m <= mm + 2 && (!best || k.cov > best.cov || (k.cov === best.cov && m < best.m))) best = {n:x.n, alg:x.alg, cov:k.cov, names:k.names, m}; });
+      if (k.cov >= .5 && k.cov >= base + .25 && m <= mm + 2 && (!best || k.cov > best.cov || (k.cov === best.cov && m < best.m))) best = {n:x.n, alg:x.alg, cov:k.cov, names:k.names, one:k.hits.length === 1, m}; });
     return best; }
-  const sugText = s => { const nm = s.names.slice(0,2); return s.cov >= .99 && nm.length === 1 ? `It's the same as ${nm[0]}, which you know` : `Built from ${nm.join(' and ')}${s.names.length>2?' and more':''}, which you know`; };
+  const sugText = s => { const nm = s.names.slice(0,2); return s.cov >= .99 && s.one ? `It's the same as ${nm[0]}, which you know` : `Built from ${nm.join(' and ')}${s.names.length>2?' and more':''}, which you know`; };
   return { toks, add, hand, mk, fresh, near, nearText, nearIn, nearHTML, knownCov, builds, buildsHTML, known: knownBut, used, setUsed: (id, f) => { usedFor[id] = f; }, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
 })();
 // Did you mean: when a typed alg doesn't solve its case, try the small typos (one move's direction, one wrong move,
@@ -2105,6 +2105,7 @@ const CubeLab = (() => {
   // The app sets the scroll itself (top of a case page, back to where you were on Learn). If the browser also restored it
   // when going back, the case page would jump down to Learn's spot for a moment before Learn showed up.
   try { history.scrollRestoration = 'manual'; } catch(e){}
+  let vtLast = null;
   function navigate(route, root, $){ const to = location.hash.slice(1), toCase = /^case-/.test(to);
     const from = root && !root.hidden ? (root.querySelector('section.view:not([hidden])') || {}).id : null;
     // from the 3D viewer's Details button, the cube itself flies to the diagram on the case page
@@ -2121,7 +2122,8 @@ const CubeLab = (() => {
     // keep the browser from shifting the page while the transition plays (the app puts Learn's scroll back itself)
     const de = document.documentElement; de.style.overflowAnchor = 'none';
     const vt = document.startViewTransition(() => { named.forEach(el => { el.style.viewTransitionName = ''; }); named.length = 0; route(); y = scrollY; if (id) name(toCase ? heroPic() : cardPic()); });
-    vt.finished.finally(() => { vtNow = false; named.forEach(el => { el.style.viewTransitionName = ''; }); de.style.overflowAnchor = ''; if (y !== null && Math.abs(scrollY - y) > 1) scrollTo(0, y); }); }
+    const mine = vtLast = vt; vt.ready.catch(() => {});   // a quick second tap skips this one, which is fine
+    vt.finished.finally(() => { named.forEach(el => { el.style.viewTransitionName = ''; }); if (vtLast !== mine) return; vtNow = false; de.style.overflowAnchor = ''; if (y !== null && Math.abs(scrollY - y) > 1) scrollTo(0, y); }); }
   // while timing or inspecting, the page can't be scrolled (touch, trackpad, mouse wheel or keys)
   // (Attack's alg list is the exception: it scrolls while the clock runs)
   const noScroll = e => { if (!document.body.classList.contains('focus')) return; const l = document.body.classList.contains('atkrun') && e.target.closest && e.target.closest('.atklist');

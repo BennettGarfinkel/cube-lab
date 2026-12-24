@@ -131,6 +131,18 @@ class Runner:
             self.results.append((name, False, str(e))); print(f'FAIL  {name}: {e}', flush=True); traceback.print_exc()
 
 
+# SHARD="2/8" runs the second of 8 parts, so GitHub can run them all at the same time. Every test lands in exactly one part.
+# The longest tests are dealt out first, by about how many seconds each takes, to keep the parts even. A test not listed counts as 17.
+SECS = {'smart cubes:': 126, 'stats: every number': 64, 'Guides:': 46, 'Roux:': 39, 'skips: chips': 39, 'extra sets:': 39, 'alg parts: Y perm': 39, 'ZZ:': 39, 'ZZ extra sets': 37, 'one button style': 36,
+        'start learning': 26, 'Alg hints': 25, 'Builds on': 30}
+def pick_shard(tests, shard):
+    if not shard: return tests
+    k, n = map(int, shard.split('/')); check(1 <= k <= n, f'SHARD should be like 2/8, not {shard}')
+    secs = lambda t: next((v for p, v in SECS.items() if t[0].startswith(p)), 17); load = [0] * n; parts = [[] for _ in range(n)]
+    for t in sorted(tests, key=secs, reverse=True): i = load.index(min(load)); load[i] += secs(t); parts[i].append(t)
+    return parts[k-1]
+
+
 def check(cond, msg):
     if not cond: raise AssertionError(msg)
 
@@ -806,6 +818,21 @@ def main():
             open_puzzle(pg, '3'); pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '#gZB').check(); time.sleep(0.4); pg.goto(site.url + '#learn'); time.sleep(0.8); visible(pg, '#learnFilter [data-set="All"]').click() if pg.locator('#learnFilter [data-set="All"]:visible').count() else None
             ms = pg.evaluate("() => { const b = [...document.querySelectorAll('[data-set=known]')].find(x => x.offsetParent), t = performance.now(); b.click(); return performance.now() - t; }"); print(f'      {ms:.0f} ms with ZBLL on'); check(ms < 3000, f'the list took {ms:.0f} ms')
             n = pg.locator('.lkcase:visible').count(); visible(pg, '[data-lkmore]').click(); time.sleep(0.4); check(n <= 48 and pg.locator('.lkcase:visible').count() > n, 'Show more should add cases')
+            # an alternate made only of algs you know counts as containing them, even when your alg almost has one (COLL U 1: two Sunes)
+            pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gCOLL').check(); visible(pg, '#gZB').uncheck(); time.sleep(0.6)
+            pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {...d.status, 'OLL-26': 'learned', 'OLL-27': 'learned'}; localStorage.setItem(k, JSON.stringify(d)); }", ST3); pg.reload(); time.sleep(1.5); open_puzzle(pg, '3')
+            pg.goto(site.url + '#learn'); time.sleep(0.6); visible(pg, chip).click(); time.sleep(0.4)
+            while pg.locator('[data-lkmore="has"]:visible').count(): visible(pg, '[data-lkmore="has"]').click(); time.sleep(0.2)
+            c = visible(pg, '.lkcase[data-id="COLL-U-1"]'); why = c.locator('.apin').text_content(); check(c.locator('.ap.near').count() == 0 and why.startswith('Alg ') and 'Uses your' in why, f'COLL U 1 should be in the first list: {why}')
+            # an alg that is one of yours twice isn't the same moves as doing it once
+            t = pg.evaluate('''() => { const s = "R U R' U R U2 R'", K = [{name:'S', id:'S', t:s.split(' ')}]; return [s, s + ' ' + s].map(a => AlgParts.knownCov(a, K).hits.length); }'''); check(t == [1, 2], f'repeats: {t}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+            # opening a case and going straight back, faster than the animation, is no error and keeps your place on Learn
+            ctx = r.context(reduced_motion='no-preference'); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#learn'); time.sleep(0.8); visible(pg, '#groups [data-g="OLL"]').click(); time.sleep(0.4)
+            pg.evaluate('scrollTo(0, 1500)'); time.sleep(0.3); y0 = pg.evaluate('scrollY')
+            tap = "() => { const l = [...document.querySelectorAll('#app3 #learnSets a.morelink')].find(x => x.offsetParent && x.getBoundingClientRect().top > 80); if (l) l.click(); return !!l; }"
+            for i in range(3): pg.wait_for_function(tap, timeout=5000); pg.wait_for_timeout(30); pg.evaluate('history.back()'); pg.wait_for_timeout(30)
+            time.sleep(1.2); y1 = pg.evaluate('scrollY'); check(abs(y1 - y0) < 60, f'Learn should keep its place: {y0} then {y1}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_drill_catalog():
@@ -2123,7 +2150,7 @@ def main():
             pg.locator('#app3 #v-solve [data-help]').first.click(); pg.keyboard.press('Escape'); check(pg.locator('#app3 #helpSheet').is_hidden(), 'help closes at once')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
-        for name, fn in [('3D viewer: tabs, Play in reach, Details button', t_viewer), ('animations: folding, closing, redraws, and off', t_motion), ('settings and help follow the 3x3 method', t_method_words),
+        tests = [('3D viewer: tabs, Play in reach, Details button', t_viewer), ('animations: folding, closing, redraws, and off', t_motion), ('settings and help follow the 3x3 method', t_method_words),
                          ('Alg hints setting', t_hints_setting),
                          ('one button style on every tab, puzzle and theme', t_buttons),
                          ('almost a whole alg you know, in every set', t_near),
@@ -2167,8 +2194,8 @@ def main():
                          ('backup reminder on Learn', t_backup_reminder),
                          ('blindfolded: 3x3 and 4x4, memo split, stats, backup, csTimer', t_blind),
                          ('start learning opens the case, suggestions animate', t_start_learning),
-                         ('drill sets: on the page, equal turns, started ZBLLs', t_drill_sets)]:
-            if not os.environ.get('ONLY') or os.environ['ONLY'] in name: r.run(name, fn)
+                         ('drill sets: on the page, equal turns, started ZBLLs', t_drill_sets)]
+        for name, fn in pick_shard([t for t in tests if not os.environ.get('ONLY') or os.environ['ONLY'] in t[0]], os.environ.get('SHARD')): r.run(name, fn)
         r.browser.close()
     site.close()
     failed = [n for n, ok, _ in r.results if not ok]
