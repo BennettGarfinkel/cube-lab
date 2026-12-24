@@ -10,10 +10,10 @@ const std = (() => { const g = (a, b, e) => { const i = html.indexOf(a); return 
   return (cols, n) => { const s = new Array(54); cols.forEach((f, i) => { s[FL[i]] = 'DLFURB'[f]; }); const r = eng.solve(s, {any:false}); return r && r.steps.map(x => ({k:x.label, w:x.moves ? x.moves.split(/\s+/).map(t => n > 3 ? t.replace(/^([rufldb])/, (_, f) => (n-1) + f.toUpperCase() + 'w') : t) : []})); }; })();
 const bad = [], counts = {}, moves = {}, N = +process.argv[2] || 6;
 const uniform = (z, s) => { const m = {}; return s.every((v, i) => { const a = z.face[i], b = z.face[v]; if (m[a] === undefined) m[a] = b; return m[a] === b; }); };
-for (const ev of Object.keys(I.PZ)){ let n = 0; for (const d of I.PZ[ev].sets){ const id = d[0], sts = []; SETS[id].forEach((c, i) => { n++; const st = I.start(ev, id, c[2]); if (!st){ bad.push(`${ev} ${id} ${c[0]}: no start`); return; } if (I.reached(ev, id, st)) bad.push(`${ev} ${id} ${c[0]}: nothing to solve`);
+for (const ev of Object.keys(I.PZ)){ let n = 0; for (const d of I.PZ[ev].sets){ const id = d[0], sts = []; SETS[id].forEach((c, i) => { n++; const st = I.start(ev, id, c[2], i); if (!st){ bad.push(`${ev} ${id} ${c[0]}: no start`); return; } if (I.reached(ev, id, st)) bad.push(`${ev} ${id} ${c[0]}: nothing to solve`);
       c.slice(2).forEach(a => { if (I.solves(ev, id, st, a) === null) bad.push(`${ev} ${id} ${c[0]}: ${a}`); }); sts.push([c, st]); });
     // the same case twice would mean one alg solves both, and each one's alg solves the other
-    if (sts.length < 60) for (let i=0;i<sts.length;i++) for (let j=i+1;j<sts.length;j++) if (I.solves(ev, id, sts[i][1], sts[j][0][2]) !== null && I.solves(ev, id, sts[j][1], sts[i][0][2]) !== null) bad.push(`${ev} ${id}: ${sts[i][0][0]} and ${sts[j][0][0]} are the same case`); }
+    if (sts.length < 60 && !I.slot(id, 0)) for (let i=0;i<sts.length;i++) for (let j=i+1;j<sts.length;j++) if (I.solves(ev, id, sts[i][1], sts[j][0][2]) !== null && I.solves(ev, id, sts[j][1], sts[i][0][2]) !== null) bad.push(`${ev} ${id}: ${sts[i][0][0]} and ${sts[j][0][0]} are the same case`); }
   counts[ev] = n; }
 const cst = scr => scr.replace(/\n/g, ' ');
 for (const ev of Object.keys(I.PZ)){ let tot = 0; const n = I.PZ[ev].n, k = n > 5 ? Math.ceil(N/3) : N; for (let g=0;g<k;g++){ if (ev === '333oh') continue; const P = ev === 'sq1' ? null : I.q(ev).P, scr = ev === 'sq1' ? E.sq1Scramble() : P.scramble(); let r = null; try { r = I.solve(ev, cst(scr)); } catch(e){ bad.push(ev + ' ' + e.message); continue; } if (!r){ bad.push(`${ev}: no solve for ${scr}`); continue; }

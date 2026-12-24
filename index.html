@@ -10172,13 +10172,27 @@ const LabInfo = (E, C, S, SETS) => {
     pyram:{q:C.pyra, cols:[0,1,2,3], hold:'Green in front, yellow on the bottom.', sets:[['l3e','Last 3 edges','The beginner last layer, after a full bottom layer','tips','iso',U3],['l4e','Last 4 edges','After a V: two bottom edges and the centers','tips','iso',U3],['l3c','Last 3 centers','All six edges are in and only centers are twisted','tips','iso',NO]], drills:['v']},
     skewb:{q:() => C.skewb(1), cols:FLIP, hold:CB, sets:[['sint','Intermediate','Sledgehammers and hedgeslammers, one after another','all','iso',NO],['sadv',"Sarah's Advanced",'Everything after the first layer in one alg','all','iso',NO],['seg2','EG2','The first layer is one color, but its corners go around the wrong way. This solves it all in one alg','all','iso',NO]], drills:['layer']},
     sq1:{sq:1, hold:'White on top, with the slash just left of the front edge.', sets:[['scs','Cubeshape','Turn any shape back into a cube','shape','sq',NO],['sco','Corners up','Every white corner on top','co','sq',NO],['seo','Edges up','Then every white edge on top','ob','sq',NO],['obl','Both layers','Corners and edges at once, in place of the last two sets','ob','sq',NO],['scp','Corner order','Corners in the right order','cp','sq',NO],['sep','Edge order','Edges in the right order, parity included','ep','sq',NO],['csp','Shape and parity','Two algs for each shape. When one of them would leave parity, the other one does not','shape','sq',NO]], drills:['shape','last']},
-    minx:{q:C.mega, cols:null, hold:'Gray on top.', sets:[['meo','Edge flip','Step 1 of 4: a star on top','meo','top',U5],['mco','Corner twist','Step 2 of 4: finish the top side','oll','top',U5],['mep','Edge order','Step 3 of 4: move edges only','all','top',U5],['mcp','Corner order','Step 4 of 4: move corners only','all','top',U5],['moll','Full OLL','The whole top side in one alg','oll','top',U5],['mpll','Full PLL','Every last piece in one alg','all','top',U5]], drills:['star','ll']},
+    minx:{q:C.mega, cols:null, hold:'Gray on top.', sets:[['mf2l','F2L','Pairs around white, for the cases a 3x3 never has','slot','iso',NO],['ms2l','S2L stars','Edges for the next stars, once the pairs around white are in','slot','iso',NO],['meo','Edge flip','Step 1 of 4: a star on top','meo','top',U5],['mco','Corner twist','Step 2 of 4: finish the top side','oll','top',U5],['mep','Edge order','Step 3 of 4: move edges only','all','top',U5],['mcp','Corner order','Step 4 of 4: move corners only','all','top',U5],['moll','Full OLL','The whole top side in one alg','oll','top',U5],['mpll','Full PLL','Every last piece in one alg','all','top',U5]], drills:['star','ll']},
     // learned with the first center, white, on the bottom
     fto:{q:C.fto, cols:null, hold:'White on the bottom, yellow on top, with a corner facing you.', sets:[['fpf','Pairs','Step 1 of 2: pair every top corner with a top triangle','fpf','top',U3],['ftc','Finish the triples','Step 2 of 2: put the pairs and the side triangles in place','all','top',U3],['f3t','Last three triples','Both steps in one alg','all','top',U3],['flb','Last bottom triple','The last bottom corner with its two triangles, in the front right. The picture is from above, with the sides folded out flat','flb','iso',U3],['fl2','Last two centers','The edges are in and some triangles are swapped','fl2','iso',NO]], drills:['fcen','ftri','fc2','flbt','ll']}};
   const once = S.once, q = ev => once('q' + ev, () => { const z = PZ[ev].q(); z.same = true; return z; }), all = z => [...Array(z.N).keys()];
   if (true) PZ.minx.colsOf = () => { const z = q('minx'), p = S.flipHold(z, 11); return [...Array(12).keys()].map(f => S.faceIn(z, p, f)); };
   PZ.fto.colsOf = () => { const z = q('fto'), p = S.holds(z).find(h => S.faceIn(z, h, 7) === 0) || z.id; return [...Array(8).keys()].map(f => S.faceIn(z, p, f)); };
   const cols = ev => PZ[ev].cols || once('cols' + ev, PZ[ev].colsOf);
+  // Megaminx F2L and S2L: only a few pieces matter, so each case says which ones, by the sides they belong on: 'edge corner|where white is|turns that put the pair in|goal'.
+  // With no goal it ends with those pieces solved. joined: the corner and edge end up side by side. near: side by side, or at most 3 turns from going in
+  const SLOTS = {mf2l:["F.R F.R.DFR|DFR", "F.R F.R.DFR|DFR", "R.BR R.BR.DBR|DBR", "R.DBR R.DFR.DBR|DFR", "R.DBR R.DFR.DBR|DFR", "F.R F.R.DFR|DFR", "U.R U.F.R|F", "F.DFR F.DFR.DFL|DFL", "F.R F.R.DFR|DFR|F|joined", "F.R F.R.DFR|DFR|U R'|joined", "F.R F.R.DFR|DFR|U' R' F|near", "F.R F.R.DFR|DFR|F' R F|near", "F.R F.R.DFR|DFR|R'|joined", "F.R F.R.DFR|DFR|U' R' F|near", "F.R F.R.DFR|DFR|U R'|joined", "F.R F.R.DFR|DFR|F' U' R'|joined", "F.R F.R.DFR|DFR|U2 F R'|near", "F.R F.R.DFR|DFR|R' F|near", "F.R F.R.DFR|DFR|F R'|near", "F.R F.R.DFR|DFR|R' F|near", "R.DFR R.DFR.DBR|DBR", "R.DBR R.DFR.DBR|DFR", "F.R F.R.DFR|DFR", "R.DBR R.DFR.DBR|DFR", "R.BR R.BR.DBR|DBR", "R.BR R.BR.DBR|DBR", "R.BR R.BR.DBR|DBR", "R.BR R.BR.DBR|DBR", "R.BR R.BR.DBR|DBR", "R.BR R.BR.DBR|DBR", "U.F U.F.R|R", "F.DFR F.R.DFR|R", "F.R F.R.DFR|DFR", "F.R F.R.DFR|DFR", "F.R F.R.DFR|DFR", "F.R F.R.DFR|DFR", "F.R F.R.DFR|DFR", "F.R F.R.DFR|DFR", "F.R F.R.DFR|DFR", "F.R F.R.DFR|DFR"],
+    ms2l:["U.R F.R|", "F.R|", "F.R|", "U.R|", "U.F|", "F.DFR F.R.DFR|", "F.DFR F.R.DFR|"]};
+  const FN = ['U','F','R','BR','BL','L','DFR','DBR','DB','DBL','DFL','D'], slotOf = new WeakMap();
+  const slot = (set, i) => SLOTS[set] && once('sl' + set + i, () => { const z = q('minx'); C.pieces(z); const [p, w, ins, goal] = SLOTS[set][i].split('|'), key = l => l.sort().join(), pcs = p.split(' ').map(n => z.pcs.find(x => x.length < 4 && key(x.map(k => FN[z.face[k]])) === key(n.split('.')))), a = SETS[set][i][2];
+    const h = w && S.holds(z).find(h => S.faceIn(z, h, FN.indexOf(w)) === 0), cl = h ? [...Array(12).keys()].map(f => S.faceIn(z, h, f)) : cols('minx');
+    return {pcs, goal, cols:cl, setup:z.inv(ins ? a + ' ' + ins : a), white:w, sides:new Set(p.split(/[. ]/).concat(w || []).map(n => FN.indexOf(n)))}; });
+  const centers = z => (C.pieces(z), z.pcs.find(p => p.length > 3));
+  // turns left before every one of these stickers is home, up to 3, with the turns a pair goes in with
+  function nearIn(z, s, home){ const G = once('mxg', () => ['U','F','R'].flatMap(f => ['', "'", '2', "2'"].map(x => [f, z.run(z.id, z.alg(f + x))]))), go = (l, d, last) => { if (l.every((v, k) => v === home[k])) return true; if (!d) return false; for (const [f, p] of G) if (f !== last){ if (go(l.map(v => p.at[v]), d-1, f)) return true; } return false; };
+    for (const [, p] of G) if (!p.at){ p.at = new Uint16Array(z.N); p.forEach((v, k) => { p.at[v] = k; }); } const at = new Map(); s.forEach((v, k) => at.set(v, k)); return go(home.map(h => at.get(h)), 3, ''); }
+  function slotDone(sl, st){ const z = q('minx'), cen = centers(z); for (const h of S.holds(z)){ const s = z.run(st, h); if (!cen.every(i => s[i] === i)) continue; if (!sl.goal) return sl.pcs.every(p => p.every(i => s[i] === i));
+        const at = p => p.map(v => s.indexOf(v)), e = at(sl.pcs[0]), k = at(sl.pcs[1]), joined = e.every(i => k.some(j => z.face[i] === z.face[j] && z.face[s[i]] === z.face[s[j]])); return joined || (sl.goal === 'near' && nearIn(z, s, sl.pcs.flat())); } return false; }
   // the places a goal looks at, and how: 'c' = must show the right color
   const top = z => { const u = z.move('U') || z.id; return all(z).filter(i => u[i] !== i); };
   const mask = (ev, kind) => once('m' + ev + kind, () => { const z = q(ev), A = all(z), T = new Set(top(z)), low = A.filter(i => !T.has(i)), n = PZ[ev].n; let pc; const P = () => { if (!z.gens) z.gens = n ? ['U','R','F','L','D','B'] : [...new Set(['U'])]; return C.pieces(z); };
@@ -10193,20 +10207,20 @@ const LabInfo = (E, C, S, SETS) => {
   const paired = (ev, st) => { const z = q(ev), n = PZ[ev].n, P = S.bigPlan(z, n); return P.pairs.every(([a, b, x, y]) => z.face[st[a]] === z.face[st[x]] && z.face[st[b]] === z.face[st[y]]); };
   const def = (ev, set) => (PZ[ev].allSets || PZ[ev].sets).find(s => s[0] === set);
   // is the goal of a set reached (in any way of holding the puzzle, and with the top turned any amount)?
-  function reached(ev, set, st){ const d = def(ev, set), k = d[3]; if (PZ[ev].sq){ const G = S.sqx.goal; return k === 'shape' ? S.sqx.square(st.s) : G[k](st); }
+  function reached(ev, set, st, sl){ if (SLOTS[set]){ const x = sl || slotOf.get(st); return !!x && slotDone(x, st); } const d = def(ev, set), k = d[3]; if (PZ[ev].sq){ const G = S.sqx.goal; return k === 'shape' ? S.sqx.square(st.s) : G[k](st); }
     const z = q(ev), f = z.face, M = mask(ev, k === 'pairs' ? 'cen' : k); if (k === 'pairs' && !paired(ev, st)) return false;
     const Hs = S.holds(z); for (const a of d[5]){ const s = a ? z.apply(st, a) : st; for (const p of Hs){ const m = {}; let ok = true; // p says which color belongs on which side
           for (const i of M) if (f[s[p[i]]] !== f[i]){ ok = false; break; } if (ok) return true; } }
     return false; }
   const white = (z, st) => { const D = z.face.map((f, i) => f === 3 ? i : -1).filter(i => i >= 0), f = z.face; if (!D.every(i => f[st[i]] === f[st[D[0]]])) return st; let b = null; for (const h of S.holds(z)){ const s = Uint16Array.from(st, v => h[v]); if (f[s[D[0]]] !== 3) continue; let n = 0; for (let i=0;i<z.N;i++) if (f[s[i]] === f[i]) n++; if (!b || n > b.n) b = {n, s}; } return b ? b.s : st; };
   // the state a case starts from, held the way it's taught
-  function start(ev, set, a){ if (PZ[ev].sq) return C.sq.run(C.sq.solved(), C.sq.inv(a)); const z = q(ev), p = z.alg(a); if (!p) return null; const st = z.run(z.id, C.invP(p)); if (ev === 'skewb') return white(z, st); if (!/[xyzMESmrludfb]|\d*[RUFLDB]w/.test(a) || ev === 'pyram') return st;
+  function start(ev, set, a, n){ if (SLOTS[set]){ const z = q(ev), sl = slot(set, n === undefined ? SETS[set].findIndex(c => c.slice(2).includes(a)) : n), st = z.apply(z.id, sl.setup); slotOf.set(st, sl); return st; } if (PZ[ev].sq) return C.sq.run(C.sq.solved(), C.sq.inv(a)); const z = q(ev), p = z.alg(a); if (!p) return null; const st = z.run(z.id, C.invP(p)); if (ev === 'skewb') return white(z, st); if (!/[xyzMESmrludfb]|\d*[RUFLDB]w/.test(a) || ev === 'pyram') return st;
     let b = null; for (const h of S.holds(z)){ const s = z.run(st, h); let n = 0; for (let i=0;i<z.N;i++) if (z.face[s[i]] === z.face[i]) n++; if (!b || n > b.n) b = {n, h}; }
     // turn the whole thing so most of it is where it belongs, but only if the alg still works from there
     return b.h.every((v, i) => v === i) ? st : z.run(z.id, C.invP(p)); }
   // does this alg solve that state? returns the turn needed first, or null
   function solves(ev, set, st, a){ const d = def(ev, set); if (PZ[ev].sq){ const l = C.sq.parse(a); if (!l) return null; const z = C.sq.run(st, l); return z && reached(ev, set, z) ? '' : null; }
-    const z = q(ev), p = z.alg(a); if (!p) return null; for (const u of d[5]){ const s = z.run(u ? z.apply(st, u) : st, p); if (reached(ev, set, s)) return u; } return null; }
+    const z = q(ev), p = z.alg(a); if (!p) return null; if (SLOTS[set]) return reached(ev, set, z.run(st, p), slotOf.get(st)) ? '' : null; for (const u of d[5]){ const s = z.run(u ? z.apply(st, u) : st, p); if (reached(ev, set, s)) return u; } return null; }
   // setup moves for a case. Pyraminx gets a different way there, so the setup doesn't spell out the alg backwards
   const R = n => Math.floor(Math.random()*n), pick = l => l[R(l.length)];
   function setup(ev, set, a){ const d = def(ev, set); if (PZ[ev].sq) return C.sq.inv(a); const z = q(ev), u = pick(d[5]), v = pick(d[5]);
@@ -10253,7 +10267,7 @@ const LabInfo = (E, C, S, SETS) => {
     return ev === 'pyram' ? S.pyram(z, st) : ev === 'skewb' ? S.skewb(z, st) : ev === 'fto' ? S.fto(z, st) : P.n > 3 ? S.big(z, st, P.n) : null; }
   // the colors before the first move of a solve, in the hold it's written for
   const colorsAt = (ev, scr, hold) => { const z = q(ev); return {z}; };
-  return {PZ, q, cols, mask, def, reached, start, solves, setup, drill, answer, solve, ST, paired}; };
+  return {PZ, q, slot, centers, cols, mask, def, reached, start, solves, setup, drill, answer, solve, ST, paired}; };
 /*labcore>*/
 /*<walk*/// ---------- worked examples: solves done the way a person would, with a reason for every turn. Runs in the worker and in tests ----------
 const LabWalk = (E, C, S, SETS, I) => {
@@ -12754,7 +12768,52 @@ const MORE_SETS = {"l3e":[["Sune","","R U R' U R U R'","R' U R U R' U R","L U L'
 ["Pi 3","Pi","R U2 R2 U' R2 U' R2 U2 r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2 R","R U2 R2 U' R2 U' R2 U2 l2 B2 U2 r' U2 l U2 l' U2 F2 l' F2 r B2 l2 R","R U2 R2 U' R2 U' R2 U2 r2 B2 l F2 r' F2 U2 r' U2 r U2 l' U2 B2 r2 R"],
 ["Pi 4","Pi","F R U r2 B2 l F2 r' F2 U2 r' U2 r U2 l' U2 B2 r2 R' U' R U R' U' F'","r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2 F R U R' U' R U R' U' F'","l2 B2 U2 r' U2 l U2 l' U2 F2 l' F2 r B2 l2 F R U R' U' R U R' U' F'"],
 ["H 1","H","R U2 r2 B2 l F2 r' F2 U2 r' U2 r U2 l' U2 B2 r2 R' U' R U R' U' R U' R'","R U2 R' r2 B2 l F2 r' F2 U2 r' U2 r U2 l' U2 B2 r2 U' R U R' U' R U' R'","R U2 R' U' R U R' U' R U' r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2 R'"],
-["H 2","H","R U2 R' U' R U R' r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2 U' R U' R'","R U2 R' U' R U R' l2 B2 U2 r' U2 l U2 l' U2 F2 l' F2 r B2 l2 U' R U' R'","R U2 R' U' R U R' r2 B2 l F2 r' F2 U2 r' U2 r U2 l' U2 B2 r2 U' R U' R'"]]};
+["H 2","H","R U2 R' U' R U R' r2 B2 U2 l U2 r' U2 r U2 F2 r F2 l' B2 r2 U' R U' R'","R U2 R' U' R U R' l2 B2 U2 r' U2 l U2 l' U2 F2 l' F2 r B2 l2 U' R U' R'","R U2 R' U' R U R' r2 B2 l F2 r' F2 U2 r' U2 r U2 l' U2 B2 r2 U' R U' R'"]],"mf2l":[["Free 1","Free pair","R U' R'","U' R' F R F'","U R U2' R'","U2 R U2 R'"],
+["Free 2","Free pair","F R' F' R","U' F' U F"],
+["Free 3","Free pair","R' U2' R"],
+["Free 4","Free pair","R2' U2' R2","U2 R2' U R2"],
+["Free 5","Free pair","R2 F R2' F'"],
+["Free 6","Free pair","R2 F R2' F'"],
+["Free 7","Free pair","U2' R' U2 R"],
+["Free 8","Free pair","F' R U2' R' F"],
+["Make 1","Make a pair","R"],
+["Make 2","Make a pair","U2' R2"],
+["Make 3","Make a pair","U R"],
+["Make 4","Make a pair","R U' R2' F R","y' U2' R' U"],
+["Make 5","Make a pair","U' F'","U' R U' R'"],
+["Make 6","Make a pair","U F'","U2 R U' R'"],
+["Make 7","Make a pair","R' U2' R2","R2 U2' R'"],
+["Make 8","Make a pair","U R2' U'","BR2 U2'"],
+["Make 9","Make a pair","R"],
+["Make 10","Make a pair","U' F'","U' R U' R'"],
+["Make 11","Make a pair","U R"],
+["Make 12","Make a pair","U' R U R'"],
+["F2L 1","Corner and edge apart","U' R2 U R2'"],
+["F2L 2","Corner and edge apart","R' U2' R' U' R"],
+["F2L 3","Corner and edge apart","L R U' R'"],
+["F2L 4","Corner and edge apart","R2' F U' F' R2"],
+["F2L 5","Corner and edge apart","U R' U' R2 U R2' U' R","U' R U' R' U R U' R' U R' U' R"],
+["F2L 6","Corner and edge apart","U F' U F R' U2' R","U' R U2' R' y R U R'","U R U R' U2 y R U R'"],
+["F2L 7","Corner and edge apart","U' F' R' U' R"],
+["F2L 8","Corner and edge apart","U' R U R2' U' R","U' F R2' F' R2"],
+["F2L 9","Corner and edge apart","U R' F R F' R' U' R"],
+["F2L 10","Corner and edge apart","R U' R2' U R"],
+["F2L 11","Corner and edge apart","U' R' F' R U"],
+["F2L 12","Corner and edge apart","U' R' F R U"],
+["F2L 13","Corner and edge apart","U' R' F R F' R U' R'"],
+["F2L 14","Corner and edge apart","R2 U' R' U R2'"],
+["F2L 15","Corner and edge apart","R2 U' R2 U R2'"],
+["F2L 16","Corner and edge apart","R2 U' R2' U R2'"],
+["F2L 17","Corner and edge apart","R U R' U' F R' F' R"],
+["F2L 18","Corner and edge apart","R' F R F' U R U' R'"],
+["F2L 19","Corner and edge apart","R U R' F' U' F","BR' U F' U' F"],
+["F2L 20","Corner and edge apart","L U' R U R'","F' U' F R U R'"]],"ms2l":[["Star 1","","U R' F R"],
+["Star 2","","R U R' F"],
+["Star 3","","U R U' R'"],
+["Star 4","","F R' F' R"],
+["Star 5","","U' R BR R' U2"],
+["Star 6","","R' F2 R"],
+["Star 7","","U' R' F R"]]};
 // ---- guides: each puzzle's letters, then its steps in order. ex: which drill the "Watch an example" button plays ----
 const BIG_MOVES = n => ({k:'moves', t:'What the letters mean', sub:'R, r, Rw and the rest', s:[
   ['One side', ['<b>R</b> turns the right side a quarter turn clockwise, as if you were looking straight at it. <b>L, U, D, F, B</b> are the left, top, bottom, front and back.', "<b>R'</b> goes the other way, and <b>R2</b> is a half turn."], [['R', "R"], ['U', 'U'], ['F', 'F']]],
@@ -13261,8 +13320,11 @@ const Lab = (() => {
   const algsOf = c => (D.custom || {})[c.id] ? [...c.algs, D.custom[c.id]] : c.algs, algOf = c => { const l = algsOf(c), k = (D.pick || {})[c.id]; return l[k > 0 && k < l.length ? k : 0]; };
   const pref = (k, d) => { const v = (D.prefs || {})[k + '_' + D.ev]; return v === undefined ? d : v; }, setPref = (k, v) => { D.prefs[k + '_' + D.ev] = v; save(); };
   // ---- pictures ----
-  const GREYS = {minx:'#343945', fto:'#343945'}, colOf = ev => { const z = INFO.q(ev), pal = z.P.colors, m = INFO.cols(ev); return s => i => pal[m[z.face[s[i]]]]; };
-  const starts = new Map(), startOf = c => { const k = c.id; if (!starts.has(k)) starts.set(k, INFO.start(c.ev, c.set, c.algs[0])); return starts.get(k); };
+  const GREYS = {minx:'#343945', fto:'#343945'}, colOf = (ev, m = INFO.cols(ev)) => { const z = INFO.q(ev), pal = z.P.colors; return s => i => pal[m[z.face[s[i]]]]; };
+  // Megaminx F2L and S2L cases are held in different ways, so white isn't always on the bottom
+  const slotC = c => INFO.slot(c.set, c.i), mapOf = c => (slotC(c) || {}).cols || INFO.cols(c.ev), WHITE = {DFR:'White on the lower right side, next to the front.', DBR:'White on the lower side at the back right.', DFL:'White on the lower left side, next to the front.', F:'White in front.', R:'White on the right.'}, holdOf = c => { const x = slotC(c); return x ? WHITE[x.white] || 'White on the bottom, gray on top.' : PZ[c.ev].hold; };
+  function slotPic(c){ const z = INFO.q(c.ev), x = slotC(c), s = startOf(c), col = colOf(c.ev, x.cols)(s), cen = new Set(INFO.centers(z)), on = new Set(x.pcs.flat()); return Dr.isoPic(z.P, i => on.has(s[i]) || (cen.has(i) && x.sides.has(z.face[i])) ? col(i) : GREYS.minx, c.name, .42, .5); }
+  const starts = new Map(), startOf = c => { const k = c.id; if (!starts.has(k)) starts.set(k, INFO.start(c.ev, c.set, c.algs[0], c.i)); return starts.get(k); };
   function sqPic(str, kind, label){ let s; try { s = E.sq1Apply(str); } catch(e){ return ''; } const X = p => p.sides.map(() => 'X'), corner = p => p.w === 60, g = {shape:p => ({...p, c:'X', sides:X(p)}), co:p => ({...p, c:corner(p) ? p.c : 'X', sides:X(p)}), ob:p => ({...p, sides:X(p)}), cp:p => corner(p) ? p : {...p, sides:X(p)}}[kind] || (p => p); return Dr.sq1Net({top:s.top.map(g), bot:s.bot.map(g), mid:s.mid}).replace('class="mnet"', 'class="lpic"').replaceAll(`fill="${E.SQ_COL.X}"`, 'fill="var(--s-X)"'); }
   // where each corner and edge on top goes: only when every block moves as one
   function arrowsFor(ev, s){ const z = INFO.q(ev), n = PZ[ev].n, ix = v => Math.round((v + 1)*n/2 - .5), bl = v => v === 0 ? 0 : v === n-1 ? 2 : 1, at = i => { const c = z.P.stickers[i]; return c.n[1] > .9 ? bl(ix(c.c[2]))*3 + bl(ix(c.c[0])) : -1; }; let best = null;
@@ -13278,7 +13340,7 @@ const Lab = (() => {
     return Dr.isoPic(z.P, f, label, .5, .62); }
   const isEdge = (z, i) => (z.edgeSet || (z.edgeSet = (() => { C.pieces(z); return new Set(z.pcs.filter(p => p.length === 2).flat()); })())).has(i);
   const OH3 = {ooll:'OLL', opll:'PLL', ocm:'CMLL'}, like3 = c => CubeLab.look3(OH3[c.set], c.name, c.grp, c.algs[0]), nameOf = c => c.ev === '333oh' ? like3(c).full : /^p\dll$/.test(c.set) ? c.name + ' perm' : c.name;
-  const picOf = (c, plain) => { if (c.ev === 'sq1') return sqPic(sq.inv(c.algs[0]), c.d[3], c.name); const s = startOf(c); if (c.ev === '333oh') return like3(c).top(plain).replace('class="diag"', 'class="lpic diag"'); if (c.ev !== 'pyram') return picState(c.ev, c.d[3], c.d[4], s, c.name, !plain && /^p(\dll|par)/.test(c.set) ? arrowsFor(c.ev, s) : null);
+  const picOf = (c, plain) => { if (slotC(c)) return slotPic(c); if (c.ev === 'sq1') return sqPic(sq.inv(c.algs[0]), c.d[3], c.name); const s = startOf(c); if (c.ev === '333oh') return like3(c).top(plain).replace('class="diag"', 'class="lpic diag"'); if (c.ev !== 'pyram') return picState(c.ev, c.d[3], c.d[4], s, c.name, !plain && /^p(\dll|par)/.test(c.set) ? arrowsFor(c.ev, s) : null);
     return picState(c.ev, 'tips', 'iso', s, c.name); };
   const picBtn = (c, plain) => { let p = ''; try { p = picOf(c, plain); } catch(e){} return plain ? p : `<button class="dbtn" data-m3d="${c.id}" aria-label="Open ${esc(c.name)} in 3D">${p}<span class="tag3d">3D</span></button>`; };
 
@@ -13380,7 +13442,7 @@ const Lab = (() => {
       if (o.ev !== 'sq1'){ const l = [o.st]; for (const t of cur.toks) l.push(z().apply(l[l.length-1], t)); cur.states = l; }
       // for the tests: does it end solved?
       try { const e = o.ev === 'sq1' ? S.sqx.goal.all(sq.run(sq.solved(), [cur.scr, ...cur.toks].filter(Boolean).join(' '))) : cur.states[cur.states.length-1].every((v, i, l) => z().face[v] === z().face[l[z().face.indexOf(z().face[i])]]); sh.dataset.solved = e ? '1' : '0'; } catch(e){ sh.dataset.solved = '0'; }
-      cur.su = !o.c ? null : o.ev === 'sq1' ? (sq.parse(cur.scr) || []).map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t) : C.toks(z().inv(cur.toks.join(' '))); $('#mvSetupRow').hidden = !cur.su; $('#mvSetup').textContent = cur.su ? cur.su.join(' ') : ''; $('#mvFt').innerHTML = o.c ? ftOf(o.ev, cur.toks.join(' ')) : ''; $('#mvPad').innerHTML = pads(); $('#mvKeys').textContent = keyText(o.ev); tokAt = -1; $('#mvToks').innerHTML = '';
+      cur.su = !o.c ? null : o.su ? o.su : o.ev === 'sq1' ? (sq.parse(cur.scr) || []).map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t) : C.toks(z().inv(cur.toks.join(' '))); $('#mvSetupRow').hidden = !cur.su; $('#mvSetup').textContent = cur.su ? cur.su.join(' ') : ''; $('#mvFt').innerHTML = o.c ? ftOf(o.ev, cur.toks.join(' ')) : ''; $('#mvPad').innerHTML = pads(); $('#mvKeys').textContent = keyText(o.ev); tokAt = -1; $('#mvToks').innerHTML = '';
       const mu = multi(); $('#mvSteps').hidden = !mu; $('#mvSteps').innerHTML = mu ? o.steps.map((s, i) => { const n = s.w.filter(t => o.ev === 'sq1' ? t === '/' : !/^[xyz]/.test(t)).length; return `<div class="vstep" data-ms="${i}" role="button" tabindex="0" aria-label="Go to ${esc(s.k)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(s.k)}${s.c ? ' · ' + esc(s.c) : ''}</b><span class="stats">${!s.w.length ? 'skip' : !n ? 'rotation' : `${n} ${o.ev === 'sq1' ? 'slash' : 'move'}${n > 1 ? (o.ev === 'sq1' ? 'es' : 's') : ''}`}</span></div>${s.w.length ? `<code>${esc(s.w.map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t).join(' '))}</code>` : ''}${s.why ? `<span class="why">${esc(s.why)}</span>` : ''}</div>`; }).join('') : ''; tabs(); }
     function open(o){ if (o.list){ opts = o.list; oi = o.at || 0; o = {...o, ...opts[oi].o}; } else opts = []; then = o.then || null; load(o); const c = o.c;
       $('#mvTitle').textContent = o.title; $('#mvGroup').textContent = o.group || EV[o.ev].name; $('#mvHint').textContent = o.hint || 'Drag to look around.'; { const t = c ? spotOf(c) : ''; $('#mvSpot').hidden = !t; $('#mvSpot').innerHTML = t ? '<b>Spot it:</b> ' + esc(t) : ''; } { const a = $('#mvDetails'), h = c ? '#case-' + c.id : ''; a.hidden = !h || location.hash === h; if (h) a.setAttribute('href', h); } { const n = c && (D.notes || {})[c.id]; $('#mvNotes').innerHTML = n ? `<p class="notebox"><b>Your notes</b><span class="ntext">${esc(n)}</span></p>` : ''; }
@@ -13403,7 +13465,7 @@ const Lab = (() => {
   // a case in 3D: the turn that may be needed first is added, so the alg always lines up
   function open3D(c, a){ const mk = a => { const o = {steps:[{k:'Alg', w:words(c.ev, a)}]}; if (c.ev === 'sq1') o.scr = sq.inv(a); else { const s = startOf(c), u = INFO.solves(c.ev, c.set, s, a); o.st = u ? INFO.q(c.ev).apply(s, u) : s; } return o; }, l = algsOf(c);
     const full = ['all','cmll'].includes(c.d[3]) ? (c.d[3] === 'cmll' ? 'Step done.' : c.ev === 'sq1' || c.d[5].length < 2 ? 'Solved.' : 'Solved (up to a final U turn).') : 'Step done.';
-    V.open({ev:c.ev, c:parseId(c.id) || c, title:nameOf(c), group:[c.d[1], gNm(c.set, c.grp, 1) || EV[c.ev].name].join(' · '), hint:P3(c.ev), map:c.ev === 'sq1' ? null : INFO.cols(c.ev), end:full, at:Math.max(0, l.indexOf(a || algOf(c))), list:l.map((x, i) => ({a:x, src:i >= c.algs.length ? 'Your own' : `Alg ${i + 1}`, o:mk(x)}))}); }
+    V.open({ev:c.ev, c:parseId(c.id) || c, title:nameOf(c), group:[c.d[1], gNm(c.set, c.grp, 1) || EV[c.ev].name].join(' · '), hint:`${holdOf(c)} Drag to look around.`, map:c.ev === 'sq1' ? null : mapOf(c), su:slotC(c) && C.toks(slotC(c).setup), end:full, at:Math.max(0, l.indexOf(a || algOf(c))), list:l.map((x, i) => ({a:x, src:i >= c.algs.length ? 'Your own' : `Alg ${i + 1}`, o:mk(x)}))}); }
   const P3 = ev => `${PZ[ev].hold} Drag to look around.`;
 
   // ---- the worker: auto solves and step drills ----
@@ -13439,6 +13501,7 @@ const Lab = (() => {
     sint:['The first layer is done. These cases are a few triggers in a row, so match the picture and count the triggers.', 'Everything is solved.'], sadv:['The first layer is done. Look at the top corners first: all right, pi or peanut. Then read which centers are in the wrong place.', 'Everything is solved.'], seg2:['The first layer is one color, but its corners go around in the wrong order. Read the top corners first (pi or peanut), then the centers.', 'Everything is solved.'],
     scs:['It is not a cube yet. Read each layer as a shape: the wide pieces are corners and the thin ones are edges. The names come from those shapes.', 'It is a cube. The colors come next.'], csp:['It is not a cube yet. Read the shapes first, then work out odd or even parity to pick between the two algs.', 'It is a cube, and you will not need a parity alg later.'], sco:['It is a cube. Look only at the corners: which white ones are on the bottom.', 'Every white corner is on top.'], seo:['The corners are on the right layers. Count the edges that are on the wrong one.', 'Every white piece is on top.'], obl:['It is a cube. Read the white pattern on the top and the yellow pattern on the bottom together.', 'White is all on top and yellow is all on the bottom.'],
     scp:['Each layer is one color. Look at the corners on both layers: one matching pair on a side means Adj, no matching pairs means Opp.', 'Every corner is in place. Only edges are left.'], sep:['The corners are done, so only edges are left. Read the top and the bottom on their own, like edge cases on a 3x3 (Ua, Ub, H, Z), plus Adj, Opp, O and W, which a 3x3 never has.', 'Everything is solved.'],
+    mf2l:['Only the colored corner and edge matter; ignore everything gray. Find the white side first, then see if the two pieces are already joined, or how far apart they are. Cases that work like 3x3 F2L are left out.', 'The pair is in its slot, or in Make a pair, ready to go in.'], ms2l:['The pairs around white are in. Now add an edge between two sides without breaking the pair beside it. Look at where that edge is and which way it is flipped.', 'The edge is in place. Do the next one the same way.'],
     meo:['Everything but the top layer is done. Look only at the edges: how many are gray on top, and whether the others are next to each other.', 'There is a gray star on top. Then twist the corners.'], mco:['There is a gray star on top. Look at which corners are not gray, and which way their gray side points.', 'The whole top is gray. Then put the pieces in order.'], mep:['The whole top is gray. Look only at the edges, compared with the sides under them.', 'The edges are in place. Then the corners.'], mcp:['The whole top is gray and every edge is right. Only corners need to move.', 'Everything is solved.'], moll:['Everything but the top layer is done. Look only at gray: the edges first (all, two or four flipped), then the corners.', 'The whole top is gray. Then PLL.'], mpll:['The whole top is gray. Read each side: full bars, matching corners (headlights) and blocks of two.', 'Everything is solved after at most one final U turn.'],
     fpf:['Only the last three triples are left. Look at the yellow triangles on top: which corners already have one beside them.', 'Every top corner is paired. Then finish the triples.'], ftc:['Every top corner is paired with its triangle. Look at where the side triangles have to go.', 'Everything is solved.'], f3t:['Only the last three triples are left. Look at the corners first (fine, or two flipped), then the triangles.', 'Everything is solved.'], flb:['One bottom corner and its triangles are missing. Find the corner first: in its slot, or on top.', 'The bottom is done. Only the last three triples are left.'], fl2:['Two triples are left. Look at which triangles are swapped between them.', 'Those two triples are done.']};
   const G3 = id => ({ooll:'OLL', opll:'PLL', ocm:'CMLL'})[id] || A3({set:id});
@@ -13579,7 +13642,7 @@ const Lab = (() => {
   function cardPic(c, plain, flat){ const v0 = cview(), v = v0 === '3d' && flat ? canIso(c) ? 'top' : 'flat' : v0; if (v === '3d') return '<div class="stage3d" id="lc3d" aria-label="3D view, drag to turn it"></div><p class="stats" style="text-align:center;margin:0">Drag to turn it.</p>'; const p = v === 'iso' && canIso(c) ? (c.ev === '333oh' ? like3(c).iso() : picMid(c)) : picOf(c, plain); return `<div class="big">${p}</div>`; }
   // before a timed card starts: the picture with its colors taken out, or a box where the shape itself would give it away
   function blankPic(c){ if (c.ev === 'sq1') return '<div class="loblank" aria-hidden="true">?</div>'; let p = ''; try { p = cview() === 'iso' && canIso(c) ? (c.ev === '333oh' ? like3(c).iso() : picMid(c)) : picOf(cases(c.ev, c.set)[0], true); } catch(e){} return `<div class="big blank" aria-hidden="true">${p.replace(/fill="(?!none|var\(--s-edge\))[^"]*"/g, 'fill="var(--s-X)"')}</div>`; }
-  function card3D(c, fresh){ const el = $('#lc3d'); if (!el) return; let q; if (c.ev === 'sq1') q = Dr.sq1Polys(E.sq1Apply(sq.inv(c.algs[0]))); else { const z = INFO.q(c.ev), m = INFO.cols(c.ev); q = Dr.twisty3D(z.P, Array.from(startOf(c), i => m[z.face[i]])); } Dr.mount3D(el, q, fresh ? {theta:Math.random()*Math.PI*2, phi:.15 + Math.random()*.6} : undefined); }
+  function card3D(c, fresh){ const el = $('#lc3d'); if (!el) return; let q; if (c.ev === 'sq1') q = Dr.sq1Polys(E.sq1Apply(sq.inv(c.algs[0]))); else { const z = INFO.q(c.ev), m = mapOf(c); q = Dr.twisty3D(z.P, Array.from(startOf(c), i => m[z.face[i]])); } Dr.mount3D(el, q, fresh ? {theta:Math.random()*Math.PI*2, phi:.15 + Math.random()*.6} : undefined); }
   // ---- which card comes next: missed and Learning cases more often, and each right answer in a row doubles the wait (like the 2x2 and 3x3) ----
   const SRD = [.01, 1, 2, 4, 8, 16, 32], cs = id => (D.cstat || {})[id] || {}, csW = id => { const o = D.cstat = D.cstat || {}; return o[id] = {...(o[id] || {})}; }, rec10 = id => { const l = ((D.recog || {})[id] || []).slice(-10); return l.length ? mean(l) : null; };
   function nextOf(l){ const now = Date.now()/1000, pk = cmode() === 'pick', w = l.map(c => { const k = cs(c.id); if (cc && c.id === cc.id && l.length > 1) return 0; if (pk) return 1 + 2*(k.x || 0) + (st(c.id) === 'learning' ? 1 : 0);
@@ -13654,11 +13717,12 @@ const Lab = (() => {
   // a scramble that reaches the case another way, so the moves don't give the alg away
   const UNDER = {b4ll:'p4ll', b5ll:'p5ll', b6ll:'p6ll', b7ll:'p7ll', opa4:'p4ll', moll:'mpll', meo:'mpll', mco:'mpll'};
   function caseScr(c){ const mine = algOf(c), o = algsOf(c).filter(a => a !== mine), a = o.length ? o[Math.floor(Math.random()*o.length)] : mine, plain = () => INFO.setup(c.ev, c.set, a);
+    if (slotC(c)) return Promise.resolve(slotC(c).setup);
     if (c.ev === '333oh') return CubeLab.scr3(OH3[c.set], c.name, mine).then(x => x || plain());
     if (c.ev === 'sq1') return ask({ev:'sq1', scr:sq.inv(mine)}).then(r => sq.inv(sq.str(sq.tidy(r.steps.flatMap(s => s.w))))).then(x => x && sq.run(sq.solved(), x) ? x : plain()).catch(plain);
     if (UNDER[c.set]){ const z = INFO.q(c.ev), l = MORE_SETS[UNDER[c.set]], p = l[Math.floor(Math.random()*l.length)][2]; return Promise.resolve(C.tidy(z, [...C.toks(z.inv(p)), ['', 'U', "U'"][Math.floor(Math.random()*3)], ...C.toks(plain())].filter(Boolean)).join(' ')); }
     return Promise.resolve(plain()); }
-  const exact = c => c.ev === 'sq1' ? sq.inv(algOf(c)) : INFO.q(c.ev).inv(algOf(c));
+  const exact = c => slotC(c) ? slotC(c).setup : c.ev === 'sq1' ? sq.inv(algOf(c)) : INFO.q(c.ev).inv(algOf(c));
   function renderDrill(fresh){ if (!has()) return; if (!kinds().includes(kind)) kind = 'algs'; if (focus && (!parseId(focus) || parseId(focus).ev !== D.ev)) focus = ''; const a = kind === 'algs', fc = focus && parseId(focus);
     $('#ldKind').innerHTML = kinds().map(k => `<button data-lk="${k}" aria-pressed="${kind === k}">${k === 'algs' ? 'Algs' : INFO.ST[k][0]}</button>`).join(''); $('#ldTk').hidden = !a; $('#ldTk').innerHTML = TK.map(([v, l]) => `<button data-ltk="${v}" aria-pressed="${tk() === v}">${l}</button>`).join(''); $('#ldNote').hidden = a; $('#ldNote').textContent = a ? '' : INFO.ST[kind][1]; chipsFor('d', '#ldSets', '#ldSt');
     $('#ldMode').innerHTML = TM.map(([v, l]) => `<button data-ltm="${v}" aria-pressed="${tm() === v}">${l}</button>`).join(''); $('#ldModeNote').textContent = tk() === 'atk' ? 'Attack uses the sets and statuses picked above.' : TMN[tm()]; { const d = tm() === 'daily' && a && tk() !== 'atk' ? daily() : null; $('#ldOptSum').textContent = d ? `Daily · ${d.n} of ${d.ids.length} done` : [optSum('d') || 'All cases', TM.find(([v]) => v === tm())[1]].join(' · '); } $('#ldSets').hidden = $('#ldOpts').hidden = !a || !!fc; $('#ldFocus').hidden = !a || !fc; if (fc) $('#ldFocusName').textContent = nameOf(fc); $('#ldTableBox').hidden = !a; $('#ldHist').closest('.panel').hidden = tk() === 'atk'; $('#ldPrevWrap').querySelector('summary').textContent = `Show the scrambled ${P().n ? 'cube' : 'puzzle'}`;
@@ -13668,8 +13732,8 @@ const Lab = (() => {
     const t = tk(); $('#ldLabel').textContent = t === 'alg' ? 'Setup' : t === 'atk' ? 'Attack' : 'Scramble'; $('#ldNext').textContent = t === 'alg' ? 'New case' : t === 'atk' ? 'Shuffle the order' : 'New scramble'; $('#ldPrevWrap').hidden = t === 'atk'; $('#ldScr').closest('.scrbox').classList.toggle('keep', t === 'atk'); if (t !== 'atk' && kind === 'algs' && $('#ldResult')._atk){ $('#ldResult').hidden = true; $('#ldResult')._atk = 0; }
     if (t === 'atk'){ atkSetup(ev); return; }
     if (k === 'algs'){ const c = pickCase(pool('d')); if (!c || c === 'done'){ $('#ldHold').textContent = ''; $('#ldScr').innerHTML = `<span class="loading">${c ? "Today's list is done. Nice work. Switch modes in Options to keep going, or come back tomorrow for a new list." : 'No cases match. Pick more sets, or change Cases to include in Options.'}</span>`; setD('idle'); return; }
-      if (t === 'alg'){ const o = [algOf(c), ...alsoOf(c)], a = o[Math.floor(Math.random()*o.length)], n = c.ev === 'sq1' ? 0 : C.toks(a).filter(t => !/^[xyz]/.test(t)).length; put({scr:c.ev === 'sq1' ? sq.inv(a) : INFO.q(c.ev).inv(a), a, c, holdH:`<b style="color:var(--ink)">${esc(nameOf(c))}</b> · from solved, ${esc(PZ[ev].hold[0].toLowerCase() + PZ[ev].hold.slice(1))} Then time this alg${n ? ` (${n} moves)` : ''}<code>${esc(a)}</code>`}); return; }
-      $('#ldScr').innerHTML = '<span class="loading sk" role="status">Building a scramble…</span>'; setD('idle'); setTimeout(() => { if (my !== gen) return; let q; try { q = caseScr(c); } catch(e){ q = Promise.reject(e); } q.then(x => { if (!x) throw 0; put({scr:x, c, hold:PZ[ev].hold}); }).catch(() => { if (my === gen) $('#ldScr').innerHTML = '<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; }); }, 20); return; }
+      if (t === 'alg'){ const o = [algOf(c), ...alsoOf(c)], a = o[Math.floor(Math.random()*o.length)], n = c.ev === 'sq1' ? 0 : C.toks(a).filter(t => !/^[xyz]/.test(t)).length; put({scr:slotC(c) ? slotC(c).setup : c.ev === 'sq1' ? sq.inv(a) : INFO.q(c.ev).inv(a), a, c, holdH:`<b style="color:var(--ink)">${esc(nameOf(c))}</b> · from solved, ${esc(holdOf(c)[0].toLowerCase() + holdOf(c).slice(1))} Then time this alg${n ? ` (${n} moves)` : ''}<code>${esc(a)}</code>`}); return; }
+      $('#ldScr').innerHTML = '<span class="loading sk" role="status">Building a scramble…</span>'; setD('idle'); setTimeout(() => { if (my !== gen) return; let q; try { q = caseScr(c); } catch(e){ q = Promise.reject(e); } q.then(x => { if (!x) throw 0; put({scr:x, c, hold:holdOf(c)}); }).catch(() => { if (my === gen) $('#ldScr').innerHTML = '<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; }); }, 20); return; }
     $('#ldScr').innerHTML = '<span class="loading sk" role="status">Building a scramble…</span>'; setD('idle'); ask({ev, k}).then(r => { if (!r || !r.scr) throw 0; put(r); }).catch(() => { if (my === gen) $('#ldScr').innerHTML = '<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; }); }
   // ---- attack: every alg in the picked sets, back to back, on one clock ----
   let shuf = false; const atkHist = () => { const k = atkKey(); return ((D.prac || {})[D.ev + '-atk'] || []).filter(x => x[2] === k); }, atkKey = () => picked('d').join('+') + subKey('d') + '|' + pool('d').length;
@@ -13681,7 +13745,7 @@ const Lab = (() => {
   const learnHold = () => dr.kind === 'algs' || dr.ll;
   const stNow = () => { const z = INFO.q(dr.ev); return z.apply(z.id, dr.scr); };
   function prev(){ const el = $('#ldPrev'); $('#ldPrevView').innerHTML = [['net','Net'],['3d','3D']].map(([v, l]) => `<button aria-pressed="${prevView === v}" data-pv="${v}">${l}</button>`).join(''); if (!$('#ldPrevWrap').open || !dr || !dr.scr || dr.atk){ el.innerHTML = ''; return; }
-    try { const q = dr.ev === 'sq1' ? E.sq1Apply(dr.scr) : (() => { const z = INFO.q(dr.ev), m = learnHold() ? INFO.cols(dr.ev) : [...Array(z.P.faces.length).keys()], s = stNow(); return Array.from(s, i => m[z.face[i]]); })();
+    try { const q = dr.ev === 'sq1' ? E.sq1Apply(dr.scr) : (() => { const z = INFO.q(dr.ev), m = dr.c ? mapOf(dr.c) : learnHold() ? INFO.cols(dr.ev) : [...Array(z.P.faces.length).keys()], s = stNow(); return Array.from(s, i => m[z.face[i]]); })();
       if (prevView === 'net'){ el.innerHTML = dr.ev === 'sq1' ? Dr.sq1Net(q) : Dr.twistyNet(INFO.q(dr.ev).P, q, 'The scrambled puzzle'); return; }
       el.innerHTML = '<div class="mprev"><div class="m3dwrap"></div><p class="stats" style="text-align:center">Drag to turn it.</p></div>'; Dr.mount3D(el.querySelector('.m3dwrap'), dr.ev === 'sq1' ? Dr.sq1Polys(q) : Dr.twisty3D(INFO.q(dr.ev).P, q), dr.ev === 'pyram' ? {theta:.5, phi:.25} : null); } catch(e){ el.innerHTML = '<p class="rec">Couldn\'t draw this one.</p>'; } }
   $('#ldPrevView').addEventListener('click', e => { const b = e.target.closest('[data-pv]'); if (!b) return; prevView = D.prefs.prevView = b.dataset.pv; save(); prev(); });
