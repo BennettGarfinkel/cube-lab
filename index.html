@@ -26,7 +26,7 @@
 #appM .toks span{cursor:pointer}
 #appM .ltools{display:flex;gap:8px;flex-wrap:wrap}
 #appM .gfigs figure{width:130px}
-#lpSets .case{content-visibility:auto;contain-intrinsic-size:auto 290px}
+#lpSets .case,.lkcase{content-visibility:auto;contain-intrinsic-size:auto 290px}
 #appM .scramble.mscr.xlong{word-spacing:3px}
 #appM .groups{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
 #appM #ldHold,#appM #mvHint{max-width:none}
@@ -584,7 +584,7 @@ details.sdrop[open]>*:not(summary){margin-top:10px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .gbtn{border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:999px;height:28px;padding:0 11px;font-size:13px;font-weight:600;flex:none;position:relative}
 .gbtn::after{content:'';position:absolute;inset:-8px -4px}
-.startc{border:1.5px solid var(--accent);border-radius:16px;background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.startc{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
 .startc[hidden]{display:none}
 .startc h3{font-size:15px;margin:0 0 4px}
 .grow{border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit;font-size:14px;padding:11px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
@@ -978,8 +978,8 @@ body.noanim .chartwrap path.draw{stroke-dasharray:none;stroke-dashoffset:0}body.
 .mscr.xlong{font-size:14.5px;line-height:1.55;word-spacing:2px}
 .mscr.lines,.sdet code.lines{white-space:pre-line}
 .mprev{display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px}
-.mnet{width:100%;max-width:440px;height:auto;max-height:340px}
-.m3dwrap{width:min(280px,78vw);aspect-ratio:1}
+.mnet{width:100%;max-width:340px;height:auto;max-height:340px}
+.m3dwrap{width:min(260px,100%);aspect-ratio:1}
 .m3d{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .m3d:active{cursor:grabbing}
 button.gear{border:0;background:transparent;padding:0;cursor:pointer}
@@ -1459,7 +1459,7 @@ window.CubeLabHost = {
     </details>
     <div class="row" id="tFocusRow" hidden><span class="chip" aria-pressed="true" id="tFocusChip"></span><button class="linkbtn" id="tFocusOff">Back to your picked sets</button></div>
     <div class="stage">
-      <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading sk" role="status">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p><details id="tPrevWrap" hidden><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="netwrap" id="tPrev" style="width:100%"></div></div></details></div>
+      <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading sk" role="status">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p><details id="tPrevWrap" hidden><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="seg sm" id="tPrevView" role="group" aria-label="Show the cube as"></div><div class="netwrap" id="tPrev" style="width:100%"></div></div></details></div>
       <div class="timer" id="tBox" role="button" tabindex="0" aria-label="Start or stop the timer"><div class="t" id="tTime">0.00</div><div class="hint" id="tHint">Hold, then let go to start</div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
       <div class="typebox" id="tTypeBox" hidden><label class="label" for="tTypeIn3">Type your time</label><div class="row"><input id="tTypeIn3" class="textin mono" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123 = 1.23"><button class="btn sm" id="tTypeGo">Add</button></div><p class="stats" id="tTypeMsg" aria-live="polite">Digits only: 123 is 1.23, 1234 is 12.34. Add + for a +2, or type DNF.</p></div>
       <div class="cubehost" id="tCube" hidden></div>
@@ -1688,7 +1688,7 @@ window.CubeLabHost = {
     <div class="head"><div><span class="gbadge" id="mvGroup"></span><h2 id="mvTitle">Case</h2></div><button class="x" id="mvClose" aria-label="Close">×</button></div>
     <div class="stage3d" id="mvStage"></div>
     <p class="stats" style="text-align:center" id="mvHint"></p>
-    <div class="ctrl"><button class="btn alt" id="mvReset">Reset</button><button class="btn alt" id="mvBack" aria-label="Step back"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M9.5 1.5 2.5 6l7 4.5z" fill="currentColor"/></svg></button><button class="btn" id="mvPlay">Play</button><button class="btn alt" id="mvFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button><select id="mvSpeed" aria-label="Speed"><option value="700">Slow</option><option value="380" selected>Normal</option><option value="180">Fast</option></select></div>
+    <div class="ctrl"><button class="btn alt" id="mvReset">Reset</button><button class="btn alt" id="mvBack" aria-label="Step back"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M9.5 1.5 2.5 6l7 4.5z" fill="currentColor"/></svg></button><button class="btn" id="mvPlay">Play</button><button class="btn alt" id="mvFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button><select id="mvSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro (~12 turns/sec)</option></select></div>
     <div class="toks" id="mvToks"></div><div class="vsteps" id="mvSteps" hidden></div>
   </div></div>
   <div class="sheet" id="mhSheet" hidden><div class="inner" role="dialog" aria-modal="true" aria-labelledby="mhTitle"><div class="head"><h2 id="mhTitle">Guide</h2><button class="x" id="mhClose" aria-label="Close">×</button></div><div class="hguide" id="mhBody"></div></div></div>
@@ -1815,6 +1815,7 @@ window.CubeLabHost = {
     <div class="setgroup">
       <span class="glabel">Appearance</span>
       <div class="srow"><span class="slabel">Theme</span><div class="seg" id="mTheme" role="group" aria-label="Theme" style="align-self:flex-start"></div></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="mHints"> Alg hints</label><span class="stats">Points out when an alg uses one you already know.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="mAnim"> Animations</label><span class="stats">Page transitions, progress bars and the bursts for a new best. Off if your device is set to reduce motion.</span></div>
     </div>
     <div class="setgroup">
@@ -1929,7 +1930,7 @@ const AlgParts = (() => {
   const MORE = [['Anti sexy',"R' U' R U"],['Wide sexy',"r U R' U'"],['Left sexy',"L' U' L U"],['Left anti sexy',"L U L' U'"],['Left sledge',"L F' L' F"],['Wide sledge',"r' F R F'"]];
   // hand-checked breakdowns, used instead of the automatic one when an alg matches exactly
   const HAND = {};
-  const toks = alg => splitMoves(String(alg||'').replace(/[()[\]]/g,' ').replace(/[’`´′]/g,"'").trim()).map(t=>{
+  const toks = alg => Array.isArray(alg) ? alg : splitMoves(String(alg||'').replace(/[()[\]]/g,' ').replace(/[’`´′]/g,"'").trim()).map(t=>{
     let m = t.match(/^([RLUDFB])w(.*)$/); if (m) t = m[1].toLowerCase()+m[2];
     return t.replace(/^(\w)3$/,"$1'").replace(/^(\w)(3'|'3)$/,'$1').replace(/^(\w)1$/,'$1').replace(/^(\w)2'$/,'$1'+'2').replace(/^(\w)'2$/,'$1'+'2').replace(/^(\w)1'$/,"$1'"); });
   const lib = new Map();   // moves joined by spaces -> {name, t, kind}
@@ -1960,7 +1961,7 @@ const AlgParts = (() => {
   // worth showing: a known alg inside it, any of the four main triggers (OLL 9 starts with Sexy), or other triggers covering at least 40% of its moves
   const has = (alg, extra, whole, self) => { try { const ps = split(alg, extra, whole, self), n = ps.reduce((a,p)=>a+p.t.length,0), hit = ps.filter(p=>p.name);
     return hit.some(p=>p.kind!=='trig' || MAIN.has(p.name)) || hit.reduce((a,p)=>a+p.t.length,0)*5 >= n*2; } catch(e){ return false; } };
-  const box = (p, pz) => p.near ? `<span class="ap blk known near"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}<b class="apk"> ✓</b> <em>without its ${p.near.end ? 'last' : 'first'} ${esc(p.near.cut.join(' '))}</em>${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : p.name ? `<span class="ap ${p.kind==='trig'?'trig':'blk'}${p.t.length>=5 && isKnown(p.t, pz) ? ' known' : ''}"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}${p.t.length>=5 && isKnown(p.t, pz) ? `<b class="apk"> ✓ ${knownAs(p.t, pz) === p.name.replace(/ \(Alg \d+\)$/,'') ? 'you know it' : 'you know it as ' + esc(knownAs(p.t, pz))}</b>` : ''}${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : `<span class="apraw">${esc(p.t.join(' '))}</span>`;
+  const box = (p, pz) => p.near ? `<span class="ap blk known near"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}<b class="apk"> ✓</b> <em>without its ${p.near.end ? 'last' : 'first'} ${esc(p.near.cut.join(' '))}</em>${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : p.name ? `<span class="ap ${p.kind==='trig'?'trig':'blk'}${isKnown(p.t, pz) ? ' known' : ''}"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}${isKnown(p.t, pz) ? `<b class="apk"> ✓ ${knownAs(p.t, pz) === p.name.replace(/ \(Alg \d+\)$/,'') ? 'you know it' : 'you know it as ' + esc(knownAs(p.t, pz))}</b>` : ''}${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : `<span class="apraw">${esc(p.t.join(' '))}</span>`;
   const row = (ps, pz) => `<div class="aparts">${ps.map(p=>box(p, pz)).join('')}</div>`;
   const html = (alg, extra, whole, self, pz) => row(split(alg, extra, whole, self), pz);
   // the near match to box in an alg: only when it covers more than the whole algs that are in it
@@ -1997,23 +1998,24 @@ const AlgParts = (() => {
   // algs you've learned, from both puzzles (each registers its own), for suggesting alts built from them
   const knownFor = {};
   // what you know apart from one case's own algs. One from the other puzzle says so (2x2 CLL L 3), as names overlap
-  const knownBut = (pz, self) => knownAll(pz).filter(e=>e.id!==self && e.t.length >= 5);
+  const knownBut = (pz, self) => knownAll(pz).filter(e=>e.id!==self && (Array.isArray(pz) || e.t.length >= 5));
   // OCLL cases are linked across puzzles, so learning one marks the other learned too, but its alg can be different moves.
   // Only the side you've really used (timed it, or picked an alg for it) counts; if neither, the puzzle you're looking at
   const usedFor = {}, used = (pz, id) => { try { return !!usedFor[pz] && usedFor[pz](id); } catch(e){ return false; } };
   let kc = null, kt = 0;
   document.addEventListener('click', () => { kc = null; }, true);  // a tap may change a status, so start fresh
   const fresh = () => { kc = null; };   // after a restore, a reset or changes from another tab
-  const knownAll = pz => { const now = performance.now(); if (!(kc && kc.pz === pz && now - kt < 400)){ kt = now;
+  const knownAll = pz => { if (Array.isArray(pz)) return pz; const now = performance.now(); if (!(kc && kc.pz === pz && now - kt < 400)){ kt = now;
       const keys = Object.keys(knownFor).sort((a,b)=>(b===pz)-(a===pz)), seen = new Set(), list = [];
       for (const k of keys){ let l = []; try { l = knownFor[k](pz); } catch(e){} for (const e of l){ const key = e.t.join(' '); if (!seen.has(key)){ seen.add(key); list.push(k===pz ? e : {...e, name:`${k}x${k} ${e.name}`}); } } }
       kc = {pz, list}; } return kc.list; };
   // the name you know these exact moves by (another case's alg can be the same moves: Mounted fish's Alg 2 is also an alg for CLL L 1)
   const knownAs = (t, pz) => { const e = knownAll(pz).find(e => e.t.length === t.length && e.t.every((m,i)=>m===t[i])); return e ? e.name : null; };
-  const isKnown = (t, pz) => !!knownAs(t, pz);
+  const isKnown = (t, pz) => (t.length >= 5 || Array.isArray(pz)) && !!knownAs(t, pz);
   // almost a whole alg you know: F perm is R' U' F', T perm without its last F' (it cancels), then U R.
   // Counts with 9+ moves in a row and up to 3 missing from one end, or 7+ with only one missing (6+ if that move merged
   // into the next one, like a Sune ending R2). Shorter than that is mostly shared triggers.
+  const baseOf = t => t.replace(/[2']+$/, '');
   const nearIdx = new WeakMap();
   function nearOf(list){ if (!nearIdx.has(list)){ const m = new Map(); for (const e of list){ const L = e.t.length;
         for (let k = 1; k <= 3 && L-k >= (k===1 ? 6 : 9); k++) for (const end of [true, false]){ const key = (end ? e.t.slice(0, L-k) : e.t.slice(k)).join(' '); if (!m.has(key)) m.set(key, []); m.get(key).push({e, k, end}); } }
@@ -2022,7 +2024,7 @@ const AlgParts = (() => {
     for (let L = Math.min(n, 30); L >= 6; L--) for (let i = 0; i+L <= n; i++) for (const {e, k, end} of m.get(t.slice(i, i+L).join(' ')) || []){
       if (e.id === self || key.includes(' ' + e.t.join(' ') + ' ')) continue;
       const nb = end ? t[i+L] : t[i-1], cut = end ? e.t.slice(-k) : e.t.slice(0, k);
-      if (L < 9 && !(k === 1 && (L >= 7 || (nb && nb[0] === cut[0][0])))) continue;
+      if (L < 9 && !(k === 1 && (L >= 7 || (nb && baseOf(nb) === baseOf(cut[0]))))) continue;
       // a one or two letter OLL name (H, Pi) could be a perm or a ZBLL set, so its number goes with it
       const o = /^OLL-(\d+)$/.exec(e.id||''), name = o && e.name.length < 3 ? `OLL ${o[1]} (${e.name})` : e.name;
       return {name, len:L, cov:L/n, end, cut, mid:t.slice(i, i+L), pre:t.slice(0, i), post:t.slice(i+L)}; }
@@ -2063,13 +2065,13 @@ const AlgParts = (() => {
   function buildsRow(x, pz){ if (x.nr) return nearHTML(x.nr, pz, false); const t = toks(x.alg), ps = []; let at = 0;
     for (const [i, e] of x.k.hits){ if (i > at) ps.push({name:null, t:t.slice(at, i)}); ps.push({name:e.name, t:e.t, kind:'alg'}); at = i + e.t.length; } if (at < t.length) ps.push({name:null, t:t.slice(at)}); return row(ps, pz); }
   // the two lists. o: pz, res, lim (how many of each show), pic, name, group, status, note: ways to draw a case
-  function buildsHTML(o){ const {res, lim} = o; if (!res.any) return '<p class="rec lkmsg">Nothing to build on yet. Mark a few algs Learned, and the ones that use them show up here.</p>';
-    if (!res.has.length && !res.near.length) return '<p class="rec lkmsg">None of the cases left use the algs you know. Turning on another set in Settings may add some.</p>';
+  function buildsHTML(o){ const {res} = o; if (!res.any) return '<p class="rec lkmsg">Nothing to build on yet. Mark a few algs Learned, and the ones that use them show up here.</p>';
+    if (!res.has.length && !res.near.length) return `<p class="rec lkmsg">None of the cases left use the algs you know. ${o.none || 'Turning on another set in Settings may add some.'}</p>`;
     const card = x => { const c = x.c, st = o.status(c); return `<article class="case lkcase" data-id="${c.id}">${o.pic(c)}
-      <div class="meta"><h3>${esc(c.full)}</h3><button class="status ${st}" data-act="status" aria-label="Status for ${esc(c.full)}: ${st}">${st}</button></div><span class="rec">${esc([o.group(c), o.note(c)].filter(Boolean).join(' · '))}</span>
+      <div class="meta"><h3>${esc(c.full)}</h3><button class="status ${st}" ${o.attr ? `${o.attr}="${c.id}"` : 'data-act="status"'} aria-label="Status for ${esc(c.full)}: ${st}">${st}</button></div><span class="rec">${esc([o.group(c), o.note(c)].filter(Boolean).join(' · '))}</span>
       <span class="apin">${esc((x.n ? `Alg ${x.n}: ` : '') + buildsWhy(x))}</span>${buildsRow(x, o.pz)}<a class="morelink" href="#case-${c.id}">Details<span aria-hidden="true">›</span></a></article>`; };
     return [['has','Contains one you know','The whole alg is in there. The box shows where.'],['near','Almost contains one','It has all but a few moves of one you know.']].map(([k, t, d])=>{ const l = res[k]; return !l.length ? '' :
-      `<div class="setblock"><div class="sethead"><div><h2>${t} · ${l.length}</h2><p>${d} The biggest overlap is first.</p></div></div><div class="grid">${l.slice(0, lim[k]).map(card).join('')}</div>${l.length > lim[k] ? `<button class="linkbtn" data-lkmore="${k}">Show ${Math.min(24, l.length - lim[k])} more</button>` : ''}</div>`; }).join(''); }
+      `<div class="setblock"><div class="sethead"><div><h2>${t} · ${l.length}</h2><p>${d} The biggest overlap is first.</p></div></div><div class="grid">${l.map(card).join('')}</div></div>`; }).join(''); }
   // the listed alg that reuses the most of what you know: at least half its moves, clearly more than yours, at most 2 moves longer
   function suggest(algs, mine, moves, selfId, pz){ const K = knownBut(pz, selfId), base = knownCov(mine, K).cov, mm = moves(mine);
     let best = null; algs.forEach(x => { if (x.alg === mine) return; const k = knownCov(x.alg, K), m = moves(x.alg);
@@ -4099,7 +4101,7 @@ const TIER_NAME = {strong:'Strong for you', ok:'About your usual', weak:'Weak sp
 const needDot = c => { const t = need(c).tier; return t ? `<i class="nd ${t}" title="${TIER_NAME[t]}" aria-label="${TIER_NAME[t]}"></i>` : ''; };
 let learnQ = '';
 // hide the cards (and whole sets) that don't match; matches from the other groups are listed under this one
-const OTHER_MAX = 24;
+const OTHER_MAX = Infinity;
 function applyLearnQ(){ const q = learnQ.trim(), box = $('#learnSets'); if (!box) return; const old = box.querySelector('.lothers'); if (old) old.remove();
   const ids = q ? caseSearch(q, CASES, s=>SET_NAME[s]||s, algOf) : null;
   box.querySelectorAll('.case').forEach(a=>{ a.hidden = !!ids && !ids.has(a.dataset.id); });
@@ -4265,12 +4267,10 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
 $('#learnSets').addEventListener('click', e=>{ const l=e.target.closest('a.morelink'); if(!l) return; e.preventDefault(); openCase(l.closest('.case').dataset.id); });
 function fillMore(card){ const d=card && card.querySelector('details.more'); if(!d) return; const inner=d.querySelector('.moreinner'); if(inner.dataset.filled) return; inner.innerHTML=moreHTML(BYID[card.dataset.id]); inner.dataset.filled='1'; }
 $('#learnSets').addEventListener('toggle', spotToggle(D, ()=>save()), true);
-// Builds on what you know: every set you have on together, only cases you haven't learned yet, 24 of each kind at a time
-let lkLim = {has:24, near:24};
+// Builds on what you know: every set you have on together, only cases you haven't learned yet
 function renderKnown(){ const seen = new Set(), list = [];
   for (const c of CASES){ const id = c.id; if (isOn(status(c.id)) || seen.has(id)) continue; seen.add(id); list.push({c, id, mine:algOf(c), algs:algList(c)}); }
-  $('#learnSets').innerHTML = AlgParts.buildsHTML({pz:'2', res:AlgParts.builds(list, '2'), lim:lkLim, pic:c=>diagBtn(c), group:c=>c.g, note:c=>'', status:c=>status(c.id)}); }
-$('#learnSets').addEventListener('click', e=>{ const b = e.target.closest('[data-lkmore]'); if (!b) return; lkLim[b.dataset.lkmore] += 24; const y = window.scrollY; renderKnown(); window.scrollTo(0, y); });
+  $('#learnSets').innerHTML = AlgParts.buildsHTML({pz:'2', res:AlgParts.builds(list, '2'), pic:c=>diagBtn(c), group:c=>c.g, note:c=>'', status:c=>status(c.id)}); }
 function renderLearn(){
   $('#learnGroup').innerHTML = GROUPS.map(g=>`<button aria-pressed="${g===learnGroup}" data-g="${g}">${g}</button>`).join('');
   const sets = SETS.filter(s=>CASES.some(c=>c.g===learnGroup&&c.set===s));
@@ -4291,7 +4291,7 @@ function renderLearn(){
 $('#learnQ').addEventListener('input', e=>{ const was = learnQ.trim(); learnQ = e.target.value; if (!!was !== !!learnQ.trim() && learnFilter!=='All') renderLearn(); else applyLearnQ(); });
 $('#learnGroup').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; learnGroup=b.dataset.g; D.prefs.learnGroup=learnGroup; save(); renderLearn(); });
 $('#groups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b || (b.dataset.g===learnGroup && learnFilter!=='known')) return; if (learnFilter==='known') D.prefs.learnFilter = learnFilter = 'All'; learnGroup=b.dataset.g; D.prefs.learnGroup=learnGroup; nxNew=false; save(); renderLearn(); renderProgress(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
-$('#learnFilter').addEventListener('click', e=>{ const b=e.target.closest('[data-set]'); if(!b) return; learnFilter=b.dataset.set; lkLim = {has:24, near:24}; D.prefs.learnFilter=learnFilter; save(); renderLearn(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
+$('#learnFilter').addEventListener('click', e=>{ const b=e.target.closest('[data-set]'); if(!b) return; learnFilter=b.dataset.set; D.prefs.learnFilter=learnFilter; save(); renderLearn(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
 $('#learnSets').addEventListener('toggle', e=>{ const d=e.target; if(d.matches && d.matches('details.more') && d.open) fillMore(d.closest('.case')); }, true);
 $('#learnSets').addEventListener('click', e=>{
   const al=e.target.closest('[data-alt]'); if(al){ const c=BYID[al.closest('.case').dataset.id]; Viewer.open(c, +al.dataset.alt); return; }
@@ -4676,12 +4676,13 @@ function renderPrac(){ $('#tPrac').innerHTML = [['algs','Algs'],['first','First 
 function setPrac(v){ tPrac = v; D.prefs.tPrac = v; save(); fsLast = null; tCase = null; renderPrac(); renderTRes(); newScramble(); }
 $('#tPrac').addEventListener('click', e=>{ const b = e.target.closest('[data-tp]'); if (!b || b.dataset.tp===tPrac || (tState!=='idle' && tState!=='stopped')) return; setPrac(b.dataset.tp); });
 // first face/layer practice: the same "Show the scrambled cube" row as Solve (starts closed, stays open between scrambles, Net or 3D remembered with Solve's)
-function tPrevRender(fresh){ const w = $('#tPrevWrap'), box = $('#tPrev'), r = tPrac!=='algs' && tCase && tCase.id==='fs' && fsCur && fsCur.scr===$('#tScr').textContent ? fsCur : null;
+function drillSt(){ if (tPrac!=='algs' || tKind==='atk' || !tCase || $('#tScr').querySelector('.loading')) return null; try { return {st:Cube.apply(S0, $('#tScr').textContent.trim()), alg:true}; } catch(e){ return null; } }
+function tPrevRender(fresh){ const w = $('#tPrevWrap'), box = $('#tPrev'), r = tPrac!=='algs' && tCase && tCase.id==='fs' && fsCur && fsCur.scr===$('#tScr').textContent ? fsCur : drillSt();
   w.hidden = !r; const v = D.prefs.sPrevView==='3d' ? '3d' : 'net';
   $('#tPrevView').innerHTML = [['net','Net'],['3d','3D']].map(([k,l])=>`<button aria-pressed="${v===k}" data-pv="${k}">${l}</button>`).join('');
   if (!r || !w.open){ box.innerHTML = ''; return; }
   if (v==='net'){ box.innerHTML = netSVG(r.st); return; }
-  box.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:100%"><div class="stage3d" id="t3d" style="max-width:260px"></div><p class="stats" style="text-align:center">Drag to turn it. White on top, green in front.</p></div>';
+  box.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:100%"><div class="stage3d" id="t3d" style="max-width:260px"></div><p class="stats" style="text-align:center">Drag to turn it.' + (r.alg ? '' : ' White on top, green in front.') + '</p></div>';
   OL3D.mount($('#t3d'), r.st, fresh!==false); }
 new MutationObserver(()=>tPrevRender(true)).observe($('#tScr'), {childList:true, characterData:true, subtree:true});
 $('#tPrevWrap').addEventListener('toggle', ()=>tPrevRender(true));
@@ -7239,7 +7240,7 @@ const TIER_NAME = {strong:'Strong for you', ok:'About your usual', weak:'Weak sp
 const needDot = c => { const t = need(c).tier; return t ? `<i class="nd ${t}" title="${TIER_NAME[t]}" aria-label="${TIER_NAME[t]}"></i>` : ''; };
 let learnQ = '';
 // hide the cards (and whole sets) that don't match; matches from the other groups are listed under this one
-const OTHER_MAX = 24;
+const OTHER_MAX = Infinity;
 function applyLearnQ(){ const q = learnQ.trim(), box = $('#learnSets'); if (!box) return; const old = box.querySelector('.lothers'); if (old) old.remove();
   const ids = q ? caseSearch(q, CASES, s=>setLabel(s), algOf) : null;
   box.querySelectorAll('.case').forEach(a=>{ a.hidden = !!ids && !ids.has(a.dataset.id); });
@@ -7401,12 +7402,10 @@ function zbGrid(set){ const cs = CASES.filter(c=>c.set===set), subs = [...new Se
     return `<div class="zbsub"><div class="zbhead">${topSVG(g[0], g[0].state, {mode:'coll'})}<div><h3>${esc(SET_SHORT[set]||set)} · group ${i+1}</h3><p>${esc(g[0].name)} to ${esc(g[g.length-1].name)} · ${a}/${g.length} learned${b?` · ${b} learning`:''}</p></div></div>
       <div class="grid">${g.map(caseCard).join('')}</div></div>`; }).join(''); }
 $('#learnSets').addEventListener('toggle', spotToggle(D, ()=>save()), true);
-// Builds on what you know: every set you have on together, only cases you haven't learned yet, 24 of each kind at a time
-let lkLim = {has:24, near:24};
+// Builds on what you know: every set you have on together, only cases you haven't learned yet
 function renderKnown(){ const seen = new Set(), list = [];
   for (const c of CASES){ const id = canon(c); if (isOn(status(c.id)) || ['F2L','Adv F2L','ZZ F2L','LSE'].includes(c.g) || seen.has(id)) continue; seen.add(id); list.push({c, id, mine:algOf(c), algs:algList(c)}); }
-  $('#learnSets').innerHTML = AlgParts.buildsHTML({pz:'3', res:AlgParts.builds(list, '3', c=>{ const f = freqOf(c); return f ? f.n/f.t : 0; }), lim:lkLim, pic:c=>diagBtn(c), group:c=>gLab(c.g), note:c=>freqText(c), status:c=>status(c.id)}); }
-$('#learnSets').addEventListener('click', e=>{ const b = e.target.closest('[data-lkmore]'); if (!b) return; lkLim[b.dataset.lkmore] += 24; const y = window.scrollY; renderKnown(); window.scrollTo(0, y); });
+  $('#learnSets').innerHTML = AlgParts.buildsHTML({pz:'3', res:AlgParts.builds(list, '3', c=>{ const f = freqOf(c); return f ? f.n/f.t : 0; }), pic:c=>diagBtn(c), group:c=>gLab(c.g), note:c=>freqText(c), status:c=>status(c.id)}); }
 function renderLearn(){
   $('#learnGroup').innerHTML = GROUPS.map(g=>`<button aria-pressed="${g===learnGroup}" data-g="${g}">${gLab(g)}</button>`).join('');
   const sets = GSETS[learnGroup];
@@ -7428,7 +7427,7 @@ function renderLearn(){
 $('#learnQ').addEventListener('input', e=>{ const was = learnQ.trim(); learnQ = e.target.value; if (!!was !== !!learnQ.trim() && learnFilter!=='All') renderLearn(); else applyLearnQ(); });
 $('#learnGroup').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; learnGroup=b.dataset.g; D.prefs[mKey('learnGroup')]=learnGroup; save(); renderLearn(); });
 $('#groups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b || (b.dataset.g===learnGroup && learnFilter!=='known')) return; if (learnFilter==='known') D.prefs.learnFilter = learnFilter = 'All'; learnGroup=b.dataset.g; D.prefs[mKey('learnGroup')]=learnGroup; nxNew=false; save(); renderLearn(); renderProgress(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
-$('#learnFilter').addEventListener('click', e=>{ const b=e.target.closest('[data-set]'); if(!b) return; learnFilter=b.dataset.set; lkLim = {has:24, near:24}; D.prefs.learnFilter=learnFilter; save(); renderLearn(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
+$('#learnFilter').addEventListener('click', e=>{ const b=e.target.closest('[data-set]'); if(!b) return; learnFilter=b.dataset.set; D.prefs.learnFilter=learnFilter; save(); renderLearn(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
 $('#learnSets').addEventListener('click', e=>{
   const l=e.target.closest('a.morelink'); if(l){ e.preventDefault(); openCase(l.closest('.case').dataset.id); return; }
   const b=e.target.closest('[data-act]'); if(!b) return; const card=b.closest('.case'), c=BYID[card.dataset.id];
@@ -7839,10 +7838,17 @@ function blkPracSetup(my){ tCase = null; tReady = false; pracCur = null; $('#tSc
     pracCur = r; tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; if (tState==='idle') setTState('idle'); pracNote(); }); }
 // cross, F2L, block and EOLR practice: the same "Show the scrambled cube" row as Solve (starts closed, stays open between scrambles).
 // The net is drawn the way the drill says to hold the cube, the same as its solution viewer.
-function tPrevRender(){ const w = $('#tPrevWrap'), box = $('#tPrev'), r = tCase && tCase.id==='prac' && pracCur && pracCur.scr===$('#tScr').textContent ? pracCur : null;
-  w.hidden = !r; box.innerHTML = r && w.open ? netSVG(r.st) : ''; }
+function drillSt(){ if (tPrac!=='algs' || tKind==='atk' || !tCase || $('#tScr').querySelector('.loading')) return null; try { return {st:Cube.apply(S0, $('#tScr').textContent.trim())}; } catch(e){ return null; } }
+function tPrevRender(){ const w = $('#tPrevWrap'), box = $('#tPrev'), r = tCase && tCase.id==='prac' && pracCur && pracCur.scr===$('#tScr').textContent ? pracCur : drillSt();
+  w.hidden = !r; const v = D.prefs.sPrevView==='3d' ? '3d' : 'net';
+  $('#tPrevView').innerHTML = [['net','Net'],['3d','3D']].map(([k,l])=>`<button aria-pressed="${v===k}" data-pv="${k}">${l}</button>`).join('');
+  if (!r || !w.open){ box.innerHTML = ''; return; }
+  if (v==='net'){ box.innerHTML = netSVG(r.st); return; }
+  box.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:100%"><div class="stage3d" id="t3d" style="max-width:260px"></div><p class="stats" style="text-align:center">Drag to turn it.</p></div>';
+  Cube3D.mount($('#t3d'), r.st, true, true); }
 new MutationObserver(tPrevRender).observe($('#tScr'), {childList:true, characterData:true, subtree:true});
 $('#tPrevWrap').addEventListener('toggle', tPrevRender);
+$('#tPrevView').addEventListener('click', e=>{ const b = e.target.closest('[data-pv]'); if (!b) return; D.prefs.sPrevView = b.dataset.pv; save(); tPrevRender(); });
 function lsePracSetup(my){ tCase = null; tReady = false; pracCur = null; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = 'Scramble'; $('#tNext').textContent = 'New scramble';
   const th = $('#tHold'); th.hidden = false; th.textContent = lseHold(tPrac); if (tState==='idle') $('#tHint').textContent = HINTS.idle;
   $('#tScr').innerHTML = '<span class="loading sk" role="status">' + (Scr.ready ? 'Building a scramble…' : 'Preparing scrambles…') + '</span>';
@@ -8922,6 +8928,7 @@ const AutoSolve = (() => {
 // More uses this solver for one-handed solves and for the 3x3 part of big cubes
 CubeLab.solve3x3 = s => AutoSolve.engine.solve(s, {any:false});
 // 3x3 OH in More shows its cases with the same pictures, names and facts as here
+CubeLab.known3 = () => ALL_CASES.filter(c=>isOn(status(c.id)) && !['F2L','Adv F2L','ZZ F2L','LSE'].includes(c.g)).flatMap(c=>myAlgs(c).map(a=>({name:c.nick||c.full, t:AlgParts.toks(a)})));
 CubeLab.scr3 = (g, name, alg) => { const c = ALL_CASES.find(x=>x.g===g && x.name===name) || ALL_CASES.find(x=>x.g===g); return scrFor(variant(c, alg)); };
 CubeLab.look3 = (() => { const mem = new Map(); return (g, name, set, alg) => { const k = g + name + alg; if (mem.has(k)) return mem.get(k); const s = Cube.reorient(Cube.apply(S0, Cube.invert(alg))).s, ref = ALL_CASES.find(c=>c.g===g && c.name===name), full = ref ? ref.full : name, c = {id:'oh', g, set, name, full, alg, state:s};
   const o = {full, set:ref ? setLabel(set) : set, spotSet:ref && SET_INFO[set] ? SET_INFO[set].spot : '', freq:ref && g!=='CMLL' ? freqText(ref) : '', spot:ref && ref.tip && ref.state.join('')===s.join('') ? spot(ref) : '', top:(plain)=>topSVG(c, s, {arrows:plain || g!=='PLL' ? [] : arrowsOf(c, alg, s)}), iso:()=>isoSVG(c, s)}; mem.set(k, o); return o; }; })();
@@ -8947,7 +8954,7 @@ const SV = makeSV({pz:'3', sfx:'3', canonId:id=>CANON[id] || id, document, windo
   drillName:k=>{ if (zzDrillName(k)) return zzDrillName(k); if (blkDrillName(k)) return blkDrillName(k); if (lseDrillName(k)) return lseDrillName(k); let m = /^cross-(cn-)?(any|\d|x)$/.exec(k); if (m) return m[2]==='x' ? `X-cross${m[1]?' any color':''}` : `Cross${m[2]==='any'?'':' ('+m[2]+' moves)'}${m[1]?' any color':''}`; return k==='f2l' ? 'F2L' : k==='f2lcn' ? 'F2L any color' : null; },
   drillOn:k=>(isZZ() ? !!zzDrillName(k) : isRoux() ? !!(blkDrillName(k) || lseDrillName(k)) : /^(cross|f2l)/.test(k)),
   slowCases, drillCase(id){ drillCase(id); location.hash = '#timer'; },
-  get AutoSolve(){ return AutoSolve; }, get netSVG(){ return netSVG; }, get shareSet(){ return shareSet; }, get touchDay(){ return touchDay; }, get GROUPS(){ return GROUPS; }, get CASES(){ return CASES; }, get Toast(){ return Toast; }, get status(){ return status; }, get Scr(){ return Scr; }, get OL3D(){ return Cube3D; }, get Viewer(){ return Viewer; }});
+  get AutoSolve(){ return AutoSolve; }, get netSVG(){ return netSVG; }, get shareSet(){ return shareSet; }, get touchDay(){ return touchDay; }, get GROUPS(){ return GROUPS; }, get CASES(){ return CASES; }, get Toast(){ return Toast; }, get status(){ return status; }, get Scr(){ return Scr; }, get OL3D(){ return {mount:(b, s, f) => Cube3D.mount(b, s, f, true)}; }, get Viewer(){ return Viewer; }});
 
 function leaveRun(keep){ if(keep!=='timer'){ if(tState==='running'){ stopTimer(); if(tState==='stopped') setTState('idle'); } else if(tState!=='idle'){ clearTimeout(tHoldT); setTState('idle'); } } if(keep!=='solve') SV.leave(); }
 // routing
@@ -9457,7 +9464,17 @@ const MoreDraw = (() => { const E = MoreEngine;
 
   // ---- twisty puzzles ----
   function twistyNet(P, st, label){ const N = P._net || (P._net = E.unfold(P));
-    return svg2D(N.map((pts, i) => pts && {pts, fill:P.colors[st[i]]}).filter(Boolean), '', label); }
+    if (P.faces.length === 6 && P.stickers.length % 6 === 0 && P.stickers.length > 30) return cubeNet(P, N, st, label);
+    // each side pulled in a little from its neighbors, with rounded stickers
+    const mid = P._nmid || (P._nmid = P.faces.map((f, k) => { const l = N.filter((q, i) => q && P.stickers[i].f === k).flat(); return l.length ? [0, 1].map(j => l.reduce((a, q) => a + q[j], 0)/l.length) : null; }));
+    return svg2D(N.map((pts, i) => { if (!pts) return null; const m = mid[P.stickers[i].f]; return {pts:soft(pts.map(q => [m[0] + (q[0]-m[0])*.94, m[1] + (q[1]-m[1])*.94])), fill:P.colors[st[i]], sw:P.stickers.length > 100 ? 1.4 : 2}; }).filter(Boolean), '', label); }
+  // a flat shape with its corners rounded and a hair of space around it
+  const soft = pts => round(shrink(pts.map(q => [q[0], q[1], 0]), .95)).map(q => [q[0], q[1]]);
+  // a cube's net: the same picture as the 2x2 and 3x3, with n tiles a side
+  function cubeNet(P, N, st, label){ const n = Math.round(Math.sqrt(P.stickers.length/6)), all = N.flat(), x0 = Math.min(...all.map(q => q[0])), y1 = Math.max(...all.map(q => q[1])), F = (Math.max(...all.map(q => q[0])) - x0)/4, cell = 30/n, w = cell - .6, rx = Math.min(2.5, w*.27);
+    let g = ''; N.forEach((pts, i) => { const cx = pts.reduce((a, q) => a + q[0], 0)/pts.length - x0, cy = y1 - pts.reduce((a, q) => a + q[1], 0)/pts.length, fx = Math.floor(cx/F), fy = Math.floor(cy/F), c = Math.floor((cx - fx*F)/F*n), r = Math.floor((cy - fy*F)/F*n);
+      g += `<rect x="${f2(1 + fx*32 + c*cell)}" y="${f2(1 + fy*32 + r*cell)}" width="${f2(w)}" height="${f2(w)}" rx="${f2(rx)}" fill="${P.colors[st[i]]}" stroke="var(--s-edge)" stroke-width="${n > 5 ? .7 : n > 3 ? .9 : 1.1}"/>`; });
+    return `<svg class="mnet" viewBox="0 0 130 98" role="img" aria-label="${label || 'Cube net'}">${g}</svg>`; }
   // round a sticker's corners: each corner becomes a short curve, like the stickers on the 2x2 and 3x3
   const round = pts => { const n = pts.length, out = []; let r = Infinity; for (let i=0;i<n;i++) r = Math.min(r, Math.hypot(...E.sub(pts[(i+1)%n], pts[i]))); r *= .22;
     for (let i=0;i<n;i++){ const p = pts[i], a = E.unit(E.sub(pts[(i+n-1)%n], p)), b = E.unit(E.sub(pts[(i+1)%n], p)), s0 = E.add(p, E.mul(a, r)), s1 = E.add(p, E.mul(b, r));
@@ -9476,8 +9493,8 @@ const MoreDraw = (() => { const E = MoreEngine;
   function sq1Net(s){ const C = E.SQ_COL, shapes = [];
     const layer = (L, ox, flipZ) => { const m = ([x,z]) => [ox + x, flipZ ? z : -z];
       for (const p of L){ const o = outline(p);
-        for (let k=0;k<o.length-1;k++){ const a = o[k], b = o[k+1]; shapes.push({pts:[a, b, E.mul([b[0],b[1],0],1.16).slice(0,2), E.mul([a[0],a[1],0],1.16).slice(0,2)].map(m), fill:C[p.sides[k]]}); }
-        shapes.push({pts:[[0,0], ...o].map(m), fill:C[p.c]}); } };
+        for (let k=0;k<o.length-1;k++){ const a = o[k], b = o[k+1]; shapes.push({pts:soft([a, b, E.mul([b[0],b[1],0],1.2).slice(0,2), E.mul([a[0],a[1],0],1.2).slice(0,2)].map(m)), fill:C[p.sides[k]], sw:1.6}); }
+        shapes.push({pts:soft([[0,0], ...o].map(m)), fill:C[p.c], sw:1.6}); } };
     layer(s.top, 0, false); layer(s.bot, 3.6, true);
     const lab = (x, t) => `<text x="${x}" y="2.1" text-anchor="middle" font-size=".34" fill="var(--muted)" font-family="var(--f-body)" font-weight="600">${t}</text>`;
     return svg2D(shapes.concat([{pts:[[-1.7,-2.25],[5.3,-2.25],[5.3,-2.26],[-1.7,-2.26]], fill:'none', stroke:'none'}]), lab(0,'Top') + lab(3.6,'Bottom (turned over)'), 'Scrambled Square-1'); }
@@ -9586,7 +9603,7 @@ const MoreDraw = (() => { const E = MoreEngine;
     scene.add(group); }
   function loop(){ const el = R3.domElement; if (!el.isConnected){ raf = 0; return; } const w = el.parentNode.clientWidth;
     if (w && el.width !== Math.round(w*R3.getPixelRatio())) R3.setSize(w, w, false);
-    const d = 4.7; cam.position.set(d*Math.cos(phi)*Math.sin(theta), d*Math.sin(phi), d*Math.cos(phi)*Math.cos(theta)); cam.lookAt(0,0,0); cam.aspect = 1; cam.updateProjectionMatrix();
+    const d = 4.1; cam.position.set(d*Math.cos(phi)*Math.sin(theta), d*Math.sin(phi), d*Math.cos(phi)*Math.cos(theta)); cam.lookAt(0,0,0); cam.aspect = 1; cam.updateProjectionMatrix();
     R3.render(scene, cam); raf = requestAnimationFrame(loop); }
   // view: {theta, phi} to start from, or nothing for front-right from above
   function mount3D(el, polys, view){
@@ -9629,8 +9646,8 @@ const MoreDraw = (() => { const E = MoreEngine;
     for (const a of by.values()){ const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(a.pos, 3)); g.add(new THREE.Mesh(b, new THREE.MeshBasicMaterial({color:a.col, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:a.k > 0 ? -a.k : 1, polygonOffsetUnits:a.k > 0 ? -4*a.k : 4}))); } return g; }
   function clear(){ if (group){ scene.remove(group); group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); group = null; } }
   // parts: [[polys, axis or null, angle], ...]. Resolves when the turn ends
-  function turn3D(parts, ms){ if (!R3) return Promise.resolve(); const my = ++anim; clear(); let rad = 0; for (const [l] of parts) for (const p of l) for (const q of p.pts) rad = Math.max(rad, Math.hypot(...q)); group = new THREE.Group(); const gs = parts.map(([l, ax, an]) => { const g = meshOf(l, rad); group.add(g); return ax && an ? [g, new THREE.Vector3(...ax), an] : null; }).filter(Boolean); scene.add(group);
-    const t0 = performance.now(); return new Promise(res => { const f = () => { if (my !== anim){ res(false); return; } const t = Math.min(1, (performance.now() - t0)/ms), e = t < .5 ? 2*t*t : 1 - (2-2*t)*(2-2*t)/2; for (const [g, a, an] of gs) g.setRotationFromAxisAngle(a, an*e); if (t < 1) requestAnimationFrame(f); else res(true); }; f(); }); }
+  function turn3D(parts, ms, sp, start){ if (!R3) return Promise.resolve(performance.now()); const my = ++anim; clear(); let rad = 0; for (const [l] of parts) for (const p of l) for (const q of p.pts) rad = Math.max(rad, Math.hypot(...q)); group = new THREE.Group(); const gs = parts.map(([l, ax, an]) => { const g = meshOf(l, rad); group.add(g); return ax && an ? [g, new THREE.Vector3(...ax), an] : null; }).filter(Boolean); scene.add(group);
+    const t0 = start || performance.now(), wt = sp <= 80 ? .25 : sp <= 140 ? .55 : 1; return new Promise(res => { const f = () => { if (my !== anim){ res(false); return; } const t = Math.min(1, (performance.now() - t0)/ms), e = (1-wt)*t + wt*(t < .5 ? 2*t*t : 1 - (2-2*t)*(2-2*t)/2); for (const [g, a, an] of gs) g.setRotationFromAxisAngle(a, an*e); if (t < 1) requestAnimationFrame(f); else res(t0 + ms); }; f(); }); }
   const show3D = (el, polys, v) => { anim++; mount3D(el, polys, v); };
 
   return {topPic, cubeTop, isoPic, splitTurn, splitSq, turn3D, show3D, whole, twistyNet, twisty3D, sq1Net, sq1Polys, clockNet, clockPolys, mount3D};
@@ -12517,7 +12534,7 @@ function renderPrev(){ const box = $('#mPrev'); const ps = rel() ? relParts(scr)
   if (!scr || !$('#mPrevWrap').open){ box.innerHTML = ''; return; }
   let st; try { st = stateOf(ev, sc); } catch(e){ box.innerHTML = '<p class="rec">Couldn\'t draw this scramble.</p>'; return; }
   if (prevView==='net'){ box.innerHTML = ev==='sq1' ? Dr.sq1Net(st) : ev==='clock' ? Dr.clockNet(st) : Dr.twistyNet(model(ev), st, 'Scrambled ' + nm); return; }
-  box.innerHTML = '<div class="mprev"><div class="m3dwrap"></div><p class="stats" style="text-align:center">Drag to turn it.</p></div>';
+  box.innerHTML = '<div class="mprev"><div class="m3dwrap"></div><p class="stats" style="text-align:center">Drag to turn it.' + (HOLD[ev] ? ' ' + HOLD[ev] : '') + '</p></div>'; $('#mHold').textContent = '';
   const polys = ev==='sq1' ? Dr.sq1Polys(st) : ev==='clock' ? Dr.clockPolys(st) : Dr.twisty3D(model(ev), st);
   const start = ev==='clock' ? {theta:.35, phi:.25} : ev==='pyram' ? {theta:.5, phi:.25} : null;
   Dr.mount3D(box.querySelector('.m3dwrap'), polys, start); }
@@ -12800,7 +12817,7 @@ const closePrefs = () => { if (location.hash==='#prefs') history.replaceState(nu
 function renderSettings(){
   $('#mTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
   $('#mInsp').checked = !!D.prefs.insp; $('#mAlerts').disabled = !D.prefs.insp; $('#mAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#mHideT').checked = !!D.prefs.hideT;
-  $('#mWake').checked = D.prefs.wake!==false; $('#mAnim').checked = D.prefs.anim!==false;
+  $('#mWake').checked = D.prefs.wake!==false; $('#mAnim').checked = D.prefs.anim!==false; $('#mHints').checked = D.prefs.hints!==false;
   $('#mBld').checked = !!D.prefs.blind; $('#mMemoRow').hidden = !D.prefs.blind; $('#mMemo').checked = D.prefs.memo!==false; }
 const setEvent = ev => { D.ev = ev; open = null; all = false; pbNote = ''; save(); newScramble(); };
 window.addEventListener('hashchange', ()=>{ if ($('#v-more').closest('#appM').hidden) return; Lab.closeAll(); route(); });
@@ -12853,11 +12870,13 @@ const Lab = (() => {
     function draw(){ const k0 = stepAt(); let a0 = 0; for (let i=0;i<k0;i++) a0 += cur.steps[i].w.length; if (k0 !== tokAt){ tokAt = k0; $('#mvToks').innerHTML = cur.toks.slice(a0, a0 + cur.steps[k0].w.length).map((t, i) => `<span data-mt="${a0+i+1}">${esc(t)}</span>`).join(''); }
       $('#mvToks').querySelectorAll('span').forEach((s, j) => { const i = a0 + j; s.classList.toggle('done', i < at); s.classList.toggle('cur', i === at - 1); }); $('#mvPlay').textContent = playing ? 'Pause' : at >= cur.toks.length ? 'Play again' : 'Play'; let n = 0; $('#mvSteps').querySelectorAll('.vstep').forEach((e, k) => { const a = n, b = n += cur.steps[k].w.length; e.classList.toggle('done', at >= b && at < cur.toks.length); e.classList.toggle('cur', k === k0); void a; }); }
     const still = () => Dr.show3D($('#mvStage'), polys(state(at)), at || cur.shown ? undefined : VIEW[cur.ev]);
-    async function step(dir){ if (busy || !cur) return false; if (dir > 0 ? at >= cur.toks.length : at <= 0) return false; const t = cur.toks[dir > 0 ? at : at - 1], s = state(at), my = ++busy, ms = +$('#mvSpeed').value, turn = window.THREE && !document.body.classList.contains('noanim'); let ok = true;
-      if (turn){ if (cur.ev === 'sq1'){ if (t === '/'){ const [fx, mv] = Dr.splitSq(s, '/'), a = 15*Math.PI/180; ok = await Dr.turn3D([[fx], [mv, [Math.cos(a), 0, Math.sin(a)], Math.PI*dir]], ms*1.6); } else { const [x, y] = sq.parse(t)[0], [fx, up, dn] = Dr.splitSq(s, t); ok = await Dr.turn3D([[fx], [up, [0,1,0], -x*Math.PI/6*dir], [dn, [0,1,0], y*Math.PI/6*dir]], ms*Math.max(.7, Math.max(Math.abs(x), Math.abs(y))/3)); } }
-        else { const inf = z().turnInfo(t), [fx, mv] = Dr.splitTurn(z().P, cols(s), inf); ok = await Dr.turn3D([[fx], [mv, inf.axis, inf.angle*dir]], ms*Math.max(.8, Math.min(1.5, Math.abs(inf.angle)/1.6))); } }
-      busy = 0; if (!cur || sh.hidden || ok === false) return false; at += dir; cur.shown = true; still(); draw(); return true; }
-    async function play(){ if (playing){ playing = false; draw(); return; } if (at >= cur.toks.length){ at = 0; still(); } playing = true; draw(); while (playing && cur && !sh.hidden){ if (!(await step(1))) break; if (at >= cur.toks.length) break; await new Promise(r => setTimeout(r, 60)); } playing = false; if (cur) draw(); }
+    let clock = null;   // when the last turn was due to end, so Play runs one turn into the next
+    async function step(dir){ if (busy || !cur) return false; if (dir > 0 ? at >= cur.toks.length : at <= 0) return false; const t = cur.toks[dir > 0 ? at : at - 1], s = state(at), my = ++busy, ms = +$('#mvSpeed').value, turn = window.THREE && !document.body.classList.contains('noanim'); const from = clock !== null && performance.now() - clock < 50 ? clock : undefined; let ok = true;
+      if (turn){ if (cur.ev === 'sq1'){ if (t === '/'){ const [fx, mv] = Dr.splitSq(s, '/'), a = 15*Math.PI/180; ok = await Dr.turn3D([[fx], [mv, [Math.cos(a), 0, Math.sin(a)], Math.PI*dir]], ms*1.4, ms, from); } else { const [x, y] = sq.parse(t)[0], [fx, up, dn] = Dr.splitSq(s, t); ok = await Dr.turn3D([[fx], [up, [0,1,0], -x*Math.PI/6*dir], [dn, [0,1,0], y*Math.PI/6*dir]], ms*Math.max(.8, Math.min(1.4, Math.max(Math.abs(x), Math.abs(y))/3)), ms, from); } }
+        else { const inf = z().turnInfo(t), [fx, mv] = Dr.splitTurn(z().P, cols(s), inf); ok = await Dr.turn3D([[fx], [mv, inf.axis, inf.angle*dir]], ms*(Math.abs(inf.angle) > 2.2 ? 1.4 : 1), ms, from); } }
+      busy = 0; if (!cur || sh.hidden || ok === false) return false; at += dir; cur.shown = true; clock = typeof ok === 'number' ? ok : null; if (!(playing && turn && at < cur.toks.length)) still(); draw(); return true; }
+    async function play(){ if (playing){ playing = false; draw(); return; } if (at >= cur.toks.length){ at = 0; still(); } playing = true; clock = null; draw(); while (playing && cur && !sh.hidden){ if (!(await step(1))) break; if (at >= cur.toks.length) break; if (typeof THREE === 'undefined' || document.body.classList.contains('noanim')) await new Promise(r => setTimeout(r, +$('#mvSpeed').value)); } playing = false; if (cur && !sh.hidden) draw(); }
+    if (D.prefs.vSpeed && [...$('#mvSpeed').options].some(o => o.value === String(D.prefs.vSpeed))) $('#mvSpeed').value = String(D.prefs.vSpeed); $('#mvSpeed').addEventListener('change', () => { D.prefs.vSpeed = $('#mvSpeed').value; save(); });
     const jump = i => { if (busy) return; playing = false; at = i; still(); draw(); };
     // o: {ev, title, group, hint, steps:[{k, w, why}], and scr (Square-1) or st (sticker ids) and map (which color each side has)}
     function open(o){ cur = o; at = 0; playing = false; busy = 0; then = o.then || null; cur.shown = false; cur.toks = o.steps.flatMap(s => s.w.map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t));
@@ -12906,15 +12925,33 @@ const Lab = (() => {
   // ---- Learn ----
   let grp = '', filt = 'All'; const gset = () => { const l = P().sets.map(s => s[0]); if (!l.includes(grp)) grp = l.includes(pref('set')) ? pref('set') : l[0]; return grp; };
   const tile = d => { const cs = cases(D.ev, d[0]), n = cs.length, m = cs.filter(c => st(c.id) === 'mastered').length, a = cs.filter(c => on(c.id)).length, b = cs.filter(c => st(c.id) === 'learning').length; return `<button class="gsum" data-lg="${d[0]}" aria-pressed="${d[0] === grp}"><strong>${d[1]}</strong><div class="bar"><i style="width:${m/n*100}%"></i><b style="width:${(a-m)/n*100}%"></b><em style="width:${b/n*100}%"></em></div><span>${a}/${n}${n > 99 ? '' : ' learned'}</span></button>`; };
-  const card = c => { const s = st(c.id); return `<article class="case" data-id="${c.id}">${picBtn(c)}<div class="meta"><h3>${esc(c.name)}</h3><button class="status ${s}" data-mst="${c.id}" aria-label="Status for ${esc(c.name)}: ${s}">${s}</button></div>${(D.pick || {})[c.id] || (D.custom || {})[c.id] ? '<span class="mytag">Your alg</span>' : ''}<div class="alg">${esc(algOf(c))}</div>${(D.notes || {})[c.id] ? `<span class="rec">${esc(D.notes[c.id])}</span>` : ''}<a class="morelink" href="#case-${c.id}">Details<span aria-hidden="true">›</span></a></article>`; };
+  const card = c => { const s = st(c.id); return `<article class="case" data-id="${c.id}">${picBtn(c)}<div class="meta"><h3>${esc(c.name)}</h3><button class="status ${s}" data-mst="${c.id}" aria-label="Status for ${esc(c.name)}: ${s}">${s}</button></div>${(D.pick || {})[c.id] || (D.custom || {})[c.id] ? '<span class="mytag">Your alg</span>' : ''}<div class="alg">${esc(algOf(c))}</div>${hint(c)}${(D.notes || {})[c.id] ? `<span class="rec">${esc(D.notes[c.id])}</span>` : ''}<a class="morelink" href="#case-${c.id}">Details<span aria-hidden="true">›</span></a></article>`; };
   function renderProgress(){ gset(); const all = allCases(D.ev); { const sk = CubeLab.streak(); $('#lpTxt').textContent = (sk.n ? `${sk.n}-day streak · ` : '') + `${all.filter(c => st(c.id) === 'learning').length} learning`; } $('#lpGroups').innerHTML = P().sets.map(tile).join(''); renderGrpProg(); renderStart(); renderNext(); }
   // 3x3 OH lists its PLL groups in the same order as the 3x3
   const GO = ['Edges only', 'Corners only', 'Adjacent swap', 'Diagonal swap'], grpsOf = cs => { const l = [...new Set(cs.map(c => c.grp))].filter(Boolean); return l.every(g => GO.includes(g)) ? l.sort((a, b) => GO.indexOf(a) - GO.indexOf(b)) : l; };
   function renderGrpProg(){ const cs = cases(D.ev, grp), l = grpsOf(cs), el = $('#lpProg'); el.hidden = l.length < 2; if (el.hidden) return; el.innerHTML = `<span class="label psethead">${esc(INFO.def(D.ev, grp)[1])} sets</span>` + l.map(g => { const x = cs.filter(c => c.grp === g), n = x.length, m = x.filter(c => st(c.id) === 'mastered').length, a = x.filter(c => on(c.id)).length, b = x.filter(c => st(c.id) === 'learning').length; return `<div class="pset"><span>${esc(g)}<i>${a}/${n}</i></span><div class="bar"><i style="width:${m/n*100}%"></i><b style="width:${(a-m)/n*100}%"></b><em style="width:${b/n*100}%"></em></div></div>`; }).join(''); }
   function renderNext(){ const el = $('#lpNext'), cs = cases(D.ev, gset()), ing = cs.filter(c => st(c.id) === 'learning'), nx = cs.find(c => st(c.id) === 'new'); el.hidden = !nx && !ing.length; if (el.hidden) return;
     el.innerHTML = `<div class="row" style="justify-content:space-between"><span class="label">${nx ? 'Learn next in ' + esc(INFO.def(D.ev, grp)[1]) : 'Keep going'}</span><span class="stats">${ing.length} learning</span></div>` + (nx ? `<div class="nxrow">${picBtn(nx)}<div><h3>${esc(nameOf(nx))}</h3>${nx.ev === '333oh' && like3(nx).freq ? `<span class="stats">${like3(nx).freq}</span>` : ''}<div class="alg">${esc(algOf(nx))}</div><div class="row"><button class="btn sm" data-lstart="${nx.id}">Start learning</button><a class="btn alt sm" href="#case-${nx.id}">Details</a></div></div></div>` : '') + (ing.length ? `<button class="btn alt sm" data-ldrill="1" style="align-self:flex-start">Drill the ${ing.length} you're learning</button>` : ''); }
-  function renderLearn(){ if (!has()) return; renderProgress(); const cs = cases(D.ev, grp), q = $('#lpQ').value.trim().toLowerCase(), gs = grpsOf(cs), sts = ['learning','learned','mastered'].filter(s => cs.some(c => st(c.id) === s));
-    if (!['All', ...gs, ...sts.map(s => '~' + s)].includes(filt)) filt = 'All'; const chips = ['All', ...gs, ...sts.map(s => '~' + s)]; $('#lpFilter').innerHTML = chips.length > 1 ? chips.map(g => `<button class="chip" data-lf="${esc(g)}" aria-pressed="${filt === g}">${esc(g[0] === '~' ? g[1].toUpperCase() + g.slice(2) : g)}</button>`).join('') : '';
+  // ---- Builds on what you know: the same list as on the 2x2 and 3x3, over every set of this puzzle ----
+  // moves as a list. An alg typed another way (R2', Rw or r on a 3x3) still matches
+  const mvs = (ev, a) => ev === 'sq1' ? (sq.parse(a) || []).map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t) : C.toks(a).map(t => { const x = ev === 'minx' ? t : t.replace(/2'$/, '2'); return ev === '333oh' ? x.replace(/^([RLUDFB])w/, (_, f) => f.toLowerCase()) : x; });
+  // a turn of the top at either end only lines it up, so it isn't part of the alg
+  const core = l => { let a = 0, b = l.length; while (a < b && /^U/.test(l[a]) && !/^Uw/.test(l[a])) a++; while (b > a && /^U/.test(l[b-1]) && !/^Uw/.test(l[b-1])) b--; return l.slice(a, b); };
+  // a 3x3 alg on a bigger cube: wide turns take everything but the far layer, and M, E and S take everything in between
+  const LL3 = /^(ooll|opll|b\dll|p\dll)$/, up3 = (l, n) => n === 3 ? l : l.map(t => /^[rludfb]/.test(t) ? `${n-1}${t[0].toUpperCase()}w${t.slice(1)}` : /^[MES]/.test(t) ? `2-${n-1}${{M:'L', E:'D', S:'F'}[t[0]]}w${t.slice(1)}` : t), down3 = (l, n) => n === 3 ? l : l.map(t => t.replace(new RegExp(`^${n-1}([RLUDFB])w`), (_, f) => f.toLowerCase()).replace(new RegExp(`^2-${n-1}([LDF])w`), (_, f) => ({L:'M', D:'E', F:'S'})[f]));
+  const minLen = ev => ['pyram','skewb','fto'].includes(ev) ? 4 : 5;
+  function knownM(ev){ const out = [], seen = new Set(), put = (name, t, id) => { t = ev === 'sq1' ? t.slice(t.indexOf('/'), t.lastIndexOf('/') + 1) : core(t); const k = t.join(' '); if (t.length >= minLen(ev) && !seen.has(k)){ seen.add(k); out.push({name, t, kind:'alg', id}); } };
+    for (const c of allCases(ev)) if (on(c.id)) put(PZ[ev].n ? nameOf(c) : `${c.name} (${c.d[1]})`, mvs(ev, algOf(c)), c.id);
+    // a last layer alg is the same alg on every cube, so the ones you know on the 3x3 and the other big cubes count too
+    const n = PZ[ev].n; if (n){ try { for (const e of CubeLab.known3()) put('3x3 ' + e.name, up3(e.t, n), '3'); } catch(e){} for (const o of Object.keys(PZ)) if (o !== ev && PZ[o].n) for (const c of allCases(o)) if (LL3.test(c.set) && on(c.id)) put(`${EV[o].name} ${nameOf(c)}`, up3(down3(mvs(o, algOf(c)), PZ[o].n), n), c.id); }
+    return out; }
+  function renderKnown(){ const K = knownM(D.ev), seen = new Set(), items = []; for (const c of allCases(D.ev)){ if (on(c.id)) continue; const a = algsOf(c).map((x, i) => ({n:i+1, alg:mvs(c.ev, x), s:x})), m = a.find(x => x.s === algOf(c)) || a[0], k = core(m.alg).join(' '); if (seen.has(k)) continue; seen.add(k); items.push({c:{...c, full:nameOf(c)}, id:c.id, mine:m.alg, algs:a}); }
+    const look = new Map(items.map(x => [x.id, x.c])); $('#lpSets').innerHTML = AlgParts.buildsHTML({pz:K, res:AlgParts.builds(items, K), pic:c => picBtn(look.get(c.id)), group:c => [c.d[1], c.grp].filter(Boolean).join(' · '), note:c => c.ev === '333oh' ? like3(c).freq : '', status:c => st(c.id), attr:'data-mst', none:'Learn a few more and check back.'}); }
+  let KM = null;   // what you know, worked out once per redraw of Learn
+  const hint = c => { if (D.prefs.hints === false || st(c.id) === 'mastered' || !KM || !KM.length) return ''; const a = algsOf(c).map((x, i) => ({n:i+1, alg:mvs(c.ev, x), s:x})), m = a.find(x => x.s === algOf(c)) || a[0], t = AlgParts.glance({id:c.id}, m.alg, a, null, KM); return t ? `<span class="apin">${esc(t)}</span>` : ''; };
+  function renderLearn(){ if (!has()) return; KM = knownM(D.ev); renderProgress(); const cs = cases(D.ev, grp), q = $('#lpQ').value.trim().toLowerCase(), gs = grpsOf(cs), sts = ['learning','learned','mastered'].filter(s => cs.some(c => st(c.id) === s));
+    if (!['All', '~known', ...gs, ...sts.map(s => '~' + s)].includes(filt)) filt = 'All'; const chips = ['All', '~known', ...gs, ...sts.map(s => '~' + s)]; $('#lpFilter').innerHTML = chips.length > 1 ? chips.map(g => `<button class="chip" data-lf="${esc(g)}" aria-pressed="${filt === g}">${esc(g === '~known' ? 'Builds on what you know' : g[0] === '~' ? g[1].toUpperCase() + g.slice(2) : g)}</button>`).join('') : '';
+    if (filt === '~known' && !q){ renderKnown(); return; }
     const pool = q ? allCases(D.ev).filter(c => (c.name + ' ' + c.grp + ' ' + c.d[1]).toLowerCase().includes(q) || algsOf(c).some(a => a.toLowerCase().includes(q))) : filt === 'All' ? cs : filt[0] === '~' ? cs.filter(c => st(c.id) === filt.slice(1)) : cs.filter(c => c.grp === filt), d = INFO.def(D.ev, grp), order = !q && gs.length > 1 ? gs.flatMap(g => pool.filter(c => c.grp === g)) : pool, show = order, secs = !q && gs.length > 1 ? gs.filter(g => show.some(c => c.grp === g)) : [''];
     const head = g => { const l = g ? pool.filter(c => c.grp === g) : pool, sp = g && D.ev === '333oh' ? like3(l[0]).spotSet : ''; return `<div class="sethead"><div><h2>${q ? 'Search' : d[1]} · ${g ? esc(g) : pool.length}</h2>${sp ? `<p><b>Spot the set:</b> ${sp}</p>` : ''}${q ? '<p>Cases from every set of this puzzle.</p>' : g && g !== secs[0] ? '' : `<p>${esc(d[2])}. ${esc(P().hold)}</p>`}</div></div>`; };
     $('#lpSets').innerHTML = secs.map(g => `<div class="setblock">${head(g)}<div class="grid">${show.filter(c => !g || c.grp === g).map(card).join('') || '<p class="rec">No cases match.</p>'}</div></div>`).join(''); }
@@ -12922,9 +12959,9 @@ const Lab = (() => {
   let caseId = '', back = 0;
   function openCase(id){ if (view === 'learn') back = scrollY; location.hash = '#case-' + id; }
   function renderCase(id){ const c = parseId(id); if (!c) return false; caseId = id; const l = algsOf(c), cur = algOf(c), t = timesOf(id), s = st(id), cs = cases(c.ev, c.set), pv = cs[c.i-1], nx = cs[c.i+1], cd = (D.cstat || {})[id] || {};
-    const u = a => c.ev === 'sq1' ? '' : INFO.solves(c.ev, c.set, startOf(c), a) || '';
+    KM = knownM(c.ev); const u = a => c.ev === 'sq1' ? '' : INFO.solves(c.ev, c.set, startOf(c), a) || '';
     const oh = c.ev === '333oh' ? like3(c) : null, stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v === '–' ? 'mut' : ''}">${v}</b></div>`, sec = v => v === '–' ? v : v + 's', mid = oh ? oh.iso() : c.ev !== 'sq1' && c.d[4] === 'top' && c.d[3] !== 'cen' ? picMid(c) : '';
-    $('#lkBody').innerHTML = `<div class="chero">${picBtn(c)}<div class="chead"><div class="ctitle"><h2>${esc(nameOf(c))}</h2><button class="status ${s}" data-mst="${id}" aria-label="Status for ${esc(nameOf(c))}: ${s}">${s}</button></div><span class="gbadge">${esc([EV[c.ev].name, c.d[1], c.grp].filter(Boolean).join(' · '))}</span>${oh && oh.freq ? `<span class="stats cfreq">${oh.freq}</span>` : ''}${(D.pick || {})[id] || (D.custom || {})[id] ? '<span class="mytag">Your alg</span>' : ''}<div class="alg">${esc(cur)}</div>${u(cur) ? `<span class="stats">Turn the top <b>${u(cur)}</b> first if it looks like the picture.</span>` : ''}<div class="row"><button class="btn sm" data-lone="${id}">Drill it</button></div><p class="rec setup">Setup: <code>${esc(c.ev === 'sq1' ? sq.inv(cur) : INFO.q(c.ev).inv(cur))}</code></p></div></div>
+    $('#lkBody').innerHTML = `<div class="chero">${picBtn(c)}<div class="chead"><div class="ctitle"><h2>${esc(nameOf(c))}</h2><button class="status ${s}" data-mst="${id}" aria-label="Status for ${esc(nameOf(c))}: ${s}">${s}</button></div><span class="gbadge">${esc([EV[c.ev].name, c.d[1], c.grp].filter(Boolean).join(' · '))}</span>${oh && oh.freq ? `<span class="stats cfreq">${oh.freq}</span>` : ''}${hint(c)}${(D.pick || {})[id] || (D.custom || {})[id] ? '<span class="mytag">Your alg</span>' : ''}<div class="alg">${esc(cur)}</div>${u(cur) ? `<span class="stats">Turn the top <b>${u(cur)}</b> first if it looks like the picture.</span>` : ''}<div class="row"><button class="btn sm" data-lone="${id}">Drill it</button></div><p class="rec setup">Setup: <code>${esc(c.ev === 'sq1' ? sq.inv(cur) : INFO.q(c.ev).inv(cur))}</code></p></div></div>
       ${oh ? oh.spot : ''}
       ${mid ? `<div class="setgroup cs-iso"><span class="glabel">As you'll see it mid-solve</span><div class="row" style="justify-content:center"><div style="width:min(180px,48vw)">${mid}</div></div></div>` : ''}
       <div class="setgroup cs-stats"><span class="glabel">Your stats</span><div class="cstats">${stat('Case avg', sec(f2(mean(t.slice(-12)))))}${stat('Solves', cd.n || t.length || '–')}${stat('DNF', cd.n ? Math.round(100*(cd.d || 0)/cd.n) + '%' : '–')}${stat('Recognition', sec(f2(recOf(id))))}${stat('Alg TPS', tpsM(c) ? tpsM(c).toFixed(1) : '–')}${stat('Flashcards', cd.g || cd.m ? `${cd.g || 0} / ${(cd.g || 0) + (cd.m || 0)}` : '–')}</div></div>
@@ -13084,7 +13121,7 @@ const Lab = (() => {
   // ---- guides ----
   const guides = () => GUIDES_M[D.ev] || [], gkey = k => `g${k}_${D.ev}`, read = k => !!D.prefs[gkey(k)] || (k === 'moves' && D.ev === '333oh' && !!D.prefs.gLetters);
   const hs = $('#mhSheet'); const gfig = ([cap, a, kd]) => { const ev = D.ev; let svg = ''; try { if (ev === 'sq1') svg = sqPic(a, '', cap); else { const z = INFO.q(ev); if (a[0] === '@'){ const c = cases(ev, a.slice(1))[0]; svg = picOf(c); } else if (kd) svg = picState(ev, kd === 'top' ? 'all' : kd, 'iso', a ? z.apply(z.id, a) : z.id, cap); else svg = Dr.isoPic(z.P, colOf(ev)(z.apply(z.id, a)), cap, {pyram:.3, fto:0}[ev] ?? .5, {pyram:.3, fto:.3}[ev] ?? .55); } } catch(e){} return `<figure>${svg}<figcaption><b>${esc(cap)}</b></figcaption></figure>`; };
-  function guide(k){ const b = $('#mhBody'); if (k === 'how'){ $('#mhTitle').textContent = 'How this works'; b.innerHTML = `<section><h3>Learn</h3><ul><li>Pick a set at the top, then open a case. Tap its status to go from new to learning, learned and mastered.</li><li>Tap a picture to watch the alg in 3D. <b>Details</b> has other algs, your times, a note, and a place for your own alg.</li></ul></section><section><h3>Cards</h3><ul><li><b>Self-check</b> shows a case and lets you mark if you knew it. <b>Timed</b> also times how fast you spot it. <b>Pick the case</b> gives you four algs to choose from.</li></ul></section><section><h3>Drill</h3><ul><li><b>Scramble</b> gives you a case to spot and solve. <b>Alg only</b> tells you the case and times just the alg. <b>Attack</b> times every alg in a set, one after another.</li><li>The other choices time one step of a solve and show a good answer after.</li></ul></section><section><h3>Solve</h3><ul><li>Full scrambles, sessions and averages. <b>Auto solve</b> walks you through the scramble one step at a time.</li><li>Open <b>Session</b> to rename it, set a target time, or switch to competition rules.</li></ul></section><section><h3>Stats</h3><ul><li>Your times by day, each time your best fell, how consistent you are, and your slowest cases.</li></ul></section>`; }
+  function guide(k){ const b = $('#mhBody'); if (k === 'how'){ $('#mhTitle').textContent = 'How this works'; b.innerHTML = `<section><h3>Learn</h3><ul><li>Pick a set at the top, then open a case. Tap its status to go from new to learning, learned and mastered.</li><li>Tap a picture to watch the alg in 3D. <b>Details</b> has other algs, your times, a note, and a place for your own alg.</li><li><b>Builds on what you know</b> lists the cases that use algs you've learned. On cubes, your 3x3 algs count too.</li></ul></section><section><h3>Cards</h3><ul><li><b>Self-check</b> shows a case and lets you mark if you knew it. <b>Timed</b> also times how fast you spot it. <b>Pick the case</b> gives you four algs to choose from.</li></ul></section><section><h3>Drill</h3><ul><li><b>Scramble</b> gives you a case to spot and solve. <b>Alg only</b> tells you the case and times just the alg. <b>Attack</b> times every alg in a set, one after another.</li><li>The other choices time one step of a solve and show a good answer after.</li></ul></section><section><h3>Solve</h3><ul><li>Full scrambles, sessions and averages. <b>Auto solve</b> walks you through the scramble one step at a time.</li><li>Open <b>Session</b> to rename it, set a target time, or switch to competition rules.</li></ul></section><section><h3>Stats</h3><ul><li>Your times by day, each time your best fell, how consistent you are, and your slowest cases.</li></ul></section>`; }
     else if (k === 'guides'){ $('#mhTitle').textContent = EV[D.ev].name + ' guides'; b.innerHTML = '<div>' + guides().map(g => guideRow({t:g.t, sub:g.sub, attr:`data-mhelp="g-${g.k}"`, done:read(g.k)})).join('') + '</div>'; }
     else { const g = guides().find(x => 'g-' + x.k === k); if (!g) return; if (!D.prefs[gkey(g.k)]){ D.prefs[gkey(g.k)] = true; save(); } $('#mhTitle').textContent = g.t; b.innerHTML = g.s.map(([t, l, f]) => `<section>${t ? `<h3>${t}</h3>` : ''}${f ? `<div class="gfigs">${f.map(gfig).join('')}</div>` : ''}<ul>${l.map(x => `<li>${x.replace(/\{(\w+)\}/g, (m, k) => MORE_SETS[k] ? MORE_SETS[k].length : m)}</li>`).join('')}</ul></section>`).join('') + `<div class="ltools">${g.ex ? `<button class="btn sm" data-lex="${g.ex}">Watch an example</button>` : ''}<button class="linkbtn" data-mhelp="guides">All guides</button></div>`; if (view === 'learn') renderStart(); }
     hs.hidden = false; hs.classList.remove('closing'); document.body.style.overflow = 'hidden'; hs.querySelector('.inner').scrollTop = 0; $('#mhClose').focus(); }
@@ -13112,6 +13149,7 @@ $('#mAlerts').addEventListener('change', ()=>{ D.prefs.alerts = $('#mAlerts').ch
 $('#mBld').addEventListener('change', ()=>{ D.prefs.blind = $('#mBld').checked; if (D.prefs.blind) setEvent('333bf'); else if (blind()) setEvent('444'); else save(); renderSettings(); });
 $('#mMemo').addEventListener('change', ()=>{ D.prefs.memo = $('#mMemo').checked; save(); });
 $('#mWake').addEventListener('change', ()=>{ D.prefs.wake = $('#mWake').checked; shareSet('wake'); });
+$('#mHints').addEventListener('change', ()=>{ D.prefs.hints = $('#mHints').checked; shareSet('hints'); });
 $('#mAnim').addEventListener('change', ()=>{ D.prefs.anim = $('#mAnim').checked; shareSet('anim'); CubeLab.applyAnim(); });
 $('#mTheme').addEventListener('click', e=>{ const b = e.target.closest('[data-th]'); if (!b) return; D.prefs.theme = b.dataset.th; shareSet('theme'); applyTheme(); renderSettings(); });
 // backup and restore (short codes and backup files are handled for every puzzle at the bottom of the page)

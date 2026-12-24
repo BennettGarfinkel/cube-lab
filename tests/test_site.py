@@ -443,6 +443,7 @@ def main():
             pg.reload(); time.sleep(1.5); open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.2)
             def press(): pg.keyboard.down('Space'); pg.keyboard.up('Space')
             def split_solve(gaps):
+                pg.wait_for_function("() => { const e = [...document.querySelectorAll('#sScr')].find(x => x.offsetParent); return e && !e.querySelector('.loading') && e.textContent.trim().length > 8; }", timeout=30000)
                 pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space')
                 for g in gaps: time.sleep(g); press()
                 time.sleep(1.2)
@@ -816,15 +817,14 @@ def main():
                     check(not any(i.startswith('F2L') for i in ids), 'F2L cases are left out')
                 visible(pg, '#groups [data-g]').click(); time.sleep(0.4); check(pg.locator('.lkcase:visible').count() == 0 and pg.locator('#learnSets .case:visible').count() > 5, 'tapping a set goes back to it')
                 visible(pg, chip).click(); time.sleep(0.3); visible(pg, '#learnQ').fill('sune'); time.sleep(0.4); check(pg.locator('.lkcase:visible').count() == 0, 'searching shows normal results'); visible(pg, '#learnQ').fill(''); time.sleep(0.4); check(pg.locator('.lkcase:visible').count() == len(got), 'clearing the search brings the list back')
-            # with every big set on it stays quick and shows 24 at a time
+            # with every big set on it stays quick and shows them all
             open_puzzle(pg, '3'); pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '#gZB').check(); time.sleep(0.4); pg.goto(site.url + '#learn'); time.sleep(0.8); visible(pg, '#learnFilter [data-set="All"]').click() if pg.locator('#learnFilter [data-set="All"]:visible').count() else None
             ms = pg.evaluate("() => { const b = [...document.querySelectorAll('[data-set=known]')].find(x => x.offsetParent), t = performance.now(); b.click(); return performance.now() - t; }"); print(f'      {ms:.0f} ms with ZBLL on'); check(ms < 3000, f'the list took {ms:.0f} ms')
-            n = pg.locator('.lkcase:visible').count(); visible(pg, '[data-lkmore]').click(); time.sleep(0.4); check(n <= 48 and pg.locator('.lkcase:visible').count() > n, 'Show more should add cases')
+            n = sum(int(re.search(r'\d+$', x.strip())[0]) for x in pg.locator('#learnSets h2:visible').all_text_contents()); check(n > 48 and pg.locator('.lkcase:visible').count() == n and not pg.locator('[data-lkmore]').count(), 'every match shows without a button')
             # an alternate made only of algs you know counts as containing them, even when your alg almost has one (COLL U 1: two Sunes)
             pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gCOLL').check(); visible(pg, '#gZB').uncheck(); time.sleep(0.6)
             pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {...d.status, 'OLL-26': 'learned', 'OLL-27': 'learned'}; localStorage.setItem(k, JSON.stringify(d)); }", ST3); pg.reload(); time.sleep(1.5); open_puzzle(pg, '3')
             pg.goto(site.url + '#learn'); time.sleep(0.6); visible(pg, chip).click(); time.sleep(0.4)
-            while pg.locator('[data-lkmore="has"]:visible').count(): visible(pg, '[data-lkmore="has"]').click(); time.sleep(0.2)
             c = visible(pg, '.lkcase[data-id="COLL-U-1"]'); why = c.locator('.apin').text_content(); check(c.locator('.ap.near').count() == 0 and why.startswith('Alg ') and 'Uses your' in why, f'COLL U 1 should be in the first list: {why}')
             # an alg that is one of yours twice isn't the same moves as doing it once
             t = pg.evaluate('''() => { const s = "R U R' U R U2 R'", K = [{name:'S', id:'S', t:s.split(' ')}]; return [s, s + ' ' + s].map(a => AlgParts.knownCov(a, K).hits.length); }'''); check(t == [1, 2], f'repeats: {t}')
@@ -877,6 +877,58 @@ def main():
             # the 3x3's scrambled cube has the same Net and 3D switch
             open_puzzle(pg, '3'); pg.goto(site.url + '#solve'); time.sleep(1.5); J("[...document.querySelectorAll('#sPrevWrap')].find(x => x.offsetParent).open = true"); visible(pg, '#sPrevView [data-pv="3d"]').click(); time.sleep(1.5); check(pg.locator('#app3 #sPrev canvas').count() == 1, '3x3 solve in 3D'); visible(pg, '#sPrevView [data-pv="net"]').click()
 
+        def t_builds_more():
+            """Builds on what you know, on every puzzle in More."""
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate
+            pg.goto(site.url + '#learn'); time.sleep(0.4); visible(pg, '#mEv [data-mev="skewb"]').click(); visible(pg, '[data-lf="~known"]').click(); time.sleep(0.2); check('Nothing to build on yet' in visible(pg, '#lpSets').inner_text(), 'says so when you know nothing')
+            # learn every third case of every set
+            J('''([k, k3]) => { const st = {}, e = CubeLab.lab.info.PZ; for (const ev of Object.keys(e)) for (const d of e[ev].sets) (MORE_SETS[d[0]] || []).forEach((c, i) => { if (i % 3 === 0 || d[0] === 'l3e') st[`${ev}-${d[0]}-${i+1}`] = i % 2 ? 'learned' : 'mastered'; });
+              const d = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({v:1, ev:'444', events:{}, act:{}, times:{}, prac:{}, ...d, prefs:{...(d.prefs || {})}, status:st})); const t = JSON.parse(localStorage.getItem(k3)); t.status = {...t.status, 'OLL-27':'learned', 'PLL-T':'learned'}; localStorage.setItem(k3, JSON.stringify(t)); }''', ['cube-lab-more-v1', ST3]); pg.reload(); time.sleep(1.2)
+            for ev in ['333oh', '444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'fto']:
+                visible(pg, f'#mEv [data-mev="{ev}"]').click(); time.sleep(0.2); ms = J("() => { const t = performance.now(); document.querySelector('[data-lf=\"~known\"]').click(); return performance.now() - t; }"); check(ms < 2500, f'{ev} took {ms:.0f} ms')
+                got = J('''() => { const D = JSON.parse(localStorage.getItem('cube-lab-more-v1')), on = id => /^(learned|mastered)$/.test(D.status[id] || ''), out = [];
+                  const known = Object.keys(D.status).filter(on).map(id => { const m = id.match(/^(.+)-([^-]+)-(\\d+)$/); return ' ' + MORE_SETS[m[2]][m[3]-1][2].replace(/[()]/g, x => x) + ' '; });
+                  document.querySelectorAll('#lpSets .lkcase').forEach(c => { const id = c.dataset.id, m = id.match(/^(.+)-([^-]+)-(\\d+)$/), all = MORE_SETS[m[2]][m[3]-1].slice(2), nm = s => s.replace(/2'/g, '2').replace(/\\s+/g, ' ').trim();
+                    const txt = nm([...c.querySelectorAll('.aparts code, .apraw')].map(x => x.textContent.trim()).join(' ')), why = c.querySelector('.apin').textContent;
+                    out.push({id, learned:on(id), whole:all.some(a => nm(a.replace(/\\//g, ' / ')) === txt || nm(a).replace(/([RLUDFB])w/g, (_, f) => f.toLowerCase()) === txt), near:!!c.querySelector('.ap.near'), why, other:/ 3x3 |[4-7]x[4-7] /.test(why), txt, box:[...c.querySelectorAll('.ap.known code')].map(x => nm(x.textContent)), inside:[...c.querySelectorAll('.ap.known:not(.near) code')].every(x => known.some(k => nm(k.replace(/\\//g, ' / ')).includes(nm(x.textContent))))}); }); return out; }''')
+                check(got, f'{ev}: nothing builds'); bad = [g for g in got if g['learned'] or not g['box'] or not g['whole'] or not g['why']]; check(not bad, f'{ev}: {bad[:3]}')
+                bad = [g for g in got if not g['near'] and not g['other'] and not g['inside']]; check(not bad, f'{ev}: boxes should be algs you know {bad[:3]}'); k = [g['near'] for g in got]; check(k == sorted(k), f'{ev}: whole algs first')
+                check(sum(int(re.search(r'\d+$', x.strip())[0]) for x in pg.locator('#lpSets h2').all_text_contents()) == len(got), f'{ev}: every match shows')
+            # the 3x3's algs count on a bigger cube, the case page says so, and learning it takes it off the list
+            J("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {}; localStorage.setItem(k, JSON.stringify(d)); }", 'cube-lab-more-v1'); pg.reload(); time.sleep(1.2); visible(pg, '#mEv [data-mev="444"]').click(); visible(pg, '[data-lf="~known"]').click(); time.sleep(0.2)
+            c = pg.locator('#lpSets .lkcase').filter(has_text='Same moves as your 3x3 Sune').first; cid = c.get_attribute('data-id'); c.locator('a.morelink').click(); time.sleep(0.5); check('3x3 Sune' in pg.locator('#lkBody .apin').first.text_content(), 'the case page points it out'); visible(pg, '#lkBack').click(); time.sleep(0.4)
+            check(pg.locator('#lpSets .lkcase').count() > 3, 'back to the list'); b = pg.locator(f'#lpSets .lkcase[data-id="{cid}"] [data-mst]')
+            for _ in range(2): b.click(); time.sleep(0.2)
+            visible(pg, '[data-lf="~known"]').click(); time.sleep(0.2)
+            check(pg.locator(f'#lpSets .lkcase[data-id="{cid}"]').count() == 0, 'learned cases leave the list')
+            visible(pg, '#mGear').click(); time.sleep(0.3); check(pg.locator('#mHints').is_checked(), 'hints start on'); pg.locator('#mHints').uncheck(); pg.goto(site.url + '#learn'); time.sleep(0.4); visible(pg, '#lpGroups [data-lg="b4ll"]').click(); time.sleep(0.2); check(pg.locator('#lpSets .apin').count() == 0, 'hints off'); visible(pg, '#mGear').click(); time.sleep(0.2); pg.locator('#mHints').check(); pg.goto(site.url + '#learn'); time.sleep(0.4); check(pg.locator('#lpSets .apin').count() > 0, 'and back on')
+            pg.fill('#lpQ', 'oll 2'); time.sleep(0.3); check(pg.locator('.lkcase:visible').count() == 0, 'search shows normal results'); pg.fill('#lpQ', ''); time.sleep(0.3); visible(pg, '#lpGroups [data-lg]').click(); time.sleep(0.2); check(pg.locator('.lkcase:visible').count() == 0 and pg.locator('#lpSets .case').count() > 3, 'tapping a set goes back to it')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_views_match():
+            """Net, 3D and the player look and work the same on every puzzle."""
+            ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate
+            # a cube's net in More is the 3x3's net: same places, same colors, for any scramble
+            open_puzzle(pg, 'm'); time.sleep(0.5)
+            for _ in range(6):
+                pg.goto(site.url + '#solve'); visible(pg, '#mEv [data-mev="333oh"]').click(); pg.wait_for_function("() => document.querySelector('#mScr .mv')"); scr = J("[...document.querySelectorAll('#mScr .mv')].map(x => x.textContent).join(' ')")
+                J("document.querySelector('#mPrevWrap').open = true"); visible(pg, '#mPrevView [data-pv="net"]').click(); time.sleep(0.2)
+                got = J("[...document.querySelectorAll('#mPrev rect')].map(x => [Math.round(+x.getAttribute('x')), Math.round(+x.getAttribute('y')), x.getAttribute('fill')])"); C3 = {'U': [1, 0], 'L': [0, 1], 'F': [1, 1], 'R': [2, 1], 'B': [3, 1], 'D': [1, 2]}; hexes = {'U': '#FFFFFF', 'R': '#D6322E', 'F': '#1FA34A', 'D': '#F5D80F', 'L': '#F2851D', 'B': '#2463D6'}
+                st = pg.evaluate("scr => { const Cube = new Function(CubeLab.src('engine3') + '; return Cube;')(); return Array.from(Cube.apply(Cube.solved(), scr)); }", scr); want = [[round(1 + C3[f][0]*32 + (k % 3)*10), round(1 + C3[f][1]*32 + (k//3)*10), hexes[st['URFDLB'.index(f)*9 + k]]] for f in C3 for k in range(9)]; check(sorted(got) == sorted(want), f'OH net for {scr}')
+            for ev, n in (('444', 96), ('777', 294), ('minx', 132), ('pyram', 36), ('skewb', 30), ('fto', 72)):
+                visible(pg, f'#mEv [data-mev="{ev}"]').click(); pg.wait_for_function("() => document.querySelector('#mScr .mv') && document.querySelector('#mPrev svg')", timeout=30000); check(J("document.querySelectorAll('#mPrev svg rect, #mPrev svg path').length") == n, f'{ev} net stickers')
+            sp = J("['#app2 #vSpeed', '#app3 #vSpeed', '#mvSpeed'].map(q => [...document.querySelector(q).options].map(o => o.textContent.split(' ')[0]))"); check(sp[0] == sp[1] == sp[2] == ['Slow', 'Normal', 'Fast', 'Pro'], f'speeds {sp}')
+            # Pro speed keeps up, and the choice is remembered
+            pg.goto(site.url + '#learn'); visible(pg, '#mEv [data-mev="777"]').click(); time.sleep(0.3); J("document.querySelector('#lpSets [data-m3d]').click()"); pg.wait_for_function("() => document.querySelector('#mvStage canvas')", timeout=20000); pg.select_option('#mvSpeed', '70')
+            ms = J("async () => { const t = performance.now(), n = document.querySelectorAll('#mvToks span').length; document.querySelector('#mvPlay').click(); while (!/again/.test(document.querySelector('#mvPlay').textContent) && performance.now() - t < 9000) await new Promise(r => setTimeout(r, 10)); return (performance.now() - t)/n; }"); check(ms < 400, f'Pro on 7x7: {ms:.0f} ms a move')
+            check(J("JSON.parse(localStorage.getItem('cube-lab-more-v1')).prefs.vSpeed") == '70', 'speed kept'); pg.keyboard.press('Escape'); time.sleep(0.4)
+            # Drill shows the scrambled cube for algs on the 2x2 and 3x3 too
+            for pz in ('2', '3'):
+                open_puzzle(pg, pz); pg.goto(site.url + '#timer'); a = f'#app{pz} '; pg.wait_for_function("a => !document.querySelector(a + '#tPrevWrap').hidden", arg=a, timeout=20000); visible(pg, a + '#tPrevWrap summary').click(); time.sleep(0.4); check(pg.locator(a + '#tPrev svg.net').count() == 1, f'{pz} drill net')
+                visible(pg, a + '#tPrevView [data-pv="3d"]').click(); pg.wait_for_function("a => document.querySelector(a + '#tPrev canvas')", arg=a, timeout=15000); visible(pg, a + '#tPrevView [data-pv="net"]').click(); was = J("a => document.querySelector(a + '#tPrev').innerHTML", a); visible(pg, a + '#tNext').click(); pg.wait_for_function("([a, w]) => { const h = document.querySelector(a + '#tPrev').innerHTML; return h.includes('<svg') && h !== w; }", arg=[a, was], timeout=20000)
+                visible(pg, a + '[data-tk="atk"]').click(); time.sleep(0.5); check(not pg.locator(a + '#tPrevWrap').is_visible(), 'not during an attack'); visible(pg, a + '[data-tk="scr"]').click(); time.sleep(0.3)
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_relays():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate; go = lambda h: (J("h => { location.hash = h; }", h), time.sleep(0.35))
             go('#learn'); visible(pg, '#mEv [data-mev="rmini"]').click(); time.sleep(0.5)
@@ -889,7 +941,7 @@ def main():
             # each puzzle draws
             visible(pg, '#mPrevWrap summary').click(); time.sleep(0.2)
             for i in range(10):
-                visible(pg, f'#mRelPrev [data-rp="{i}"]').click(); check(J("!!document.querySelector('#mPrev svg path, #mPrev svg circle, #mPrev svg polygon')"), f'relay picture {i}')
+                visible(pg, f'#mRelPrev [data-rp="{i}"]').click(); check(J("!!document.querySelector('#mPrev svg path, #mPrev svg circle, #mPrev svg polygon, #mPrev svg rect')"), f'relay picture {i}')
             # without Clock it's a separate relay
             visible(pg, '#mRelClock').click(); ready(9); check('Clock' not in names() and data()['ev'] == 'rminin', 'Clock comes out'); visible(pg, '#mRelClock').click(); ready(10)
             # one time, then splits
@@ -1334,7 +1386,7 @@ def main():
             ctx = r.context(); ctx.add_init_script("window.__fakeCube = {kind:'qiyi', name:'QY-QYSC-S-2513', mac:'CC:A3:00:00:25:13', adv:false};" + fake)
             pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#timer'); time.sleep(1.5)
             check(pg.locator('#app3 #tCube:visible').count() == 1, 'the smart cube panel shows on the Case timer')
-            pg.keyboard.down('Space'); time.sleep(0.5); pg.keyboard.up('Space'); time.sleep(0.3)
+            pg.keyboard.down('Space'); time.sleep(0.5); pg.keyboard.up('Space'); time.sleep(0.8)
             check(pg.locator('#app3 #tBox.running').count() == 1 and pg.locator('#app3 #tCube:visible').count() == 0, 'the panel is out of the way while timing')
             pg.keyboard.press('a'); time.sleep(0.4)
             check(pg.locator('#app3 #tCube:visible').count() == 1, 'and back once the timer stops')
@@ -1677,7 +1729,7 @@ def main():
                 return pg.evaluate(f"""() => {{ const a = document.querySelector('#app{pz}'), w = a.querySelector('#tPrevWrap'); return {{hidden: w.hidden, open: w.open, svg: !!a.querySelector('#tPrev svg'), canvas: !!a.querySelector('#tPrev canvas')}}; }}""")
             # 2x2: hidden for algs, shown (closed) for First side, opens to a net, 3D works, stays open for the next scramble
             open_puzzle(pg, '2'); pg.goto(site.url + '#timer'); time.sleep(1)
-            check(st('2')['hidden'], '2x2 algs: no scramble preview')
+            check(not st('2')['hidden'] and not st('2')['open'], '2x2 algs: the preview is there, closed')
             visible(pg, '#app2 [data-tp="first"]').click(); pg.wait_for_function("() => !document.querySelector('#app2 #tPrevWrap').hidden", timeout=15000)
             check(not st('2')['open'], 'starts closed')
             visible(pg, '#app2 #tPrevWrap summary').click(); time.sleep(.4); check(st('2')['svg'], '2x2 net shows')
@@ -1686,7 +1738,7 @@ def main():
             pg.wait_for_function(f"() => document.querySelector('#app2 #tScr').textContent !== {old!r} && !!document.querySelector('#app2 #tPrev canvas')", timeout=15000)
             check(st('2')['open'], 'stays open for the next scramble')
             visible(pg, '#app2 #tPrevView [data-pv="net"]').click()
-            visible(pg, '#app2 [data-tp="algs"]').click(); time.sleep(.5); check(st('2')['hidden'], 'hidden again for algs')
+            visible(pg, '#app2 [data-tp="algs"]').click(); time.sleep(.5); check(st('2')['svg'] and st('2')['open'], 'stays open for algs')
             # 3x3: cross and F2L both get the net
             open_puzzle(pg, '3'); pg.goto(site.url + '#timer'); time.sleep(1)
             for tp in ['cross', 'f2l']:
@@ -2320,7 +2372,7 @@ def main():
                          ('start learning opens the case, suggestions animate', t_start_learning),
                          ('drill sets: on the page, equal turns, started ZBLLs', t_drill_sets),
                          ('More sets: every alg, auto solves and step drills', t_more_sets), ('More pages: Learn, guides, 3D, Cards, Drill, case pages, backup', t_more_pages),
-                         ('relays: Mini Guildford, splits, build your own, saves', t_relays), ('More matches the 2x2 and 3x3: Drill, Cards, Solve, Stats', t_more_parity)]
+                         ('relays: Mini Guildford, splits, build your own, saves', t_relays), ('builds on what you know on every other puzzle', t_builds_more), ('Net, 3D and speeds match on every puzzle', t_views_match), ('More matches the 2x2 and 3x3: Drill, Cards, Solve, Stats', t_more_parity)]
         for name, fn in pick_shard([t for t in tests if not os.environ.get('ONLY') or os.environ['ONLY'] in t[0]], os.environ.get('SHARD')): r.run(name, fn)
         r.browser.close()
     site.close()
