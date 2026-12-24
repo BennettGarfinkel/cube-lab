@@ -4,7 +4,6 @@ function zbGrid(set){ const cs = CASES.filter(c=>c.set===set), subs = [...new Se
   return subs.map((sb,i)=>{ const g = cs.filter(c=>c.sub===sb), a = g.filter(c=>isOn(status(c.id))).length, b = g.filter(c=>status(c.id)==='learning').length;
     return `<div class="zbsub"><div class="zbhead">${topSVG(g[0], g[0].state, {mode:'coll'})}<div><h3>${esc(SET_SHORT[set]||set)} · group ${i+1}</h3><p>${esc(g[0].name)} to ${esc(g[g.length-1].name)} · ${a}/${g.length} learned${b?` · ${b} learning`:''}</p></div></div>
       <div class="grid">${g.map(caseCard).join('')}</div></div>`; }).join(''); }
-$('#learnSets').addEventListener('toggle', spotToggle(D, ()=>save()), true);
 // Builds on what you know: every set you have on together, only cases you haven't learned yet
 function renderKnown(){ const seen = new Set(), list = [];
   for (const c of CASES){ const id = canon(c); if (isOn(status(c.id)) || ['F2L','Adv F2L','ZZ F2L','LSE'].includes(c.g) || seen.has(id)) continue; seen.add(id); list.push({c, id, mine:algOf(c), algs:algList(c)}); }
@@ -27,13 +26,3 @@ function renderLearn(){
   applyLearnQ();
   renderProgress();
 }
-$('#learnQ').addEventListener('input', e=>{ const was = learnQ.trim(); learnQ = e.target.value; if (!!was !== !!learnQ.trim() && learnFilter!=='All') renderLearn(); else applyLearnQ(); });
-$('#learnGroup').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; learnGroup=b.dataset.g; D.prefs[mKey('learnGroup')]=learnGroup; save(); renderLearn(); });
-$('#groups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b || (b.dataset.g===learnGroup && learnFilter!=='known')) return; if (learnFilter==='known') D.prefs.learnFilter = learnFilter = 'All'; learnGroup=b.dataset.g; D.prefs[mKey('learnGroup')]=learnGroup; nxNew=false; save(); renderLearn(); renderProgress(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
-$('#learnFilter').addEventListener('click', e=>{ const b=e.target.closest('[data-set]'); if(!b) return; learnFilter=b.dataset.set; D.prefs.learnFilter=learnFilter; save(); renderLearn(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
-$('#learnSets').addEventListener('click', e=>{
-  const l=e.target.closest('a.morelink'); if(l){ e.preventDefault(); openCase(l.closest('.case').dataset.id); return; }
-  const b=e.target.closest('[data-act]'); if(!b) return; const card=b.closest('.case'), c=BYID[card.dataset.id];
-  if (b.dataset.act==='status'){ const nx=NEXT_ST[status(c.id)]; D.status[c.id]=nx; stChanged(c.id); save(); b.className='status '+nx; b.textContent=nx; b.setAttribute('aria-label',`Status for ${c.full}: ${nx}`); renderProgress(); }
-});
-function refreshCard(card, c){ if(!card) return; const t=document.createElement('div'); t.innerHTML=caseCard(c).trim(); card.replaceWith(t.firstChild); }

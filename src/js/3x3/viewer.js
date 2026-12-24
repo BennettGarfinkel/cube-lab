@@ -111,7 +111,6 @@ const Viewer = (() => {
   function openSolve(title, group, st, steps, hint, more){ curCase=null; after = more && more.then || null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
     const ss = steps.map(x=>{ const t = x.moves ? Cube.fmt(Cube.parse(x.moves)).split(' ').filter(Boolean) : []; return {...x, n:t.length, cnt:t.filter(m=>!'xyz'.includes(m[0])).length}; });
     show(title, group, [{src:'Auto solve', alg: ss.map(x=>x.moves).filter(Boolean).join(' '), state: st.slice(), li:0, setup:'', steps:ss, end:more && more.end}], 0); }
-  function openRaw(o){ after=null; curCase=null; nextHint = 'Drag to look around.'; $('#vNotes').innerHTML=''; $('#vSpot').hidden=true; show(o.title, o.group, [{src:'', alg:o.alg||'', state:o.state, setup:o.setup||'', li:0}], 0); }
   function close(quiet){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); CubeLab.sheetOut($('#sheet')); document.body.style.overflow=''; const f = after; after = null; if (f && quiet!==true) f(); }
   $('#vClose').addEventListener('click', close);
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });
@@ -142,6 +141,6 @@ const Viewer = (() => {
     const face = !k ? null : 'rufldb'.includes(k) || (k==='m' && padHasM) ? k.toUpperCase() : 'xyz'.includes(k) ? k : null; if (!face) return;
     e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat || !ok || settingUp) return;
     playing=false; off++; queue.push([face + (e.shiftKey ? "'" : mod), speed()]); renderToks(); run(); }, true);
-  return { open: openCase, openRaw, openSolve, close };
+  return { open: openCase, openSolve, close };
 })();
 

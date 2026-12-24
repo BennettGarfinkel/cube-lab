@@ -89,6 +89,3 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
   if (b.dataset.act==='parts'){ AlgParts.setOn(!AlgParts.on); D.prefs.parts = AlgParts.on; shareSet('parts'); renderCasePage(); const t=$('#caseBody [data-act="parts"]'); if(t) t.focus({preventScroll:true}); }
   if (b.dataset.act==='savenote'){ const v=$('#cnote').value.trim().slice(0,400); if(v) D.notes[c.id]=v; else delete D.notes[c.id]; save(); const m=$('#noteMsg'); m.className='msg ok'; m.textContent=v?'Saved.':'Notes cleared.'; }
 });
-$('#learnSets').addEventListener('click', e=>{ const l=e.target.closest('a.morelink'); if(!l) return; e.preventDefault(); openCase(l.closest('.case').dataset.id); });
-function fillMore(card){ const d=card && card.querySelector('details.more'); if(!d) return; const inner=d.querySelector('.moreinner'); if(inner.dataset.filled) return; inner.innerHTML=moreHTML(BYID[card.dataset.id]); inner.dataset.filled='1'; }
-$('#learnSets').addEventListener('toggle', spotToggle(D, ()=>save()), true);

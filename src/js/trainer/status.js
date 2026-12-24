@@ -39,7 +39,6 @@ function suggest(c){ const s = status(c.id), cs = D.cstat[c.id]; if (!cs || !cs.
     const m = medLast(c.id, 5), b = groupBase(c.g);
     if (m!==null && b!==null && m > b*1.25) return {to:'learned', why:`Median of your last 5 solves is ${m.toFixed(2)}s, vs your ${gLab(c.g)} usual of ${b.toFixed(2)}s.`, last:(D.times[c.id]||[]).slice(-5).reverse(), slow:b*1.25}; }
   return null; }
-const ST_CAP = s => s[0].toUpperCase() + s.slice(1);
 const stChip = st => `<span class="status ${st}">${st}</span>`;
 function suggBox(c){ const s = suggest(c); if (!s) return ''; const from = status(c.id), up = s.to==='mastered' || from==='learning';
   return `<div class="sugg ${up ? 'up' : 'down'} to-${s.to}" role="group" aria-label="${up ? 'Ready for' : 'Move back to'} ${s.to}?"><div class="sflow"><span class="arr" aria-hidden="true">${up ? '↑' : '↓'}</span>${stChip(from)}<span class="to" aria-hidden="true">→</span>${stChip(s.to)}</div>

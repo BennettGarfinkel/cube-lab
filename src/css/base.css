@@ -125,12 +125,7 @@ button.gsum[aria-pressed="false"] strong{color:var(--muted)}
 .sugg .sbtns{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap}
 .sugg button{border:0;border-radius:8px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 .sugg .go{background:color-mix(in srgb,var(--sc) 22%,transparent);color:var(--sc)}.sugg .no{background:transparent;color:var(--muted)}
-details.more summary{font-size:12px;color:var(--muted);cursor:pointer;list-style:none}
-details.more summary::-webkit-details-marker{display:none}
-details.more summary::before{content:"+ "}details.more[open] summary::before{content:"− "}
-.moreinner{display:flex;flex-direction:column;gap:6px;padding-top:6px;font-size:12px;color:var(--muted)}
-.moreinner input{font-family:var(--f-mono);font-size:12px;width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
-.moreinner .row button,.altrow button{font-size:12px;padding:5px 9px;border-radius:7px;border:0;background:var(--chip);font-weight:600}
+.altrow button{font-size:12px;padding:5px 9px;border-radius:7px;border:0;background:var(--chip);font-weight:600}
 .altrow{display:flex;gap:6px;align-items:flex-start}
 .altrow code{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--ink)}
 .altitem{display:flex;flex-direction:column;gap:4px;padding:6px 0;border-top:1px solid var(--line)}
@@ -336,7 +331,6 @@ table.cst td.hot{color:var(--bad);font-weight:600}
 .case .notebox.clamp{cursor:pointer}
 .case .notebox.clamp::after{content:"More";display:block;margin-top:3px;font-size:12px;font-weight:700;color:var(--muted)}
 .case .notebox.clamp.open::after{content:"Less"}
-.moreinner textarea{font-family:var(--f-body);font-size:13px;word-break:normal}
 .recog{font-family:var(--f-mono);font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
 .pickbox{display:flex;flex-direction:column;gap:6px}
 .pickbox label{display:flex;gap:8px;align-items:center;font-size:13.5px}
