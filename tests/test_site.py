@@ -755,12 +755,12 @@ def main():
 
         def t_guides():
             out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_guides.js')], capture_output=True, text=True, check=True).stdout)
-            check(not out['bad'], f"guide examples: {out['bad']}"); check(out['n'] == 9, f"expected 9 examples, found {out['n']}")
+            check(not out['bad'], f"guide examples: {out['bad']}"); check(out['n'] == 11, f"expected 11 examples, found {out['n']}")
             ctx = r.context(); pg = r.page(ctx, site.url)
             body = "(() => { const e = [...document.querySelectorAll('#hBody')].find(x => x.offsetParent || x.getClientRects().length); return e ? e.innerText : ''; })()"
             for pz, n in (('2', 9), ('3', 11)):
                 open_puzzle(pg, pz); pg.goto(site.url + '#learn'); time.sleep(0.5); check(pg.locator('#startCard:visible').count() == 1, f'someone new should see the start card on the {pz}x{pz}')
-                visible(pg, '.gbtn').click(); time.sleep(0.3); check(pg.locator('#hBody .grow:visible').count() == (2 if pz == '2' else 3), 'the Guides menu'); visible(pg, '#hBody [data-help="moves"]').click(); time.sleep(0.4)
+                visible(pg, '.gbtn').click(); time.sleep(0.3); check(pg.locator('#hBody .grow:visible').count() == 3, 'the Guides menu'); visible(pg, '#hBody [data-help="moves"]').click(); time.sleep(0.4)
                 check('quarter turn' in pg.evaluate(body), f'the letters page should open on the {pz}x{pz}')
                 check(pg.locator('#hBody svg.gpic:visible').count() == n, f'letters page pictures on the {pz}x{pz}'); pg.keyboard.press('Escape'); time.sleep(0.4)
             for m, link, tabs in (('cfop', 'How to do the cross', ['cross']), ('roux', 'How to build the blocks', ['fb', 'sb']), ('zz', 'How to do the EOCross', ['eoc'])):
@@ -772,7 +772,7 @@ def main():
                 visible(pg, '#startCard .btn').click(); time.sleep(0.4)
                 check(pg.locator('[data-gex]:visible').count() == 3, f'{m} guide should have 3 examples')
                 for i in range(3):
-                    visible(pg, f'[data-gex="{i}"]').click(); time.sleep(0.6); check(pg.locator('#vSteps .why:visible').count() >= 3, f'{m} example {i+1} should say why')
+                    visible(pg, f'[data-gex="{i}"]').click(); time.sleep(0.6); st = pg.locator('#app3 #vSteps .vstep').count(); check(st >= 3, f'{m} example {i+1} has {st} steps'); whys = [(pg.locator('#app3 #vSteps .vstep').nth(k).click(), time.sleep(0.15), pg.locator('#app3 #vNow').inner_text())[2] for k in range(st) if pg.locator('#app3 #vSteps .vstep').nth(k).locator('code').count()]; check(all(len(w) > 45 for w in whys) and len(set(whys)) == len(whys), f'{m} example {i+1} should say why: {whys}'); pg.locator('#app3 #vSteps .vstep').first.click(); time.sleep(0.15)
                     pg.locator('#vSteps .vstep:visible').last.click(); time.sleep(0.2); pg.keyboard.press('Escape'); time.sleep(0.5)
                     check(pg.locator('[data-gex]:visible').count() == 3, 'closing an example should go back to the guide')
                 visible(pg, '#hBody [data-help="moves"]').click(); time.sleep(0.3); visible(pg, '#hBody [data-help="step"]').click(); time.sleep(0.3); check(pg.locator('[data-gex]:visible').count() == 3, 'Back to the guide should work')
