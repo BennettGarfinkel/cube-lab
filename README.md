@@ -83,7 +83,12 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 
 ### More
 
-- Scrambles and a timer for 4x4, 5x5, 6x6, 7x7, Pyraminx, Skewb, Megaminx, Square-1, Clock, and FTO.
+- 3x3 One-Handed, 4x4, 5x5, 6x6, 7x7, Pyraminx, Skewb, Megaminx, Square-1 and FTO, each with Learn, Cards, Drill, Solve and Stats tabs. (Clock shows up only if you already have Clock solves.)
+- Learn: about 1,700 cases with pictures, statuses, search, notes and your own algs, which are checked before they're saved. Tap a picture to watch the alg in 3D.
+- Guides for each puzzle: what the letters mean, then each step (cubeshape, centers, edge pairing, parity, the V, the star and so on), most with an example you can watch.
+- Auto solve for every one of them, step by step in 3D. It solves the way a person would, not in the fewest moves.
+- Drill: time single cases, or one step of a solve (centers, edge pairing, cubeshape, last layer...) with a good answer shown after.
+- The puzzle logic is in the `labcore` part of `index.html`: `LabCore` (moves), `LabSolve` (solvers) and `LabInfo` (sets, goals and drills). It also runs in a background worker. `tests/check_more.js` checks every alg, the solvers and the drills.
 - Random-move scrambles in WCA notation at csTimer lengths. They work offline.
 - Show the scrambled puzzle as a flat net or as a 3D model you can drag.
 - Each puzzle keeps its own practice and competition sessions, with WCA inspection, penalties, ao5 through ao100, and best times. The solves are included in backups and in the csTimer export.
@@ -107,6 +112,8 @@ Everything stays on your device. Nothing is sent anywhere unless you make a shor
 The 2x2 algorithms come from CubingApp, Speedcube.com.au, SpeedCubeDB, and Speedcube.us. Cube Lab's own solver generated the few that none of those sites list.
 
 The 3x3 algorithms come from SolveTheCube and from standard algorithms that most cubers learn. The ZBLL, COLL and Winter Variation algorithms come from SpeedCubeDB, and the ZZ F2L, OCLS, CPLS, TSLE and TTLL algorithms from ZZ solvers' sheets (CPLS by PapaSmurf, itsrrraven and Jæzzy; ZZ-CT by Swagrid and others), by way of the MIT-licensed [@moishy/algsets](https://github.com/moishy-r/moishy-cubing) collection.
+
+For the puzzles in More, the Square-1, Skewb, Pyraminx, one-handed CMLL and 4x4 PLL parity algorithms come from [cubingapp](https://github.com/spencerchubb/cubingapp) (MIT). The Megaminx, FTO, last centers and most last edges algorithms were found by search programs written for Cube Lab. The one-handed OLL and PLL algorithms are picked from the 3x3 lists.
 
 ## License
 

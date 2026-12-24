@@ -134,7 +134,7 @@ class Runner:
 # SHARD="2/8" runs the second of 8 parts, so GitHub can run them all at the same time. Every test lands in exactly one part.
 # The longest tests are dealt out first, by about how many seconds each takes, to keep the parts even. A test not listed counts as 17.
 SECS = {'smart cubes:': 126, 'stats: every number': 64, 'Guides:': 46, 'Roux:': 39, 'skips: chips': 39, 'extra sets:': 39, 'alg parts: Y perm': 39, 'ZZ:': 39, 'ZZ extra sets': 37, 'one button style': 36,
-        'start learning': 26, 'Alg hints': 25, 'Builds on': 30}
+        'start learning': 26, 'Alg hints': 25, 'Builds on': 30, 'More sets': 90, 'More pages': 90}
 def pick_shard(tests, shard):
     if not shard: return tests
     k, n = map(int, shard.split('/')); check(1 <= k <= n, f'SHARD should be like 2/8, not {shard}')
@@ -153,6 +153,8 @@ def visible(pg, sel):
 
 def open_puzzle(pg, pz):
     visible(pg, f'button[data-pz="{pz}"]').click(); time.sleep(0.8)
+    # More opens on the tab you were on, like the others; its older tests are about the timer
+    if pz == 'm' and pg.evaluate("location.hash") != '#prefs': pg.evaluate("location.hash = '#solve'"); time.sleep(0.4)
 
 
 def set_entry(pg, url, v, back='#solve'):
@@ -835,6 +837,50 @@ def main():
             time.sleep(1.2); y1 = pg.evaluate('scrollY'); check(abs(y1 - y0) < 60, f'Learn should keep its place: {y0} then {y1}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_more_sets():
+            out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_more.js'), '6'], capture_output=True, text=True, check=True).stdout)
+            check(not out['bad'], f"More sets, solvers or drills: {out['bad'][:8]}")
+            check(out['counts'] == {'333oh': 120, '444': 31, '555': 50, '666': 56, '777': 36, 'pyram': 39, 'skewb': 103, 'sq1': 420, 'minx': 455, 'fto': 415}, f"More set sizes: {out['counts']}")
+            most = {'444': 190, '555': 270, '666': 520, '777': 780, 'pyram': 18, 'skewb': 22, 'sq1': 30, 'minx': 200, 'fto': 160}; check(all(out['moves'][k] <= v for k, v in most.items()), f"More auto solves got long: {out['moves']}")
+
+        def t_more_pages():
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate
+            go = lambda h: (J("h => { location.hash = h; }", h), time.sleep(0.35))
+            for ev in ['333oh', '444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'fto']:
+                go('#learn'); J("e => document.querySelector(`#appM [data-mev=\"${e}\"]`).click()", ev); time.sleep(0.3)
+                check(pg.locator('#lpStart .grow:visible').count() >= 2, f'{ev}: someone new sees the start card')
+                for g in J("[...document.querySelectorAll('#lpGroups [data-lg]')].map(b => b.dataset.lg)"):
+                    J("g => document.querySelector(`#lpGroups [data-lg=\"${g}\"]`).click()", g); time.sleep(0.08)
+                    n = J("() => { const c = [...document.querySelectorAll('#lpSets .case')]; return [c.length, c.filter(x => !x.querySelector('svg.lpic path')).length]; }"); check(n[0] and not n[1], f'{ev} {g}: cards and pictures {n}')
+                visible(pg, '#v-mlearn .gbtn').click(); time.sleep(0.15); ks = J("[...document.querySelectorAll('#mhBody [data-mhelp]')].map(b => b.dataset.mhelp)"); check(len(ks) >= 2, f'{ev}: guides')
+                for k in ks:
+                    visible(pg, f'#mhBody [data-mhelp="{k}"]').click(); time.sleep(0.1); check(J("[...document.querySelectorAll('#mhBody figure')].every(f => f.querySelector('path'))"), f'{ev} {k}: every figure draws'); visible(pg, '#mhBody [data-mhelp="guides"]').click(); time.sleep(0.1)
+                pg.keyboard.press('Escape'); time.sleep(0.3); go('#solve'); pg.wait_for_function("() => document.querySelector('#mScr .mv')", timeout=30000); visible(pg, '#mAuto').click()
+                pg.wait_for_function("() => !document.querySelector('#mvSheet').hidden", timeout=90000); check(J("document.querySelector('#mvSheet').dataset.solved") == '1', f'{ev}: auto solve should end solved')
+                visible(pg, '#mvFwd').click(); pg.wait_for_function("() => document.querySelectorAll('#mvToks .done').length > 0 || document.querySelectorAll('#mvSteps .done').length > 0", timeout=8000); pg.keyboard.press('Escape'); time.sleep(0.3)
+                go('#timer')
+                for k in J("[...document.querySelectorAll('#ldKind [data-lk]')].map(b => b.dataset.lk)"):
+                    visible(pg, f'#ldKind [data-lk="{k}"]').click(); pg.wait_for_function("() => document.querySelector('#ldScr .mv')", timeout=60000)
+                    pg.keyboard.down('Space'); time.sleep(0.5); pg.keyboard.up('Space'); time.sleep(0.2); pg.keyboard.press('KeyA'); time.sleep(0.2); check(pg.locator('#ldResult:visible .big').count() == 1, f'{ev} {k}: a result after the drill')
+                go('#cards'); visible(pg, '[data-lshow]').click(); time.sleep(0.1); visible(pg, '[data-lgot="1"]').click(); visible(pg, '[data-lm="pick"]').click(); time.sleep(0.1); visible(pg, '#lcStage [data-lo]').click(); time.sleep(0.1); check(pg.locator('#lcStage .good:visible').count() == 1, f'{ev}: Pick the case marks the right alg')
+                go('#stats'); check(J("document.documentElement.scrollWidth <= innerWidth + 1"), f'{ev}: fits the phone')
+            # a case page: status, your own alg (a wrong one is refused), a note, and all of it in a backup
+            go('#case-pyram-l4e-1'); visible(pg, '#lkBody [data-mst]').click(); visible(pg, '#lkBody [data-mst]').click()
+            visible(pg, '#lkNew').fill("R U R'"); visible(pg, '[data-lsave]').click(); time.sleep(0.2); check("doesn't solve" in visible(pg, '#lkMsg').text_content(), 'a wrong alg is refused')
+            visible(pg, '#lkNew').fill('R Q9'); visible(pg, '[data-lsave]').click(); time.sleep(0.2); check("can't read" in visible(pg, '#lkMsg').text_content(), 'nonsense is refused')
+            visible(pg, '#lkNew').fill("U R U' R' R U R' U R U R' U'"); visible(pg, '[data-lsave]').click(); time.sleep(0.2); m = visible(pg, '#lkMsg').text_content(); check('Saved' in m or "doesn't solve" in m, m)
+            visible(pg, '#lkNew').fill("R U R' U R U R' U U' "); visible(pg, '[data-lsave]').click(); time.sleep(0.2); check('Saved' in visible(pg, '#lkMsg').text_content(), 'an alg that solves the case is saved')
+            visible(pg, '#lkNote').fill('bottom done'); pg.locator('#lkNote').blur(); time.sleep(0.6); K = 'cube-lab-more-v1'; d = json.loads(J("k => localStorage.getItem(k)", K)); i = 'pyram-l4e-1'
+            check(d['status'][i] == 'learned' and d['notes'][i] == 'bottom done' and d['custom'][i] and len(d['prac']) >= 20 and len(d['times']) >= 8, f"saved: {[len(d[k]) for k in ('status','prac','times')]}")
+            code = J('CubeLab.backupCode()'); c2 = r.context(); p2 = r.page(c2, site.url); p2.evaluate('async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))', code); time.sleep(0.6); e = json.loads(p2.evaluate("k => localStorage.getItem(k)", K))
+            check(all(e[k] == d[k] for k in ('status', 'notes', 'custom', 'times', 'prac', 'cstat')), 'a backup keeps everything from More')
+            # a damaged save opens anyway
+            p2.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {'pyram-l4e-1':'learned', 'x<img>':'learned', 'fto-fll-9':7}; d.times = {'pyram-l4e-1':'no'}; d.prac = [1]; d.custom = {'pyram-l4e-2':'<img src=x onerror=alert(1)>'}; d.notes = {'pyram-l4e-2':'<b>hi</b>'}; localStorage.setItem(k, JSON.stringify(d)); }", K); p2.reload(); time.sleep(1.2)
+            p2.goto(site.url + '#case-pyram-l4e-2'); open_puzzle(p2, 'm'); p2.goto(site.url + '#case-pyram-l4e-2'); time.sleep(0.4); check(p2.locator('#lkBody b:has-text("hi")').count() == 0 and p2.evaluate("document.querySelector('#lkNote').value") == '<b>hi</b>', 'notes stay text')
+            e = json.loads(p2.evaluate("k => { document.querySelector('#lkBody [data-mst]').click(); return localStorage.getItem(k); }", K)); check('x<img>' not in e['status'] and 'custom' not in e, 'only known cases and real algs get through'); check(not c2.errors, f'page errors: {c2.errors}'); c2.close()
+            go('#learn'); check(pg.locator('#appM [data-mev="clock"]').count() == 0, 'Clock is only offered to people with Clock solves')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_drill_catalog():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
             pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prac = {'cross-any': [[3.21, 1795000000]]}; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
@@ -877,7 +923,7 @@ def main():
             open_puzzle(pg, 'm')
             check(pg.locator('#appM:visible').count() == 1, 'More opens from the puzzle switch')
             visible(pg, '#mPrevWrap > summary').click(); time.sleep(0.3)
-            for ev in ['444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'clock', 'fto']:
+            for ev in ['333oh', '444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'fto']:
                 visible(pg, f'[data-mev="{ev}"]').click(); time.sleep(0.4)
                 pg.wait_for_function("() => document.querySelector('#appM #mScr').textContent.trim() && !document.querySelector('#appM #mScr .loading')", timeout=10000)
                 visible(pg, '#mPrevView [data-pv="net"]').click(); time.sleep(0.2)
@@ -1907,7 +1953,7 @@ def main():
                 for k in masks: one('3', ses([X(20000 + j * 130, 0, 20 - j, [2000 + j * 40, 11000, 15000 + j * 9], k, *(['r'] if meth == 'roux' else [])) for j in range(8)]), 's0', f'3x3 {meth}, skip {k} on every solve', None, meth)
             check(not ctx.errors, f'page errors: {ctx.errors}')
             # More: every event, blind included
-            open_puzzle(pg, 'm'); go('#solve'); evs = ['444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'clock', 'fto', '333bf', '444bf']
+            open_puzzle(pg, 'm'); go('#solve'); evs = ['444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', '333oh', 'fto', '333bf', '444bf']
             for ev in evs:
                 for i, n in enumerate([0, 1, 4, 5, 12, 55, 130]):
                     lo, hi = ((30000, 400000) if ev in ('444', '555', '666', '777', 'minx', '333bf', '444bf') else (2000, 20000)); bl = ev.endswith('bf'); s_ = ses(SC.make(rnd, n, 'm', now, lo, hi, dnf=.5 if bl else .08), SC.make(rnd, 9, 'm', now, lo, hi), comp=(0,) if i % 2 else ())
@@ -2194,7 +2240,8 @@ def main():
                          ('backup reminder on Learn', t_backup_reminder),
                          ('blindfolded: 3x3 and 4x4, memo split, stats, backup, csTimer', t_blind),
                          ('start learning opens the case, suggestions animate', t_start_learning),
-                         ('drill sets: on the page, equal turns, started ZBLLs', t_drill_sets)]
+                         ('drill sets: on the page, equal turns, started ZBLLs', t_drill_sets),
+                         ('More sets: every alg, auto solves and step drills', t_more_sets), ('More pages: Learn, guides, 3D, Cards, Drill, case pages, backup', t_more_pages)]
         for name, fn in pick_shard([t for t in tests if not os.environ.get('ONLY') or os.environ['ONLY'] in t[0]], os.environ.get('SHARD')): r.run(name, fn)
         r.browser.close()
     site.close()
