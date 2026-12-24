@@ -121,7 +121,7 @@ class Runner:
         pg.on('pageerror', lambda e: ctx.errors.append(str(e)))
         # the live site's Content-Security-Policy is served in the tests too: anything it blocks is an error
         pg.on('console', lambda m: m.type == 'error' and 'Content Security Policy' in m.text and ctx.errors.append(m.text))
-        pg.goto(url); pg.wait_for_function('() => typeof CubeLab !== "undefined" && !!document.querySelector("[data-pz]")', timeout=20000)
+        pg.goto(url); pg.wait_for_function('() => typeof CubeLab !== "undefined" && !!document.querySelector("[data-home]")', timeout=20000)
         time.sleep(0.8)
         return pg
 
@@ -153,8 +153,13 @@ def visible(pg, sel):
     return pg.locator(f'{sel}:visible').first
 
 
+def pick(pg, ev):
+    """Go to one of the other puzzles, the way the picker does."""
+    pg.evaluate("e => CubeLab.go('m', e)", ev); time.sleep(0.1)
+
+
 def open_puzzle(pg, pz):
-    visible(pg, f'button[data-pz="{pz}"]').click(); time.sleep(0.8)
+    pg.evaluate("p => CubeLab.go(p)", pz); time.sleep(0.8)
     # More opens on the tab you were on, like the others; its older tests are about the timer
     if pz == 'm' and pg.evaluate("location.hash") != '#prefs': pg.evaluate("location.hash = '#solve'"); time.sleep(0.4)
 
@@ -851,7 +856,7 @@ def main():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate; go = lambda h: (J("h => { location.hash = h; }", h), time.sleep(0.4)); data = lambda: J("JSON.parse(localStorage.getItem('cube-lab-more-v1'))")
             hold = lambda: (pg.keyboard.down('Space'), time.sleep(0.4), pg.keyboard.up('Space'), time.sleep(0.4), pg.keyboard.press('Space'), time.sleep(0.5))
             for ev in ['333oh', '444', '777', 'pyram', 'skewb', 'minx', 'sq1', 'fto']:
-                go('#learn'); visible(pg, f'#mEv [data-mev="{ev}"]').click(); time.sleep(0.3)
+                go('#learn'); pick(pg, ev); time.sleep(0.3)
                 n = J("() => [...document.querySelectorAll('#lpGroups [data-lg]')].map(b => b.dataset.lg).map(g => { document.querySelector(`#lpGroups [data-lg=\"${g}\"]`).click(); const t = +document.querySelector(`#lpGroups [data-lg=\"${g}\"] span`).textContent.split('/')[1].split(' ')[0]; return [t, document.querySelectorAll('#lpSets .case').length]; })"); check(all(a == b for a, b in n), f'{ev}: every case shows without a button {n}')
                 check(J("!document.querySelector('[data-lmore]') && !/lowcubes/i.test(document.body.innerHTML)"), 'no show more, no outside links')
                 go('#timer'); ready = lambda: pg.wait_for_function("() => document.querySelector('#ldScr .mv') || document.querySelector('#ldHold .atklist')", timeout=30000); ready()
@@ -862,7 +867,7 @@ def main():
             # the scramble really is the case: solving with the listed alg works
             bad = J("""async () => { const I = CubeLab.lab.info, out = []; for (const [ev, set] of [['444','b4ll'],['444','opa4'],['minx','moll'],['skewb','seg2'],['pyram','l3c'],['sq1','sep']]) for (let i=0;i<MORE_SETS[set].length;i+=9){ const c = MORE_SETS[set][i], s = I.start(ev, set, c[2]); for (const a of c.slice(2)) if (I.solves(ev, set, s, a) === null) out.push(set + c[0]); } return out; }"""); check(not bad, f'cases: {bad}')
             # penalties, deleting, sorting and one case at a time
-            visible(pg, '#mEv [data-mev="pyram"]').click(); go('#timer'); pg.wait_for_function("() => document.querySelector('#ldScr .mv')"); hold(); d = data(); k = list(d['times'])[0]; check(len(d['times'][k]) == 1 and d['cstat'][k]['n'] == 1, 'a drill time is saved')
+            pick(pg, 'pyram'); go('#timer'); pg.wait_for_function("() => document.querySelector('#ldScr .mv')"); hold(); d = data(); k = list(d['times'])[0]; check(len(d['times'][k]) == 1 and d['cstat'][k]['n'] == 1, 'a drill time is saved')
             visible(pg, '#ldResult [data-lrpen="2"]').click(); d = data(); check(not d['times'].get(k) and d['cstat'][k]['d'] == 1, 'DNF takes the time out and counts'); visible(pg, '#ldResult [data-lrpen="0"]').click(); check(len(data()['times'][k]) == 1, 'and back')
             visible(pg, '#ldTable [data-lsort="best"]').click(); check(pg.locator('#ldTable th[aria-sort="descending"]').count() == 1, 'columns sort'); visible(pg, '#ldTable tr[data-lrow]').click(); time.sleep(0.3); check(pg.locator('#ldFocus').is_visible(), 'a row drills that case'); visible(pg, '#ldFocusOff').click()
             visible(pg, '#ldHist [data-lrdel]').click(); check(not data()['times'].get(k), 'a recent solve can be deleted')
@@ -882,12 +887,12 @@ def main():
         def t_builds_more():
             """Builds on what you know, on every puzzle in More."""
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate
-            pg.goto(site.url + '#learn'); time.sleep(0.4); visible(pg, '#mEv [data-mev="skewb"]').click(); visible(pg, '[data-lf="~known"]').click(); time.sleep(0.2); check('Nothing to build on yet' in visible(pg, '#lpSets').inner_text(), 'says so when you know nothing')
+            pg.goto(site.url + '#learn'); time.sleep(0.4); pick(pg, 'skewb'); visible(pg, '[data-lf="~known"]').click(); time.sleep(0.2); check('Nothing to build on yet' in visible(pg, '#lpSets').inner_text(), 'says so when you know nothing')
             # learn every third case of every set
             J('''([k, k3]) => { const st = {}, e = CubeLab.lab.info.PZ; for (const ev of Object.keys(e)) for (const d of e[ev].sets) (MORE_SETS[d[0]] || []).forEach((c, i) => { if (i % 3 === 0 || d[0] === 'l3e') st[`${ev}-${d[0]}-${i+1}`] = i % 2 ? 'learned' : 'mastered'; });
               const d = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({v:1, ev:'444', events:{}, act:{}, times:{}, prac:{}, ...d, prefs:{...(d.prefs || {})}, status:st})); const t = JSON.parse(localStorage.getItem(k3)); t.status = {...t.status, 'OLL-27':'learned', 'PLL-T':'learned'}; localStorage.setItem(k3, JSON.stringify(t)); }''', ['cube-lab-more-v1', ST3]); pg.reload(); time.sleep(1.2)
             for ev in ['333oh', '444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'fto']:
-                visible(pg, f'#mEv [data-mev="{ev}"]').click(); time.sleep(0.2); ms = J("() => { const t = performance.now(); document.querySelector('[data-lf=\"~known\"]').click(); return performance.now() - t; }"); check(ms < 2500, f'{ev} took {ms:.0f} ms')
+                pick(pg, ev); time.sleep(0.2); ms = J("() => { const t = performance.now(); document.querySelector('[data-lf=\"~known\"]').click(); return performance.now() - t; }"); check(ms < 2500, f'{ev} took {ms:.0f} ms')
                 got = J('''() => { const D = JSON.parse(localStorage.getItem('cube-lab-more-v1')), on = id => /^(learned|mastered)$/.test(D.status[id] || ''), out = [];
                   const known = Object.keys(D.status).filter(on).map(id => { const m = id.match(/^(.+)-([^-]+)-(\\d+)$/); return ' ' + MORE_SETS[m[2]][m[3]-1][2].replace(/[()]/g, x => x) + ' '; });
                   document.querySelectorAll('#lpSets .lkcase').forEach(c => { const id = c.dataset.id, m = id.match(/^(.+)-([^-]+)-(\\d+)$/), all = MORE_SETS[m[2]][m[3]-1].slice(2), nm = s => s.replace(/2'/g, '2').replace(/\\s+/g, ' ').trim();
@@ -897,7 +902,7 @@ def main():
                 bad = [g for g in got if not g['near'] and not g['other'] and not g['inside']]; check(not bad, f'{ev}: boxes should be algs you know {bad[:3]}'); k = [g['near'] for g in got]; check(k == sorted(k), f'{ev}: whole algs first')
                 check(sum(int(re.search(r'\d+$', x.strip())[0]) for x in pg.locator('#lpSets h2').all_text_contents()) == len(got), f'{ev}: every match shows')
             # the 3x3's algs count on a bigger cube, the case page says so, and learning it takes it off the list
-            J("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {}; localStorage.setItem(k, JSON.stringify(d)); }", 'cube-lab-more-v1'); pg.reload(); time.sleep(1.2); visible(pg, '#mEv [data-mev="444"]').click(); visible(pg, '[data-lf="~known"]').click(); time.sleep(0.2)
+            J("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {}; localStorage.setItem(k, JSON.stringify(d)); }", 'cube-lab-more-v1'); pg.reload(); time.sleep(1.2); pick(pg, '444'); visible(pg, '[data-lf="~known"]').click(); time.sleep(0.2)
             c = pg.locator('#lpSets .lkcase').filter(has_text='Same moves as your 3x3 Sune').first; cid = c.get_attribute('data-id'); c.locator('a.morelink').click(); time.sleep(0.5); check('3x3 Sune' in pg.locator('#lkBody .apin').first.text_content(), 'the case page points it out'); visible(pg, '#lkBack').click(); time.sleep(0.4)
             check(pg.locator('#lpSets .lkcase').count() > 3, 'back to the list'); b = pg.locator(f'#lpSets .lkcase[data-id="{cid}"] [data-mst]')
             for _ in range(2): b.click(); time.sleep(0.2)
@@ -913,15 +918,15 @@ def main():
             # a cube's net in More is the 3x3's net: same places, same colors, for any scramble
             open_puzzle(pg, 'm'); time.sleep(0.5)
             for _ in range(6):
-                pg.goto(site.url + '#solve'); visible(pg, '#mEv [data-mev="333oh"]').click(); pg.wait_for_function("() => document.querySelector('#mScr .mv')"); scr = J("[...document.querySelectorAll('#mScr .mv')].map(x => x.textContent).join(' ')")
+                pg.goto(site.url + '#solve'); pick(pg, '333oh'); pg.wait_for_function("() => document.querySelector('#mScr .mv')"); scr = J("[...document.querySelectorAll('#mScr .mv')].map(x => x.textContent).join(' ')")
                 J("document.querySelector('#mPrevWrap').open = true"); visible(pg, '#mPrevView [data-pv="net"]').click(); time.sleep(0.2)
                 got = J("[...document.querySelectorAll('#mPrev rect')].map(x => [Math.round(+x.getAttribute('x')), Math.round(+x.getAttribute('y')), x.getAttribute('fill')])"); C3 = {'U': [1, 0], 'L': [0, 1], 'F': [1, 1], 'R': [2, 1], 'B': [3, 1], 'D': [1, 2]}; hexes = {'U': '#FFFFFF', 'R': '#D6322E', 'F': '#1FA34A', 'D': '#F5D80F', 'L': '#F2851D', 'B': '#2463D6'}
                 st = pg.evaluate("scr => { const Cube = new Function(CubeLab.src('engine3') + '; return Cube;')(); return Array.from(Cube.apply(Cube.solved(), scr)); }", scr); want = [[round(1 + C3[f][0]*32 + (k % 3)*10), round(1 + C3[f][1]*32 + (k//3)*10), hexes[st['URFDLB'.index(f)*9 + k]]] for f in C3 for k in range(9)]; check(sorted(got) == sorted(want), f'OH net for {scr}')
             for ev, n in (('444', 96), ('777', 294), ('minx', 132), ('pyram', 36), ('skewb', 30), ('fto', 72)):
-                visible(pg, f'#mEv [data-mev="{ev}"]').click(); pg.wait_for_function("() => document.querySelector('#mScr .mv') && document.querySelector('#mPrev svg')", timeout=30000); check(J("document.querySelectorAll('#mPrev svg rect, #mPrev svg path').length") == n, f'{ev} net stickers')
+                pick(pg, ev); pg.wait_for_function("() => document.querySelector('#mScr .mv') && document.querySelector('#mPrev svg')", timeout=30000); check(J("document.querySelectorAll('#mPrev svg rect, #mPrev svg path').length") == n, f'{ev} net stickers')
             sp = J("['#app2 #vSpeed', '#app3 #vSpeed', '#mvSpeed'].map(q => [...document.querySelector(q).options].map(o => o.textContent.split(' ')[0]))"); check(sp[0] == sp[1] == sp[2] == ['Slow', 'Normal', 'Fast', 'Pro'], f'speeds {sp}')
             # Pro speed keeps up, and the choice is remembered
-            pg.goto(site.url + '#learn'); visible(pg, '#mEv [data-mev="777"]').click(); time.sleep(0.3); J("document.querySelector('#lpSets [data-m3d]').click()"); pg.wait_for_function("() => document.querySelector('#mvStage canvas')", timeout=20000); pg.select_option('#mvSpeed', '70')
+            pg.goto(site.url + '#learn'); pick(pg, '777'); time.sleep(0.3); J("document.querySelector('#lpSets [data-m3d]').click()"); pg.wait_for_function("() => document.querySelector('#mvStage canvas')", timeout=20000); pg.select_option('#mvSpeed', '70')
             ms = J("async () => { const t = performance.now(), n = document.querySelectorAll('#mvToks span').length; document.querySelector('#mvPlay').click(); while (!/Replay|again/.test(document.querySelector('#mvPlay').textContent) && performance.now() - t < 9000) await new Promise(r => setTimeout(r, 10)); return (performance.now() - t)/n; }"); check(ms < 400, f'Pro on 7x7: {ms:.0f} ms a move')
             check(J("JSON.parse(localStorage.getItem('cube-lab-more-v1')).prefs.vSpeed") == '70', 'speed kept'); pg.keyboard.press('Escape'); time.sleep(0.4)
             # Drill shows the scrambled cube for algs on the 2x2 and 3x3 too
@@ -941,8 +946,8 @@ def main():
             # first visit: animation, then the picker. Leaving without picking brings it back; picking doesn't
             c, p = fresh(); p.goto(site.url); check(p.locator('#splash').count() == 1, 'the animation plays'); p.wait_for_function("() => !document.querySelector('#splash')", timeout=15000); check(up(p), 'the picker opens on a first visit'); check(p.locator('#welcome [data-wp]').count() == 14 and p.locator('#welcome .wtile svg').count() == 14, 'every puzzle has a picture')
             p.keyboard.press('Escape'); check(up(p), 'a first visit picks one'); p.reload(); time.sleep(1.5); check(p.locator('#splash').count() == 0 and up(p), 'still there after a reload, with no second animation')
-            p.locator('[data-wp="minx"]').click(); time.sleep(0.5); check(not up(p) and p.locator('#mEv [data-mev="minx"]').get_attribute('aria-pressed') == 'true' and p.evaluate("location.hash") == '#learn' and p.locator('#appM #lpSets .case').count() > 0, 'Megaminx opens on Learn')
-            p.reload(); time.sleep(1.5); check(not up(p) and p.locator('#appM').is_visible() and p.locator('#mEv [data-mev="minx"]').get_attribute('aria-pressed') == 'true', 'the next visit opens on the last puzzle')
+            p.locator('[data-wp="minx"]').click(); time.sleep(0.5); check(not up(p) and p.locator('#appM [data-pzn]').text_content() == 'Megaminx' and p.evaluate("location.hash") == '#learn' and p.locator('#appM #lpSets .case').count() > 0, 'Megaminx opens on Learn')
+            p.reload(); time.sleep(1.5); check(not up(p) and p.locator('#appM').is_visible() and p.locator('#appM [data-pzn]').text_content() == 'Megaminx', 'the next visit opens on the last puzzle')
             # the logo opens it from any puzzle, the current one is marked, and every tile goes to its puzzle
             for pid in ['2', '3', '333oh', '444', '555', '666', '777', 'pyram', 'minx', 'skewb', 'sq1', 'fto', 'clock', 'rmini']:
                 visible(p, '[data-home]').click(); time.sleep(0.15); p.locator(f'[data-wp="{pid}"]').click(); time.sleep(0.35); got = p.evaluate("CubeLab.where()"); check(got == pid and not up(p), f'{pid} opened {got}'); visible(p, '[data-home]').click(); time.sleep(0.1)
@@ -1032,7 +1037,7 @@ def main():
 
         def t_relays():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate; go = lambda h: (J("h => { location.hash = h; }", h), time.sleep(0.35))
-            go('#learn'); visible(pg, '#mEv [data-mev="rmini"]').click(); time.sleep(0.5)
+            go('#learn'); pick(pg, 'rmini'); time.sleep(0.5)
             ready = lambda n: pg.wait_for_function("n => document.querySelectorAll('#mScr .rrow').length === n && !document.querySelector('#mScr .loading')", arg=n, timeout=30000)
             names = lambda: J("[...document.querySelectorAll('#mScr .rrow b')].map(b => b.textContent)")
             data = lambda: J("JSON.parse(localStorage.getItem('cube-lab-more-v1'))")
@@ -1077,7 +1082,7 @@ def main():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate
             go = lambda h: (J("h => { location.hash = h; }", h), time.sleep(0.35))
             for ev in ['333oh', '444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'fto']:
-                go('#learn'); J("e => document.querySelector(`#appM [data-mev=\"${e}\"]`).click()", ev); time.sleep(0.3)
+                go('#learn'); pick(pg, ev); time.sleep(0.3)
                 check(pg.locator('#lpStart .grow:visible').count() >= 2, f'{ev}: someone new sees the start card')
                 for g in J("[...document.querySelectorAll('#lpGroups [data-lg]')].map(b => b.dataset.lg)"):
                     J("g => document.querySelector(`#lpGroups [data-lg=\"${g}\"]`).click()", g); time.sleep(0.08)
@@ -1108,7 +1113,7 @@ def main():
             p2.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {'pyram-l4e-1':'learned', 'x<img>':'learned', 'fto-fll-9':7}; d.times = {'pyram-l4e-1':'no'}; d.prac = [1]; d.custom = {'pyram-l4e-2':'<img src=x onerror=alert(1)>'}; d.notes = {'pyram-l4e-2':'<b>hi</b>'}; localStorage.setItem(k, JSON.stringify(d)); }", K); p2.reload(); time.sleep(1.2)
             p2.goto(site.url + '#case-pyram-l4e-2'); open_puzzle(p2, 'm'); p2.goto(site.url + '#case-pyram-l4e-2'); time.sleep(0.4); check(p2.locator('#lkBody b:has-text("hi")').count() == 0 and p2.evaluate("document.querySelector('#lkNote').value") == '<b>hi</b>', 'notes stay text')
             e = json.loads(p2.evaluate("k => { document.querySelector('#lkBody [data-mst]').click(); return localStorage.getItem(k); }", K)); check('x<img>' not in e['status'] and 'custom' not in e, 'only known cases and real algs get through'); check(not c2.errors, f'page errors: {c2.errors}'); c2.close()
-            go('#learn'); check(pg.locator('#appM [data-mev="clock"]').count() == 0, 'Clock is only offered to people with Clock solves')
+            go('#learn'); check(pg.locator('.pz, #mEv').count() == 0, 'the logo is the only switch')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_drill_catalog():
@@ -1154,7 +1159,7 @@ def main():
             check(pg.locator('#appM:visible').count() == 1, 'More opens from the puzzle switch')
             visible(pg, '#mPrevWrap > summary').click(); time.sleep(0.3)
             for ev in ['333oh', '444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'fto']:
-                visible(pg, f'[data-mev="{ev}"]').click(); time.sleep(0.4)
+                pick(pg, ev); time.sleep(0.4)
                 pg.wait_for_function("() => document.querySelector('#appM #mScr').textContent.trim() && !document.querySelector('#appM #mScr .loading')", timeout=10000)
                 visible(pg, '#mPrevView [data-pv="net"]').click(); time.sleep(0.2)
                 check(pg.locator('#appM #mPrev svg.mnet').count() == 1, f'{ev}: the net is drawn')
@@ -1166,7 +1171,7 @@ def main():
               return [n(E.cube(4).scramble()), n(E.cube(7).scramble()), n(E.megaminx().scramble()), E.sq1Scramble().split('/').length - 1, n(E.clockScramble()), n(E.fto().scramble())]; }""")
             check(lens == [40, 100, 77, 13, 15, lens[5]] and lens[5] == 30, f'scramble lengths {lens}')
             # time a 5x5 solve with the keyboard, then give it a +2
-            visible(pg, '[data-mev="555"]').click(); time.sleep(0.6)
+            pick(pg, '555'); time.sleep(0.6)
             pg.keyboard.down('Space'); time.sleep(0.5); pg.keyboard.up('Space'); time.sleep(0.6); pg.keyboard.press('a'); time.sleep(0.6)
             so = lambda: json.loads(pg.evaluate("localStorage.getItem('cube-lab-more-v1')"))['events']['555']['sessions'][0]['solves']
             check(len(so()) == 1 and so()[0][0] > 300 and so()[0][3], f'the solve is saved with its scramble: {so()}')
@@ -1617,9 +1622,9 @@ def main():
             """3x3 and 4x4 Blind: off by default, own stats, memo split, scrambles, backup, csTimer, and kept when turned off"""
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm')
             data = lambda: json.loads(pg.evaluate("localStorage.getItem('cube-lab-more-v1')"))
-            check(pg.locator('#appM [data-mev$="bf"]').count() == 0, 'blind is off by default')
+            tiles = lambda: J('''() => { Welcome.open(); const n = document.querySelectorAll('#welcome [data-wp$="bf"]').length; Welcome.close(); return n; }'''); check(tiles() == 0, 'blind is off by default')
             pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '#mInsp').check(); visible(pg, '#mBld').check(); visible(pg, '#mSetDone').click(); time.sleep(0.8)
-            check(pg.locator('#mEv [aria-pressed="true"]').inner_text() == '3x3 Blind' and pg.locator('#appM [data-mev$="bf"]').count() == 2, 'turning it on adds both and opens 3x3 Blind')
+            check(pg.locator('#appM [data-pzn]').text_content() == '3x3 Blind' and tiles() == 2, 'turning it on adds both and opens 3x3 Blind')
             # every scramble applies, and the orientations cover all 24 ways to hold the cube
             res = pg.evaluate("""() => [3, 4].map(n => { const m = MoreEngine.cube(n, true), len = n===3 ? 25 : 40, ends = new Set(); let bad = 0;
               for (let i=0;i<400;i++){ const t = m.scramble().split(' '); if (t.length < len || t.length > len+2 || t.some(x => !m.parse(x))) bad++; ends.add(t.slice(len).join(' ')); } MoreEngine.applyTwisty(m, m.scramble()); return [bad, ends.size]; })""")
@@ -1652,7 +1657,7 @@ def main():
             check(d3['prefs'].get('blind') is True and d3['events']['333bf']['sessions'][-1]['solves'] == so, 'csTimer import brings blind back and turns it on'); c3.close()
             # off hides them and keeps the solves
             pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '#mBld').uncheck(); visible(pg, '#mSetDone').click(); time.sleep(0.5)
-            check(pg.locator('#appM [data-mev$="bf"]').count() == 0 and pg.locator('#mEv [aria-pressed="true"]').inner_text() == '4x4' and pg.locator('#mBlind').is_hidden() and len(data()['events']['333bf']['sessions'][0]['solves']) == 3, 'turning it off hides blind and keeps the solves')
+            check(tiles() == 0 and pg.locator('#appM [data-pzn]').text_content() == '4x4' and pg.locator('#mBlind').is_hidden() and len(data()['events']['333bf']['sessions'][0]['solves']) == 3, 'turning it off hides blind and keeps the solves')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_start_learning():

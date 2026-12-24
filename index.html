@@ -672,7 +672,6 @@ svg.iso{max-width:170px}
 .verdict{text-align:center}
 
 /* Cube Lab: puzzle switch in the header */
-.pz button{padding:5px 11px;font-size:13px}
 .hdr-r{gap:8px}
 .cubehost.tbusy{display:none}
 .typebox{display:flex;flex-direction:column;gap:8px;padding:18px 16px 20px;border-top:1px solid var(--line)}
@@ -680,11 +679,6 @@ svg.iso{max-width:170px}
 @media (max-width:440px){ .overall{display:none} }
 
 /* ---- motion ---- */
-.pz{position:relative}
-.pz::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:8px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.12);transition:transform .28s var(--ease);z-index:0}
-.pz[data-on="3"]::before{transform:translateX(100%)}
-.pz button{position:relative;z-index:1}
-.pz button[aria-pressed="true"]{background:transparent;box-shadow:none}
 nav.tabs{position:sticky}
 nav.tabs.ind a::after{display:none}
 nav.tabs .tabind{position:absolute;left:0;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--ink);pointer-events:none;transition:transform .28s var(--ease),width .28s var(--ease),background-color .28s}
@@ -965,10 +959,6 @@ body.focus{background:radial-gradient(90% 70% at 50% 62%,var(--bg) 0%,color-mix(
 @media (prefers-reduced-motion:reduce){section.view:not([hidden]),.chartwrap path.draw,.chartwrap circle.pop,.timer .t.pb{animation:none!important}.chartwrap path.draw{stroke-dasharray:none}.chartwrap circle.pop{opacity:1}}
 body.noanim .chartwrap path.draw{stroke-dasharray:none;stroke-dashoffset:0}body.noanim .chartwrap circle.pop{opacity:1}
 /* More: a third place in the puzzle switch, and the other events */
-.pz{display:inline-grid;grid-template-columns:repeat(3,1fr)}
-.pz::before{width:calc((100% - 10px)/3)}
-.pz[data-on="3"]::before{transform:translateX(calc(100% + 2px))}
-.pz[data-on="m"]::before{transform:translateX(calc(200% + 4px))}
 /* the sets to drill, on one line that scrolls sideways when it doesn't fit */
 .tgroups{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:3px 16px}.tgroups::-webkit-scrollbar{display:none}.tgroups[hidden]{display:none}.tgroups .chip{flex:none}
 .tsets{display:flex;flex-direction:column;gap:10px}.tdd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13.5px;border-radius:9px;padding:7px 11px;cursor:pointer}.tdd b{color:var(--ink);font-weight:600}
@@ -1001,14 +991,14 @@ button.gear:not([aria-current="page"]):not(:hover){background:transparent}
 .rchip{display:inline-flex;gap:6px;align-items:center}
 #mBlind.rspl .h{text-transform:none;letter-spacing:0;font-size:13.5px}
 .mscr.lines{font-size:15px;word-spacing:2px}
-@media (max-width:400px){header.top .brand h1{font-size:19px;white-space:nowrap}header.top .brand .mark{width:22px;height:22px}header.top .brand{gap:8px}.pz button{padding:5px 8px;font-size:12.5px}}
+@media (max-width:400px){header.top .brand h1{font-size:19px;white-space:nowrap}header.top .brand .mark{width:22px;height:22px}header.top .brand{gap:8px}.pzn{font-size:12.5px;padding:4px 7px 4px 9px}}
 /* the smallest phones (320px, or Display Zoom): the header still fits on one line, so the page never scrolls sideways */
-@media (max-width:350px){header.top{gap:8px}header.top .brand h1{font-size:16.5px}header.top .brand .mark{width:20px;height:20px}header.top .brand{gap:6px}.pz button{padding:5px 6.5px;font-size:12px}.hdr-r{gap:4px}.gear{width:32px}}
+@media (max-width:350px){header.top{gap:8px}header.top .brand h1{font-size:16.5px}header.top .brand .mark{width:20px;height:20px}header.top .brand{gap:6px}.hdr-r{gap:4px}.gear{width:32px}}
 
 /* ---- premium layer: sliding choices, staggered entrances ---- */
 /* segmented controls: the selected background slides to the new choice (a ghost carries it, see CubeLab.segSlide) */
-.seg:not(.pz){position:relative;isolation:isolate}
-.seg:not(.pz)>button{position:relative;z-index:1}
+.seg{position:relative;isolation:isolate}
+.seg>button{position:relative;z-index:1}
 .seg>.segghost{position:absolute;z-index:0;left:0;top:0;border-radius:8px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.12),0 2px 8px -4px rgba(0,0,0,.18);pointer-events:none}
 .seg>button.segin[aria-pressed="true"]{background:transparent!important;box-shadow:none!important}
 /* cards rise in one after another when a view opens */
@@ -1124,6 +1114,9 @@ body.atkrun .stage .timer .t,body.atkrun.focus .timer.running .t{font-size:clamp
 .brand h1 .homeb{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:inherit;cursor:pointer;border-radius:10px;-webkit-tap-highlight-color:transparent}
 .brand h1{display:flex;gap:10px}
 .brand h1 .homeb:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.pzn{display:inline-flex;align-items:center;gap:5px;font:600 13.5px/1.2 var(--f-body);letter-spacing:0;color:var(--ink);background:var(--chip);border-radius:9px;padding:6px 8px 6px 11px;white-space:nowrap}
+.pzn b{font-weight:600}.pzn svg{color:var(--muted);flex:none}
+@media (hover:hover){.homeb:hover .pzn{background:color-mix(in srgb,var(--chip) 82%,var(--ink))}}
 .brand h1 .homeb:active .mark{transform:scale(.9)}.brand .mark{transition:transform .18s var(--ease)}
 .welc{position:fixed;inset:0;z-index:900;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 28px)}
 .welc .win{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
@@ -1185,9 +1178,9 @@ window.CubeLabHost = {
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <h1><button type="button" class="homeb" data-home aria-label="Cube Lab. Pick a puzzle"><svg class="mark" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="13" height="13" rx="3" fill="var(--s-U)"/><rect x="16" y="1" width="13" height="13" rx="3" fill="var(--s-L)"/><rect x="1" y="16" width="13" height="13" rx="3" fill="var(--s-F)"/><rect x="16" y="16" width="13" height="13" rx="3" fill="var(--s-U)"/></svg><span>Cube Lab</span></button></h1>
+      <h1><button type="button" class="homeb" data-home aria-haspopup="dialog"><svg class="mark" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="13" height="13" rx="3" fill="var(--s-U)"/><rect x="16" y="1" width="13" height="13" rx="3" fill="var(--s-L)"/><rect x="1" y="16" width="13" height="13" rx="3" fill="var(--s-F)"/><rect x="16" y="16" width="13" height="13" rx="3" fill="var(--s-U)"/></svg><span class="bname">Cube Lab</span><span class="pzn"><b data-pzn></b><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h1>
     </div>
-    <div class="hdr-r"><div class="seg sm pz" role="group" aria-label="Puzzle"><button data-pz="2" aria-pressed="false">2x2</button><button data-pz="3" aria-pressed="false">3x3</button><button data-pz="m" aria-pressed="false">More</button></div><div class="overall" id="overall"></div><a href="#prefs" class="gear" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>
+    <div class="hdr-r"><div class="overall" id="overall"></div><a href="#prefs" class="gear" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>
   </header>
   <nav class="tabs" aria-label="Sections">
     <a href="#learn">Learn</a><a href="#cards">Cards</a><a href="#timer">Drill</a><a href="#solve">Solve</a><a href="#onelook">One-look</a><a href="#stats">Stats</a>
@@ -1355,7 +1348,7 @@ window.CubeLabHost = {
     <div class="setgroup">
       <span class="glabel">Your data</span>
     <details class="sdrop" id="backup"><summary>Backup and restore</summary>
-      <p class="lede" style="font-size:13.5px">Moves all of your progress (2x2, 3x3 and More) to another device or browser.</p>
+      <p class="lede" style="font-size:13.5px">Moves all of your progress (every puzzle) to another device or browser.</p>
       <h3>Send from this device</h3>
       <div class="row"><button class="btn bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
       <div class="bkCodeBox" hidden><span class="bkCode"></span><span class="stats bkCodeNote"></span></div>
@@ -1377,7 +1370,7 @@ window.CubeLabHost = {
       <div id="ctPick" class="pickbox"></div>
       <p class="msg" id="ctMsg" aria-live="polite"></p>
       <h3 style="padding-top:6px">Take your times to csTimer</h3>
-      <p class="lede" style="font-size:13.5px">Saves every session here, 2x2, 3x3 and More, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
+      <p class="lede" style="font-size:13.5px">Saves every session here, for every puzzle, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
       <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
       <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>
     </details>
@@ -1452,9 +1445,9 @@ window.CubeLabHost = {
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <h1><button type="button" class="homeb" data-home aria-label="Cube Lab. Pick a puzzle"><svg class="mark" viewBox="0 0 30 30" aria-hidden="true"><rect x="1.00" y="1.00" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="10.67" y="1.00" width="8.6" height="8.6" rx="2" fill="var(--s-L)"/><rect x="20.34" y="1.00" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="1.00" y="10.67" width="8.6" height="8.6" rx="2" fill="var(--s-F)"/><rect x="10.67" y="10.67" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="20.34" y="10.67" width="8.6" height="8.6" rx="2" fill="var(--s-R)"/><rect x="1.00" y="20.34" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="10.67" y="20.34" width="8.6" height="8.6" rx="2" fill="var(--s-B)"/><rect x="20.34" y="20.34" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/></svg><span>Cube Lab</span></button></h1>
+      <h1><button type="button" class="homeb" data-home aria-haspopup="dialog"><svg class="mark" viewBox="0 0 30 30" aria-hidden="true"><rect x="1.00" y="1.00" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="10.67" y="1.00" width="8.6" height="8.6" rx="2" fill="var(--s-L)"/><rect x="20.34" y="1.00" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="1.00" y="10.67" width="8.6" height="8.6" rx="2" fill="var(--s-F)"/><rect x="10.67" y="10.67" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="20.34" y="10.67" width="8.6" height="8.6" rx="2" fill="var(--s-R)"/><rect x="1.00" y="20.34" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="10.67" y="20.34" width="8.6" height="8.6" rx="2" fill="var(--s-B)"/><rect x="20.34" y="20.34" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/></svg><span class="bname">Cube Lab</span><span class="pzn"><b data-pzn></b><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h1>
     </div>
-    <div class="hdr-r"><div class="seg sm pz" role="group" aria-label="Puzzle"><button data-pz="2" aria-pressed="false">2x2</button><button data-pz="3" aria-pressed="false">3x3</button><button data-pz="m" aria-pressed="false">More</button></div><div class="overall" id="overall"></div><a href="#prefs" class="gear" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>
+    <div class="hdr-r"><div class="overall" id="overall"></div><a href="#prefs" class="gear" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>
   </header>
   <nav class="tabs" aria-label="Sections">
     <a href="#learn">Learn</a><a href="#cards">Cards</a><a href="#timer">Drill</a><a href="#solve">Solve</a><a href="#onelook">One-look</a><a href="#stats">Stats</a>
@@ -1647,7 +1640,7 @@ window.CubeLabHost = {
     <div class="setgroup">
       <span class="glabel">Your data</span>
     <details class="sdrop" id="backup"><summary>Backup and restore</summary>
-      <p class="lede" style="font-size:13.5px">Moves all of your progress (2x2, 3x3 and More) to another device or browser.</p>
+      <p class="lede" style="font-size:13.5px">Moves all of your progress (every puzzle) to another device or browser.</p>
       <h3>Send from this device</h3>
       <div class="row"><button class="btn bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
       <div class="bkCodeBox" hidden><span class="bkCode"></span><span class="stats bkCodeNote"></span></div>
@@ -1669,7 +1662,7 @@ window.CubeLabHost = {
       <div id="ctPick" class="pickbox"></div>
       <p class="msg" id="ctMsg" aria-live="polite"></p>
       <h3 style="padding-top:6px">Take your times to csTimer</h3>
-      <p class="lede" style="font-size:13.5px">Saves every session here, 2x2, 3x3 and More, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
+      <p class="lede" style="font-size:13.5px">Saves every session here, for every puzzle, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
       <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
       <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>
     </details>
@@ -1777,12 +1770,11 @@ window.CubeLabHost = {
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <h1><button type="button" class="homeb" data-home aria-label="Cube Lab. Pick a puzzle"><svg class="mark" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="8.25" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-L)"/><rect x="15.5" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="22.75" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-F)"/><rect x="1" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-F)"/><rect x="8.25" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="15.5" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-B)"/><rect x="22.75" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="1" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="8.25" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-R)"/><rect x="15.5" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="22.75" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-L)"/><rect x="1" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-L)"/><rect x="8.25" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="15.5" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-F)"/><rect x="22.75" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/></svg><span>Cube Lab</span></button></h1>
+      <h1><button type="button" class="homeb" data-home aria-haspopup="dialog"><svg class="mark" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="8.25" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-L)"/><rect x="15.5" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="22.75" y="1" width="6.25" height="6.25" rx="1.4" fill="var(--s-F)"/><rect x="1" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-F)"/><rect x="8.25" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="15.5" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-B)"/><rect x="22.75" y="8.25" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="1" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="8.25" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-R)"/><rect x="15.5" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="22.75" y="15.5" width="6.25" height="6.25" rx="1.4" fill="var(--s-L)"/><rect x="1" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-L)"/><rect x="8.25" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/><rect x="15.5" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-F)"/><rect x="22.75" y="22.75" width="6.25" height="6.25" rx="1.4" fill="var(--s-U)"/></svg><span class="bname">Cube Lab</span><span class="pzn"><b data-pzn></b><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h1>
     </div>
-    <div class="hdr-r"><div class="seg sm pz" role="group" aria-label="Puzzle"><button data-pz="2" aria-pressed="false">2x2</button><button data-pz="3" aria-pressed="false">3x3</button><button data-pz="m" aria-pressed="false">More</button></div><button type="button" class="gear" id="mGear" aria-label="Settings" aria-current="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+    <div class="hdr-r"><button type="button" class="gear" id="mGear" aria-label="Settings" aria-current="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
   </header>
 
-  <div class="chips mevents" id="mEv" role="group" aria-label="Puzzle in More"></div>
   <div class="chips mevents" id="mRel" role="group" aria-label="Relay" hidden></div>
   <nav class="tabs" aria-label="Sections">
     <a href="#learn">Learn</a><a href="#cards">Cards</a><a href="#timer">Drill</a><a href="#solve">Solve</a><a href="#onelook">One-look</a><a href="#stats">Stats</a>
@@ -1904,7 +1896,7 @@ window.CubeLabHost = {
     </div>
     <div class="setgroup">
       <span class="glabel">Blindfolded</span>
-      <div class="srow"><label class="check"><input type="checkbox" id="mBld"> Blindfolded events</label><span class="stats">Adds 3x3 Blind and 4x4 Blind to More, each with its own sessions and stats. Turning it off hides them and keeps your solves.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="mBld"> Blindfolded events</label><span class="stats">Adds 3x3 Blind and 4x4 Blind to the puzzle picker, each with its own sessions and stats. Turning it off hides them and keeps your solves.</span></div>
       <div class="srow" id="mMemoRow"><label class="check"><input type="checkbox" id="mMemo"> Time memo separately</label><span class="stats">Tap once when your blindfold is on and again when you're done. Off, one tap stops the timer.</span></div>
     </div>
     <div class="setgroup">
@@ -1915,7 +1907,7 @@ window.CubeLabHost = {
     <div class="setgroup">
       <span class="glabel">Your data</span>
     <details class="sdrop" id="backup"><summary>Backup and restore</summary>
-      <p class="lede" style="font-size:13.5px">Moves all of your progress (2x2, 3x3 and More) to another device or browser.</p>
+      <p class="lede" style="font-size:13.5px">Moves all of your progress (every puzzle) to another device or browser.</p>
       <h3>Send from this device</h3>
       <div class="row"><button class="btn bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
       <div class="bkCodeBox" hidden><span class="bkCode"></span><span class="stats bkCodeNote"></span></div>
@@ -1937,7 +1929,7 @@ window.CubeLabHost = {
       <div id="ctPick" class="pickbox"></div>
       <p class="msg" id="ctMsg" aria-live="polite"></p>
       <h3 style="padding-top:6px">Take your times to csTimer</h3>
-      <p class="lede" style="font-size:13.5px">Saves every session here, 2x2, 3x3 and More, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
+      <p class="lede" style="font-size:13.5px">Saves every session here, for every puzzle, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
       <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
       <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>
     </details>
@@ -2235,7 +2227,9 @@ const CubeLab = (() => {
   const KEY = 'cube-lab-puzzle';
   let cur = '2'; try { const v = localStorage.getItem(KEY); if (v === '2' || v === '3' || v === 'm') cur = v; } catch (e) {}
   const show = pz => { for (const [k, r] of Object.entries(roots)) r.hidden = k !== pz;
-    document.querySelectorAll('[data-pz]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pz === pz))); document.querySelectorAll('.pz').forEach(g => { g.dataset.on = pz; }); };
+    names(); };
+  // the header says which puzzle you're on; tapping it opens the picker
+  function names(){ for (const [k, r] of Object.entries(roots)){ const n = k === 'm' ? (apps.m ? apps.m.eventName() : '') : k + 'x' + k, b = r.querySelector('[data-home]'); if (!b) continue; r.querySelector('[data-pzn]').textContent = n; r.querySelector('.pzn').hidden = !n; b.setAttribute('aria-label', `Cube Lab${n ? `, ${n}` : ''}. Switch puzzle`); } }
   show(cur);
   const POINTER = new Set(['click', 'pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'input', 'change', 'toggle', 'contextmenu', 'focusin', 'focusout']);
   const FREE = new Set(['visibilitychange', 'pagehide', 'resize']);
@@ -2348,7 +2342,7 @@ const CubeLab = (() => {
   let segFrom = null;
   const pressedIn = seg => seg.querySelector(':scope > button[aria-pressed="true"]');
   document.addEventListener('pointerdown', e => { segFrom = null; const b = e.target.closest && e.target.closest('.seg > button'); if (!b || !animOn()) return;
-    const seg = b.parentElement; if (seg.classList.contains('pz')) return; const old = pressedIn(seg); if (!old || old === b) return;
+    const seg = b.parentElement; const old = pressedIn(seg); if (!old || old === b) return;
     const sr = seg.getBoundingClientRect(), r = old.getBoundingClientRect(); segFrom = {seg, x: r.left - sr.left, y: r.top - sr.top, w: r.width, h: r.height, t: Date.now()}; }, true);
   document.addEventListener('click', e => { const f = segFrom; segFrom = null; if (!f || Date.now() - f.t > 1500) return;
     requestAnimationFrame(() => { const seg = f.seg; if (!seg.isConnected) return; const now = pressedIn(seg); if (!now) return;
@@ -2392,13 +2386,11 @@ const CubeLab = (() => {
     for (const a of dirty){ try { a.save(); a.afterShared(); } catch (e) {} } }
   function switchTo(pz){ if (pz === cur || !apps[pz]) return; try { apps[cur] && apps[cur].leave && apps[cur].leave(); } catch (e) {} syncShared(); const prev = cur; cur = pz; try { localStorage.setItem(KEY, pz); } catch (e) {}
     document.body.classList.remove('focus'); show(pz); applyAnim();
-    // the highlight slides from the old puzzle to the new one, and the page fades in
-    const seg = roots[pz].querySelector('.pz'); if (seg){ seg.style.transition = 'none'; seg.dataset.on = prev; void seg.offsetWidth; seg.style.transition = ''; requestAnimationFrame(() => { seg.dataset.on = pz; }); }
+    // the page fades in
     const r = roots[pz]; r.classList.remove('pzin'); void r.offsetWidth; if (animOn()) r.classList.add('pzin');
     apps[pz].show(); window.scrollTo(0, 0); }
-  document.addEventListener('click', e => { const b = e.target.closest('[data-pz]'); if (b) switchTo(b.dataset.pz); });
   const go = (pz, ev) => { switchTo(pz); if (ev && apps[pz].event) apps[pz].event(ev); }, where = () => cur === 'm' && apps.m ? apps.m.getEvent() : cur;
-  function ready(){ syncShared(); applyAnim(); watch(); const a = apps[cur]; if (a){ a.applyTheme(); a.show(); }
+  function ready(){ syncShared(); applyAnim(); names(); watch(); const a = apps[cur]; if (a){ a.applyTheme(); a.show(); }
     // the puzzles you aren't looking at draw their pages once the phone is idle, so switching to them is quick
     (window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => { for (const [pz, x] of Object.entries(apps)) if (pz !== cur && x.prewarm) try { x.prewarm(); } catch (e) {} }, {timeout: 4000}); }
   // one backup code and one csTimer file cover every puzzle
@@ -2544,7 +2536,7 @@ const CubeLab = (() => {
   window.addEventListener('pointerup', () => { if (eat) eat = Math.min(eat, Date.now() + 150); }, true);
   window.addEventListener('pointercancel', () => { if (eat) eat = Math.min(eat, Date.now() + 150); }, true);
   window.addEventListener('click', e => { if (eat && Date.now() < eat){ e.stopPropagation(); e.preventDefault(); } }, true);
-  return { go, where, animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
+  return { go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
 })();
 
 // ---------- full solves: one timer, stats and sessions for both puzzles; each puzzle hands in what differs ----------
@@ -4420,7 +4412,7 @@ function restoreFrom(obj){ Tabs.take(); const keepStamp = D.stamp; for (const k 
   Object.assign(D, {v:2,status:{},lrn:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},rev:{},daily:null,ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
-  const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'More'})[p]).join(' and ');
+  const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'the other puzzles'})[p]).join(' and ');
   if(!bkArmed){ bkArmed=true; $('#bkRestore').textContent='Tap again to replace'; m.className='msg err'; m.textContent=`This replaces all ${what} progress in this browser.`; return; }
   CubeLab.restoreBackup(parts); bkReset(); $('#bkIn').value=''; encD(); m.className='msg ok'; m.textContent=`Restored your ${what} progress.`; });
 // any diagram button opens the viewer
@@ -7548,7 +7540,7 @@ function restoreFrom(obj){ Tabs.take(); const keepStamp = D.stamp; for (const k 
   Object.assign(D, {v:1,status:{},lrn:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},rev:{},daily:null,rd:{n:0,c:0},ol:{n:0,c:0},prefs:{},recent:[],sessions:[],cur:null}, JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn3').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
-  const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'More'})[p]).join(' and ');
+  const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'the other puzzles'})[p]).join(' and ');
   if(!bkArmed){ bkArmed=true; $('#bkRestore').textContent='Tap again to replace'; m.className='msg err'; m.textContent=`This replaces all ${what} progress in this browser.`; return; }
   CubeLab.restoreBackup(parts); bkReset(); $('#bkIn3').value=''; encD(); m.className='msg ok'; m.textContent=`Restored your ${what} progress.`; });
 // any diagram button opens the viewer
@@ -12584,7 +12576,7 @@ let storeWarned = false;
 const Tabs = makeTabSync({K, D, busy:()=>!idle() || !Lab.idle(), refresh(){ if (started){ open = null; if (view==='prefs') renderSettings(); else render(false); paint(); } }, after:fixData});
 Tabs.start(raw0);
 const save = () => { try { if (Tabs.write()) fixData(); }
-  catch(e){ if (!storeWarned){ storeWarned = true; setTimeout(()=>{ try { Toast.show("This browser's storage is full, so your More solves aren't saving. Back up from Settings, or free up space."); } catch(e2){} }, 300); } } };
+  catch(e){ if (!storeWarned){ storeWarned = true; setTimeout(()=>{ try { Toast.show("This browser's storage is full, so your solves aren't saving. Back up from Settings, or free up space."); } catch(e2){} }, 300); } } };
 const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 function evData(ev){ let e = D.events[ev]; if (!e || !Array.isArray(e.sessions) || !e.sessions.length){ e = D.events[ev] = {sessions:[{id:'s'+Date.now(), name:'Session 1', solves:[]}]}; e.cur = e.sessions[0].id; }
   if (!e.sessions.some(s=>s.id===e.cur)) e.cur = e.sessions[e.sessions.length-1].id; return e; }
@@ -12728,7 +12720,7 @@ let open = null, all = false, delArm = null;
 const penSeg = (x, attr) => `<div class="seg sm" role="group" aria-label="Penalty">${[0,1,2].map(p=>`<button aria-pressed="${x[1]===p}" ${attr}="${p}">${['OK','+2','DNF'][p]}</button>`).join('')}</div>`;
 const relTab = id => id==='rminin' ? 'rmini' : id;
 function renderEvents(){ const r = rel(); $('#mRel').hidden = !r || view==='prefs'; if (r){ $('#mRel').innerHTML = EVENTS.filter(([id])=>id in RELAY && id!=='rminin').map(([id, name])=>`<button class="chip" aria-pressed="${relTab(D.ev)===id}" data-mev="${id==='rmini' && D.prefs.rclock===false ? 'rminin' : id}">${name}</button>`).join(''); }
-  $('#mEv').innerHTML = EVENTS.filter(([id])=>!(id in RELAY) && (D.prefs.blind || !BLIND[id]) && (id!=='clock' || D.ev==='clock' || (D.events.clock && D.events.clock.sessions.some(s=>s.solves.length)))).map(([id, name]) => `<button class="chip" aria-pressed="${D.ev===id}" data-mev="${id}">${name}</button>`).join('') + `<button class="chip" aria-pressed="${r}" data-mev="${r ? D.ev : D.prefs.relay in RELAY ? D.prefs.relay : 'rmini'}">Relays</button>`; renderRel(); }
+  CubeLab.names(); renderRel(); }
 // what a relay is made of, and its options
 function renderRel(){ const b = $('#mRelBox'); b.hidden = !rel(); if (b.hidden) return; const l = relList(), mine = D.ev==='rmine', n = {};
   b.innerHTML = (mine ? `<span class="label">Your relay</span>${l.length ? `<div class="chips">${l.map((p, i)=>`<button class="chip rchip" data-rdel="${i}" aria-label="Remove ${PART[p]}, puzzle ${i+1}">${PART[p]} <span aria-hidden="true">×</span></button>`).join('')}</div>` : ''}
@@ -12877,7 +12869,7 @@ document.addEventListener('keydown', e=>{ if (!keysOn(e)) return;
 document.addEventListener('keyup', e=>{ if (!keysOn(e)) return; if (e.code==='Space'){ e.preventDefault(); release(); } else if (state==='stopped') setS('idle'); });
 const idle = () => state==='idle' || state==='stopped';
 function pickEv(ev){ if (!idle() || !Lab.idle() || ev===D.ev) return false; D.ev = ev; if (rel()) D.prefs.relay = ev; open = null; all = false; pbNote = ''; $('#mShareBox').hidden = true; Lab.reset(); save(); render(false); newScramble(); if (/^#case-/.test(location.hash)) history.replaceState(null, '', '#learn'); if (view!=='prefs') showView(fromHash(), true); return true; }
-for (const id of ['#mEv', '#mRel']) $(id).addEventListener('click', e=>{ const b = e.target.closest('[data-mev]'); if (!b || !pickEv(b.dataset.mev)) return; const c = $(id + ' [aria-pressed="true"]'); if (c) c.scrollIntoView({block:'nearest', inline:'nearest'}); });
+for (const id of ['#mRel']) $(id).addEventListener('click', e=>{ const b = e.target.closest('[data-mev]'); if (!b || !pickEv(b.dataset.mev)) return; const c = $(id + ' [aria-pressed="true"]'); if (c) c.scrollIntoView({block:'nearest', inline:'nearest'}); });
 $('#mNext').addEventListener('click', ()=>{ if (state==='idle') newScramble(); });
 $('#mAuto').addEventListener('click', ()=>{ if (state==='idle' && scr) Lab.autoSolve(D.ev, scr, 'Auto solve', $('#mAuto')); });
 $('#mLast').addEventListener('click', e=>{ const p = e.target.closest('[data-mpen]'); if (p){ setPenAt(cur().solves.length-1, +p.dataset.mpen); return; } const d = e.target.closest('[data-mdel]'); if (d) del(+d.dataset.mdel); });
@@ -12918,10 +12910,10 @@ function fromHash(){ const h = location.hash.slice(1); if (h==='prefs') return '
   return {learn:'learn', cards:'cards', timer:'timer', onelook:'one', solve:'more', more:'more', stats:'stats'}[h] || 'learn'; }
 const paint = () => { if (view==='learn') Lab.renderLearn(); else if (view==='cards') Lab.renderCards(); else if (view==='timer') Lab.renderDrill(); else if (view==='one') Lab.renderOne(); else if (view==='stats') Lab.renderStats(); else if (view==='case') Lab.renderCase(location.hash.slice(6)); };
 function showView(v, stay){ if (!idle() || !Lab.idle()) return; const was = view; view = v; if (v!=='prefs' && location.hash!=='#prefs') backHash = location.hash || '#learn';
-  for (const [k, id] of Object.entries(SEC)) $('#v-' + id).hidden = k!==v; $('#mGear').setAttribute('aria-current', v==='prefs' ? 'page' : 'false'); $('#mEv').hidden = v==='prefs'; $('#mRel').hidden = v==='prefs' || !rel();
+  for (const [k, id] of Object.entries(SEC)) $('#v-' + id).hidden = k!==v; $('#mGear').setAttribute('aria-current', v==='prefs' ? 'page' : 'false'); $('#mRel').hidden = v==='prefs' || !rel();
   document.body.classList.remove('focus'); Wake.set(['more','timer','cards'].includes(v) && D.prefs.wake!==false); Toast.hide();
   const nav = document.querySelector('#appM nav.tabs'); nav.querySelectorAll('a').forEach(x=>{ x.hidden = !Lab.has() && !['#solve','#stats'].includes(x.getAttribute('href')); x.setAttribute('aria-current', x.getAttribute('href')==='#' + TAB[v] ? 'page' : 'false'); }); CubeLab.tabs(nav, true);
-  if (v==='prefs') renderSettings(); else { render(false); const c = $('#mEv [aria-pressed="true"]'); if (c) c.scrollIntoView({block:'nearest', inline:'nearest'}); }
+  if (v==='prefs') renderSettings(); else render(false);
   paint(); if (!stay) window.scrollTo(0, was==='case' && v==='learn' ? Lab.back() : 0); const sec = $('#v-' + SEC[v]); if (!document.body.classList.contains('noanim')){ sec.classList.remove('vin'); void sec.offsetWidth; sec.classList.add('vin'); } }
 const route = () => showView(fromHash());
 const closePrefs = () => { if (location.hash==='#prefs') history.replaceState(null, '', backHash); route(); };
@@ -13478,7 +13470,7 @@ let bkArmed = false; const bkReset = () => { bkArmed = false; $('#bkRestore').te
 $('#bkInM').addEventListener('input', ()=>{ bkReset(); $('#bkMsg').textContent = ''; });
 $('#bkRestore').addEventListener('click', async ()=>{ const m = $('#bkMsg'); m.className = 'msg'; m.textContent = 'Checking...'; const parts = await CubeLab.parseBackup($('#bkInM').value);
   if (!parts){ m.className = 'msg err'; m.textContent = CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
-  const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'More'})[p]).join(' and ');
+  const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'the other puzzles'})[p]).join(' and ');
   if (!bkArmed){ bkArmed = true; $('#bkRestore').textContent = 'Tap again to replace'; m.className = 'msg err'; m.textContent = `This replaces all ${what} progress in this browser.`; return; }
   CubeLab.restoreBackup(parts); bkReset(); $('#bkInM').value = ''; encD(); m.className = 'msg ok'; m.textContent = `Restored your ${what} progress.`; });
 $('#ctExport').addEventListener('click', async ()=>{ const txt = CubeLab.cstFile(), m = $('#ctExpMsg'), d = new Date(), name = `cstimer_cubelab_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.txt`;
@@ -13540,7 +13532,7 @@ const cstSessions = () => { const out = [];
 const days = () => { const set = new Set(Object.keys(D.act||{})); for (const e of Object.values(D.events||{})) for (const s of (e.sessions||[])) for (const x of (s.solves||[])) if (x[2]) set.add(dayKey(x[2]*1000)); return [...set]; };
 let started = false;
 function start(){ if (started) return; started = true; render(false); newScramble(); }
-CubeLab.register('m', {event:id=>{ if (D.ev !== id) pickEv(id); const c = $('#mEv [aria-pressed="true"]'); if (c) c.scrollIntoView({block:'nearest', inline:'nearest'}); }, getEvent:()=>D.ev, exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, importData, cstSessions, days, leave(){ if (state==='running') stop(); cancelInsp(); cancelHold(); Lab.stop(); Lab.closeAll(); Wake.set(false); }, prefs:()=>D.prefs, save,
+CubeLab.register('m', {event:id=>{ if (D.ev !== id) pickEv(id); }, getEvent:()=>D.ev, eventName:()=>rel() ? 'Relays' : EV[D.ev].name, blindOn:()=>!!D.prefs.blind, relay:()=>D.prefs.relay in RELAY ? D.prefs.relay : 'rmini', exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, importData, cstSessions, days, leave(){ if (state==='running') stop(); cancelInsp(); cancelHold(); Lab.stop(); Lab.closeAll(); Wake.set(false); }, prefs:()=>D.prefs, save,
   afterShared(){ applyTheme(); CubeLab.applyAnim(); if (started){ renderEntry(); if (view==='prefs') renderSettings(); else renderSessions(); } }, show(){ start(); route(); if (state==='idle') setS('idle'); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
 })();
 </script>
@@ -13561,25 +13553,27 @@ const Welcome = (() => { const E = MoreEngine, Dr = MoreDraw, OLD = {};
     l.sort((a, b) => (a.k || 0) - (b.k || 0)); const X = l.flatMap(p => p.q.map(q => q[0])), Y = l.flatMap(p => p.q.map(q => q[1])), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), pad = (y1 - y0)*.03;
     return svg([x0 - pad, y0 - pad, x1 - x0 + 2*pad, y1 - y0 + 2*pad].map(f).join(' '), l.map(p => poly(p.q, p.fill, p.k > 0 ? 0 : f(pad))).join('')); }
   const twisty = (P, th, ph) => solid(Dr.whole(P, P.stickers.map(s => P.colors[s.f])), th, ph);
-  const BOX = '-1.85 -2.05 3.7 4.1';
+  const BOX = '-1.85 -2.05 3.7 4.1', EYE = '<circle cx="1.32" cy="1.5" r=".52" fill="var(--ink)" stroke="var(--surface)" stroke-width=".12"/><path d="M1.02 1.5Q1.32 1.24 1.62 1.5Q1.32 1.76 1.02 1.5ZM1.06 1.78 1.58 1.22" fill="none" stroke="var(--bg)" stroke-width=".09" stroke-linecap="round"/>';
   const PIC = {'2':() => svg(BOX, cube(2)), '3':() => svg(BOX, cube(3)), '444':() => svg(BOX, cube(4)), '555':() => svg(BOX, cube(5)), '666':() => svg(BOX, cube(6)), '777':() => svg(BOX, cube(7)),
     '333oh':() => svg(BOX, cube(3) + '<circle cx="1.32" cy="1.5" r=".52" fill="var(--ink)" stroke="var(--surface)" stroke-width=".12"/><text x="1.32" y="1.74" text-anchor="middle" font-size=".7" font-weight="700" font-family="var(--f-body)" fill="var(--bg)">1</text>'),
     pyram:() => twisty(E.pyraminx(), .35, .3), minx:() => twisty(E.megaminx(), .3, .5), skewb:() => twisty(E.skewb(), .785, .6), fto:() => twisty(E.fto(), .25, .42), sq1:() => solid(Dr.sq1Polys(E.sq1Solved()), .6, .55),
     clock:() => Dr.clockNet(E.clockApply('')).replace(/viewBox="[^"]*"/, 'viewBox="-1.75 -1.75 3.5 3.5"').replace(/<text[^]*(?=<\/svg>)/, '').replace(/ class="mnet"| role="img"| aria-label="[^"]*"/g, ''),
+    '333bf':() => svg(BOX, cube(3) + EYE), '444bf':() => svg(BOX, cube(4) + EYE),
     rmini:() => svg('-3.1 -2.05 6.2 4.1', cube(2, .62, -1.75, -.55) + cube(4, .62, 1.75, -.55) + cube(3, .78, 0, .5))};
   const roots = ['app2','app3','appM'].map(i => document.getElementById(i)); let el = null, from = null, first = false;
+  const list = () => CubeLab.blindOn() ? [...LIST, ['333bf','3x3 Blind'], ['444bf','4x4 Blind']] : LIST;
   const pic = id => { try { return OLD[id] || (OLD[id] = PIC[id]()); } catch(e){ return ''; } };
   const flag = () => { try { localStorage.setItem('cube-lab-welcome', '1'); } catch(e){} };
   function open(isFirst){ if (el && !el.hidden) return; first = !!isFirst; from = document.activeElement; if (!el){ el = document.createElement('div'); el.id = 'welcome'; el.className = 'welc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'wTitle'); document.body.appendChild(el);
       el.addEventListener('click', e => { const t = e.target.closest('[data-wp]'); if (t) pick(t.dataset.wp); else if (e.target.closest('[data-wx]')) close(); }); }
     const at = CubeLab.where(), cur = first ? '' : /^r/.test(at) ? 'rmini' : at;
     el.innerHTML = `<div class="win"><div class="wtop"><div class="brand">${roots[0].querySelector('.mark').outerHTML}<span>Cube Lab</span></div>${first ? '' : '<button class="x" data-wx aria-label="Close">×</button>'}</div>
-      <div><h2 id="wTitle" tabindex="-1">Pick your puzzle</h2><p class="wsub">${first ? 'Learn algs, drill cases and time solves. To switch later, tap the Cube Lab logo.' : 'Each puzzle keeps its own progress and times.'}</p></div>
-      <div class="wgrid">${LIST.map(([id, n], i) => `<button type="button" class="wtile" data-wp="${id}" style="--i:${i}"${id === cur ? ' aria-current="true"' : ''}>${pic(id)}<span>${n}</span></button>`).join('')}</div></div>`;
+      <div><h2 id="wTitle" tabindex="-1">Pick your puzzle</h2><p class="wsub">${first ? 'Learn algs, drill cases and time solves. To switch later, tap the logo at the top.' : 'Each puzzle keeps its own progress and times.'}</p></div>
+      <div class="wgrid">${list().map(([id, n], i) => `<button type="button" class="wtile" data-wp="${id}" style="--i:${i}"${id === cur ? ' aria-current="true"' : ''}>${pic(id)}<span>${n}</span></button>`).join('')}</div></div>`;
     el.hidden = false; el.classList.remove('closing'); el.classList.toggle('win1', CubeLab.animOn()); el.scrollTop = 0; roots.forEach(r => { r.inert = true; }); document.body.style.overflow = 'hidden'; el.querySelector('#wTitle').focus({preventScroll:true}); }
   function close(quiet){ if (!el || el.hidden) return; flag(); roots.forEach(r => { r.inert = false; }); document.body.style.overflow = ''; el.hidden = true;
     if (CubeLab.animOn()){ el.classList.add('closing'); setTimeout(() => el.classList.remove('closing'), 170); } if (!quiet && from && from.isConnected && from.offsetParent) from.focus({preventScroll:true}); }
-  function pick(id){ close(true); if (first || /^#(case-|prefs)/.test(location.hash)) location.hash = '#learn'; if (id === '2' || id === '3') CubeLab.go(id); else CubeLab.go('m', id); scrollTo(0, 0); }
+  function pick(id){ close(true); if (first || /^#(case-|prefs)/.test(location.hash)) location.hash = '#learn'; if (id === '2' || id === '3') CubeLab.go(id); else CubeLab.go('m', id === 'rmini' ? CubeLab.relayNow() : id); scrollTo(0, 0); }
   document.addEventListener('click', e => { if (e.target.closest('[data-home]')) open(false); });
   // while it's open, keys are for the picker: Space must not start a timer behind it
   const keys = e => { if (!el || el.hidden) return; e.stopImmediatePropagation(); if (e.type === 'keydown' && e.key === 'Escape' && !first) close(); }; addEventListener('keydown', keys, true); addEventListener('keyup', keys, true);
@@ -13648,7 +13642,7 @@ CubeLab.ready(); if (document.documentElement.dataset.first) Welcome.open(true);
 })();
 // Reset data, at the bottom of every puzzle's Settings: pick what to erase, see what that is, then tap twice. Undo is offered right after.
 (() => {
-  const NAME = {'2': '2x2', '3': '3x3', m: 'More', all: 'Everything'}, listOf = k => k === 'all' ? ['2', '3', 'm'] : [k], nameOf = k => k === 'all' ? 'everything' : NAME[k];
+  const NAME = {'2': '2x2', '3': '3x3', m: 'Other puzzles', all: 'Everything'}, listOf = k => k === 'all' ? ['2', '3', 'm'] : [k], nameOf = k => k === 'all' ? 'everything' : k === 'm' ? 'the other puzzles' : NAME[k];
   const len = o => Object.keys(o || {}).length, sum = (o, f) => Object.values(o || {}).reduce((n, x) => n + f(x), 0);
   function tally(list){ const t = {solves: 0, learned: 0, learning: 0, times: 0, cards: 0, looks: 0, algs: 0, notes: 0, other: 0};
     for (const pz of list){ const d = CubeLab.dataOf(pz), ss = pz === 'm' ? Object.values(d.events || {}).flatMap(e => e.sessions || []) : d.sessions || [];
