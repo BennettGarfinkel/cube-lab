@@ -737,7 +737,8 @@ def main():
             ctx = r.context(); pg = r.page(ctx, site.url)
             body = "(() => { const e = [...document.querySelectorAll('#hBody')].find(x => x.offsetParent || x.getClientRects().length); return e ? e.innerText : ''; })()"
             for pz, n in (('2', 9), ('3', 11)):
-                open_puzzle(pg, pz); pg.goto(site.url + '#learn'); time.sleep(0.5); visible(pg, '[data-help="moves"]').click(); time.sleep(0.4)
+                open_puzzle(pg, pz); pg.goto(site.url + '#learn'); time.sleep(0.5); check(pg.locator('#startCard:visible').count() == 1, f'someone new should see the start card on the {pz}x{pz}')
+                visible(pg, '.gbtn').click(); time.sleep(0.3); check(pg.locator('#hBody .grow:visible').count() == (2 if pz == '2' else 3), 'the Guides menu'); visible(pg, '#hBody [data-help="moves"]').click(); time.sleep(0.4)
                 check('quarter turn' in pg.evaluate(body), f'the letters page should open on the {pz}x{pz}')
                 check(pg.locator('#hBody svg.gpic:visible').count() == n, f'letters page pictures on the {pz}x{pz}'); pg.keyboard.press('Escape'); time.sleep(0.4)
             for m, link, tabs in (('cfop', 'How to do the cross', ['cross']), ('roux', 'How to build the blocks', ['fb', 'sb']), ('zz', 'How to do the EOCross', ['eoc'])):
@@ -745,7 +746,8 @@ def main():
                 pg.goto(site.url + '#timer'); time.sleep(0.5)
                 for t in tabs: visible(pg, f'[data-tp="{t}"]').click(); time.sleep(0.4); check(visible(pg, '#pracGuide').text_content() == link, f'{t} drill should link to its guide')
                 visible(pg, '[data-tp="algs"]').click(); time.sleep(0.3); check(pg.locator('#pracGuide:visible').count() == 0, 'no guide link while drilling algs')
-                pg.goto(site.url + '#learn'); time.sleep(0.6); check(visible(pg, '#learnGuide').text_content() == link, f'{m} Learn link'); visible(pg, '#learnGuide').click(); time.sleep(0.4)
+                pg.goto(site.url + '#learn'); time.sleep(0.6); steps = pg.locator('#startCard .grow:visible'); check(steps.count() == 3 and link in steps.nth(1).text_content() and 'Read' in steps.nth(0).text_content(), f'{m} start card')
+                visible(pg, '#startCard .btn').click(); time.sleep(0.4)
                 check(pg.locator('[data-gex]:visible').count() == 3, f'{m} guide should have 3 examples')
                 for i in range(3):
                     visible(pg, f'[data-gex="{i}"]').click(); time.sleep(0.6); check(pg.locator('#vSteps .why:visible').count() >= 3, f'{m} example {i+1} should say why')
@@ -753,6 +755,20 @@ def main():
                     check(pg.locator('[data-gex]:visible').count() == 3, 'closing an example should go back to the guide')
                 visible(pg, '#hBody [data-help="moves"]').click(); time.sleep(0.3); visible(pg, '#hBody [data-help="step"]').click(); time.sleep(0.3); check(pg.locator('[data-gex]:visible').count() == 3, 'Back to the guide should work')
                 pg.keyboard.press('Escape'); time.sleep(0.4); check(pg.locator('#hBody:visible').count() == 0, 'Escape should close the guide')
+                check('Read' in steps.nth(1).text_content(), f'{m} start card should tick the guide off')
+                pg.goto(site.url + '#timer'); time.sleep(0.4); visible(pg, f'[data-tp="{tabs[0]}"]').click(); time.sleep(0.4); check(pg.locator('#pracGuide:visible').count() == 0, 'the drill link goes away once the guide is read')
+                pg.goto(site.url + '#learn'); time.sleep(0.5)
+                if m == 'roux':
+                    visible(pg, '[data-gknow]').click(); time.sleep(0.3); check(pg.locator('#startCard:visible').count() == 0, 'I know this should hide the card')
+                else:
+                    visible(pg, '#startCard .btn').click(); time.sleep(0.5); got = pg.evaluate("[...document.querySelectorAll('#app3 #groups [data-g]')].find(b => b.getAttribute('aria-pressed') === 'true').dataset.g")
+                    check(got == {'cfop': '2-look', 'zz': 'ZZ F2L'}[m] and pg.locator('#startCard:visible').count() == 0, f'the last step should open its set and finish the card: {got}')
+            pg.reload(); time.sleep(1.2); open_puzzle(pg, '3'); pg.goto(site.url + '#learn'); time.sleep(0.4); check(pg.locator('#startCard:visible').count() == 0, 'the card should stay away after a reload')
+            # someone who already learned a case never sees it
+            c2 = r.context(); p2 = r.page(c2, site.url); open_puzzle(p2, '3')
+            p2.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {'PLL-T': 'learned'}; localStorage.setItem(k, JSON.stringify(d)); }", ST3); p2.reload(); time.sleep(1.2); open_puzzle(p2, '3'); p2.goto(site.url + '#learn'); time.sleep(0.5)
+            check(p2.locator('#startCard:visible').count() == 0, 'no start card once a case is learned'); p2.goto(site.url + '#prefs'); time.sleep(0.4); visible(p2, '[data-gm="zz"]').click(); time.sleep(0.4); p2.goto(site.url + '#learn'); time.sleep(0.5)
+            check(p2.locator('#startCard:visible').count() == 1, 'ZZ is still new to them'); check(not c2.errors, f'page errors: {c2.errors}'); c2.close()
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_drill_catalog():
@@ -2045,7 +2061,7 @@ def main():
                 note = pg.evaluate("[...document.querySelectorAll('#app3 #pasteNote, #app3 #gCNNote')].map(e => e.textContent)")
                 check(len(note) == 2 and all(note) and not any(re.search(bad, x) for x in note), f'{m}: Settings should describe the method in use: {note}')
                 for k in ('learn', 'cards', 'timer', 'solve', 'stats', 'onelook', 'improve'):
-                    pg.evaluate("k => document.querySelector(`#app3 [data-help=\"${k}\"]`).click()", k)
+                    pg.evaluate("k => { const q = `#app3 [data-help=\"${k}\"]`; if (!document.querySelector(q)) document.querySelector('#app3 [data-help=\"guides\"]').click(); document.querySelector(q).click(); }", k)
                     h = pg.evaluate("document.querySelector('#app3 #hBody').innerHTML"); check(len(h) > 300 and '[[' not in h and '||' not in h and '<li></li>' not in h and '<ul></ul>' not in h, f'{m} {k}: help should read cleanly')
                     hits = [re.sub('<[^>]+>', '', x)[:90] for x in re.findall(r'<li>.*?</li>|<h3>.*?</h3>', h) if re.search(bad, x)]
                     check(not hits, f'{m} {k}: help talks about the other method: {hits}'); pg.keyboard.press('Escape'); time.sleep(0.3)

@@ -562,6 +562,20 @@ details.sdrop[open]>*:not(summary){margin-top:10px}
 .hguide h3{font-size:14px}
 .hguide ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--muted)}
 .hguide li b,.hguide p b{color:var(--ink)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.gbtn{border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:999px;height:28px;padding:0 11px;font-size:13px;font-weight:600;flex:none;position:relative}
+.gbtn::after{content:'';position:absolute;inset:-8px -4px}
+.startc{border:1.5px solid var(--accent);border-radius:16px;background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:2px;margin-bottom:12px}
+.startc[hidden]{display:none}
+.startc h3{font-size:15px;margin:0 0 4px}
+.grow{border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit;font-size:14px;padding:11px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
+.startc .grow:first-of-type,.hguide .grow:first-child{border-top:0}
+.grow b{font-weight:600;display:block}
+.grow small{font-size:12.5px;color:var(--muted);display:block;margin-top:1px}
+.grow i{font-style:normal;color:var(--muted);flex:none}
+.grow i.ok{color:var(--good);font-weight:700}
+.startc .row{margin-top:8px;gap:14px;align-items:center}
+.startc .row .linkbtn{align-self:center;margin:0}
 .hguide p{margin:0;font-size:14px;color:var(--muted)}
 .gfigs{display:flex;flex-wrap:wrap;gap:10px 14px;margin:4px 0}
 .gfigs figure{margin:0;width:104px;display:flex;flex-direction:column;gap:2px;align-items:center}
@@ -1099,12 +1113,12 @@ window.CubeLabHost = {
 
   <section class="view" id="v-learn">
     <div class="panel first">
-      <div class="row" style="justify-content:space-between"><div class="ttl"><h2>Your progress</h2><button class="qbtn" data-help="learn" aria-label="How this tab works">?</button></div><span class="stats" id="progtxt"></span></div>
+      <div class="row" style="justify-content:space-between"><div class="ttl"><h2>Your progress</h2><button class="qbtn" data-help="learn" aria-label="How this tab works">?</button><button class="gbtn" data-help="guides">Guides</button></div><span class="stats" id="progtxt"></span></div>
+      <div class="startc" id="startCard" role="group" aria-label="Start here" hidden></div>
       <div class="groups" id="groups"></div>
       <div class="prog" id="prog"></div>
       <div class="nextup" id="nextUp" hidden></div>
       <div class="row bkRem" hidden><span class="stats" aria-live="polite"></span><button class="linkbtn bkNow">Save backup file</button><button class="linkbtn bkLater">Not now</button></div>
-      <div class="row" style="flex-wrap:wrap;gap:6px 16px;margin-top:4px"><button class="linkbtn" data-help="improve">How to get faster</button><button class="linkbtn" data-help="moves">What the letters mean</button></div>
     </div>
     <div class="row" style="justify-content:space-between"><div class="seg" id="learnGroup" role="group" aria-label="Algorithm set"></div></div>
     <div class="chips" id="learnFilter" role="group" aria-label="Show orientation set"></div>
@@ -1367,12 +1381,12 @@ window.CubeLabHost = {
 
   <section class="view" id="v-learn">
     <div class="panel first">
-      <div class="row" style="justify-content:space-between"><div class="ttl"><h2>Your progress</h2><button class="qbtn" data-help="learn" aria-label="How this tab works">?</button></div><span class="stats" id="progtxt"></span></div>
+      <div class="row" style="justify-content:space-between"><div class="ttl"><h2>Your progress</h2><button class="qbtn" data-help="learn" aria-label="How this tab works">?</button><button class="gbtn" data-help="guides">Guides</button></div><span class="stats" id="progtxt"></span></div>
+      <div class="startc" id="startCard" role="group" aria-label="Start here" hidden></div>
       <div class="groups" id="groups"></div>
       <div class="prog" id="prog"></div>
       <div class="nextup" id="nextUp" hidden></div>
       <div class="row bkRem" hidden><span class="stats" aria-live="polite"></span><button class="linkbtn bkNow">Save backup file</button><button class="linkbtn bkLater">Not now</button></div>
-      <div class="row" style="flex-wrap:wrap;gap:6px 16px;margin-top:4px"><button class="linkbtn" data-help="step" id="learnGuide"></button><button class="linkbtn" data-help="improve">How to get faster</button><button class="linkbtn" data-help="moves">What the letters mean</button></div>
     </div>
     <div class="row" style="justify-content:space-between"><div class="seg" id="learnGroup" role="group" aria-label="Algorithm set"></div></div>
     <div class="chips" id="learnFilter" role="group" aria-label="Show one set"></div>
@@ -2143,7 +2157,7 @@ const CubeLab = (() => {
   function watch(){ for (const r of Object.values(roots)){ r.querySelectorAll(SWAPS).forEach(e => swapObs.observe(e, {childList:true, attributes:true, attributeFilter:['hidden']})); r.querySelectorAll('.timer').forEach(t => timerObs.observe(t, {attributes:true, attributeFilter:['class'], attributeOldValue:true})); const sl = r.querySelector('#sLast'); if (sl) lastObs.observe(sl, {childList:true, subtree:true, characterData:true}); } }
 
   // practice settings are shared: the most recently changed value wins and is copied to the other puzzle
-  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim', 'multi', 'parts', 'hints', 'hideT', 'entry', 'scHide'];
+  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim', 'multi', 'parts', 'hints', 'hideT', 'entry', 'scHide', 'gLetters'];
   function syncShared(){ const list = Object.entries(apps); if (list.length < 2) return; const dirty = new Set();
     for (const k of SHARED){ let best = null;
       for (const [pz, a] of list){ const p = a.prefs(), t = (p.sharedT || {})[k] || 0; if (!best || t > best.t || (t === best.t && pz === cur)) best = {t, v:p[k], pz}; }
@@ -2526,6 +2540,10 @@ function moveSVG(n, m){ const c30 = Math.cos(Math.PI/6), sc = 30, P = (x,y,z) =>
     r:[[h/2,-.75,1],[h/2,.75,1]], x:[[0,-.75,1],[0,.75,1]], y:[[.75,0,1],[-.75,0,1]], z:[[-.75,1,0],[.75,1,0]]}[m];
   const [x1,y1] = P(...A[0]), [x2,y2] = P(...A[1]), L = Math.hypot(x2-x1, y2-y1), ux = (x2-x1)/L, uy = (y2-y1)/L, pt = (d, k) => `${(x2-ux*d-uy*k).toFixed(1)},${(y2-uy*d+ux*k).toFixed(1)}`;
   return `<svg viewBox="4 0 112 124" class="gpic" aria-hidden="true">${g}<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${(x2-ux*8).toFixed(1)}" y2="${(y2-uy*8).toFixed(1)}" stroke="var(--s-edge)" stroke-width="4.5" stroke-linecap="round"/><polygon points="${pt(-1,0)} ${pt(12,8)} ${pt(12,-8)}" fill="var(--s-edge)"/></svg>`; }
+// the start card for someone new to a puzzle or method, and the Guides menu. A step or guide: {t, sub, done, attr} (attr: what tapping it does)
+const guideRow = (g, n) => `<button class="grow" ${g.attr}><span><b>${n ? n+'. ' : ''}${g.t}</b>${g.sub ? `<small>${g.sub}</small>` : ''}</span><i class="${g.done ? 'ok' : ''}" aria-hidden="true">${g.done ? '✓' : '›'}</i>${g.done ? '<span class="sr">Read</span>' : ''}</button>`;
+const startHTML = (title, steps) => { const next = steps.find(x=>!x.done) || steps[steps.length-1];
+  return `<h3>${title}</h3>${steps.map((x, i)=>guideRow(x, i+1)).join('')}<div class="row"><button class="btn sm" ${next.attr}>${steps.some(x=>x.done) ? 'Continue' : 'Start here'}</button><button class="linkbtn" data-gknow>I know this</button></div>`; };
 function movesHTML(n){ const fig = (m, t) => `<figure>${moveSVG(n, m)}<figcaption><b>${m}</b> ${t}</figcaption></figure>`;
   return `<section><h3>One letter, one side</h3><p>Each letter turns one side a quarter turn clockwise, as if you were looking straight at that side. The yellow part is what moves.</p>
       <div class="gfigs six">${fig('R','right')}${fig('L','left')}${fig('U','top (up)')}${fig('D','bottom (down)')}${fig('F','front')}${fig('B','back')}</div></section>
@@ -3822,7 +3840,7 @@ function touchDay(){ const k=dayKeyOf(Date.now()); D.act[k]=(D.act[k]||0)+1; con
 function actDays(){ const set=new Set(Object.keys(D.act||{})); for(const ss of (D.sessions||[])) for(const x of (ss.solves||[])) if(x[2]) set.add(dayKeyOf(x[2]*1000)); return [...set]; }
 // progress
 let learnGroup=GROUPS.includes(D.prefs.learnGroup)?D.prefs.learnGroup:'CLL', learnFilter=D.prefs.learnFilter||'All';
-function renderProgress(){
+function renderProgress(){ renderStart();
   const learned = CASES.filter(c=>isOn(status(c.id))).length;
   { const prev = +($('#overall b')||{}).textContent; $('#overall').innerHTML = `<b>${learned}</b> / ${CASES.length} learned`; if (prev && learned > prev){ const b = $('#overall b'); requestAnimationFrame(()=>{ b.classList.add('bump'); setTimeout(()=>b.classList.remove('bump'), 320); }); } }
   const sk = CubeLab.streak(); $('#progtxt').textContent = (sk.n ? `${sk.n}-day streak · ` : '') + `${CASES.filter(c=>status(c.id)==='learning').length} learning`; $('#progtxt').title = sk.n ? (sk.today ? 'Days in a row with practice on either puzzle.' : 'Practice today to keep your streak going.') : '';
@@ -5157,7 +5175,14 @@ $('#gHideT').addEventListener('change', ()=>{ D.prefs.hideT=$('#gHideT').checked
 $('#gEntry').addEventListener('click', e=>{ const b=e.target.closest('[data-en]'); if(!b) return; D.prefs.entry=b.dataset.en; shareSet('entry'); renderSettings(); tEntryShow(); });
 $('#setDone').addEventListener('click', ()=>{ location.hash = '#' + (lastTab || 'learn'); });
 // ---------- per-tab help ----------
+// ---- guides: the card for new cubers on Learn, and the Guides menu ----
+const guideList = () => [{t:'What the letters mean', sub:"R, U', F2 and the rest", done:!!D.prefs.gLetters, attr:'data-help="moves"'}, {t:'How to get faster', sub:'A practice plan and tips', attr:'data-help="improve"'}];
+// the card shows until you finish it, tap I know this, learn a case or time 10 solves
+function startOn2(){ return !D.prefs.gStart && !CASES.some(c=>isOn(status(c.id))) && (D.sessions||[]).reduce((n, s)=>n+s.solves.length, 0) < 10; }
+function renderStart(){ const el = $('#startCard'), on = startOn2(); el.hidden = !on; if (on) el.innerHTML = startHTML('New to 2x2?', [guideList()[0], {t:'Learn Ortega', sub:'12 algs, the quickest way to start', attr:'data-gfirst="Ortega"'}]); }
+const START_KEY = () => 'gStart', readGuide = k => { if (k==='moves' && !D.prefs.gLetters){ D.prefs.gLetters = true; shareSet('gLetters'); } renderStart(); };
 const HELP = {
+  guides:{t:'Guides', html:()=>`<div>${guideList().map(g=>guideRow(g)).join('')}</div>`},
   moves:{t:'What the letters mean', html:()=>movesHTML(2)},
   learn:{t:'Learn', s:[
     ['Track your progress',['Tap a group at the top to switch to it.','Tap a case\'s status to cycle <b>New → Learning → Learned → Mastered</b>.','Tap any diagram to watch the alg on a 3D cube.']],
@@ -5207,8 +5232,9 @@ const HELP = {
 };
 const Help = (() => { const sh = $('#helpSheet');
   let cur = '';
-  function open(k){ const h = HELP[k]; if (!h) return; $('#hTitle').textContent = h.t; cur = k; sh.querySelector('.inner').scrollTop = 0;
+  function open(k){ const h = HELP[k]; if (!h) return; const from = !sh.hidden && cur==='guides' && k!=='guides' ? cur : ''; readGuide(k); $('#hTitle').textContent = h.t; cur = k; sh.querySelector('.inner').scrollTop = 0;
     $('#hBody').innerHTML = h.html ? h.html() : h.s.map(([t, items])=>`<section><h3>${t}</h3><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul></section>`).join('');
+    if (from) $('#hBody').insertAdjacentHTML('beforeend', '<button class="linkbtn" data-help="guides" style="align-self:flex-start">All guides</button>');
     sh.hidden = false; sh.classList.remove('closing'); document.body.style.overflow = 'hidden'; $('#hClose').focus(); }
   function close(){ CubeLab.sheetOut(sh); document.body.style.overflow = ''; }
   document.addEventListener('click', e=>{ const b = e.target.closest('[data-help]'); if (b) open(b.dataset.help); });
@@ -5217,6 +5243,9 @@ const Help = (() => { const sh = $('#helpSheet');
   // while the guide is open, keys go to it, not the timers
   window.addEventListener('keydown', e=>{ if (sh.hidden) return; if (e.key==='Escape') close(); if (!e.target.closest('#helpSheet') || e.key==='Escape' || e.code==='Space'){ e.stopImmediatePropagation(); if (e.code==='Space') e.preventDefault(); } }, true);
   return { open, close }; })();
+$('#startCard').addEventListener('click', e=>{ const f = e.target.closest('[data-gfirst]'), k = e.target.closest('[data-gknow]'); if (!f && !k) return; const key = START_KEY(); D.prefs[key] = true; save(); renderStart();
+  if (f){ const b = $(`#groups [data-g="${f.dataset.gfirst}"]`); if (b) b.click(); $('#nextUp').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  Toast.show('Find these anytime under Guides.', ()=>{ delete D.prefs[key]; save(); renderStart(); }); });
 const NAV=$('nav.tabs'); const navFade=()=>NAV.classList.toggle('more', NAV.scrollLeft+NAV.clientWidth < NAV.scrollWidth-4);
 NAV.addEventListener('scroll', navFade, {passive:true}); window.addEventListener('resize', navFade);
 function refreshAll(){ AlgParts.fresh(); apply2();
@@ -6954,7 +6983,7 @@ const dayKeyOf = t => { const d=new Date(t); return d.getFullYear()+'-'+String(d
 function touchDay(){ const k=dayKeyOf(Date.now()); D.act[k]=(D.act[k]||0)+1; const ks=Object.keys(D.act); if(ks.length>400) for(const x of ks.sort().slice(0, ks.length-400)) delete D.act[x]; }
 function actDays(){ const set=new Set(Object.keys(D.act||{})); for(const ss of (D.sessions||[])) for(const x of (ss.solves||[])) if(x[2]) set.add(dayKeyOf(x[2]*1000)); return [...set]; }
 let learnGroup = GROUPS.includes(D.prefs[mKey('learnGroup')]) ? D.prefs[mKey('learnGroup')] : GROUPS[0], learnFilter = D.prefs.learnFilter||'All';
-function renderProgress(){
+function renderProgress(){ renderStart();
   const learned = CASES.filter(c=>isOn(status(c.id))).length;
   { const prev = +($('#overall b')||{}).textContent; $('#overall').innerHTML = `<b>${learned}</b> / ${CASES.length} learned`; if (prev && learned > prev){ const b = $('#overall b'); requestAnimationFrame(()=>{ b.classList.add('bump'); setTimeout(()=>b.classList.remove('bump'), 320); }); } }
   const sk = CubeLab.streak(); $('#progtxt').textContent = (sk.n ? `${sk.n}-day streak · ` : '') + `${CASES.filter(c=>status(c.id)==='learning').length} learning`; $('#progtxt').title = sk.n ? (sk.today ? 'Days in a row with practice on either puzzle.' : 'Practice today to keep your streak going.') : '';
@@ -7236,7 +7265,7 @@ function zbGrid(set){ const cs = CASES.filter(c=>c.set===set), subs = [...new Se
     return `<div class="zbsub"><div class="zbhead">${topSVG(g[0], g[0].state, {mode:'coll'})}<div><h3>${esc(SET_SHORT[set]||set)} · group ${i+1}</h3><p>${esc(g[0].name)} to ${esc(g[g.length-1].name)} · ${a}/${g.length} learned${b?` · ${b} learning`:''}</p></div></div>
       <div class="grid">${g.map(caseCard).join('')}</div></div>`; }).join(''); }
 $('#learnSets').addEventListener('toggle', spotToggle(D, ()=>save()), true);
-function renderLearn(){ $('#learnGuide').textContent = stepLink();
+function renderLearn(){
   $('#learnGroup').innerHTML = GROUPS.map(g=>`<button aria-pressed="${g===learnGroup}" data-g="${g}">${gLab(g)}</button>`).join('');
   const sets = GSETS[learnGroup];
   const zb = isBig(learnGroup);
@@ -7750,7 +7779,7 @@ const PC = makePracCat({$, D, save, esc, fmt:fmtA, key:()=>pracKey(), toast:t=>T
 function renderPrac(){ const kinds = isZZ() ? [['algs','Algs'],['eoc','EOCross'],['zf2l','F2L']] : isRoux() ? [['algs','Algs'],['fb','FB'],['sb','SB'], ...(eolrOn() ? [['eolr','EOLR'],['eolrb','EOLRb']] : [])] : [['algs','Algs'],['cross','Cross'],['f2l','F2L']];
   $('#tPrac').hidden = kinds.length < 2; $('#tPrac').innerHTML = kinds.map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join('');
   const on = tPrac!=='algs'; $('#tKind').hidden = on; $('#tSettings').hidden = on; $('#tGroups').hidden = on; $('#tRecent').hidden = on; $('#csPanel').hidden = on; $('#tFocusRow').hidden = on || !tFocus;
-  $('#pracGuide').hidden = !['cross','fb','sb','eoc'].includes(tPrac); $('#pracGuide').textContent = stepLink();
+  $('#pracGuide').hidden = !['cross','fb','sb','eoc'].includes(tPrac) || !!D.prefs['gStep_'+method()] || Object.keys(D.prac).reduce((n, k)=>n + (k.startsWith(tPrac) ? D.prac[k].length : 0), 0) >= 3; $('#pracGuide').textContent = stepLink();
   $('#pracCat').hidden = !on; if (on){ PC.reset(); PC.render(); }
   $('#pracOpts').hidden = !on; $('#crKind').hidden = tPrac!=='cross'; $('#crLevel').hidden = tPrac!=='cross' || crE()==='x'; $('#pracOptLabel').hidden = (tPrac!=='cross' || crE()==='x') && !isL(tPrac);
   if (tPrac==='cross') $('#crKind').innerHTML = [['','Cross'],['x','X-cross']].map(([v,l])=>`<button aria-pressed="${(D.prefs.crX ? 'x' : '')===v}" data-ck="${v}">${l}</button>`).join(''); $('#lseEO').hidden = !isL(tPrac);
@@ -8825,7 +8854,7 @@ for (const [k, p] of ZZ_X) $(k).addEventListener('change', ()=>{ D.prefs[p] = $(
 $('#gWV').addEventListener('change', ()=>{ D.prefs.wv=$('#gWV').checked; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 $('#setDone').addEventListener('click', ()=>{ location.hash = '#' + (lastTab || 'learn'); });
 // [[words for CFOP||words for Roux||words for ZZ]]: help shows the part for the method in use (ZZ gets the CFOP words when it has none of its own); a line or section left empty is dropped
-// ---- guides to the first step of each method (Learn and the Cross, FB, SB and EOCross drills) ----
+// ---- guides to the first step of each method (in Guides on Learn, and on the Cross, FB, SB and EOCross drills until you've read it) ----
 // Example solves are short and written the way a person would do them, not the shortest way: [what, moves, why].
 // Hold: yellow on top, green in front. Every step here is checked in tests/check_guides.js.
 const GUIDE_EX = {
@@ -8924,7 +8953,19 @@ const stepGuide = () => ({...GUIDES[method()], ex:GUIDE_EX[method()]});
 const stepHTML = g => `<p>${g.intro}</p>` + g.s.map(([t, items, figs])=>`<section>${t ? `<h3>${t}</h3>` : ''}${items ? `<ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul>` : ''}${figs ? `<div class="gfigs">${figs.map(f=>gFig(...f)).join('')}</div>` : ''}</section>`).join('')
   + `<section><h3>Watch some examples</h3><p>Scramble with yellow on top and green in front if you want to follow along. Each step says why.</p>${g.ex.map((x, i)=>`<div class="gex"><b>${i+1}. ${x.name}</b><code>${esc(x.scr)}</code><button class="btn alt sm" data-gex="${i}">Watch it</button></div>`).join('')}</section>
   <button class="linkbtn" data-help="moves" style="align-self:flex-start">What the letters mean</button>`;
+// ---- guides: the card for new cubers on Learn, and the Guides menu. Each method keeps its own ----
+const guideList = () => [{t:stepLink(), sub:'Pictures and 3 examples', done:!!D.prefs['gStep_'+method()], attr:'data-help="step"'}, {t:'What the letters mean', sub:"R, U', M and the rest", done:!!D.prefs.gLetters, attr:'data-help="moves"'}, {t:'How to get faster', sub:'A practice plan and tips', attr:'data-help="improve"'}];
+const FIRST_G = {cfop:['2-look','Learn 2-look','Short algs for the whole last layer'], roux:['CMLL','Learn CMLL','42 algs for the top corners'], zz:['ZZ F2L','Learn ZZ F2L','Start with the 12 where both pieces are on top']};
+// the card shows until you finish it, tap I know this, learn one of the method's own cases or time 10 solves with it.
+// ZZ's COLL and EPLL also count for CFOP, and OCLL is linked to the 2x2, so those alone don't mean you know the method
+function startOn3(){ const m = method(); if (D.prefs[START_KEY()]) return false; const own = {cfop:c=>['PLL','OLL','F2L','2-look'].includes(c.g) && !LINK2[canon(c)], roux:c=>ROUX_G.includes(c.g), zz:c=>c.g==='ZZ F2L' || isLS(c.g)}[m], code = {cfop:undefined, roux:'r', zz:'z'}[m];
+  if (ALL_CASES.some(c=>own(c) && isOn(status(c.id)))) return false; let n = 0; for (const s of D.sessions||[]) for (const x of s.solves) if (x[6]===code && ++n >= 10) return false; return true; }
+function renderStart(){ const el = $('#startCard'), on = startOn3(); el.hidden = !on; if (!on) return; const [step, letters] = guideList(), [g, t, sub] = FIRST_G[method()];
+  el.innerHTML = startHTML(`New to ${{cfop:'CFOP', roux:'Roux', zz:'ZZ'}[method()]}?`, [letters, step, {t, sub, attr:`data-gfirst="${g}"`}]); }
+function START_KEY(){ return 'gStart_'+method(); }
+const readGuide = k => { if (k==='moves' && !D.prefs.gLetters){ D.prefs.gLetters = true; shareSet('gLetters'); } if (k==='step' && !D.prefs['gStep_'+method()]){ D.prefs['gStep_'+method()] = true; save(); } renderStart(); };
 const HELP = {
+  guides:{t:'Guides', html:()=>`<div>${guideList().map(g=>guideRow(g)).join('')}</div>`},
   moves:{t:'What the letters mean', html:()=>movesHTML(3)},
   step:{t:stepLink, html:()=>stepHTML(stepGuide())},
   learn:{t:'Learn', s:[
@@ -8978,9 +9019,10 @@ const HELP = {
 };
 const Help = (() => { const sh = $('#helpSheet'); let cur = '';
   function open(k){ const h = HELP[k]; if (!h) return; const by = t => t.replace(/\[\[([^]*?)\]\]/g, (_, b)=>{ const [c, r, z] = b.split('||'); return isRoux() ? r : isZZ() && z!==undefined ? z : c; });
-    const from = !sh.hidden && k==='moves' && cur!=='moves' ? cur : ''; cur = k; sh.querySelector('.inner').scrollTop = 0;
+    const from = !sh.hidden && ((k==='moves' && cur==='step') || (cur==='guides' && k!=='guides')) ? cur : ''; readGuide(k); cur = k; sh.querySelector('.inner').scrollTop = 0;
     $('#hTitle3').textContent = typeof h.t==='function' ? h.t() : h.t;
-    $('#hBody').innerHTML = h.html ? h.html() + (from ? `<button class="linkbtn" data-help="${from}" style="align-self:flex-start">Back to the guide</button>` : '') : h.s.map(([t, items])=>[by(t), items.map(by).filter(Boolean)]).filter(([, items])=>items.length).map(([t, items])=>`<section><h3>${t}</h3><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul></section>`).join('');
+    $('#hBody').innerHTML = h.html ? h.html() : h.s.map(([t, items])=>[by(t), items.map(by).filter(Boolean)]).filter(([, items])=>items.length).map(([t, items])=>`<section><h3>${t}</h3><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul></section>`).join('');
+    if (from) $('#hBody').insertAdjacentHTML('beforeend', `<button class="linkbtn" data-help="${from}" style="align-self:flex-start">${from==='guides' ? 'All guides' : 'Back to the guide'}</button>`);
     sh.hidden = false; sh.classList.remove('closing'); document.body.style.overflow = 'hidden'; $('#hClose').focus(); }
   function close(){ CubeLab.sheetOut(sh); document.body.style.overflow = ''; }
   document.addEventListener('click', e=>{ const b = e.target.closest('[data-help]'); if (b) open(b.dataset.help); });
@@ -8991,6 +9033,9 @@ const Help = (() => { const sh = $('#helpSheet'); let cur = '';
   sh.addEventListener('click', e=>{ if (e.target===sh) close(); });
   window.addEventListener('keydown', e=>{ if (sh.hidden) return; if (e.key==='Escape') close(); if (!e.target.closest('#helpSheet') || e.key==='Escape' || e.code==='Space'){ e.stopImmediatePropagation(); if (e.code==='Space') e.preventDefault(); } }, true);
   return { open, close }; })();
+$('#startCard').addEventListener('click', e=>{ const f = e.target.closest('[data-gfirst]'), k = e.target.closest('[data-gknow]'); if (!f && !k) return; const key = START_KEY(); D.prefs[key] = true; save(); renderStart();
+  if (f){ const b = $(`#groups [data-g="${f.dataset.gfirst}"]`); if (b) b.click(); $('#nextUp').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  Toast.show('Find these anytime under Guides.', ()=>{ delete D.prefs[key]; save(); renderStart(); }); });
 const NAV=$('nav.tabs'); const navFade=()=>NAV.classList.toggle('more', NAV.scrollLeft+NAV.clientWidth < NAV.scrollWidth-4);
 NAV.addEventListener('scroll', navFade, {passive:true}); window.addEventListener('resize', navFade);
 function refreshAll(){AlgParts.fresh(); 
