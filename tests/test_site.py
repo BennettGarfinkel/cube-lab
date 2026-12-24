@@ -844,6 +844,49 @@ def main():
             t = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_turns.js')], capture_output=True, text=True, check=True).stdout.strip().split('\n')[-1]); check(t['n'] > 25 and not t['bad'], f'3D turns that do not line up: {t}')
             most = {'444': 190, '555': 270, '666': 520, '777': 780, 'pyram': 18, 'skewb': 22, 'sq1': 30, 'minx': 200, 'fto': 60}; check(all(out['moves'][k] <= v for k, v in most.items()), f"More auto solves got long: {out['moves']}")
 
+        def t_relays():
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate; go = lambda h: (J("h => { location.hash = h; }", h), time.sleep(0.35))
+            go('#learn'); visible(pg, '#mEv [data-mev="rmini"]').click(); time.sleep(0.5)
+            ready = lambda n: pg.wait_for_function("n => document.querySelectorAll('#mScr .rrow').length === n && !document.querySelector('#mScr .loading')", arg=n, timeout=30000)
+            names = lambda: J("[...document.querySelectorAll('#mScr .rrow b')].map(b => b.textContent)")
+            data = lambda: J("JSON.parse(localStorage.getItem('cube-lab-more-v1'))")
+            ready(10); check(names() == ['2x2', '3x3', '4x4', '5x5', '3x3 OH', 'Pyraminx', 'Megaminx', 'Skewb', 'Square-1', 'Clock'], f'Mini Guildford: {names()}')
+            check(J("[...document.querySelectorAll('#appM nav.tabs a')].filter(a => !a.hidden).map(a => a.textContent)") == ['Solve', 'Stats'], 'relays have Solve and Stats')
+            check(J("[...document.querySelectorAll('#mScr .rrow .rs')].every(x => x.textContent.trim().length > 8)"), 'every puzzle has a scramble')
+            # each puzzle draws
+            visible(pg, '#mPrevWrap summary').click(); time.sleep(0.2)
+            for i in range(10):
+                visible(pg, f'#mRelPrev [data-rp="{i}"]').click(); check(J("!!document.querySelector('#mPrev svg path, #mPrev svg circle, #mPrev svg polygon')"), f'relay picture {i}')
+            # without Clock it's a separate relay
+            visible(pg, '#mRelClock').click(); ready(9); check('Clock' not in names() and data()['ev'] == 'rminin', 'Clock comes out'); visible(pg, '#mRelClock').click(); ready(10)
+            # one time, then splits
+            visible(pg, '#mRel [data-mev="r24"]').click(); ready(3); box = '#mBox'
+            hold = lambda: (pg.keyboard.down('Space'), time.sleep(0.4), pg.keyboard.up('Space'))
+            hold(); time.sleep(0.3); pg.keyboard.press('Space'); time.sleep(0.5); s = data()['events']['r24']['sessions'][0]['solves']; check(len(s) == 1 and len(s[0]) == 4, f'one tap, one time: {s}')
+            ready(3); visible(pg, '#mRelSplit').click(); hold(); time.sleep(0.7); check('2x2, 1 of 3' in pg.locator('#mHint').inner_text(), 'the timer says which puzzle')
+            pg.keyboard.press('Space'); pg.keyboard.press('Space'); check('3x3, 2 of 3. 2x2 took' in pg.locator('#mHint').inner_text(), 'a double tap counts once: ' + pg.locator('#mHint').inner_text())
+            time.sleep(0.7); pg.keyboard.press('Space'); time.sleep(0.7); pg.keyboard.press('Space'); time.sleep(0.5); s = data()['events']['r24']['sessions'][0]['solves']
+            check(len(s) == 2 and len(s[1][4]) == 3 and s[1][4][2] == s[1][0], f'splits: {s[-1][0]} {s[-1][4:]}'); check('4x4' in pg.locator('#mBlind').text_content(), 'average splits show')
+            check('2x2' in pg.locator('#mLast').inner_text(), 'splits on the last solve')
+            old = s[1][3]; visible(pg, '#mList [data-mopen="1"]').click(); visible(pg, '#mList [data-mredo="1"]').click(); time.sleep(0.4); check(J("document.querySelector('#mScr .rs').textContent.trim()") in old, 'do it again brings the same scrambles back')
+            go('#stats'); check('2x2 to 4x4' in pg.locator('#lsTrendNote').inner_text(), 'relay stats'); go('#solve')
+            # build your own: changing a timed relay starts a new session, so times never mix
+            visible(pg, '#mRel [data-mev="rmine"]').click(); time.sleep(0.3); check('two or more' in pg.locator('#mScr').inner_text(), 'an empty relay asks for puzzles'); pg.keyboard.press('Space'); check(J("!document.body.classList.contains('focus')"), "can't time nothing")
+            for k in ['333', '333', 'fto']: visible(pg, f'#mRelBox [data-radd="{k}"]').click(); time.sleep(0.1)
+            ready(3); check(names() == ['3x3 (1)', '3x3 (2)', 'FTO'], f'own relay: {names()}')
+            hold(); time.sleep(0.6)
+            for _ in range(3): pg.keyboard.press('Space'); time.sleep(0.6)
+            e = data()['events']['rmine']; check(len(e['sessions'][0]['solves']) == 1 and len(e['sessions'][0]['solves'][0]) == 5, 'own relay timed with splits')
+            ready(3); visible(pg, '#mRelBox [data-rdel="2"]').click(); ready(2); e = data()['events']['rmine']; check([x.get('rl') for x in e['sessions']] == [['333', '333', 'fto'], ['333', '333']] and e['cur'] == e['sessions'][1]['id'], f"new session for a new relay: {[x.get('rl') for x in e['sessions']]}")
+            check('–' in pg.locator('#mStats').inner_text(), 'no best from the other relay'); visible(pg, '#mRelBox [data-radd="fto"]').click(); ready(3); check(len(data()['events']['rmine']['sessions']) == 2, 'an empty session just changes')
+            # survives a reload, a damaged save, a backup and a csTimer round trip
+            pg.reload(); time.sleep(1); check(data()['ev'] == 'rmine' and pg.locator('#mRelBox [data-rdel]').count() == 3, 'your relay is still there')
+            n = J("""async () => { const c = await CubeLab.backupCode(), p = await CubeLab.parseBackup(c); return [p.m.events.r24.sessions[0].solves[1][4].length, p.m.events.rmine.sessions[0].rl.length]; }"""); check(n == [3, 3], f'backup keeps splits and puzzles {n}')
+            c = J("() => { const o = JSON.parse(CubeLab.cstFile()); return Object.keys(o).filter(k => /^session\\d+$/.test(k)).map(k => typeof o[k] === 'string' ? JSON.parse(o[k]) : o[k]).filter(l => l.some(x => x[0].length === 4)).length; }"); check(c >= 1, 'csTimer export has the splits')
+            J("() => { const k = 'cube-lab-more-v1', d = JSON.parse(localStorage.getItem(k)); d.events.rmine.sessions[0].rl = ['333', '<img>', 4, 'constructor']; d.events.r24.sessions[0].solves[1][4] = [9, 3, 'x']; localStorage.setItem(k, JSON.stringify(d)); }"); pg.reload(); time.sleep(1); check(pg.locator('#mRel').is_visible(), 'a damaged relay save still opens')
+            for w in (320, 390):
+                pg.set_viewport_size({'width': w, 'height': 800}); visible(pg, '#mRel [data-mev="r27"]').click(); ready(6); check(J("document.documentElement.scrollWidth <= innerWidth"), f'relays fit at {w}'); visible(pg, '#mRel [data-mev="rmine"]').click(); time.sleep(0.3); check(J("document.documentElement.scrollWidth <= innerWidth"), f'own relay fits at {w}')
+
         def t_more_pages():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate
             go = lambda h: (J("h => { location.hash = h; }", h), time.sleep(0.35))
@@ -2242,7 +2285,8 @@ def main():
                          ('blindfolded: 3x3 and 4x4, memo split, stats, backup, csTimer', t_blind),
                          ('start learning opens the case, suggestions animate', t_start_learning),
                          ('drill sets: on the page, equal turns, started ZBLLs', t_drill_sets),
-                         ('More sets: every alg, auto solves and step drills', t_more_sets), ('More pages: Learn, guides, 3D, Cards, Drill, case pages, backup', t_more_pages)]
+                         ('More sets: every alg, auto solves and step drills', t_more_sets), ('More pages: Learn, guides, 3D, Cards, Drill, case pages, backup', t_more_pages),
+                         ('relays: Mini Guildford, splits, build your own, saves', t_relays)]
         for name, fn in pick_shard([t for t in tests if not os.environ.get('ONLY') or os.environ['ONLY'] in t[0]], os.environ.get('SHARD')): r.run(name, fn)
         r.browser.close()
     site.close()
