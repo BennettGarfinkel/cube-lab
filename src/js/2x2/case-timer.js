@@ -12,16 +12,20 @@ loadSess();
 const saveTPrefs = () => { D.prefs.tG=[...tG]; D.prefs.tSel=[...tSel]; D.prefs.tStatus=tStatus; delete D.prefs.tOnly; save(); tSummary(); };
 function tSummary(){ const kinds=new Set([...tG].map(g=>g==='Ortega'?'ort':g==='TCLL+'||g==='TCLL-'?'tc':'ll')), st=[...tSel].filter(x=>kinds.has(setKind(x))).map(x=>SET_NAME[x]||x), ml={weak:'Weak first',deck:'Shuffled deck',random:'Random',daily:'Daily'}[tMode]||'';
   const el=$('#tSummary'); if(!el) return; if(tMode==='daily' && !tFocus){ const d=ensureDaily(); el.textContent=`Daily · ${d.done.length} of ${d.ids.length} done`+(cnOn()?' · Color neutral':''); return; } el.textContent=[st.length===SETS.filter(x=>kinds.has(setKind(x))).length ? 'All cases' : st.join(', '), ml, stLabel(tStatus), cnOn()?'Color neutral':''].filter(Boolean).join(' · '); }
+let tOpenK = null;
 function renderTSets(){ setTimeout(tSummary);
   $('#tGroups').innerHTML = GROUPS.map(g=>`<button class="chip" aria-pressed="${tG.has(g)}" data-g="${g}">${g}</button>`).join('');
-  const kinds = new Set([...tG].map(g=>g==='Ortega'?'ort':g==='TCLL+'||g==='TCLL-'?'tc':'ll'));
-  const shown = SETS.filter(s=>kinds.has(setKind(s)));
-  $('#tSets').innerHTML = `<button class="chip" aria-pressed="${shown.every(s=>tSel.has(s))}" data-allsets>All</button>`+shown.map(s=>`<button class="chip" aria-pressed="${tSel.has(s)}" data-set="${s}">${SET_NAME[s]||s}</button>`).join('');
+  // groups that share their sets (CLL and the EGs) go together. One kind picked: its buttons. More than one: a dropdown for each, opening one at a time
+  const kindOf = g => g==='Ortega' ? 'ort' : g==='TCLL+' || g==='TCLL-' ? 'tc' : 'll', kinds = [...new Set(GROUPS.filter(g=>tG.has(g)).map(kindOf))], many = kinds.length > 1; if (!many || !kinds.includes(tOpenK)) tOpenK = null;
+  const setsOf = k => SETS.filter(s=>setKind(s)===k), chips = k => `<button class="chip" aria-pressed="${setsOf(k).every(s=>tSel.has(s))}" data-allsets="${k}">All</button>`+setsOf(k).map(s=>`<button class="chip" aria-pressed="${tSel.has(s)}" data-set="${s}">${SET_NAME[s]||s}</button>`).join('');
+  $('#tSets').innerHTML = !many ? chips(kinds[0]) : `<div class="tsets"><div class="chips">${kinds.map(k=>{ const n = setsOf(k).filter(s=>tSel.has(s)).length, a = setsOf(k).length;
+    return `<button class="tdd${n===a ? '' : ' some'}" data-tdd="${k}" aria-expanded="${tOpenK===k}"><b>${GROUPS.filter(g=>tG.has(g) && kindOf(g)===k).join(', ')}</b> ${n===a ? 'All' : `${n} of ${a}`}<i aria-hidden="true"></i></button>`; }).join('')}</div>${tOpenK ? `<div class="chips" role="group" aria-label="Sets">${chips(tOpenK)}</div>` : ''}</div>`;
 }
 function fixSets(){ for (const k of ['ll','ort','tc']){ const on=[...tG].some(g=>(g==='Ortega'?'ort':g==='TCLL+'||g==='TCLL-'?'tc':'ll')===k); if (on && ![...tSel].some(s=>setKind(s)===k)) (k==='ort'?ORT_SETS:k==='tc'?TC_SETS:['Sune','Anti-Sune']).forEach(s=>tSel.add(s)); } }
 fixSets();
 $('#tGroups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; const g=b.dataset.g; if(tG.has(g)&&tG.size>1) tG.delete(g); else tG.add(g); fixSets(); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); });
-$('#tSets').addEventListener('click', e=>{ if(e.target.closest('[data-allsets]')){ const kinds=new Set([...tG].map(g=>g==='Ortega'?'ort':g==='TCLL+'||g==='TCLL-'?'tc':'ll')); SETS.filter(s=>kinds.has(setKind(s))).forEach(s=>tSel.add(s)); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); return; }
+$('#tSets').addEventListener('click', e=>{ const dd=e.target.closest('[data-tdd]'), al=e.target.closest('[data-allsets]'); if(dd){ tOpenK = tOpenK===dd.dataset.tdd ? null : dd.dataset.tdd; renderTSets(); return; }
+  if(al){ SETS.filter(s=>setKind(s)===al.dataset.allsets).forEach(s=>tSel.add(s)); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); return; }
   const b=e.target.closest('[data-set]'); if(!b) return; const s=b.dataset.set; if(tSel.has(s) && [...tSel].filter(x=>setKind(x)===setKind(s)).length>1) tSel.delete(s); else tSel.add(s); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); });
 $('#tStatus').addEventListener('click', e=>{ const b=e.target.closest('[data-ts]'); if(!b) return; tStatus=stToggle(tStatus,b.dataset.ts); renderTStatus(); saveTPrefs(); if(tState==='idle'||tState==='stopped') newScramble(); });
 $('#tNext').addEventListener('click', e=>{ e.currentTarget.blur(); if(tState==='idle'){ atkShuf = tKind==='atk'; newScramble(); atkShuf=false; } });
@@ -49,6 +53,8 @@ function pickCase(l){ const prev=tCase; if(l.length===1) return l[0];
   const av=l.map(c=>avg(c.id)).filter(x=>x!==null), pa=av.length ? av.reduce((a,b)=>a+b,0)/av.length : null;
   const w=l.map(c=>c===prev?0:caseWeight(c)); let r=Math.random()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<l.length;i++){ r-=w[i]; if(r<=0 && w[i]>0) return l[i]; } return l.find(c=>c!==prev)||l[0]; }
+// what the scramble leaves done, for each set
+const doneNote = (c, top, bot) => c.g==='CLL' ? `The ${bot} layer ends up solved on the bottom.` : c.g==='TCLL+' || c.g==='TCLL-' ? `The ${bot} layer ends up on the bottom, solved except for one twisted corner at the front-right.` : c.set==='PBL' ? `The top ends up all ${top} and the bottom all ${bot}. Only the order of the corners is left.` : `The bottom ends up all ${bot}, but its sides may not match yet.`;
 function newScramble(){
   if(tPrac!=='algs') return fsSetup();
   if(tKind==='atk') return atkSetup();
@@ -58,5 +64,5 @@ function newScramble(){
     th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
   if(!prunReady) $('#tScr').innerHTML='<span class="loading sk" role="status">Preparing scrambles…</span>';
   whenReady(()=>{ const l2=tPool(); if(!l2.length) return; tCase=pickCase(l2); tModeNote(); $('#tScr').textContent=caseScramble(variant(tCase));
-    const cm=cnPick(), th=$('#tHold'); th.hidden=!cnOn(); th.textContent = cnOn() ? `${holdTxt(cm)}. The ${CNAME[cm.D]} ${tCase.g==='CLL'?'layer':'face'} ends up solved on the bottom.` : ''; });
+    const cm=cnPick(), th=$('#tHold'); th.hidden=!cnOn(); th.textContent = cnOn() ? `${holdTxt(cm)}. ${doneNote(tCase, CNAME[cm.U], CNAME[cm.D])}` : ''; });
 }

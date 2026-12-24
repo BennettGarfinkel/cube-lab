@@ -30,6 +30,7 @@
     <div class="vpanel" data-mvp="turn" hidden>
     <div class="row" style="justify-content:space-between" id="mvWay"><span class="label">Which way</span><div class="mods seg" id="mvMods"><button aria-pressed="true" data-mod="">CW</button><button aria-pressed="false" data-mod="'">Prime</button><button aria-pressed="false" data-mod="2">Double</button></div></div>
     <div class="pad" id="mvPad" role="group" aria-label="Turns"></div>
+    <p class="stats kbhint" id="mvKeys"></p>
     </div>
     </div>
     </div>
@@ -133,6 +134,7 @@
     <details class="drawer"><summary><span class="dlabel">Options</span><span class="dsum" id="loSum"></span></summary><div class="dbody">
       <div class="dgroup"><span class="label">Round</span><div class="seg" id="loMode" role="group" aria-label="What each round trains" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="loNote"></span></div>
       <div class="dgroup" id="loDiffBox"><span class="label">Time</span><div class="seg" id="loDiff" role="group" aria-label="How long you get" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats">How long you get to look before the puzzle hides. Mixed changes it each round.</span></div>
+      <div class="dgroup" id="loGrBox"><span class="label">Sets</span><div class="chips" id="loGr" role="group" aria-label="Sets to include"></div></div>
       <div class="dgroup" id="loStBox"><span class="label" id="loStLabel">Cases to include</span><div class="chips" id="loSt" role="group" aria-label="Which cases to include by status"></div></div></div></details>
     <div class="card" id="loStage"></div>
     <p class="stats" id="loStats"></p>

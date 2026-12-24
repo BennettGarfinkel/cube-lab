@@ -19,7 +19,7 @@ const BLIND = {'333bf':1, '444bf':1};
 const EV = Object.fromEntries(EVENTS.map(([id, name, cst, make]) => [id, {id, name, cst, make}]));
 const HOLD = {'222':'White on top, green in front.', '333':'White on top, green in front.', '333oh':'White on top, green in front.', '333bf':'White on top, green in front.', '444bf':'White on top, green in front.', '444':'White on top, green in front.', '555':'White on top, green in front.', '666':'White on top, green in front.', '777':'White on top, green in front.',
   pyram:'Green face toward you, yellow on the bottom.', skewb:'White on top, green in front.', minx:'White on top, green in front.',
-  sq1:'White on top, green in front, with the slice on the right.', clock:'Start with 12 o\'clock on the top.', fto:'White on top, green in front.'};
+  sq1:'White on top, green in front, with the slash just left of the front edge.', clock:'Start with 12 o\'clock on the top.', fto:'White on top, green in front.'};
 const models = {};
 const model = ev => models[ev] || (models[ev] = ev==='222' ? E.cube(2) : ev==='333' ? E.cube(3) : EV[ev].make());
 

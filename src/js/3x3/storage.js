@@ -58,9 +58,9 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   o.recent = o.recent.map(r=>({id:r.id, base: num(r.base) ? r.base : r.cur, pen: ['+2','DNF'].includes(r.pen) ? r.pen : '', cur:r.cur, k: r.k==='a' ? 'a' : '', ak: typeof r.ak==='string' ? r.ak.slice(0, 300) : '', mv: num(r.mv) ? r.mv : 0})).filter(r=>num(r.cur));
   if (o.stamp) for (const a of Object.keys(o.stamp)) if (!num(o.stamp[a])) delete o.stamp[a];
   if (o.daily){ o.daily.ids = o.daily.ids.filter(x=>typeof x==='string'); o.daily.done = Array.isArray(o.daily.done) ? o.daily.done.filter(x=>typeof x==='string') : []; if (typeof o.daily.date!=='string') o.daily = null; }
-  for (const k of ['tG','tSel','olG','rdSel']) if (o.prefs[k]!==undefined && !(Array.isArray(o.prefs[k]) && o.prefs[k].every(x=>typeof x==='string'))) delete o.prefs[k];
+  for (const k of ['tG','tSel','olG','rdSel','cardSets','cardOff']) if (o.prefs[k]!==undefined && !(Array.isArray(o.prefs[k]) && o.prefs[k].every(x=>typeof x==='string'))) delete o.prefs[k];
   for (const k of ['goals','sharedT']) if (o.prefs[k]!==undefined){ if (!isObj(o.prefs[k])) delete o.prefs[k]; else for (const a of Object.keys(o.prefs[k])) if (!num(o.prefs[k][a])) delete o.prefs[k][a]; }
-  for (const [k,v] of Object.entries(o.prefs)) if (!['tG','tSel','olG','rdSel','goals','sharedT'].includes(k) && v!==null && !(typeof v==='string' && v.length <= 100) && typeof v!=='number' && typeof v!=='boolean') delete o.prefs[k];
+  for (const [k,v] of Object.entries(o.prefs)) if (!['tG','tSel','olG','rdSel','cardSets','cardOff','goals','sharedT'].includes(k) && v!==null && !(typeof v==='string' && v.length <= 100) && typeof v!=='number' && typeof v!=='boolean') delete o.prefs[k];
   if (o.sessions){ const seen = new Set();
     o.sessions = o.sessions.filter(x=>/^[A-Za-z0-9_-]{1,64}$/.test(x.id) && !seen.has(x.id) && seen.add(x.id)).map(x=>{ const s = {id:x.id, name:x.name.slice(0, 40), solves:x.solves.map(v=>{
         const r = [v[0], v[1]===1 || v[1]===2 ? v[1] : 0, num(v[2]) ? v[2] : 0, typeof v[3]==='string' ? v[3].slice(0, 200) : ''];

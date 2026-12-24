@@ -46,6 +46,10 @@ const MoreDraw = (() => { const E = MoreEngine;
     layer(s.top, 0, false); layer(s.bot, 3.6, true);
     const lab = (x, t) => `<text x="${x}" y="2.1" text-anchor="middle" font-size=".34" fill="var(--muted)" font-family="var(--f-body)" font-weight="600">${t}</text>`;
     return svg2D(shapes.concat([{pts:[[-1.7,-2.25],[5.3,-2.25],[5.3,-2.26],[-1.7,-2.26]], fill:'none', stroke:'none'}]), lab(0,'Top') + lab(3.6,'Bottom (turned over)'), 'Scrambled Square-1'); }
+  // a sticker with an even border: every side moves in by d, then the corners are rounded. Shrinking a wedge or a long bar toward its middle leaves uneven gaps
+  function sqSticker(pts, n, d){ const m = pts.length, mid = E.mul(pts.reduce(E.add), 1/m), ln = pts.map((p, i) => { const q = pts[(i+1)%m], u = E.unit(E.sub(q, p)); let v = E.unit(E.cross(n, u)); if (E.dot(v, E.sub(mid, p)) < 0) v = E.mul(v, -1); return {p:E.add(p, E.mul(v, d)), u, v}; });
+    const c = ln.map((b, i) => { const a = ln[(i+m-1)%m], k = E.dot(a.u, b.v); return Math.abs(k) < 1e-6 ? b.p : E.add(a.p, E.mul(a.u, E.dot(E.sub(b.p, a.p), b.v)/k)); });
+    return round(c, .13); }
   function sq1Polys(s){ const C = E.SQ_COL, out = [], dark = '#2A2D35', H = 1/3;
     const piece = (p, y0, y1, topCol) => { const o = outline(p), up = y1 > 0;
       const P3 = ([x,z], y) => [x, y, z];
@@ -77,7 +81,7 @@ const MoreDraw = (() => { const E = MoreEngine;
     // the left half never moves; the right half's outer faces keep their colors when it flips
     ring(half(-1), false); ring(half(1), s.mid);
     // colored faces become rounded stickers on the dark body, like the other puzzles
-    return out.flatMap(p => p.fill===dark ? [p] : [{...p, fill:dark}, {pts: ST3(p.pts, .88).map(q => E.add(q, E.mul(p.n, .006))), n:p.n, fill:p.fill, k:1}]); }
+    return out.flatMap(p => p.fill===dark ? [p] : [{...p, fill:dark}, {pts: sqSticker(p.pts, p.n, .032).map(q => E.add(q, E.mul(p.n, .006))), n:p.n, fill:p.fill, k:1}]); }
 
   // ---- Clock ----
   const POS = i => [(i%3) - 1, 1 - Math.floor(i/3)];

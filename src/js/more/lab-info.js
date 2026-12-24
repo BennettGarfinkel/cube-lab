@@ -70,13 +70,21 @@ const LabInfo = (E, C, S, SETS) => {
     if (k === 'star'){ const scr = rnd(ev, 30), r = S.minx(z, z.apply(z.id, scr), 1); return {scr, hold:'White on top, green in front.', r, steps:r.steps.slice(0, 1)}; }
     if (k === 'fcen'){ const scr = rnd(ev, 25), r = S.fto(z, z.apply(z.id, scr), 1); return {scr, hold:'White on top and green below it, with a corner facing you.', r, steps:r.steps}; }
     if (k === 'ftri' || k === 'fc2' || k === 'flbt'){ const W = S.ftoPlan(z).W, l = k === 'ftri' ? W.d : k === 'fc2' ? W.c1 : W.lb, o = []; let n = 0; while (o.length < (k === 'flbt' ? 16 : 26)) o.push(...pick(l)); const w = C.tidy(z, o), st = z.apply(z.id, w.join(' ')), r = S.ftoFrom(z, st, k === 'ftri' ? 1 : k === 'fc2' ? 3 : 6, k === 'ftri' ? 3 : k === 'fc2' ? 6 : 7); return r && {scr:w.join(' '), hold:'White on top and green below it, with a corner facing you. Scramble it from solved.', r, steps:r.steps}; }
-    if (k === 'll'){ const u = () => pick(ev === 'minx' ? U5 : ev === 'fto' ? U3 : U4), L = ev === 'minx' ? ['moll','mpll'] : ev === 'fto' ? ['f3t'] : ['ooll','opll'], a = L.map(id => pick(algs(id))), w = C.tidy(z, [u(), ...a.slice().reverse().flatMap(x => [...C.toks(z.inv(x)), u()])].filter(Boolean));
+    if (k === 'll'){ const u = () => pick(ev === 'minx' ? U5 : ev === 'fto' ? U3 : U4), L = LLS(ev), a = L.map(id => pick(algs(id))), w = C.tidy(z, [u(), ...a.slice().reverse().flatMap(x => [...C.toks(z.inv(x)), u()])].filter(Boolean));
       return {scr:w.join(' '), hold, ll:1, steps:llSteps(ev, L, w)}; }
     if (k === 'cen'){ const scr = z.P.scramble(), r = S.big(z, z.apply(z.id, scr), P.n, null, 1); return {scr, r, hold:'White on top, green in front.', steps:r.steps.filter(s => s.k === 'First two centers')}; }
     // cen2 and edges: shuffle with move groups that leave the finished part alone
     const lib = k === 'cen2' ? S.bigLib(z, P.n).base : S.edgeLib(z, P.n), M = mask(ev, 'cen').filter(i => k === 'edges' || z.face[i] === 0 || z.face[i] === 3), kept = new Set(M), f = z.face, ok = once('dl' + ev + k, () => lib.filter(x => M.every(i => x.p[i] === i || (kept.has(x.p[i]) && f[x.p[i]] === f[i])))), out = []; let g = 0;
     while (out.length < (k === 'cen2' ? 22 + 5*P.n : 20 + 6*P.n) && g++ < 400) out.push(...pick(ok).w); const w = C.tidy(z, out), scr = w.join(' '), r = S.big(z, z.apply(z.id, scr), P.n, null, 1);
     return {scr, r, hold:'White on top, green in front.', steps:r.steps.filter(s => s.k === (k === 'cen2' ? 'Last four centers' : 'Edge pairing'))}; }
+  // the auto solver's answer to a drill scramble you've already done, the same one drill() gives with a new scramble
+  function answer(ev, k, scr){ const P = PZ[ev], hold = P.hold; if (ev === 'sq1'){ const r = S.sq1(scr); return r && {scr, hold, steps:k === 'shape' ? r.steps.slice(0, 1) : r.steps}; }
+    const z = q(ev), st = z.apply(z.id, scr), one = r => r && {scr, hold, r, steps:r.steps.slice(0, 1)};
+    if (k === 'v') return one(S.pyram(z, st)); if (k === 'layer') return one(S.skewb(z, st)); if (k === 'star') return one(S.minx(z, st, 1)); if (k === 'fcen') return one(S.fto(z, st, 1));
+    if (k === 'ftri' || k === 'fc2' || k === 'flbt'){ const r = S.ftoFrom(z, st, k === 'ftri' ? 1 : k === 'fc2' ? 3 : 6, k === 'ftri' ? 3 : k === 'fc2' ? 6 : 7); return r && {scr, hold, r, steps:r.steps}; }
+    if (k === 'll') return {scr, hold, ll:1, steps:llSteps(ev, LLS(ev), C.toks(scr))};
+    const r = S.big(z, st, P.n, null, 1), nm = {cen:'First two centers', cen2:'Last four centers', edges:'Edge pairing'}[k]; return r && {scr, hold, r, steps:r.steps.filter(s => s.k === nm)}; }
+  const LLS = ev => ev === 'minx' ? ['moll','mpll'] : ev === 'fto' ? ['f3t'] : ['ooll','opll'];
   function llSteps(ev, L, w){ const z = q(ev); let st = z.apply(z.id, w.join(' ')); const out = []; for (const id of L){ if (reached(ev, id, st)) continue; let b = null; const d = def(ev, id); for (const c of SETS[id]){ const p = z.alg(c[2]); for (const u of d[5]){ const s = z.run(u ? z.apply(st, u) : st, p); if (reached(ev, id, s)){ const n = C.toks(c[2]).length; if (!b || n < b.n) b = {n, s, w:[u, ...C.toks(c[2])].filter(Boolean), c:c[0], set:id}; break; } } } if (!b) return out; st = b.s; out.push({k:d[1], w:b.w, c:b.c, set:id}); }
     return out; }
   // ---- auto solve ----
@@ -86,5 +94,5 @@ const LabInfo = (E, C, S, SETS) => {
     return ev === 'pyram' ? S.pyram(z, st) : ev === 'skewb' ? S.skewb(z, st) : ev === 'fto' ? S.fto(z, st) : P.n > 3 ? S.big(z, st, P.n) : null; }
   // the colors before the first move of a solve, in the hold it's written for
   const colorsAt = (ev, scr, hold) => { const z = q(ev); return {z}; };
-  return {PZ, q, cols, mask, def, reached, start, solves, setup, drill, solve, ST, paired}; };
+  return {PZ, q, cols, mask, def, reached, start, solves, setup, drill, answer, solve, ST, paired}; };
 /*labcore>*/

@@ -5,10 +5,10 @@ let raw0 = null; try { const r = raw0 = localStorage.getItem(K); if (r){ try { O
 // repair anything malformed (a damaged save or a hand-edited backup): saved values go into the page, so their types and shapes are checked first
 const isObj = x => !!x && typeof x==='object' && !Array.isArray(x), num = v => typeof v==='number' && isFinite(v);
 // sets that only show once you turn them on in that puzzle's Settings, like TCLL on the 2x2. Nothing in them is ever deleted
-const XTRA = {'333oh':['ocm'], '444':['opa4'], skewb:['seg2'], sq1:['obl','csp'], minx:['moll','mpll'], fto:['f3t']};
+const XTRA = {'333oh':['ocm'], '444':['opa4'], skewb:['sadv','seg2'], sq1:['obl','csp'], minx:['moll','mpll'], fto:['f3t']};
 const fixData = () => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.prefs = {}; if (!isObj(D.act)) D.act = {};
   for (const [k,v] of Object.entries(D.act)) if (!num(v)) delete D.act[k];
-  for (const [k,v] of Object.entries(D.prefs)) if (k==='sharedT' || k==='goals' ? !isObj(v) : (v!==null && !(typeof v==='string' && v.length <= (/^(dly_|spotOpen$|[cdo](Gr|Sets)_)/.test(k) ? 2000 : 100)) && typeof v!=='number' && typeof v!=='boolean')) delete D.prefs[k];
+  for (const [k,v] of Object.entries(D.prefs)) if (k==='sharedT' || k==='goals' ? !isObj(v) : (v!==null && !(typeof v==='string' && v.length <= (/^[cdo]Gr_/.test(k) ? 6000 : /^(dly_|spotOpen$|[cdo]Sets_)/.test(k) ? 2000 : 100)) && typeof v!=='number' && typeof v!=='boolean')) delete D.prefs[k];
   if (isObj(D.prefs.sharedT)) for (const [k,v] of Object.entries(D.prefs.sharedT)) if (!num(v)) delete D.prefs.sharedT[k];
   if (isObj(D.prefs.goals)) for (const [k,v] of Object.entries(D.prefs.goals)) if (!num(v) || v <= 0) delete D.prefs.goals[k];
   if (BLIND[D.ev] && !D.prefs.blind) D.ev = '444';

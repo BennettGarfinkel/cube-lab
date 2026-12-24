@@ -6,26 +6,22 @@ let cardG = 'PLL', cardSt = 'all'; const cardSel = new Set();
 const cardFix = () => { if (cardG!=='all' && !GROUPS.includes(cardG)) cardG = GROUPS[0]; if (cardG!=='all' && !cardSetsOf(cardG).some(s=>cardSel.has(s))) cardSetsOf(cardG).forEach(s=>cardSel.add(s)); };
 function cardLoad(){ const p = D.prefs, old = p.cardPool || '';
   const cg = p[mKey('cardGroup')]; cardG = cg==='all' || GROUPS.includes(cg) ? cg : GROUPS[0];
+  cardOff.clear(); (p.cardOff || []).forEach(x=>cardOff.add(x));
   cardSel.clear(); (p.cardSets || (old.startsWith('set:') ? [old.slice(4)] : [])).forEach(s=>{ if (SETS.includes(s)) cardSel.add(s); });
   cardSt = p.cardStatus ? stParse(p.cardStatus) : old==='learning' ? 'learning' : old==='active' ? 'learning,learned' : 'all'; cardFix(); }
 cardLoad();
 function cardSummary(){ const sets = cardG==='all' ? [] : cardSetsOf(cardG), on = sets.filter(s=>cardSel.has(s));
-  $('#cardSummary').textContent = [cardG==='all' ? cardAllLabel() : gLab(cardG), cardG==='all' ? '' : on.length===sets.length ? 'All sets' : on.map(cardSetLabel).join(', '), cardSt==='all' ? '' : stLabel(cardSt), {top:'Top', iso:'Two sides', '3d':'3D'}[cardViewOf(cardG==='F2L' || cardG==='ZZ F2L' || isLS(cardG))]].filter(Boolean).join(' · '); }
+  $('#cardSummary').textContent = [cardG==='all' ? cardAllLabel() : gLab(cardG), cardG==='all' ? cardAllNote() : on.length===sets.length ? 'All sets' : on.map(cardSetLabel).join(', '), cardSt==='all' ? '' : stLabel(cardSt), {top:'Top', iso:'Two sides', '3d':'3D'}[cardViewOf(cardG==='F2L' || cardG==='ZZ F2L' || isLS(cardG))]].filter(Boolean).join(' · '); }
 function renderCardOpts(){ cardFix(); cardSummary();
   $('#cardG').innerHTML = [['all', cardAllLabel()], ...GROUPS.map(g=>[g,gLab(g)])].map(([v,l])=>`<button aria-pressed="${cardG===v}" data-cgp="${v}">${l}</button>`).join('');
-  const sets = cardG==='all' ? [] : cardSetsOf(cardG); $('#cardSets').closest('.dgroup').hidden = sets.length < 2;
-  $('#cardSets').innerHTML = sets.length < 2 ? '' : `<button class="chip" aria-pressed="${sets.every(s=>cardSel.has(s))}" data-csall>All</button>` + sets.map(s=>`<button class="chip" aria-pressed="${cardSel.has(s)}" data-cset="${esc(s)}">${esc(cardSetLabel(s))}</button>`).join('');
+  renderCardSets();
   $('#cardSt').innerHTML = stChipsHTML(cardSt,'cst');
   renderCardMode(); }
-function poolCases(){ let l = cardG==='all' ? CASES.filter(c=>!isBig(c.g)) : CASES.filter(c=>c.g===cardG && cardSel.has(c.set));
+function poolCases(){ let l = cardG==='all' ? CASES.filter(c=>!isBig(c.g) && !cardOff.has(c.g+':'+c.set)) : CASES.filter(c=>c.g===cardG && cardSel.has(c.set));
   if (cardSt!=='all') return l.filter(c=>stPass(c.id,cardSt));
   return l; }
-const saveCardPrefs = () => { D.prefs[mKey('cardGroup')] = cardG; D.prefs.cardSets = [...cardSel]; D.prefs.cardStatus = cardSt; delete D.prefs.cardPool; save(); renderCardOpts(); nextCard(); if (cardMode==='pick') rdNew(); };
+const saveCardPrefs = () => { D.prefs[mKey('cardGroup')] = cardG; D.prefs.cardSets = [...cardSel]; if (cardOff.size) D.prefs.cardOff = [...cardOff]; else delete D.prefs.cardOff; D.prefs.cardStatus = cardSt; delete D.prefs.cardPool; save(); renderCardOpts(); nextCard(); if (cardMode==='pick') rdNew(); };
 $('#cardG').addEventListener('click', e=>{ const b=e.target.closest('[data-cgp]'); if(!b) return; cardG=b.dataset.cgp; saveCardPrefs(); });
-$('#cardSets').addEventListener('click', e=>{ const sets = cardSetsOf(cardG);
-  if (e.target.closest('[data-csall]')){ sets.forEach(s=>cardSel.add(s)); saveCardPrefs(); return; }
-  const b=e.target.closest('[data-cset]'); if(!b) return; const s=b.dataset.cset;
-  if (cardSel.has(s) && sets.filter(x=>cardSel.has(x)).length>1) cardSel.delete(s); else cardSel.add(s); saveCardPrefs(); });
 $('#cardSt').addEventListener('click', e=>{ const b=e.target.closest('[data-cst]'); if(!b) return; cardSt=stToggle(cardSt,b.dataset.cst); saveCardPrefs(); });
 let cardMap=null, cardCur=null, cardShown=false, cardState=null, cardT0=0, cardRec=null, cardRaf=0, cardArmed=false; const sess={h:0,m:0};
 // recent timed cards this session; ✕ deletes the time and takes back the Got it / Missed it

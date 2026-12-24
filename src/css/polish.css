@@ -103,7 +103,7 @@ body.noanim .chartwrap path.draw{stroke-dasharray:none;stroke-dashoffset:0}body.
 /* More: a third place in the puzzle switch, and the other events */
 /* the sets to drill, on one line that scrolls sideways when it doesn't fit */
 .tgroups{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:3px 16px}.tgroups::-webkit-scrollbar{display:none}.tgroups[hidden]{display:none}.tgroups .chip{flex:none}
-.tsets{display:flex;flex-direction:column;gap:10px}.tdd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13.5px;border-radius:9px;padding:7px 11px;cursor:pointer}.tdd b{color:var(--ink);font-weight:600}
+.tsets{display:flex;flex-direction:column;gap:10px}.chips>.tsets{width:100%}.tdd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13.5px;border-radius:9px;padding:7px 11px;cursor:pointer}.tdd b{color:var(--ink);font-weight:600}
 .tdd i{width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin-left:2px}.tdd[aria-expanded="true"]{background:var(--bg);color:var(--ink);border-color:var(--muted)}.tdd[aria-expanded="true"] i{transform:translateY(1px) rotate(225deg)}.tdd.some{color:var(--ink)}
 .mblind{grid-template-columns:auto minmax(0,1fr);border-top:1px solid var(--line);padding-top:12px}.mblind[hidden]{display:none}
 .mevents{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px}

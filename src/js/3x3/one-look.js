@@ -66,12 +66,11 @@ const O3 = (() => {
 
   // ---- building a round ----
   const tierOf = (n, cut) => n <= cut[0] ? 'easy' : n <= cut[1] ? 'medium' : 'hard';
-  // Mixed deals Easy, Medium and Hard from a shuffled bag, so every 3 rounds has one of each (no long streaks of one tier)
   // OLL → PLL has no move-based tiers: you just pick how long you get (Easy/Medium/Hard keep their 10/15/20s)
   const timeOnly = () => mode==='pll';
   const DIFF_LBL = () => timeOnly() ? {easy:'10s', medium:'15s', hard:'20s', mixed:'Mixed'} : {easy:'Easy', medium:'Medium', hard:'Hard', mixed:'Mixed'};
-  let tierBag = [];
-  const pickTier = () => { if (diff!=='mixed') return diff; if (!tierBag.length) tierBag = shuffle(['easy','medium','hard']); return tierBag.pop(); };
+  // Mixed: Easy, Medium or Hard at random, every round
+  const pickTier = () => diff==='mixed' ? pickOne(['easy','medium','hard']) : diff;
   const lenMine = c => moveCount(fitAlg(c, algOf(c)));
   function byTier(list, cut, tier){ const l = list.filter(c=>tierOf(lenMine(c), cut)===tier); return l.length ? l : list; }
   function pickMissed(list){ const miss = store().miss || {}, w = list.map(c=>1 + 2*(miss[c.id]||0)); let t = Math.random()*w.reduce((a,b)=>a+b,0);

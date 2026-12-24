@@ -11,7 +11,6 @@ function targetSolutions(st, maxD, ok){
 }
 const olG = new Set((D.prefs.olG||['CLL']).filter(g=>LL_GROUPS.includes(g))); if(!olG.size) olG.add('CLL'); let ol=null, olRaf=0;
 const OL_TIERS = {easy:{name:'Easy',k:[1,2],sec:10}, medium:{name:'Medium',k:[3],sec:15}, hard:{name:'Hard',k:[4,5],sec:20}, full:{name:'Full',k:[],sec:15}};
-let olBag = []; // Mixed: one of each tier every 3 rounds
 let olDiff = ['easy','medium','hard','mixed','full'].includes(D.prefs.olDiff) ? D.prefs.olDiff : 'medium';
 function renderOlDiff(){ setTimeout(olSummary); $('#olDiff').innerHTML = [['easy','Easy'],['medium','Medium'],['hard','Hard'],['mixed','Mixed'],['full','Full']].map(([v,l])=>`<button aria-pressed="${olDiff===v}" data-od="${v}">${l}</button>`).join('');
   $('#olFullNote').textContent = olDiff==='full' ? 'Full starts from a real random scramble, so any CLL or EG case can come up.' : '';
@@ -101,8 +100,7 @@ function olNewFull(){
 function olNewNear(){
   const pool=CASES.filter(c=>olG.has(c.g)); const c=olPickCase(pool); const base=variant(c);
   const ok = (olG.has('EG-1')||olG.has('EG-2')) ? faceOK : layerOK;
-  if(olDiff==='mixed' && !olBag.length) olBag=shuffle(['easy','medium','hard']);
-  const tier = olDiff==='mixed' ? olBag.pop() : olDiff, T=OL_TIERS[tier];
+  const tier = olDiff==='mixed' ? pickOne(['easy','medium','hard']) : olDiff, T=OL_TIERS[tier];
   const k = T.k[rnd(T.k.length)];
   // look for a setup whose shortest finish is exactly k; settle for the longest found if it takes too many tries
   let st=null, best=null, bestD=0;

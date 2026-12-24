@@ -959,7 +959,7 @@ body.noanim .chartwrap path.draw{stroke-dasharray:none;stroke-dashoffset:0}body.
 /* More: a third place in the puzzle switch, and the other events */
 /* the sets to drill, on one line that scrolls sideways when it doesn't fit */
 .tgroups{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:3px 16px}.tgroups::-webkit-scrollbar{display:none}.tgroups[hidden]{display:none}.tgroups .chip{flex:none}
-.tsets{display:flex;flex-direction:column;gap:10px}.tdd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13.5px;border-radius:9px;padding:7px 11px;cursor:pointer}.tdd b{color:var(--ink);font-weight:600}
+.tsets{display:flex;flex-direction:column;gap:10px}.chips>.tsets{width:100%}.tdd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13.5px;border-radius:9px;padding:7px 11px;cursor:pointer}.tdd b{color:var(--ink);font-weight:600}
 .tdd i{width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin-left:2px}.tdd[aria-expanded="true"]{background:var(--bg);color:var(--ink);border-color:var(--muted)}.tdd[aria-expanded="true"] i{transform:translateY(1px) rotate(225deg)}.tdd.some{color:var(--ink)}
 .mblind{grid-template-columns:auto minmax(0,1fr);border-top:1px solid var(--line);padding-top:12px}.mblind[hidden]{display:none}
 .mevents{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px}
@@ -1763,6 +1763,7 @@ window.CubeLabHost = {
     <div class="vpanel" data-mvp="turn" hidden>
     <div class="row" style="justify-content:space-between" id="mvWay"><span class="label">Which way</span><div class="mods seg" id="mvMods"><button aria-pressed="true" data-mod="">CW</button><button aria-pressed="false" data-mod="'">Prime</button><button aria-pressed="false" data-mod="2">Double</button></div></div>
     <div class="pad" id="mvPad" role="group" aria-label="Turns"></div>
+    <p class="stats kbhint" id="mvKeys"></p>
     </div>
     </div>
     </div>
@@ -1866,6 +1867,7 @@ window.CubeLabHost = {
     <details class="drawer"><summary><span class="dlabel">Options</span><span class="dsum" id="loSum"></span></summary><div class="dbody">
       <div class="dgroup"><span class="label">Round</span><div class="seg" id="loMode" role="group" aria-label="What each round trains" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="loNote"></span></div>
       <div class="dgroup" id="loDiffBox"><span class="label">Time</span><div class="seg" id="loDiff" role="group" aria-label="How long you get" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats">How long you get to look before the puzzle hides. Mixed changes it each round.</span></div>
+      <div class="dgroup" id="loGrBox"><span class="label">Sets</span><div class="chips" id="loGr" role="group" aria-label="Sets to include"></div></div>
       <div class="dgroup" id="loStBox"><span class="label" id="loStLabel">Cases to include</span><div class="chips" id="loSt" role="group" aria-label="Which cases to include by status"></div></div></div></details>
     <div class="card" id="loStage"></div>
     <p class="stats" id="loStats"></p>
@@ -3720,7 +3722,7 @@ const ENGINE_SRC = () => CubeLab.src('moves') + '\n' + CubeLab.src('engine2');  
 const $ = (s, r=document) => r.querySelector(s);
 const S0 = Cube.solved();
 // the code shared with the 3x3 asks for these; on the 2x2 a group is called what it is
-const gLab = g => g, setLabel = s => SET_NAME[s] || s, mKey = k => k, timedAlg = c => algPair(c).alg;
+const isBig = () => false, gLab = g => g, setLabel = s => SET_NAME[s] || s, mKey = k => k, timedAlg = c => algPair(c).alg;
 const GROUPS = ['CLL','EG-1','EG-2','Ortega','TCLL+','TCLL-','LEG-1'];
 const SETS = ['Sune','Anti-Sune','Pi','H','U','T','L','O','OLL','PBL','T0','T1','T2','T3'];
 const SET_NAME = {O:'Oriented', T0:'None up', T1:'One up', T2:'Two up', T3:'Three up'};
@@ -3859,9 +3861,9 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   o.recent = o.recent.map(r=>({id:r.id, base: num(r.base) ? r.base : r.cur, pen: ['+2','DNF'].includes(r.pen) ? r.pen : '', cur:r.cur, k: r.k==='a' ? 'a' : '', ak: typeof r.ak==='string' ? r.ak.slice(0, 300) : '', mv: num(r.mv) ? r.mv : 0})).filter(r=>num(r.cur));
   if (o.stamp) for (const a of Object.keys(o.stamp)) if (!num(o.stamp[a])) delete o.stamp[a];
   if (o.daily){ o.daily.ids = o.daily.ids.filter(x=>typeof x==='string'); o.daily.done = Array.isArray(o.daily.done) ? o.daily.done.filter(x=>typeof x==='string') : []; if (typeof o.daily.date!=='string') o.daily = null; }
-  for (const k of ['tG','tSel','olG','rdSel']) if (o.prefs[k]!==undefined && !(Array.isArray(o.prefs[k]) && o.prefs[k].every(x=>typeof x==='string'))) delete o.prefs[k];
+  for (const k of ['tG','tSel','olG','rdSel','cardSets','cardOff']) if (o.prefs[k]!==undefined && !(Array.isArray(o.prefs[k]) && o.prefs[k].every(x=>typeof x==='string'))) delete o.prefs[k];
   for (const k of ['goals','sharedT']) if (o.prefs[k]!==undefined){ if (!isObj(o.prefs[k])) delete o.prefs[k]; else for (const a of Object.keys(o.prefs[k])) if (!num(o.prefs[k][a])) delete o.prefs[k][a]; }
-  for (const [k,v] of Object.entries(o.prefs)) if (!['tG','tSel','olG','rdSel','goals','sharedT'].includes(k) && v!==null && !(typeof v==='string' && v.length <= 100) && typeof v!=='number' && typeof v!=='boolean') delete o.prefs[k];
+  for (const [k,v] of Object.entries(o.prefs)) if (!['tG','tSel','olG','rdSel','cardSets','cardOff','goals','sharedT'].includes(k) && v!==null && !(typeof v==='string' && v.length <= 100) && typeof v!=='number' && typeof v!=='boolean') delete o.prefs[k];
   if (o.sessions){ const seen = new Set();
     o.sessions = o.sessions.filter(x=>/^[A-Za-z0-9_-]{1,64}$/.test(x.id) && !seen.has(x.id) && seen.add(x.id)).map(x=>{ const s = {id:x.id, name:x.name.slice(0, 40), solves:x.solves.map(v=>{
         const r = [v[0], v[1]===1 || v[1]===2 ? v[1] : 0, num(v[2]) ? v[2] : 0, typeof v[3]==='string' ? v[3].slice(0, 200) : ''];
@@ -4141,7 +4143,7 @@ const alsoOf = c => D.prefs.multi ? (D.also[c.id]||[]).filter(a=>a!==algOf(c)) :
 const myAlgs = c => [algOf(c), ...alsoOf(c)];
 const pickMy = c => { const l = myAlgs(c); return l[Math.floor(Math.random()*l.length)]; };
 // shown under an alg when it's one of your others, not Mine
-const alsoBadge = (c, a) => a && a !== algOf(c) ? '<span class="mytag">Also yours</span>' : '';
+const alsoBadge = (c, a) => alsoOf(c).includes(a) ? '<span class="mytag">Also yours</span>' : '';
 function dropAlso(c, a){ const l = D.also[c.id]; if (!l) return; const i = l.indexOf(a); if (i>=0) l.splice(i,1); if (!l.length) delete D.also[c.id]; }
 function toggleAlso(c, a){ const l = D.also[c.id] || (D.also[c.id] = []); if (l.includes(a)) dropAlso(c, a); else if (l.length < 6) l.push(a); save(); }
 const spot = (c, center) => `<p class="spot"${center?' style="text-align:center"':''}><span class="tl${center?' mid':''}">${tipOf(c).split(' · ').map((t,i)=>`<span>${i?'':'<b>Spot it:</b> '}${esc(t)}</span>`).join('')}</span></p>`;
@@ -4410,6 +4412,19 @@ $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.cla
 // any diagram button opens the viewer
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-v3]'); if(!b) return; const id=b.dataset.v3; if (BYID[id]) Viewer.open(BYID[id], null); });
 // ---- flashcards: which card comes next, answers, taking one back ----
+// Sets, under Cases from. One group: its sets. All: a dropdown for each group, opening one at a time; what's turned off there is
+// kept on its own (cardOff, as group:set), so it never changes what a single group has picked
+const cardOff = new Set(); let cardOpen = null;
+const cardAllGs = () => GROUPS.filter(g=>!isBig(g) && cardSetsOf(g).length > 1), cardOnIn = g => cardSetsOf(g).filter(s=>!cardOff.has(g+':'+s));
+const cardAllNote = () => cardAllGs().filter(g=>cardOnIn(g).length < cardSetsOf(g).length).map(g=>`${gLab(g)} ${cardOnIn(g).length} of ${cardSetsOf(g).length}`).join(', ');
+function renderCardSets(){ const box = $('#cardSets'), all = cardG==='all', gs = all ? cardAllGs() : [], sets = all ? [] : cardSetsOf(cardG); box.closest('.dgroup').hidden = all ? !gs.length : sets.length < 2; if (!gs.includes(cardOpen)) cardOpen = null;
+  const chips = (l, on, g) => `<button class="chip" aria-pressed="${l.every(on)}" data-csall="${esc(g)}">All</button>` + l.map(s=>`<button class="chip" aria-pressed="${on(s)}" data-cset="${esc(s)}">${esc(cardSetLabel(s))}</button>`).join('');
+  box.innerHTML = !all ? (sets.length < 2 ? '' : chips(sets, s=>cardSel.has(s), '')) : `<div class="tsets"><div class="chips">${gs.map(g=>{ const n = cardOnIn(g).length, a = cardSetsOf(g).length;
+    return `<button class="tdd${n===a ? '' : ' some'}" data-ctdd="${esc(g)}" aria-expanded="${cardOpen===g}"><b>${esc(gLab(g))}</b> ${n===a ? 'All' : `${n} of ${a}`}<i aria-hidden="true"></i></button>`; }).join('')}</div>${cardOpen ? `<div class="chips" role="group" aria-label="${esc(gLab(cardOpen))} sets">${chips(cardSetsOf(cardOpen), s=>!cardOff.has(cardOpen+':'+s), cardOpen)}</div>` : ''}</div>`; }
+$('#cardSets').addEventListener('click', e=>{ const dd = e.target.closest('[data-ctdd]'); if (dd){ cardOpen = cardOpen===dd.dataset.ctdd ? null : dd.dataset.ctdd; renderCardSets(); return; }
+  const all = e.target.closest('[data-csall]'), b = e.target.closest('[data-cset]'); if (!all && !b) return;
+  if (cardG==='all'){ const g = cardOpen; if (!g) return; if (all) cardSetsOf(g).forEach(s=>cardOff.delete(g+':'+s)); else { const k = g+':'+b.dataset.cset; if (cardOff.has(k)) cardOff.delete(k); else if (cardOnIn(g).length > 1) cardOff.add(k); } saveCardPrefs(); return; }
+  const sets = cardSetsOf(cardG); if (all) sets.forEach(s=>cardSel.add(s)); else { const s = b.dataset.cset; if (cardSel.has(s) && sets.filter(x=>cardSel.has(x)).length>1) cardSel.delete(s); else cardSel.add(s); } saveCardPrefs(); });
 const cardSessText = () => sess.h+sess.m ? `This session: ${sess.h} right, ${sess.m} missed` : '';
 // take back one answer: the tally, the saved time, and (if nothing newer touched this case) its review schedule
 function revertCard(e, restore){ const s=D.cards[e.id]; if(s){ s[e.g]=Math.max(0,(s[e.g]||0)-1); if(restore){ s.s=e.prev.s; s.t=e.prev.t; s.l=e.prev.l; for (const k of ['s','t','l']) if (s[k]===undefined) delete s[k]; } if(!s.h && !s.m && !s.t) delete D.cards[e.id]; }
@@ -4436,25 +4451,21 @@ const cardFix = () => { if (cardG!=='all' && !GROUPS.includes(cardG)) cardG = 'a
 function cardLoad(){ const p = D.prefs, old = p.cardPool || '';
   // until you pick, cards come from CLL, or from everything once you've started a case in another group
   cardG = p.cardGroup==='all' || GROUPS.includes(p.cardGroup) ? p.cardGroup : CASES.some(c=>c.g!=='CLL' && D.status[c.id] && D.status[c.id]!=='new') ? 'all' : 'CLL';
+  cardOff.clear(); (p.cardOff || []).forEach(x=>cardOff.add(x));
   cardSel.clear(); (p.cardSets || (old.startsWith('set:') ? [old.slice(4)] : [])).forEach(s=>{ if (SETS.includes(s)) cardSel.add(s); });
   cardSt = p.cardStatus ? stParse(p.cardStatus) : old==='learning' ? 'learning' : old==='active' ? 'learning,learned' : 'all'; cardFix(); }
 cardLoad();
 function cardSummary(){ const sets = cardG==='all' ? [] : cardSetsOf(cardG), on = sets.filter(s=>cardSel.has(s));
-  $('#cardSummary').textContent = [cardG==='all' ? cardAllLabel() : cardG, cardG==='all' ? '' : on.length===sets.length ? 'All sets' : on.map(cardSetLabel).join(', '), cardSt==='all' ? '' : stLabel(cardSt)].filter(Boolean).join(' · '); }
+  $('#cardSummary').textContent = [cardG==='all' ? cardAllLabel() : cardG, cardG==='all' ? cardAllNote() : on.length===sets.length ? 'All sets' : on.map(cardSetLabel).join(', '), cardSt==='all' ? '' : stLabel(cardSt)].filter(Boolean).join(' · '); }
 function renderCardOpts(){ cardFix(); cardSummary();
   $('#cardG').innerHTML = [['all', cardAllLabel()], ...GROUPS.map(g=>[g,g])].map(([v,l])=>`<button aria-pressed="${cardG===v}" data-cgp="${v}">${l}</button>`).join('');
-  const sets = cardG==='all' ? [] : cardSetsOf(cardG); $('#cardSets').closest('.dgroup').hidden = sets.length < 2;
-  $('#cardSets').innerHTML = sets.length < 2 ? '' : `<button class="chip" aria-pressed="${sets.every(s=>cardSel.has(s))}" data-csall>All</button>` + sets.map(s=>`<button class="chip" aria-pressed="${cardSel.has(s)}" data-cset="${esc(s)}">${esc(cardSetLabel(s))}</button>`).join('');
+  renderCardSets();
   $('#cardSt').innerHTML = stChipsHTML(cardSt,'cst'); }
-function poolCases(){ let l = cardG==='all' ? CASES : CASES.filter(c=>c.g===cardG && cardSel.has(c.set));
+function poolCases(){ let l = cardG==='all' ? CASES.filter(c=>!isBig(c.g) && !cardOff.has(c.g+':'+c.set)) : CASES.filter(c=>c.g===cardG && cardSel.has(c.set));
   if (cardSt!=='all') return l.filter(c=>stPass(c.id,cardSt));
   return l; }
-const saveCardPrefs = () => { D.prefs.cardGroup = cardG; D.prefs.cardSets = [...cardSel]; D.prefs.cardStatus = cardSt; delete D.prefs.cardPool; save(); renderCardOpts(); nextCard(); };
+const saveCardPrefs = () => { D.prefs.cardGroup = cardG; D.prefs.cardSets = [...cardSel]; if (cardOff.size) D.prefs.cardOff = [...cardOff]; else delete D.prefs.cardOff; D.prefs.cardStatus = cardSt; delete D.prefs.cardPool; save(); renderCardOpts(); nextCard(); };
 $('#cardG').addEventListener('click', e=>{ const b=e.target.closest('[data-cgp]'); if(!b) return; cardG=b.dataset.cgp; saveCardPrefs(); });
-$('#cardSets').addEventListener('click', e=>{ const sets = cardSetsOf(cardG);
-  if (e.target.closest('[data-csall]')){ sets.forEach(s=>cardSel.add(s)); saveCardPrefs(); return; }
-  const b=e.target.closest('[data-cset]'); if(!b) return; const s=b.dataset.cset;
-  if (cardSel.has(s) && sets.filter(x=>cardSel.has(x)).length>1) cardSel.delete(s); else cardSel.add(s); saveCardPrefs(); });
 $('#cardSt').addEventListener('click', e=>{ const b=e.target.closest('[data-cst]'); if(!b) return; cardSt=stToggle(cardSt,b.dataset.cst); saveCardPrefs(); });
 let cardCur=null, cardShown=false, cardView=null, cardT0=0, cardRec=null, cardRaf=0, cardArmed=false; const sess={h:0,m:0};
 // recent timed cards this session; ✕ deletes the time and takes back the Got it / Missed it
@@ -4597,16 +4608,20 @@ loadSess();
 const saveTPrefs = () => { D.prefs.tG=[...tG]; D.prefs.tSel=[...tSel]; D.prefs.tStatus=tStatus; delete D.prefs.tOnly; save(); tSummary(); };
 function tSummary(){ const kinds=new Set([...tG].map(g=>g==='Ortega'?'ort':g==='TCLL+'||g==='TCLL-'?'tc':'ll')), st=[...tSel].filter(x=>kinds.has(setKind(x))).map(x=>SET_NAME[x]||x), ml={weak:'Weak first',deck:'Shuffled deck',random:'Random',daily:'Daily'}[tMode]||'';
   const el=$('#tSummary'); if(!el) return; if(tMode==='daily' && !tFocus){ const d=ensureDaily(); el.textContent=`Daily · ${d.done.length} of ${d.ids.length} done`+(cnOn()?' · Color neutral':''); return; } el.textContent=[st.length===SETS.filter(x=>kinds.has(setKind(x))).length ? 'All cases' : st.join(', '), ml, stLabel(tStatus), cnOn()?'Color neutral':''].filter(Boolean).join(' · '); }
+let tOpenK = null;
 function renderTSets(){ setTimeout(tSummary);
   $('#tGroups').innerHTML = GROUPS.map(g=>`<button class="chip" aria-pressed="${tG.has(g)}" data-g="${g}">${g}</button>`).join('');
-  const kinds = new Set([...tG].map(g=>g==='Ortega'?'ort':g==='TCLL+'||g==='TCLL-'?'tc':'ll'));
-  const shown = SETS.filter(s=>kinds.has(setKind(s)));
-  $('#tSets').innerHTML = `<button class="chip" aria-pressed="${shown.every(s=>tSel.has(s))}" data-allsets>All</button>`+shown.map(s=>`<button class="chip" aria-pressed="${tSel.has(s)}" data-set="${s}">${SET_NAME[s]||s}</button>`).join('');
+  // groups that share their sets (CLL and the EGs) go together. One kind picked: its buttons. More than one: a dropdown for each, opening one at a time
+  const kindOf = g => g==='Ortega' ? 'ort' : g==='TCLL+' || g==='TCLL-' ? 'tc' : 'll', kinds = [...new Set(GROUPS.filter(g=>tG.has(g)).map(kindOf))], many = kinds.length > 1; if (!many || !kinds.includes(tOpenK)) tOpenK = null;
+  const setsOf = k => SETS.filter(s=>setKind(s)===k), chips = k => `<button class="chip" aria-pressed="${setsOf(k).every(s=>tSel.has(s))}" data-allsets="${k}">All</button>`+setsOf(k).map(s=>`<button class="chip" aria-pressed="${tSel.has(s)}" data-set="${s}">${SET_NAME[s]||s}</button>`).join('');
+  $('#tSets').innerHTML = !many ? chips(kinds[0]) : `<div class="tsets"><div class="chips">${kinds.map(k=>{ const n = setsOf(k).filter(s=>tSel.has(s)).length, a = setsOf(k).length;
+    return `<button class="tdd${n===a ? '' : ' some'}" data-tdd="${k}" aria-expanded="${tOpenK===k}"><b>${GROUPS.filter(g=>tG.has(g) && kindOf(g)===k).join(', ')}</b> ${n===a ? 'All' : `${n} of ${a}`}<i aria-hidden="true"></i></button>`; }).join('')}</div>${tOpenK ? `<div class="chips" role="group" aria-label="Sets">${chips(tOpenK)}</div>` : ''}</div>`;
 }
 function fixSets(){ for (const k of ['ll','ort','tc']){ const on=[...tG].some(g=>(g==='Ortega'?'ort':g==='TCLL+'||g==='TCLL-'?'tc':'ll')===k); if (on && ![...tSel].some(s=>setKind(s)===k)) (k==='ort'?ORT_SETS:k==='tc'?TC_SETS:['Sune','Anti-Sune']).forEach(s=>tSel.add(s)); } }
 fixSets();
 $('#tGroups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; const g=b.dataset.g; if(tG.has(g)&&tG.size>1) tG.delete(g); else tG.add(g); fixSets(); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); });
-$('#tSets').addEventListener('click', e=>{ if(e.target.closest('[data-allsets]')){ const kinds=new Set([...tG].map(g=>g==='Ortega'?'ort':g==='TCLL+'||g==='TCLL-'?'tc':'ll')); SETS.filter(s=>kinds.has(setKind(s))).forEach(s=>tSel.add(s)); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); return; }
+$('#tSets').addEventListener('click', e=>{ const dd=e.target.closest('[data-tdd]'), al=e.target.closest('[data-allsets]'); if(dd){ tOpenK = tOpenK===dd.dataset.tdd ? null : dd.dataset.tdd; renderTSets(); return; }
+  if(al){ SETS.filter(s=>setKind(s)===al.dataset.allsets).forEach(s=>tSel.add(s)); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); return; }
   const b=e.target.closest('[data-set]'); if(!b) return; const s=b.dataset.set; if(tSel.has(s) && [...tSel].filter(x=>setKind(x)===setKind(s)).length>1) tSel.delete(s); else tSel.add(s); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); });
 $('#tStatus').addEventListener('click', e=>{ const b=e.target.closest('[data-ts]'); if(!b) return; tStatus=stToggle(tStatus,b.dataset.ts); renderTStatus(); saveTPrefs(); if(tState==='idle'||tState==='stopped') newScramble(); });
 $('#tNext').addEventListener('click', e=>{ e.currentTarget.blur(); if(tState==='idle'){ atkShuf = tKind==='atk'; newScramble(); atkShuf=false; } });
@@ -4634,6 +4649,8 @@ function pickCase(l){ const prev=tCase; if(l.length===1) return l[0];
   const av=l.map(c=>avg(c.id)).filter(x=>x!==null), pa=av.length ? av.reduce((a,b)=>a+b,0)/av.length : null;
   const w=l.map(c=>c===prev?0:caseWeight(c)); let r=Math.random()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<l.length;i++){ r-=w[i]; if(r<=0 && w[i]>0) return l[i]; } return l.find(c=>c!==prev)||l[0]; }
+// what the scramble leaves done, for each set
+const doneNote = (c, top, bot) => c.g==='CLL' ? `The ${bot} layer ends up solved on the bottom.` : c.g==='TCLL+' || c.g==='TCLL-' ? `The ${bot} layer ends up on the bottom, solved except for one twisted corner at the front-right.` : c.set==='PBL' ? `The top ends up all ${top} and the bottom all ${bot}. Only the order of the corners is left.` : `The bottom ends up all ${bot}, but its sides may not match yet.`;
 function newScramble(){
   if(tPrac!=='algs') return fsSetup();
   if(tKind==='atk') return atkSetup();
@@ -4643,7 +4660,7 @@ function newScramble(){
     th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
   if(!prunReady) $('#tScr').innerHTML='<span class="loading sk" role="status">Preparing scrambles…</span>';
   whenReady(()=>{ const l2=tPool(); if(!l2.length) return; tCase=pickCase(l2); tModeNote(); $('#tScr').textContent=caseScramble(variant(tCase));
-    const cm=cnPick(), th=$('#tHold'); th.hidden=!cnOn(); th.textContent = cnOn() ? `${holdTxt(cm)}. The ${CNAME[cm.D]} ${tCase.g==='CLL'?'layer':'face'} ends up solved on the bottom.` : ''; });
+    const cm=cnPick(), th=$('#tHold'); th.hidden=!cnOn(); th.textContent = cnOn() ? `${holdTxt(cm)}. ${doneNote(tCase, CNAME[cm.U], CNAME[cm.D])}` : ''; });
 }
 // ---- alg attack: every alg in the picked sets, back to back, on one clock ----
 let atkList=[], atkShuf=false;
@@ -4811,7 +4828,7 @@ function renderTRes(){
     $('#tResult').innerHTML=`<div class="result">${diagBtn(c,{tag:false})}<div>
         <div class="rhead"><h3>${c.full}</h3><button class="status ${st}" data-rst="${c.id}" aria-label="Status for ${c.full}: ${st}. Tap to change">${st}</button></div>${suggBox(c)}
         <div class="rtime"><span class="rbig">${showT(e)}</span><span class="stats">case avg ${a?a.toFixed(2)+'s':'–'}</span></div>
-        ${tpsHTML}<div class="alg">${esc(tKind==='alg' && tPair && tPair.ak ? tPair.ak : algOf(c))}</div>${tKind==='alg' && tPair ? alsoBadge(c, tPair.ak) : ''}${noteHTML(c)}</div></div>
+        ${tpsHTML}<div class="alg">${esc(e.ak || algOf(c))}</div>${alsoBadge(c, e.ak)}${noteHTML(c)}</div></div>
       <div class="ractions"><div class="seg sm" role="group" aria-label="Penalty">${['','+2','DNF'].map(p=>`<button aria-pressed="${e.pen===p}" data-pen="${p}">${p||'OK'}</button>`).join('')}</div><button class="linkbtn ghost" data-del="0">Delete</button></div>`; }
   $('#tHist').innerHTML=!tSess.length?'<p class="rec">No solves yet. Your last 8 show here.</p>':tSess.slice(0,8).map((x,i)=>`<div><span>${x.c.full}${x.k?' <span class="stats">· alg</span>':''}</span><span class="row" style="gap:10px"><span class="mono">${showT(x)}</span><button class="x sm" data-del="${i}" aria-label="Delete this solve">×</button></span></div>`).join('');
   const ok=tSess.filter(x=>x.pen!=='DNF').slice(0,12);
@@ -4902,7 +4919,6 @@ function targetSolutions(st, maxD, ok){
 }
 const olG = new Set((D.prefs.olG||['CLL']).filter(g=>LL_GROUPS.includes(g))); if(!olG.size) olG.add('CLL'); let ol=null, olRaf=0;
 const OL_TIERS = {easy:{name:'Easy',k:[1,2],sec:10}, medium:{name:'Medium',k:[3],sec:15}, hard:{name:'Hard',k:[4,5],sec:20}, full:{name:'Full',k:[],sec:15}};
-let olBag = []; // Mixed: one of each tier every 3 rounds
 let olDiff = ['easy','medium','hard','mixed','full'].includes(D.prefs.olDiff) ? D.prefs.olDiff : 'medium';
 function renderOlDiff(){ setTimeout(olSummary); $('#olDiff').innerHTML = [['easy','Easy'],['medium','Medium'],['hard','Hard'],['mixed','Mixed'],['full','Full']].map(([v,l])=>`<button aria-pressed="${olDiff===v}" data-od="${v}">${l}</button>`).join('');
   $('#olFullNote').textContent = olDiff==='full' ? 'Full starts from a real random scramble, so any CLL or EG case can come up.' : '';
@@ -4992,8 +5008,7 @@ function olNewFull(){
 function olNewNear(){
   const pool=CASES.filter(c=>olG.has(c.g)); const c=olPickCase(pool); const base=variant(c);
   const ok = (olG.has('EG-1')||olG.has('EG-2')) ? faceOK : layerOK;
-  if(olDiff==='mixed' && !olBag.length) olBag=shuffle(['easy','medium','hard']);
-  const tier = olDiff==='mixed' ? olBag.pop() : olDiff, T=OL_TIERS[tier];
+  const tier = olDiff==='mixed' ? pickOne(['easy','medium','hard']) : olDiff, T=OL_TIERS[tier];
   const k = T.k[rnd(T.k.length)];
   // look for a setup whose shortest finish is exactly k; settle for the longest found if it takes too many tries
   let st=null, best=null, bestD=0;
@@ -6882,9 +6897,9 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   o.recent = o.recent.map(r=>({id:r.id, base: num(r.base) ? r.base : r.cur, pen: ['+2','DNF'].includes(r.pen) ? r.pen : '', cur:r.cur, k: r.k==='a' ? 'a' : '', ak: typeof r.ak==='string' ? r.ak.slice(0, 300) : '', mv: num(r.mv) ? r.mv : 0})).filter(r=>num(r.cur));
   if (o.stamp) for (const a of Object.keys(o.stamp)) if (!num(o.stamp[a])) delete o.stamp[a];
   if (o.daily){ o.daily.ids = o.daily.ids.filter(x=>typeof x==='string'); o.daily.done = Array.isArray(o.daily.done) ? o.daily.done.filter(x=>typeof x==='string') : []; if (typeof o.daily.date!=='string') o.daily = null; }
-  for (const k of ['tG','tSel','olG','rdSel']) if (o.prefs[k]!==undefined && !(Array.isArray(o.prefs[k]) && o.prefs[k].every(x=>typeof x==='string'))) delete o.prefs[k];
+  for (const k of ['tG','tSel','olG','rdSel','cardSets','cardOff']) if (o.prefs[k]!==undefined && !(Array.isArray(o.prefs[k]) && o.prefs[k].every(x=>typeof x==='string'))) delete o.prefs[k];
   for (const k of ['goals','sharedT']) if (o.prefs[k]!==undefined){ if (!isObj(o.prefs[k])) delete o.prefs[k]; else for (const a of Object.keys(o.prefs[k])) if (!num(o.prefs[k][a])) delete o.prefs[k][a]; }
-  for (const [k,v] of Object.entries(o.prefs)) if (!['tG','tSel','olG','rdSel','goals','sharedT'].includes(k) && v!==null && !(typeof v==='string' && v.length <= 100) && typeof v!=='number' && typeof v!=='boolean') delete o.prefs[k];
+  for (const [k,v] of Object.entries(o.prefs)) if (!['tG','tSel','olG','rdSel','cardSets','cardOff','goals','sharedT'].includes(k) && v!==null && !(typeof v==='string' && v.length <= 100) && typeof v!=='number' && typeof v!=='boolean') delete o.prefs[k];
   if (o.sessions){ const seen = new Set();
     o.sessions = o.sessions.filter(x=>/^[A-Za-z0-9_-]{1,64}$/.test(x.id) && !seen.has(x.id) && seen.add(x.id)).map(x=>{ const s = {id:x.id, name:x.name.slice(0, 40), solves:x.solves.map(v=>{
         const r = [v[0], v[1]===1 || v[1]===2 ? v[1] : 0, num(v[2]) ? v[2] : 0, typeof v[3]==='string' ? v[3].slice(0, 200) : ''];
@@ -7299,7 +7314,7 @@ const alsoOf = c => D.prefs.multi ? (D.also[c.id]||[]).filter(a=>a!==algOf(c)) :
 const myAlgs = c => [algOf(c), ...alsoOf(c)];
 const pickMy = c => { const l = myAlgs(c); return l[Math.floor(Math.random()*l.length)]; };
 // shown under an alg when it's one of your others, not Mine
-const alsoBadge = (c, a) => a && a !== algOf(c) ? '<span class="mytag">Also yours</span>' : '';
+const alsoBadge = (c, a) => alsoOf(c).includes(a) ? '<span class="mytag">Also yours</span>' : '';
 function dropAlso(c, a){ const l = D.also[c.id]; if (!l) return; const i = l.indexOf(a); if (i>=0) l.splice(i,1); if (!l.length) delete D.also[c.id]; }
 function toggleAlso(c, a){ const l = D.also[c.id] || (D.also[c.id] = []); if (l.includes(a)) dropAlso(c, a); else if (l.length < 6) l.push(a); save(); }
 const spot = (c, center) => `<p class="spot"${center?' style="text-align:center"':''}><span class="tl${center?' mid':''}">${tipOf(c).split(' · ').map((t,i)=>`<span>${i?'':'<b>Spot it:</b> '}${esc(t)}</span>`).join('')}</span></p>`;
@@ -7583,6 +7598,19 @@ $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.cla
 // any diagram button opens the viewer
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-v3]'); if(!b) return; const id=b.dataset.v3; if (BYID[id]) Viewer.open(BYID[id], null); });
 // ---- flashcards: which card comes next, answers, taking one back ----
+// Sets, under Cases from. One group: its sets. All: a dropdown for each group, opening one at a time; what's turned off there is
+// kept on its own (cardOff, as group:set), so it never changes what a single group has picked
+const cardOff = new Set(); let cardOpen = null;
+const cardAllGs = () => GROUPS.filter(g=>!isBig(g) && cardSetsOf(g).length > 1), cardOnIn = g => cardSetsOf(g).filter(s=>!cardOff.has(g+':'+s));
+const cardAllNote = () => cardAllGs().filter(g=>cardOnIn(g).length < cardSetsOf(g).length).map(g=>`${gLab(g)} ${cardOnIn(g).length} of ${cardSetsOf(g).length}`).join(', ');
+function renderCardSets(){ const box = $('#cardSets'), all = cardG==='all', gs = all ? cardAllGs() : [], sets = all ? [] : cardSetsOf(cardG); box.closest('.dgroup').hidden = all ? !gs.length : sets.length < 2; if (!gs.includes(cardOpen)) cardOpen = null;
+  const chips = (l, on, g) => `<button class="chip" aria-pressed="${l.every(on)}" data-csall="${esc(g)}">All</button>` + l.map(s=>`<button class="chip" aria-pressed="${on(s)}" data-cset="${esc(s)}">${esc(cardSetLabel(s))}</button>`).join('');
+  box.innerHTML = !all ? (sets.length < 2 ? '' : chips(sets, s=>cardSel.has(s), '')) : `<div class="tsets"><div class="chips">${gs.map(g=>{ const n = cardOnIn(g).length, a = cardSetsOf(g).length;
+    return `<button class="tdd${n===a ? '' : ' some'}" data-ctdd="${esc(g)}" aria-expanded="${cardOpen===g}"><b>${esc(gLab(g))}</b> ${n===a ? 'All' : `${n} of ${a}`}<i aria-hidden="true"></i></button>`; }).join('')}</div>${cardOpen ? `<div class="chips" role="group" aria-label="${esc(gLab(cardOpen))} sets">${chips(cardSetsOf(cardOpen), s=>!cardOff.has(cardOpen+':'+s), cardOpen)}</div>` : ''}</div>`; }
+$('#cardSets').addEventListener('click', e=>{ const dd = e.target.closest('[data-ctdd]'); if (dd){ cardOpen = cardOpen===dd.dataset.ctdd ? null : dd.dataset.ctdd; renderCardSets(); return; }
+  const all = e.target.closest('[data-csall]'), b = e.target.closest('[data-cset]'); if (!all && !b) return;
+  if (cardG==='all'){ const g = cardOpen; if (!g) return; if (all) cardSetsOf(g).forEach(s=>cardOff.delete(g+':'+s)); else { const k = g+':'+b.dataset.cset; if (cardOff.has(k)) cardOff.delete(k); else if (cardOnIn(g).length > 1) cardOff.add(k); } saveCardPrefs(); return; }
+  const sets = cardSetsOf(cardG); if (all) sets.forEach(s=>cardSel.add(s)); else { const s = b.dataset.cset; if (cardSel.has(s) && sets.filter(x=>cardSel.has(x)).length>1) cardSel.delete(s); else cardSel.add(s); } saveCardPrefs(); });
 const cardSessText = () => sess.h+sess.m ? `This session: ${sess.h} right, ${sess.m} missed` : '';
 // take back one answer: the tally, the saved time, and (if nothing newer touched this case) its review schedule
 function revertCard(e, restore){ const s=D.cards[e.id]; if(s){ s[e.g]=Math.max(0,(s[e.g]||0)-1); if(restore){ s.s=e.prev.s; s.t=e.prev.t; s.l=e.prev.l; for (const k of ['s','t','l']) if (s[k]===undefined) delete s[k]; } if(!s.h && !s.m && !s.t) delete D.cards[e.id]; }
@@ -7609,26 +7637,22 @@ let cardG = 'PLL', cardSt = 'all'; const cardSel = new Set();
 const cardFix = () => { if (cardG!=='all' && !GROUPS.includes(cardG)) cardG = GROUPS[0]; if (cardG!=='all' && !cardSetsOf(cardG).some(s=>cardSel.has(s))) cardSetsOf(cardG).forEach(s=>cardSel.add(s)); };
 function cardLoad(){ const p = D.prefs, old = p.cardPool || '';
   const cg = p[mKey('cardGroup')]; cardG = cg==='all' || GROUPS.includes(cg) ? cg : GROUPS[0];
+  cardOff.clear(); (p.cardOff || []).forEach(x=>cardOff.add(x));
   cardSel.clear(); (p.cardSets || (old.startsWith('set:') ? [old.slice(4)] : [])).forEach(s=>{ if (SETS.includes(s)) cardSel.add(s); });
   cardSt = p.cardStatus ? stParse(p.cardStatus) : old==='learning' ? 'learning' : old==='active' ? 'learning,learned' : 'all'; cardFix(); }
 cardLoad();
 function cardSummary(){ const sets = cardG==='all' ? [] : cardSetsOf(cardG), on = sets.filter(s=>cardSel.has(s));
-  $('#cardSummary').textContent = [cardG==='all' ? cardAllLabel() : gLab(cardG), cardG==='all' ? '' : on.length===sets.length ? 'All sets' : on.map(cardSetLabel).join(', '), cardSt==='all' ? '' : stLabel(cardSt), {top:'Top', iso:'Two sides', '3d':'3D'}[cardViewOf(cardG==='F2L' || cardG==='ZZ F2L' || isLS(cardG))]].filter(Boolean).join(' · '); }
+  $('#cardSummary').textContent = [cardG==='all' ? cardAllLabel() : gLab(cardG), cardG==='all' ? cardAllNote() : on.length===sets.length ? 'All sets' : on.map(cardSetLabel).join(', '), cardSt==='all' ? '' : stLabel(cardSt), {top:'Top', iso:'Two sides', '3d':'3D'}[cardViewOf(cardG==='F2L' || cardG==='ZZ F2L' || isLS(cardG))]].filter(Boolean).join(' · '); }
 function renderCardOpts(){ cardFix(); cardSummary();
   $('#cardG').innerHTML = [['all', cardAllLabel()], ...GROUPS.map(g=>[g,gLab(g)])].map(([v,l])=>`<button aria-pressed="${cardG===v}" data-cgp="${v}">${l}</button>`).join('');
-  const sets = cardG==='all' ? [] : cardSetsOf(cardG); $('#cardSets').closest('.dgroup').hidden = sets.length < 2;
-  $('#cardSets').innerHTML = sets.length < 2 ? '' : `<button class="chip" aria-pressed="${sets.every(s=>cardSel.has(s))}" data-csall>All</button>` + sets.map(s=>`<button class="chip" aria-pressed="${cardSel.has(s)}" data-cset="${esc(s)}">${esc(cardSetLabel(s))}</button>`).join('');
+  renderCardSets();
   $('#cardSt').innerHTML = stChipsHTML(cardSt,'cst');
   renderCardMode(); }
-function poolCases(){ let l = cardG==='all' ? CASES.filter(c=>!isBig(c.g)) : CASES.filter(c=>c.g===cardG && cardSel.has(c.set));
+function poolCases(){ let l = cardG==='all' ? CASES.filter(c=>!isBig(c.g) && !cardOff.has(c.g+':'+c.set)) : CASES.filter(c=>c.g===cardG && cardSel.has(c.set));
   if (cardSt!=='all') return l.filter(c=>stPass(c.id,cardSt));
   return l; }
-const saveCardPrefs = () => { D.prefs[mKey('cardGroup')] = cardG; D.prefs.cardSets = [...cardSel]; D.prefs.cardStatus = cardSt; delete D.prefs.cardPool; save(); renderCardOpts(); nextCard(); if (cardMode==='pick') rdNew(); };
+const saveCardPrefs = () => { D.prefs[mKey('cardGroup')] = cardG; D.prefs.cardSets = [...cardSel]; if (cardOff.size) D.prefs.cardOff = [...cardOff]; else delete D.prefs.cardOff; D.prefs.cardStatus = cardSt; delete D.prefs.cardPool; save(); renderCardOpts(); nextCard(); if (cardMode==='pick') rdNew(); };
 $('#cardG').addEventListener('click', e=>{ const b=e.target.closest('[data-cgp]'); if(!b) return; cardG=b.dataset.cgp; saveCardPrefs(); });
-$('#cardSets').addEventListener('click', e=>{ const sets = cardSetsOf(cardG);
-  if (e.target.closest('[data-csall]')){ sets.forEach(s=>cardSel.add(s)); saveCardPrefs(); return; }
-  const b=e.target.closest('[data-cset]'); if(!b) return; const s=b.dataset.cset;
-  if (cardSel.has(s) && sets.filter(x=>cardSel.has(x)).length>1) cardSel.delete(s); else cardSel.add(s); saveCardPrefs(); });
 $('#cardSt').addEventListener('click', e=>{ const b=e.target.closest('[data-cst]'); if(!b) return; cardSt=stToggle(cardSt,b.dataset.cst); saveCardPrefs(); });
 let cardMap=null, cardCur=null, cardShown=false, cardState=null, cardT0=0, cardRec=null, cardRaf=0, cardArmed=false; const sess={h:0,m:0};
 // recent timed cards this session; ✕ deletes the time and takes back the Got it / Missed it
@@ -7853,7 +7877,14 @@ function pickCase(l){ const prev=tCase; if(l.length===1) return l[0];
   const w=l.map(c=>c===prev?0:caseWeight(c)); let r=Math.random()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<l.length;i++){ r-=w[i]; if(r<=0 && w[i]>0) return l[i]; } return l.find(c=>c!==prev)||l[0]; }
 const cap = w => w[0].toUpperCase()+w.slice(1);
-const holdNote = (c, m) => { m = m || CN_MAPS[0]; const hold = `${cap(CNAME[m.U])} on top, ${CNAME[m.F]} in front.`; if (c.g==='WV') return `${hold} The last pair goes in at the front-right, and every top corner ends up ${CNAME[m.U]} on top.`; if (c.g==='Adv F2L') return `${hold} The ${CNAME[m.D]} cross stays on the bottom; ${c.goal==='f2l3' ? 'three slots end up solved and the spare one stays open.' : c.goal==='eo' ? 'all four slots end up solved, with every top edge showing ' + CNAME[m.U] + '.' : 'all four slots end up solved.'}`; if (isLS(c.g)) return `${hold} Three pairs are in and every edge is oriented. ` + ({OCLS:'The last pair goes in at the front-right, and every top corner ends up ' + CNAME[m.U] + ' on top.', CPLS:'The last pair goes in at the front-right, and the top corners end up in the right order.', TSLE:'The edge goes in at the front-right, and every corner ends up oriented.', TTLL:'Only the front-right corner and the top are left, and the alg solves both.'})[c.g]; if (c.g==='ZZ F2L') return `${hold} The ${CNAME[m.D]} cross is done and every edge is oriented, so no F or B turns needed. The front-right pair is the case${c.goal==='zf' ? '; the other three slots end up solved' : '; the slot it sits in stays open'}.`; return c.g==='F2L' ? `${hold} The ${CNAME[m.D]} cross and three slots end up solved; the front-right pair is the case.` : c.goal==='cmll' ? `${hold} Both blocks end up solved, one on each side, with ${CNAME[m.D]} on the bottom. The top corners are the case; the top edges and middle slice stay mixed up.` : c.g==='LSE' ? `${hold} Both blocks and the top corners end up solved (the corners may need a U turn); the last six edges are the case. If the scramble ends with x or x', do that turn too.` : `${hold} F2L ends up solved with the ${CNAME[m.D]} cross on the bottom; the top is the case.`; };
+// last layer cases: what is done after the scramble, and which part is the case
+const lastNote = (c, top, bot) => { const f2l = `F2L ends up solved with ${bot} on the bottom`;
+  if (c.g==='PLL' || (c.g==='2-look' && c.goal!=='oll' && c.goal!=='eo')) return `F2L and OLL end up solved, so ${bot} is on the bottom and the top is all ${top}. Only the order of the top ${c.goal==='cp' ? 'corners is the case; the edges may still need fixing after' : c.set==='Edges only' || c.set==='Permute edges' ? 'edges is the case' : 'pieces is the case'}.`;
+  if (c.g==='ZBLL') return `${f2l} and every top edge showing ${top}. The case is the rest of the top: which way the corners face, and the order of every piece.`;
+  if (c.g==='COLL') return `${f2l} and every top edge showing ${top}. The top corners are the case; the edges may still need fixing after.`;
+  if (c.g==='2-look') return c.goal==='eo' ? `${f2l}. The case is which top edges show ${top}; the corners come next.` : `${f2l} and every top edge showing ${top}. The case is which way the top corners face.`;
+  return `${f2l}. The case is where ${top} shows on the top layer; the order of the pieces doesn't matter yet.`; };
+const holdNote = (c, m) => { m = m || CN_MAPS[0]; const hold = `${cap(CNAME[m.U])} on top, ${CNAME[m.F]} in front.`; if (c.g==='WV') return `${hold} The last pair goes in at the front-right, and every top corner ends up ${CNAME[m.U]} on top.`; if (c.g==='Adv F2L') return `${hold} The ${CNAME[m.D]} cross stays on the bottom; ${c.goal==='f2l3' ? 'three slots end up solved and the spare one stays open.' : c.goal==='eo' ? 'all four slots end up solved, with every top edge showing ' + CNAME[m.U] + '.' : 'all four slots end up solved.'}`; if (isLS(c.g)) return `${hold} Three pairs are in and every edge is oriented. ` + ({OCLS:'The last pair goes in at the front-right, and every top corner ends up ' + CNAME[m.U] + ' on top.', CPLS:'The last pair goes in at the front-right, and the top corners end up in the right order.', TSLE:'The edge goes in at the front-right, and every corner ends up oriented.', TTLL:'Only the front-right corner and the top are left, and the alg solves both.'})[c.g]; if (c.g==='ZZ F2L') return `${hold} The ${CNAME[m.D]} cross is done and every edge is oriented, so no F or B turns needed. The front-right pair is the case${c.goal==='zf' ? '; the other three slots end up solved' : '; the slot it sits in stays open'}.`; return c.g==='F2L' ? `${hold} The ${CNAME[m.D]} cross and three slots end up solved; the front-right pair is the case.` : c.goal==='cmll' ? `${hold} Both blocks end up solved, one on each side, with ${CNAME[m.D]} on the bottom. The top corners are the case; the top edges and middle slice stay mixed up.` : c.g==='LSE' ? `${hold} Both blocks and the top corners end up solved (the corners may need a U turn); the last six edges are the case. If the scramble ends with x or x', do that turn too.` : `${hold} ${lastNote(c, CNAME[m.U], CNAME[m.D])}`; };
 function newScramble(){
   const my = ++tGen; dr = null; $('#tBox').classList.remove('ready'); tCubeShow();
   if(tPrac!=='algs') return pracSetup(my);
@@ -8344,7 +8375,7 @@ function renderTRes(){
     $('#tResult').innerHTML=`<div class="result">${diagBtn(c,{tag:false})}<div>
         <div class="rhead"><h3>${esc(c.full)}</h3><button class="status ${st}" data-rst="${c.id}" aria-label="Status for ${esc(c.full)}: ${st}. Tap to change">${st}</button></div>${suggBox(c)}
         <div class="rtime"><span class="rbig">${showT(e)}</span><span class="stats">case avg ${a?a.toFixed(2)+'s':'–'}</span></div>
-        ${e.sm ? `<div class="rparts"><span><i>Recognition</i><b>${tKind==='alg' && e.k ? '–' : fmtT(e.sm.r)}</b></span><span><i>Execution</i><b>${fmtT(e.sm.x)}</b></span><span><i>Turns</i><b>${e.sm.n}${e.sm.x > 0 ? ` <small style="font-family:var(--f-body);font-weight:500;color:var(--muted)">${(e.sm.n/(e.sm.x/1000)).toFixed(1)} TPS</small>` : ''}</b></span></div>${smAvgHTML(c)}` : tpsHTML}<div class="alg">${esc(tKind==='alg' && tPair && tPair.ak ? tPair.ak : algOf(c))}</div>${tKind==='alg' && tPair ? alsoBadge(c, tPair.ak) : ''}${noteHTML(c)}</div></div>
+        ${e.sm ? `<div class="rparts"><span><i>Recognition</i><b>${tKind==='alg' && e.k ? '–' : fmtT(e.sm.r)}</b></span><span><i>Execution</i><b>${fmtT(e.sm.x)}</b></span><span><i>Turns</i><b>${e.sm.n}${e.sm.x > 0 ? ` <small style="font-family:var(--f-body);font-weight:500;color:var(--muted)">${(e.sm.n/(e.sm.x/1000)).toFixed(1)} TPS</small>` : ''}</b></span></div>${smAvgHTML(c)}` : tpsHTML}<div class="alg">${esc(e.ak || algOf(c))}</div>${alsoBadge(c, e.ak)}${noteHTML(c)}</div></div>
       <div class="ractions"><div class="seg sm" role="group" aria-label="Penalty">${['','+2','DNF'].map(p=>`<button aria-pressed="${e.pen===p}" data-pen="${p}">${p||'OK'}</button>`).join('')}</div><button class="linkbtn ghost" data-del="0">Delete</button></div>`; }
   $('#tHist').innerHTML=!tSess.length?'<p class="rec">No solves yet. Your last 8 show here.</p>':tSess.slice(0,8).map((x,i)=>`<div><span>${esc(x.c.full)}${x.k?' <span class="stats">· alg</span>':''}</span><span class="row" style="gap:10px"><span class="mono">${showT(x)}</span><button class="x sm" data-del="${i}" aria-label="Delete this solve">×</button></span></div>`).join('');
   const ok=tSess.filter(x=>x.pen!=='DNF').slice(0,12);
@@ -8592,12 +8623,11 @@ const O3 = (() => {
 
   // ---- building a round ----
   const tierOf = (n, cut) => n <= cut[0] ? 'easy' : n <= cut[1] ? 'medium' : 'hard';
-  // Mixed deals Easy, Medium and Hard from a shuffled bag, so every 3 rounds has one of each (no long streaks of one tier)
   // OLL → PLL has no move-based tiers: you just pick how long you get (Easy/Medium/Hard keep their 10/15/20s)
   const timeOnly = () => mode==='pll';
   const DIFF_LBL = () => timeOnly() ? {easy:'10s', medium:'15s', hard:'20s', mixed:'Mixed'} : {easy:'Easy', medium:'Medium', hard:'Hard', mixed:'Mixed'};
-  let tierBag = [];
-  const pickTier = () => { if (diff!=='mixed') return diff; if (!tierBag.length) tierBag = shuffle(['easy','medium','hard']); return tierBag.pop(); };
+  // Mixed: Easy, Medium or Hard at random, every round
+  const pickTier = () => diff==='mixed' ? pickOne(['easy','medium','hard']) : diff;
   const lenMine = c => moveCount(fitAlg(c, algOf(c)));
   function byTier(list, cut, tier){ const l = list.filter(c=>tierOf(lenMine(c), cut)===tier); return l.length ? l : list; }
   function pickMissed(list){ const miss = store().miss || {}, w = list.map(c=>1 + 2*(miss[c.id]||0)); let t = Math.random()*w.reduce((a,b)=>a+b,0);
@@ -9638,6 +9668,10 @@ const MoreDraw = (() => { const E = MoreEngine;
     layer(s.top, 0, false); layer(s.bot, 3.6, true);
     const lab = (x, t) => `<text x="${x}" y="2.1" text-anchor="middle" font-size=".34" fill="var(--muted)" font-family="var(--f-body)" font-weight="600">${t}</text>`;
     return svg2D(shapes.concat([{pts:[[-1.7,-2.25],[5.3,-2.25],[5.3,-2.26],[-1.7,-2.26]], fill:'none', stroke:'none'}]), lab(0,'Top') + lab(3.6,'Bottom (turned over)'), 'Scrambled Square-1'); }
+  // a sticker with an even border: every side moves in by d, then the corners are rounded. Shrinking a wedge or a long bar toward its middle leaves uneven gaps
+  function sqSticker(pts, n, d){ const m = pts.length, mid = E.mul(pts.reduce(E.add), 1/m), ln = pts.map((p, i) => { const q = pts[(i+1)%m], u = E.unit(E.sub(q, p)); let v = E.unit(E.cross(n, u)); if (E.dot(v, E.sub(mid, p)) < 0) v = E.mul(v, -1); return {p:E.add(p, E.mul(v, d)), u, v}; });
+    const c = ln.map((b, i) => { const a = ln[(i+m-1)%m], k = E.dot(a.u, b.v); return Math.abs(k) < 1e-6 ? b.p : E.add(a.p, E.mul(a.u, E.dot(E.sub(b.p, a.p), b.v)/k)); });
+    return round(c, .13); }
   function sq1Polys(s){ const C = E.SQ_COL, out = [], dark = '#2A2D35', H = 1/3;
     const piece = (p, y0, y1, topCol) => { const o = outline(p), up = y1 > 0;
       const P3 = ([x,z], y) => [x, y, z];
@@ -9669,7 +9703,7 @@ const MoreDraw = (() => { const E = MoreEngine;
     // the left half never moves; the right half's outer faces keep their colors when it flips
     ring(half(-1), false); ring(half(1), s.mid);
     // colored faces become rounded stickers on the dark body, like the other puzzles
-    return out.flatMap(p => p.fill===dark ? [p] : [{...p, fill:dark}, {pts: ST3(p.pts, .88).map(q => E.add(q, E.mul(p.n, .006))), n:p.n, fill:p.fill, k:1}]); }
+    return out.flatMap(p => p.fill===dark ? [p] : [{...p, fill:dark}, {pts: sqSticker(p.pts, p.n, .032).map(q => E.add(q, E.mul(p.n, .006))), n:p.n, fill:p.fill, k:1}]); }
 
   // ---- Clock ----
   const POS = i => [(i%3) - 1, 1 - Math.floor(i/3)];
@@ -10195,13 +10229,21 @@ const LabInfo = (E, C, S, SETS) => {
     if (k === 'star'){ const scr = rnd(ev, 30), r = S.minx(z, z.apply(z.id, scr), 1); return {scr, hold:'White on top, green in front.', r, steps:r.steps.slice(0, 1)}; }
     if (k === 'fcen'){ const scr = rnd(ev, 25), r = S.fto(z, z.apply(z.id, scr), 1); return {scr, hold:'White on top and green below it, with a corner facing you.', r, steps:r.steps}; }
     if (k === 'ftri' || k === 'fc2' || k === 'flbt'){ const W = S.ftoPlan(z).W, l = k === 'ftri' ? W.d : k === 'fc2' ? W.c1 : W.lb, o = []; let n = 0; while (o.length < (k === 'flbt' ? 16 : 26)) o.push(...pick(l)); const w = C.tidy(z, o), st = z.apply(z.id, w.join(' ')), r = S.ftoFrom(z, st, k === 'ftri' ? 1 : k === 'fc2' ? 3 : 6, k === 'ftri' ? 3 : k === 'fc2' ? 6 : 7); return r && {scr:w.join(' '), hold:'White on top and green below it, with a corner facing you. Scramble it from solved.', r, steps:r.steps}; }
-    if (k === 'll'){ const u = () => pick(ev === 'minx' ? U5 : ev === 'fto' ? U3 : U4), L = ev === 'minx' ? ['moll','mpll'] : ev === 'fto' ? ['f3t'] : ['ooll','opll'], a = L.map(id => pick(algs(id))), w = C.tidy(z, [u(), ...a.slice().reverse().flatMap(x => [...C.toks(z.inv(x)), u()])].filter(Boolean));
+    if (k === 'll'){ const u = () => pick(ev === 'minx' ? U5 : ev === 'fto' ? U3 : U4), L = LLS(ev), a = L.map(id => pick(algs(id))), w = C.tidy(z, [u(), ...a.slice().reverse().flatMap(x => [...C.toks(z.inv(x)), u()])].filter(Boolean));
       return {scr:w.join(' '), hold, ll:1, steps:llSteps(ev, L, w)}; }
     if (k === 'cen'){ const scr = z.P.scramble(), r = S.big(z, z.apply(z.id, scr), P.n, null, 1); return {scr, r, hold:'White on top, green in front.', steps:r.steps.filter(s => s.k === 'First two centers')}; }
     // cen2 and edges: shuffle with move groups that leave the finished part alone
     const lib = k === 'cen2' ? S.bigLib(z, P.n).base : S.edgeLib(z, P.n), M = mask(ev, 'cen').filter(i => k === 'edges' || z.face[i] === 0 || z.face[i] === 3), kept = new Set(M), f = z.face, ok = once('dl' + ev + k, () => lib.filter(x => M.every(i => x.p[i] === i || (kept.has(x.p[i]) && f[x.p[i]] === f[i])))), out = []; let g = 0;
     while (out.length < (k === 'cen2' ? 22 + 5*P.n : 20 + 6*P.n) && g++ < 400) out.push(...pick(ok).w); const w = C.tidy(z, out), scr = w.join(' '), r = S.big(z, z.apply(z.id, scr), P.n, null, 1);
     return {scr, r, hold:'White on top, green in front.', steps:r.steps.filter(s => s.k === (k === 'cen2' ? 'Last four centers' : 'Edge pairing'))}; }
+  // the auto solver's answer to a drill scramble you've already done, the same one drill() gives with a new scramble
+  function answer(ev, k, scr){ const P = PZ[ev], hold = P.hold; if (ev === 'sq1'){ const r = S.sq1(scr); return r && {scr, hold, steps:k === 'shape' ? r.steps.slice(0, 1) : r.steps}; }
+    const z = q(ev), st = z.apply(z.id, scr), one = r => r && {scr, hold, r, steps:r.steps.slice(0, 1)};
+    if (k === 'v') return one(S.pyram(z, st)); if (k === 'layer') return one(S.skewb(z, st)); if (k === 'star') return one(S.minx(z, st, 1)); if (k === 'fcen') return one(S.fto(z, st, 1));
+    if (k === 'ftri' || k === 'fc2' || k === 'flbt'){ const r = S.ftoFrom(z, st, k === 'ftri' ? 1 : k === 'fc2' ? 3 : 6, k === 'ftri' ? 3 : k === 'fc2' ? 6 : 7); return r && {scr, hold, r, steps:r.steps}; }
+    if (k === 'll') return {scr, hold, ll:1, steps:llSteps(ev, LLS(ev), C.toks(scr))};
+    const r = S.big(z, st, P.n, null, 1), nm = {cen:'First two centers', cen2:'Last four centers', edges:'Edge pairing'}[k]; return r && {scr, hold, r, steps:r.steps.filter(s => s.k === nm)}; }
+  const LLS = ev => ev === 'minx' ? ['moll','mpll'] : ev === 'fto' ? ['f3t'] : ['ooll','opll'];
   function llSteps(ev, L, w){ const z = q(ev); let st = z.apply(z.id, w.join(' ')); const out = []; for (const id of L){ if (reached(ev, id, st)) continue; let b = null; const d = def(ev, id); for (const c of SETS[id]){ const p = z.alg(c[2]); for (const u of d[5]){ const s = z.run(u ? z.apply(st, u) : st, p); if (reached(ev, id, s)){ const n = C.toks(c[2]).length; if (!b || n < b.n) b = {n, s, w:[u, ...C.toks(c[2])].filter(Boolean), c:c[0], set:id}; break; } } } if (!b) return out; st = b.s; out.push({k:d[1], w:b.w, c:b.c, set:id}); }
     return out; }
   // ---- auto solve ----
@@ -10211,7 +10253,7 @@ const LabInfo = (E, C, S, SETS) => {
     return ev === 'pyram' ? S.pyram(z, st) : ev === 'skewb' ? S.skewb(z, st) : ev === 'fto' ? S.fto(z, st) : P.n > 3 ? S.big(z, st, P.n) : null; }
   // the colors before the first move of a solve, in the hold it's written for
   const colorsAt = (ev, scr, hold) => { const z = q(ev); return {z}; };
-  return {PZ, q, cols, mask, def, reached, start, solves, setup, drill, solve, ST, paired}; };
+  return {PZ, q, cols, mask, def, reached, start, solves, setup, drill, answer, solve, ST, paired}; };
 /*labcore>*/
 /*<walk*/// ---------- worked examples: solves done the way a person would, with a reason for every turn. Runs in the worker and in tests ----------
 const LabWalk = (E, C, S, SETS, I) => {
@@ -12803,7 +12845,7 @@ const BLIND = {'333bf':1, '444bf':1};
 const EV = Object.fromEntries(EVENTS.map(([id, name, cst, make]) => [id, {id, name, cst, make}]));
 const HOLD = {'222':'White on top, green in front.', '333':'White on top, green in front.', '333oh':'White on top, green in front.', '333bf':'White on top, green in front.', '444bf':'White on top, green in front.', '444':'White on top, green in front.', '555':'White on top, green in front.', '666':'White on top, green in front.', '777':'White on top, green in front.',
   pyram:'Green face toward you, yellow on the bottom.', skewb:'White on top, green in front.', minx:'White on top, green in front.',
-  sq1:'White on top, green in front, with the slice on the right.', clock:'Start with 12 o\'clock on the top.', fto:'White on top, green in front.'};
+  sq1:'White on top, green in front, with the slash just left of the front edge.', clock:'Start with 12 o\'clock on the top.', fto:'White on top, green in front.'};
 const models = {};
 const model = ev => models[ev] || (models[ev] = ev==='222' ? E.cube(2) : ev==='333' ? E.cube(3) : EV[ev].make());
 
@@ -12814,10 +12856,10 @@ let raw0 = null; try { const r = raw0 = localStorage.getItem(K); if (r){ try { O
 // repair anything malformed (a damaged save or a hand-edited backup): saved values go into the page, so their types and shapes are checked first
 const isObj = x => !!x && typeof x==='object' && !Array.isArray(x), num = v => typeof v==='number' && isFinite(v);
 // sets that only show once you turn them on in that puzzle's Settings, like TCLL on the 2x2. Nothing in them is ever deleted
-const XTRA = {'333oh':['ocm'], '444':['opa4'], skewb:['seg2'], sq1:['obl','csp'], minx:['moll','mpll'], fto:['f3t']};
+const XTRA = {'333oh':['ocm'], '444':['opa4'], skewb:['sadv','seg2'], sq1:['obl','csp'], minx:['moll','mpll'], fto:['f3t']};
 const fixData = () => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.prefs = {}; if (!isObj(D.act)) D.act = {};
   for (const [k,v] of Object.entries(D.act)) if (!num(v)) delete D.act[k];
-  for (const [k,v] of Object.entries(D.prefs)) if (k==='sharedT' || k==='goals' ? !isObj(v) : (v!==null && !(typeof v==='string' && v.length <= (/^(dly_|spotOpen$|[cdo](Gr|Sets)_)/.test(k) ? 2000 : 100)) && typeof v!=='number' && typeof v!=='boolean')) delete D.prefs[k];
+  for (const [k,v] of Object.entries(D.prefs)) if (k==='sharedT' || k==='goals' ? !isObj(v) : (v!==null && !(typeof v==='string' && v.length <= (/^[cdo]Gr_/.test(k) ? 6000 : /^(dly_|spotOpen$|[cdo]Sets_)/.test(k) ? 2000 : 100)) && typeof v!=='number' && typeof v!=='boolean')) delete D.prefs[k];
   if (isObj(D.prefs.sharedT)) for (const [k,v] of Object.entries(D.prefs.sharedT)) if (!num(v)) delete D.prefs.sharedT[k];
   if (isObj(D.prefs.goals)) for (const [k,v] of Object.entries(D.prefs.goals)) if (!num(v) || v <= 0) delete D.prefs.goals[k];
   if (BLIND[D.ev] && !D.prefs.blind) D.ev = '444';
@@ -13281,7 +13323,7 @@ const Lab = (() => {
   const setMineM = (c, i) => { (D.pick = D.pick || {})[c.id] = i; if (!i) delete D.pick[c.id]; save(); };
 
   // ---- 3D viewer: the same one as on the 2x2 and 3x3 ----
-  const V = (() => { const sh = $('#mvSheet'); let cur = null, at = 0, playing = false, busy = 0, then = null, opts = [], oi = 0, off = 0, free = null, mod = '', tab = 'algs', stopAt = null, setting = false; const z = () => INFO.q(cur.ev);
+  const V = (() => { const sh = $('#mvSheet'); let cur = null, at = 0, playing = false, busy = 0, then = null, opts = [], oi = 0, off = 0, free = null, queue = [], turning = false, mod = '', tab = 'algs', stopAt = null, setting = false; const z = () => INFO.q(cur.ev);
     const cols = s => { const pal = z().P.colors; return Array.from(s, i => pal[cur.map[z().face[i]]]); };
     const polys = s => cur.ev === 'sq1' ? Dr.sq1Polys(s) : Dr.whole(z().P, cols(s));
     const sqE = i => E.sq1Apply([cur.scr, ...cur.toks.slice(0, i)].filter(Boolean).join(' '));
@@ -13305,39 +13347,56 @@ const Lab = (() => {
       busy = 0; if (!cur || sh.hidden || ok === false) return false; at += dir; cur.shown = true; clock = typeof ok === 'number' ? ok : null; if (!(playing && turn && at < cur.toks.length && at !== stopAt)) still(); draw(); return true; }
     async function play(to){ if (setting || !cur.toks.length || off) return; if (at >= cur.toks.length){ at = 0; still(); } stopAt = to === undefined ? null : to; if (playing){ draw(); return; } playing = true; clock = null; draw(); while (playing && cur && !sh.hidden){ if (!(await step(1))) break; if (at >= cur.toks.length || (stopAt !== null && at >= stopAt)) break; if (!moving()) await new Promise(r => setTimeout(r, +$('#mvSpeed').value)); } playing = false; stopAt = null; if (cur && !sh.hidden) draw(); }
     if (D.prefs.vSpeed && [...$('#mvSpeed').options].some(o => o.value === String(D.prefs.vSpeed))) $('#mvSpeed').value = String(D.prefs.vSpeed); $('#mvSpeed').addEventListener('change', () => { D.prefs.vSpeed = $('#mvSpeed').value; save(); });
-    const jump = i => { const go = () => { if (!cur) return; if (busy) return setTimeout(go, 20); at = i; off = 0; free = null; still(); draw(); }; playing = false; stopAt = null; go(); };
+    const jump = i => { const go = () => { if (!cur) return; if (busy) return setTimeout(go, 20); at = i; off = 0; free = null; still(); draw(); }; playing = false; stopAt = null; queue = []; go(); };
+    // tapping a move goes to just before it and plays it
+    const playMove = i => { const my = cur, go = () => { if (cur !== my || !cur) return; if (busy) return setTimeout(go, 20); if (at !== i-1 || off){ at = i-1; off = 0; free = null; still(); draw(); } step(1); }; playing = false; stopAt = null; queue = []; go(); };
     // a turn of your own, from wherever the puzzle is
-    async function own(t){ if (!cur || setting) return; playing = false; if (busy){ setTimeout(() => own(t), 30); return; } const s = state(at); let nx; if (cur.ev === 'sq1'){ const now = free || [cur.scr, ...cur.toks.slice(0, at)].filter(Boolean).join(' '); nx = (now + ' ' + t).trim(); if (!sq.run(sq.solved(), nx)){ $('#mvNote').textContent = 'The slash is blocked here. Turn the top or bottom first.'; return; } } else nx = z().apply(s, t);
-      busy = 1; const my = cur, ok = moving() ? await spin(t, s, 1, +$('#mvSpeed').value) : true; busy = 0; if (cur !== my || sh.hidden || ok === false) return; off++; free = nx; still(); draw(); }
+    // They wait in line, so fast typing keeps its order and each turn runs into the next
+    function own(t){ if (!cur || setting) return; playing = false; stopAt = null; queue.push(t); if (!turning) runQueue(); }
+    async function runQueue(){ turning = true; const my = cur; let last = null;
+      while (queue.length && cur === my && !sh.hidden){ if (busy){ await new Promise(r => setTimeout(r, 15)); continue; }
+        const t = queue.shift(), s = state(at); let nx; if (cur.ev === 'sq1'){ const now = free || [cur.scr, ...cur.toks.slice(0, at)].filter(Boolean).join(' '); nx = (now + ' ' + t).trim(); if (!sq.run(sq.solved(), nx)){ if (!queue.length) still(); $('#mvNote').textContent = 'The slash is blocked here. Turn the top or bottom first.'; continue; } } else nx = z().apply(s, t);
+        busy = 1; const ok = moving() ? await spin(t, s, 1, +$('#mvSpeed').value, last !== null && performance.now() - last < 50 ? last : undefined) : true; busy = 0; if (cur !== my || sh.hidden) break; if (ok === false){ queue = []; break; }
+        last = typeof ok === 'number' ? ok : null; off++; free = nx; if (!queue.length || !moving()) still(); draw(); }
+      turning = false; if (cur && cur !== my && queue.length) runQueue(); }
     // from solved, turn by turn, to the case
-    async function setup(){ if (setting || !cur.su) return; playing = false; if (busy){ setTimeout(setup, 30); return; } const my = cur; cur.shown = true; setting = true; at = 0; off = 0; free = cur.ev === 'sq1' ? '(0,0)' : cur.states[cur.states.length-1]; still(); draw(); for (const t of cur.su){ const s = state(0); if (moving()){ busy = 1; const ok = await spin(t, s, 1, +$('#mvSpeed').value); busy = 0; if (ok === false || cur !== my || sh.hidden) break; } free = cur.ev === 'sq1' ? free + ' ' + t : z().apply(s, t); } if (cur === my && !sh.hidden){ setting = false; free = null; still(); draw(); } else setting = false; }
+    async function setup(){ if (setting || !cur.su) return; playing = false; queue = []; if (busy){ setTimeout(setup, 30); return; } const my = cur; cur.shown = true; setting = true; at = 0; off = 0; free = cur.ev === 'sq1' ? '(0,0)' : cur.states[cur.states.length-1]; still(); draw(); for (const t of cur.su){ const s = state(0); if (moving()){ busy = 1; const ok = await spin(t, s, 1, +$('#mvSpeed').value); busy = 0; if (ok === false || cur !== my || sh.hidden) break; } free = cur.ev === 'sq1' ? free + ' ' + t : z().apply(s, t); } if (cur === my && !sh.hidden){ setting = false; free = null; still(); draw(); } else setting = false; }
     // ---- what's below the controls: Algs, Fingertricks and Turn it, on the tab you used last ----
     function tabs(){ const o = {algs:!!cur.c, ft:!!$('#mvFt').innerHTML, turn:true}, l = Object.keys(o).filter(k => o[k]), now = o[tab] ? tab : l[0]; $('#mvTabs').hidden = l.length < 2; $('#mvTabs').querySelectorAll('[data-mvt]').forEach(b => { b.hidden = !o[b.dataset.mvt]; b.setAttribute('aria-pressed', b.dataset.mvt === now); }); sh.querySelectorAll('[data-mvp]').forEach(p => { p.hidden = p.dataset.mvp !== now; }); }
     function pads(){ const n = PZ[cur.ev].n, F = ['R','U','F','L','D','B'], rot = ['x','y','z'], g = '<span class="padgap"></span>', B = (l, k) => l.map(t => `<button type="button"${k ? ' class="rot"' : ''} data-mp="${t}">${t}</button>`).join(''); $('#mvPad').classList.toggle('wide', cur.ev === 'sq1'); $('#mvWay').hidden = cur.ev === 'sq1'; $('#mvMods [data-mod="2"]').hidden = !n && cur.ev !== 'minx';
       if (n) return B(F) + (n === 3 ? B(['M']) : g + B(F.map(f => f + 'w')) + (n > 5 ? g + B(F.map(f => '3' + f + 'w')) : '') + g + B(F.map(f => f.toLowerCase())) + (n > 5 ? B(F.map(f => '3' + f.toLowerCase())) : '') + g) + B(rot, 1);
       return {pyram:() => B(['U','L','R','B','u','l','r','b']) + B(['y'], 1), skewb:() => B(['R','F','L','B']) + g + B(rot, 1), minx:() => B(['R','U','F','L','BR','BL','D','DFR','DFL','DBR','DBL','DB']) + B(['y'], 1), fto:() => B(['R','U','F','L','BR','BL','B','D']) + B(['y'], 1), sq1:() => B(['/','(3,0)','(-3,0)','(3,3)','(1,0)','(-1,0)','(0,1)','(0,-1)','(0,3)','(0,-3)'])}[cur.ev](); }
     function algList(){ const c = cur.c; if (!c) return; const my = algOf(c); $('#mvAlgSel').innerHTML = opts.map((o, i) => `<button aria-pressed="${i === oi}" data-mai="${i}"><small>${esc(o.src)}${o.a === my ? ' · Mine' : ''}</small><code>${esc(o.a)}</code></button>`).join(''); const me = opts[oi].a === my; $('#mvMineRow').hidden = opts.length < 2; $('#mvMine').hidden = me; $('#mvMineMsg').textContent = me ? (oi ? 'This is your alg.' : 'You use the default (Alg 1).') : ''; }
+    // ---- keyboard: every button in Turn it has a key. Hold W for wide turns, S for the layer under it (or a Pyraminx tip), 3 to go one layer deeper ----
+    const down = new Set(), SIDE = {minx:{i:'BR', e:'BL', j:'DFR', s:'DFL', o:'DBR', w:'DBL', b:'DB'}, fto:{i:'BR', e:'BL'}}, holds = ev => ev === 'sq1' ? ['Digit3'] : ev === 'pyram' ? ['KeyS'] : PZ[ev].n > 5 ? ['KeyW','KeyS','Digit3'] : PZ[ev].n > 3 ? ['KeyW','KeyS'] : [];
+    function keyTurn(e){ const k = e.key.length === 1 ? e.key.toLowerCase() : '', has = t => t && $(`#mvPad [data-mp="${t}"]`) ? t : ''; if (!k) return '';
+      if (cur.ev === 'sq1'){ if (k === '/' || e.code === 'Slash') return '/'; if (k !== 'u' && k !== 'd') return ''; const n = (down.has('Digit3') ? 3 : 1)*(e.shiftKey ? -1 : 1); return k === 'u' ? `(${n},0)` : `(0,${n})`; }
+      const own = (SIDE[cur.ev] || {})[k]; if (own) return own; if (/^[xyz]$/.test(k)) return has(k); if (k === 'm') return has('M'); if (!/^[rufldb]$/.test(k)) return '';
+      const deep = down.has('Digit3') && (down.has('KeyW') || down.has('KeyS')) ? '3' : ''; return has(down.has('KeyW') ? deep + k.toUpperCase() + 'w' : down.has('KeyS') ? deep + k : k.toUpperCase()); }
+    const keyText = ev => { const n = PZ[ev].n, sh = 'Hold Shift for prime'; return 'On a keyboard, ' + (ev === 'sq1' ? 'U and D turn the top and bottom one step, or three with 3 held, and / is the slash. Hold Shift to turn the other way.' : ev === 'pyram' ? `R U L B turn it and y rotates it. Hold S for just the tip. ${sh}.` : ev === 'skewb' ? `R F L B turn it and x y z rotate it. ${sh}.` : ev === 'minx' ? `R U F L D turn those sides, and I is BR, E is BL, J is DFR, S is DFL, O is DBR, W is DBL and B is DB. y rotates it. ${sh}.` : ev === 'fto' ? `R U F L D B turn those sides, I is BR and E is BL. y rotates it. ${sh}.` : `R U F L D B${n === 3 ? ' M' : ''} turn the cube and x y z rotate it. ${n > 3 ? `Hold W for wide turns (W and R is Rw) or S for just the inner layer (S and R is r)${n > 5 ? ', and 3 as well to go one layer deeper (3Rw, 3r)' : ''}. ` : ''}${sh}.`); };
+    window.addEventListener('keyup', e => down.delete(e.code), true); window.addEventListener('blur', () => down.clear());
     // o: {ev, title, group, hint, steps:[{k, w, why}], and scr (Square-1) or st (sticker ids) and map (which color each side has)}. c and alg for a case
-    function load(o){ cur = o; at = 0; off = 0; free = null; playing = false; stopAt = null; setting = false; cur.shown = false; cur.toks = o.steps.flatMap(s => s.w.map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t));
+    function load(o){ cur = o; queue = []; at = 0; off = 0; free = null; playing = false; stopAt = null; setting = false; cur.shown = false; cur.toks = o.steps.flatMap(s => s.w.map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t));
       if (o.ev !== 'sq1'){ const l = [o.st]; for (const t of cur.toks) l.push(z().apply(l[l.length-1], t)); cur.states = l; }
       // for the tests: does it end solved?
       try { const e = o.ev === 'sq1' ? S.sqx.goal.all(sq.run(sq.solved(), [cur.scr, ...cur.toks].filter(Boolean).join(' '))) : cur.states[cur.states.length-1].every((v, i, l) => z().face[v] === z().face[l[z().face.indexOf(z().face[i])]]); sh.dataset.solved = e ? '1' : '0'; } catch(e){ sh.dataset.solved = '0'; }
-      cur.su = !o.c ? null : o.ev === 'sq1' ? (sq.parse(cur.scr) || []).map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t) : C.toks(z().inv(cur.toks.join(' '))); $('#mvSetupRow').hidden = !cur.su; $('#mvSetup').textContent = cur.su ? cur.su.join(' ') : ''; $('#mvFt').innerHTML = o.c ? ftOf(o.ev, cur.toks.join(' ')) : ''; $('#mvPad').innerHTML = pads(); tokAt = -1; $('#mvToks').innerHTML = '';
+      cur.su = !o.c ? null : o.ev === 'sq1' ? (sq.parse(cur.scr) || []).map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t) : C.toks(z().inv(cur.toks.join(' '))); $('#mvSetupRow').hidden = !cur.su; $('#mvSetup').textContent = cur.su ? cur.su.join(' ') : ''; $('#mvFt').innerHTML = o.c ? ftOf(o.ev, cur.toks.join(' ')) : ''; $('#mvPad').innerHTML = pads(); $('#mvKeys').textContent = keyText(o.ev); tokAt = -1; $('#mvToks').innerHTML = '';
       const mu = multi(); $('#mvSteps').hidden = !mu; $('#mvSteps').innerHTML = mu ? o.steps.map((s, i) => { const n = s.w.filter(t => o.ev === 'sq1' ? t === '/' : !/^[xyz]/.test(t)).length; return `<div class="vstep" data-ms="${i}" role="button" tabindex="0" aria-label="Go to ${esc(s.k)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(s.k)}${s.c ? ' · ' + esc(s.c) : ''}</b><span class="stats">${!s.w.length ? 'skip' : !n ? 'rotation' : `${n} ${o.ev === 'sq1' ? 'slash' : 'move'}${n > 1 ? (o.ev === 'sq1' ? 'es' : 's') : ''}`}</span></div>${s.w.length ? `<code>${esc(s.w.map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t).join(' '))}</code>` : ''}${s.why ? `<span class="why">${esc(s.why)}</span>` : ''}</div>`; }).join('') : ''; tabs(); }
     function open(o){ if (o.list){ opts = o.list; oi = o.at || 0; o = {...o, ...opts[oi].o}; } else opts = []; then = o.then || null; load(o); const c = o.c;
       $('#mvTitle').textContent = o.title; $('#mvGroup').textContent = o.group || EV[o.ev].name; $('#mvHint').textContent = o.hint || 'Drag to look around.'; { const t = c ? spotOf(c) : ''; $('#mvSpot').hidden = !t; $('#mvSpot').innerHTML = t ? '<b>Spot it:</b> ' + esc(t) : ''; } { const a = $('#mvDetails'), h = c ? '#case-' + c.id : ''; a.hidden = !h || location.hash === h; if (h) a.setAttribute('href', h); } { const n = c && (D.notes || {})[c.id]; $('#mvNotes').innerHTML = n ? `<p class="notebox"><b>Your notes</b><span class="ntext">${esc(n)}</span></p>` : ''; }
       algList(); sh.classList.toggle('oncase', !!c); sh.hidden = false; sh.classList.remove('closing'); document.body.style.overflow = 'hidden'; sh.querySelector('.inner').scrollTop = 0; still(); draw(); $('#mvClose').focus(); }
-    function close(){ if (sh.hidden) return; playing = false; CubeLab.sheetOut(sh); document.body.style.overflow = ''; $('#mvStage').innerHTML = ''; cur = null; const t = then; then = null; if (t) t(); }
+    function close(){ if (sh.hidden) return; playing = false; queue = []; down.clear(); CubeLab.sheetOut(sh); document.body.style.overflow = ''; $('#mvStage').innerHTML = ''; cur = null; const t = then; then = null; if (t) t(); }
     $('#mvClose').addEventListener('click', close); sh.addEventListener('click', e => { if (e.target === sh) close(); }); $('#mvReset').addEventListener('click', () => jump(0)); $('#mvFwd').addEventListener('click', () => { playing = false; step(1); }); $('#mvBack').addEventListener('click', () => { playing = false; step(-1); });
     const toggle = () => { if (playing && stopAt === null){ playing = false; draw(); } else play(); }; $('#mvPlay').addEventListener('click', toggle); $('#mvStep').addEventListener('click', () => { if (playing){ playing = false; draw(); return; } if (at >= cur.toks.length){ at = 0; still(); } play(ends().find(e => e > at)); });
-    $('#mvToks').addEventListener('click', e => { const b = e.target.closest('[data-mt]'); if (b && !setting) jump(+b.dataset.mt); });
+    $('#mvToks').addEventListener('click', e => { const b = e.target.closest('[data-mt]'); if (b && !setting) playMove(+b.dataset.mt); });
     $('#mvTabs').addEventListener('click', e => { const b = e.target.closest('[data-mvt]'); if (!b) return; tab = b.dataset.mvt; tabs(); CubeLab.fade(sh.querySelector(`[data-mvp="${tab}"]`)); });
     $('#mvAlgSel').addEventListener('click', e => { const b = e.target.closest('[data-mai]'); if (!b || busy || setting) return; oi = +b.dataset.mai; load({...cur, ...opts[oi].o}); algList(); still(); draw(); });
     $('#mvMine').addEventListener('click', () => { setMineM(cur.c, oi); algList(); if (view === 'case') renderCase(cur.c.id); else if (view === 'learn') renderLearn(); });
     $('#mvSetupBtn').addEventListener('click', setup); $('#mvMods').addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (!b) return; mod = b.dataset.mod; $('#mvMods').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     const amt = t => cur.ev === 'sq1' ? t : t + (mod === '2' && $('#mvMods [data-mod="2"]').hidden ? '' : mod); $('#mvPad').addEventListener('click', e => { const b = e.target.closest('[data-mp]'); if (b) own(amt(b.dataset.mp)); });
     const toStep = e => { const b = e.target.closest('[data-ms]'); if (!b || !cur || setting) return; e.preventDefault(); jump(+b.dataset.ms ? ends()[+b.dataset.ms - 1] : 0); $('#mvStage').scrollIntoView({block:'nearest'}); }; $('#mvSteps').addEventListener('click', toStep); $('#mvSteps').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') toStep(e); });
-    window.addEventListener('keydown', e => { if (sh.hidden) return; const k = e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey ? e.key.toLowerCase() : '', face = /^[rufldb]$/.test(k) ? k.toUpperCase() : /^[xyz]$/.test(k) ? k : k === 'm' && PZ[cur.ev].n === 3 ? 'M' : '', hit = cur.ev === 'sq1' ? k === '/' && '/' : face && $(`#mvPad [data-mp="${face}"]`) ? face : '';
+    window.addEventListener('keydown', e => { if (sh.hidden) return; const plain = !e.ctrlKey && !e.metaKey && !e.altKey, hit = plain ? keyTurn(e) : '';
+      if (plain && holds(cur.ev).includes(e.code)){ down.add(e.code); e.preventDefault(); e.stopImmediatePropagation(); return; }
       if (e.key === 'Escape') close(); else if (hit){ e.preventDefault(); if (!e.repeat) own(cur.ev === 'sq1' ? hit : e.shiftKey ? hit + "'" : amt(hit)); } else if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.code === 'Space' && !e.target.closest('button,select,a,[role=button]')) { e.preventDefault(); toggle(); } if (!e.target.closest('#mvSheet') || ['Escape','ArrowLeft','ArrowRight'].includes(e.key) || hit || e.code === 'Space') e.stopImmediatePropagation(); }, true);
     return {open, close}; })();
   const words = (ev, a) => ev === 'sq1' ? sq.parse(a) : C.toks(a);
@@ -13349,10 +13408,10 @@ const Lab = (() => {
 
   // ---- the worker: auto solves and step drills ----
   let wk = null, wn = 0; const wait = new Map();
-  function ask(msg){ return new Promise((res, rej) => { const id = ++wn; wait.set(id, {res, rej}); try { if (!wk){ const src = CubeLab.src('moreeng') + '\n' + CubeLab.src('labcore') + '\n' + CubeLab.src('walk') + '\nvar I=null,W=null;onmessage=function(e){var m=e.data;if(m.sets){var C=LabCore(MoreEngine),S=LabSolve(MoreEngine,C,m.sets);I=LabInfo(MoreEngine,C,S,m.sets);W=LabWalk(MoreEngine,C,S,m.sets,I);return;}try{postMessage({id:m.id,r:m.walk?W.walk(m.ev,m.walk):m.k?I.drill(m.ev,m.k):I.solve(m.ev,m.scr)});}catch(x){postMessage({id:m.id,err:String(x)});}};';
+  function ask(msg){ return new Promise((res, rej) => { const id = ++wn; wait.set(id, {res, rej}); try { if (!wk){ const src = CubeLab.src('moreeng') + '\n' + CubeLab.src('labcore') + '\n' + CubeLab.src('walk') + '\nvar I=null,W=null;onmessage=function(e){var m=e.data;if(m.sets){var C=LabCore(MoreEngine),S=LabSolve(MoreEngine,C,m.sets);I=LabInfo(MoreEngine,C,S,m.sets);W=LabWalk(MoreEngine,C,S,m.sets,I);return;}try{postMessage({id:m.id,r:m.walk?W.walk(m.ev,m.walk):m.k?(m.scr?I.answer(m.ev,m.k,m.scr):I.drill(m.ev,m.k)):I.solve(m.ev,m.scr)});}catch(x){postMessage({id:m.id,err:String(x)});}};';
           wk = new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'}))); wk.onmessage = e => { const w = wait.get(e.data.id); wait.delete(e.data.id); if (w) e.data.err ? w.rej(new Error(e.data.err)) : w.res(e.data.r); }; wk.onerror = () => { for (const w of wait.values()) w.rej(new Error('worker')); wait.clear(); wk = null; }; wk.postMessage({sets:MORE_SETS}); }
         wk.postMessage({id, ...msg}); } catch(e){ // no worker here: do it on the page
-        setTimeout(() => { try { res(msg.walk ? CubeLab.lab.walk.walk(msg.ev, msg.walk) : msg.k ? INFO.drill(msg.ev, msg.k) : INFO.solve(msg.ev, msg.scr)); } catch(x){ rej(x); } }, 20); wait.delete(id); } }); }
+        setTimeout(() => { try { res(msg.walk ? CubeLab.lab.walk.walk(msg.ev, msg.walk) : msg.k ? (msg.scr ? INFO.answer(msg.ev, msg.k, msg.scr) : INFO.drill(msg.ev, msg.k)) : INFO.solve(msg.ev, msg.scr)); } catch(x){ rej(x); } }, 20); wait.delete(id); } }); }
   // the puzzle as it looks in the hold a solution is written for
   function held(ev, scr, r){ if (ev === 'sq1') return {scr}; const z = INFO.q(ev), id = [...Array(z.P.faces.length).keys()]; const p = E.applyTwisty(z.P, scr.replace(/\n/g, ' ')); // colors after the scramble, by place
     const first = new Map(); z.face.forEach((f, i) => { if (!first.has(f)) first.set(f, i); }); const s = new Uint16Array(z.N); p.forEach((f, i) => { s[i] = first.get(f); }); return {st:r && r.hold ? z.run(s, r.hold) : s, map:id}; }
@@ -13485,13 +13544,25 @@ const Lab = (() => {
   const STAT = [['new','Unlearned'],['learning','Learning'],['learned','Learned'],['mastered','Mastered']];
   const picked = k => { const l = pref(k + 'Sets', null), a = P().sets.map(s => s[0]), v = Array.isArray(l) ? l.filter(x => a.includes(x)) : typeof l === 'string' ? l.split(',').filter(x => a.includes(x)) : []; return v.length ? v : [a[0]]; }, stats2 = k => { const v = String(pref(k + 'St', '') || '').split(',').filter(x => NEXT[x]); return v.length ? v : STAT.map(s => s[0]); };
   // the groups inside a set, when just one set is picked. All means no limit
-  const groupsIn = k => { const s = picked(k); return s.length === 1 ? grpsOf(cases(D.ev, s[0])) : []; }, grOn = k => { const g = groupsIn(k), v = String(pref(k + 'Gr', '') || '').split('|').filter(x => g.includes(x)); return v.length && v.length < g.length ? v : g; };
+  // the sets inside a set (PLL's corners, edges and so on). Saved as set:name for each one that's on; nothing saved means all of them.
+  // Older saves have bare names, from when only one set at a time could be split up
+  const grpsIn = set => grpsOf(cases(D.ev, set)), groupsIn = k => { const s = picked(k); return s.length === 1 ? grpsIn(s[0]) : []; };
+  const grSaved = k => String(pref(k + 'Gr', '') || '').split('|').filter(Boolean);
+  const grOnS = (k, set) => { const g = grpsIn(set), raw = grSaved(k), old = raw.length && !raw.some(x => x.includes(':')) && picked(k).length === 1, v = old ? raw.filter(x => g.includes(x)) : raw.filter(x => x.startsWith(set + ':')).map(x => x.slice(set.length + 1)).filter(x => g.includes(x)); return v.length && v.length < g.length ? v : g; };
+  const grOn = k => { const s = picked(k); return s.length === 1 ? grOnS(k, s[0]) : []; }, grCut = (k, set) => grOnS(k, set).length < grpsIn(set).length;
+  // which part of the picked sets is on, as text: one selection's times and daily list are kept apart from another's
+  const subKey = k => { const s = picked(k); return s.length === 1 ? (grCut(k, s[0]) ? ':' + grOn(k).join('+') : '') : s.filter(x => grCut(k, x)).map(x => `;${x}:${grOnS(k, x).join('+')}`).join(''); };
+  const setGr = (k, set, v) => { const g = grpsIn(set); let on = grOnS(k, set).slice(); if (v === '*') on = g; else { const i = on.indexOf(v); if (i < 0) on.push(v); else if (on.length > 1) on.splice(i, 1); } const s = picked(k), rest = grSaved(k).some(x => x.includes(':')) ? grSaved(k).filter(x => x.includes(':') && !x.startsWith(set + ':')) : []; setPref(k + 'Gr', [...rest, ...(on.length < g.length ? g.filter(x => on.includes(x)).map(x => set + ':' + x) : [])].join('|')); };
+  const openGr = {}, grBox = (k, sets) => { const many = sets.length > 1, l = sets.filter(x => grpsIn(x).length > 1); if (!l.includes(openGr[k])) openGr[k] = null; const row = set => chips('lgr', grpsIn(set).map(x => [x, gNm(set, x, 1)]), grOnS(k, set), true).replaceAll('data-lgr=', `data-lgs="${set}" data-lgr=`);
+    return !l.length ? '' : !many ? row(l[0]) : `<div class="tsets"><div class="chips">${l.map(x => { const n = grOnS(k, x).length, a = grpsIn(x).length; return `<button class="tdd${n === a ? '' : ' some'}" data-ltdd="${x}" data-lk1="${k}" aria-expanded="${openGr[k] === x}"><b>${esc(INFO.def(D.ev, x)[1])}</b> ${n === a ? 'All' : `${n} of ${a}`}<i aria-hidden="true"></i></button>`; }).join('')}</div>${openGr[k] ? `<div class="chips" role="group" aria-label="${esc(INFO.def(D.ev, openGr[k])[1])} sets">${row(openGr[k])}</div>` : ''}</div>`; };
+  const GRBOX = {c:'#lcGr', d:'#ldGr', o:'#loGr'}, drawGr = (k, sets) => { const h = grBox(k, sets), el = $(GRBOX[k]); el.innerHTML = h; el.parentNode.hidden = !h; };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-ltdd]'); if (!b) return; const k = b.dataset.lk1, x = b.dataset.ltdd; openGr[k] = openGr[k] === x ? null : x; drawGr(k, picked(k)); });
   const chips = (attr, l, on, all) => (all ? `<button class="chip" data-${attr}="*" aria-pressed="${on.length === l.length}">All</button>` : '') + l.map(([v, n]) => `<button class="chip" data-${attr}="${esc(v)}" aria-pressed="${on.includes(v)}">${esc(n)}</button>`).join('');
-  const chipsFor = (k, el, el2, el3) => { const g = groupsIn(k); { const l = P().sets, s = picked(k), all = s.length === l.length && l.length > 1; $(el).innerHTML = k === 'c' ? [...(l.length > 1 ? [['*', 'All']] : []), ...l].map(d => `<button data-ls="${d[0]}" aria-pressed="${d[0] === '*' ? all : !all && s.includes(d[0])}">${d[1]}</button>`).join('') : chips('ls', l.map(d => [d[0], d[1]]), s); } $(el2).innerHTML = chips('lt', STAT, stats2(k), true); $(el3).parentNode.hidden = g.length < 2; $(el3).innerHTML = g.length < 2 ? '' : chips('lgr', g.map(x => [x, gNm(picked(k)[0], x, 1)]), grOn(k), true); };
+  const chipsFor = (k, el, el2) => { { const l = P().sets, s = picked(k), all = s.length === l.length && l.length > 1; $(el).innerHTML = k === 'c' ? [...(l.length > 1 ? [['*', 'All']] : []), ...l].map(d => `<button data-ls="${d[0]}" aria-pressed="${d[0] === '*' ? all : !all && s.includes(d[0])}">${d[1]}</button>`).join('') : chips('ls', l.map(d => [d[0], d[1]]), s); } $(el2).innerHTML = chips('lt', STAT, stats2(k), true); drawGr(k, picked(k)); };
   // Cards uses one set or all of them, like the 3x3; everywhere else taps add and remove
-  const toggleIn = (k, key, v, l, n) => { l = l.slice(); if (v === '*'){ setPref(k + key, key === 'Sets' ? P().sets.map(s => s[0]).join(',') : ''); return; } if (key === 'Sets' && k === 'c') l = [v]; else { const i = l.indexOf(v); if (i >= 0){ if (l.length > 1) l.splice(i, 1); } else l.push(v); } setPref(k + key, l.join(key === 'Gr' ? '|' : ',')); };
-  const pickChip = (k, e) => { let x; if (x = e.target.closest('[data-ls]')) toggleIn(k, 'Sets', x.dataset.ls, picked(k), P().sets.length); else if (x = e.target.closest('[data-lt]')) toggleIn(k, 'St', x.dataset.lt, stats2(k), 4); else if (x = e.target.closest('[data-lgr]')) toggleIn(k, 'Gr', x.dataset.lgr, grOn(k), groupsIn(k).length); else return false; return true; };
-  const pool = k => { const s = picked(k), t = stats2(k), g = groupsIn(k), o = grOn(k), l = s.flatMap(x => cases(D.ev, x)); return l.filter(c => t.includes(st(c.id)) && (g.length < 2 || o.includes(c.grp))); };
+  const toggleIn = (k, key, v, l, n) => { l = l.slice(); if (v === '*'){ setPref(k + key, key === 'Sets' ? P().sets.map(s => s[0]).join(',') : ''); return; } if (key === 'Sets' && k === 'c') l = [v]; else { const i = l.indexOf(v); if (i >= 0){ if (l.length > 1) l.splice(i, 1); } else l.push(v); } setPref(k + key, l.join(',')); };
+  const pickChip = (k, e) => { let x; if (x = e.target.closest('[data-ls]')) toggleIn(k, 'Sets', x.dataset.ls, picked(k), P().sets.length); else if (x = e.target.closest('[data-lt]')) toggleIn(k, 'St', x.dataset.lt, stats2(k), 4); else if (x = e.target.closest('[data-lgr]')) setGr(k, x.dataset.lgs, x.dataset.lgr); else return false; return true; };
+  const inGr = (k, set) => { const o = grCut(k, set) && grOnS(k, set); return c => !o || o.includes(c.grp); }, pool = k => { const t = stats2(k); return picked(k).flatMap(x => cases(D.ev, x).filter(inGr(k, x))).filter(c => t.includes(st(c.id))); };
   const last = []; const pickOne = l => { const f = l.filter(c => !last.includes(c.id)), p = f.length ? f : l, c = p[Math.floor(Math.random()*p.length)]; if (c){ last.push(c.id); if (last.length > Math.min(6, Math.floor(l.length/2))) last.shift(); } return c; };
 
   // ---- Cards ----
@@ -13501,7 +13572,7 @@ const Lab = (() => {
   // the top may be turned, so you find the angle yourself
   const turned = c => { const l = c.d[5] || ['']; if (c.ev === 'sq1' || l.length < 2 || c.ev === 'pyram') return c; const u = l[Math.floor(Math.random()*l.length)]; return u ? {...c, id:c.id + u, algs:[C.tidy(INFO.q(c.ev), [C.flip(u), ...C.toks(c.algs[0])]).join(' ')]} : c; };
   // what a closed Options drawer is set to
-  const optSum = (k, sets) => { const l = picked(k), s = stats2(k), n = P().sets.length, g = groupsIn(k), o = grOn(k); return [...(sets ? [l.length === n && n > 1 ? 'All cases' : l.length > 2 ? `${l.length} sets` : l.map(x => INFO.def(D.ev, x)[1]).join(', ')] : []), g.length < 2 ? '' : o.length === g.length ? (sets ? 'All sets' : '') : o.length > 2 ? `${o.length} sets` : o.map(x => gNm(l[0], x, 1)).join(', '), s.length > 3 ? '' : s.map(x => STAT.find(z => z[0] === x)[1]).join(', '), sets ? VIEWN[cview()] : ''].filter(Boolean).join(' · '); };
+  const optSum = (k, sets) => { const l = picked(k), s = stats2(k), n = P().sets.length, g = groupsIn(k), o = grOn(k); return [...(sets ? [l.length === n && n > 1 ? (l.some(x => grCut(k, x)) ? 'Every set' : 'All cases') : l.length > 2 ? `${l.length} sets` : l.map(x => INFO.def(D.ev, x)[1]).join(', ')] : []), l.length > 1 ? l.filter(x => grCut(k, x)).map(x => `${INFO.def(D.ev, x)[1]} ${grOnS(k, x).length} of ${grpsIn(x).length}`).join(', ') : '', g.length < 2 ? '' : o.length === g.length ? (sets ? 'All sets' : '') : o.length > 2 ? `${o.length} sets` : o.map(x => gNm(l[0], x, 1)).join(', '), s.length > 3 ? '' : s.map(x => STAT.find(z => z[0] === x)[1]).join(', '), sets ? VIEWN[cview()] : ''].filter(Boolean).join(' · '); };
   // Top, Two sides or 3D, like on the 2x2 and 3x3
   const VIEWN = {top:'Top', iso:'Two sides', '3d':'3D'}, canIso = c => c.ev === '333oh' || (c.ev !== 'sq1' && c.d[4] === 'top' && c.d[3] !== 'cen'), cview = () => { const v = D.prefs.cView, o = cases(D.ev, picked('c')[0])[0]; return v === '3d' ? '3d' : v === 'iso' && o && canIso(o) ? 'iso' : 'top'; };
   // the answer side is always flat: 3D is only for the question
@@ -13521,7 +13592,7 @@ const Lab = (() => {
   function nextCard(go){ drawCard(); if (go) armed = true; renderCards(); cardIn(); }
   // the other answers: the same group first, then the rest of the set
   function options(){ const sh = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), all = cases(cc.ev, cc.set).filter(c => c.id !== cc.id), seen = new Set([nameOf(cc)]), same = sh(all.filter(c => c.grp === cc.grp)), rest = sh(all.filter(c => c.grp !== cc.grp)), l = []; for (const c of [...same.slice(0, 5), ...rest, ...same.slice(5)]){ if (l.length === 5) break; if (!seen.has(nameOf(c))){ seen.add(nameOf(c)); l.push(c); } } return sh([cc, ...l]); }
-  function renderCards(fresh){ if (!has()) return; chipsFor('c', '#lcSets', '#lcSt', '#lcGr'); { const o = cases(D.ev, picked('c')[0])[0]; $('#lcView').innerHTML = Object.entries(VIEWN).filter(([v]) => v !== 'iso' || canIso(o)).map(([v, l]) => `<button data-lcv="${v}" aria-pressed="${cview() === v}">${l}</button>`).join(''); } $('#lcSum').textContent = optSum('c', true); const pk = cmode() === 'pick', timed = cmode() === 'timed'; $('#lcMode').innerHTML = [['self','Self-check'],['timed','Timed'],['pick','Pick the case']].map(([v, l]) => `<button data-lm="${v}" aria-pressed="${cmode() === v}">${l}</button>`).join(''); $('#lcNote').hidden = !CNOTE[cmode()]; $('#lcNote').textContent = CNOTE[cmode()] || '';
+  function renderCards(fresh){ if (!has()) return; chipsFor('c', '#lcSets', '#lcSt'); { const o = cases(D.ev, picked('c')[0])[0]; $('#lcView').innerHTML = Object.entries(VIEWN).filter(([v]) => v !== 'iso' || canIso(o)).map(([v, l]) => `<button data-lcv="${v}" aria-pressed="${cview() === v}">${l}</button>`).join(''); } $('#lcSum').textContent = optSum('c', true); const pk = cmode() === 'pick', timed = cmode() === 'timed'; $('#lcMode').innerHTML = [['self','Self-check'],['timed','Timed'],['pick','Pick the case']].map(([v, l]) => `<button data-lm="${v}" aria-pressed="${cmode() === v}">${l}</button>`).join(''); $('#lcNote').hidden = !CNOTE[cmode()]; $('#lcNote').textContent = CNOTE[cmode()] || '';
     const l = pool('c'); if (fresh || !cc || cc.ev !== D.ev || !l.some(c => c.id === cc.id)) drawCard(); cardStats(); const el = $('#lcStage'); cancelAnimationFrame(craf); if (!cc){ el.innerHTML = '<p class="lede" style="text-align:center">No cases match. Mark some as Learning in the Learn tab, or change Options.</p>'; return; }
     const badge = `<span class="gbadge" style="align-self:center">${esc([cc.d[1], gNm(cc.set, cc.grp)].filter(Boolean).join(' · '))}</span>`, segS = `<div class="row" style="justify-content:space-between"><span class="label">Status</span><div class="seg" role="group" aria-label="Status for ${esc(nameOf(cc))}" style="flex-wrap:wrap;justify-content:flex-end">${STAT.map(([v, l]) => `<button aria-pressed="${st(cc.id) === v}" data-lcst="${v}">${v === 'new' ? 'New' : l}</button>`).join('')}</div></div>`, start = t => `<div class="cpic">${blankPic(cc)}</div><div class="ctxt"><p class="lede" style="text-align:center">${t}</p><button class="btn" data-larm="1">Start</button></div>`, clock = '<div class="recog" id="lcClock" aria-live="off">0.00</div>';
     const run = () => { ct0 = performance.now(); const f = () => { const k = $('#lcClock'); if (!k || shown) return; k.textContent = ((performance.now() - ct0)/1000).toFixed(2); craf = requestAnimationFrame(f); }; f(); };
@@ -13572,7 +13643,7 @@ const Lab = (() => {
   const weight = (c, u) => { const a = avgOf12(c.id), k = (D.cstat || {})[c.id] || {}; let w = a === null || !u ? 1.6 : Math.min(3, Math.max(.4, a/u)); w *= 1 + Math.min(1, (k.m || 0)/((k.g || 0) + (k.m || 0) + 2)) + (k.n ? k.d/k.n : 0); if (st(c.id) === 'learning') w *= 1.3; if (st(c.id) === 'mastered') w *= .7; return w; };
   let deck = [], prevId = '';
   const dayN = () => Number(dayKey(Date.now()).replaceAll('-', ''));
-  const dSel = () => picked('d').join(',') + (grOn('d').length < groupsIn('d').length ? ':' + grOn('d').join('+') : '');
+  const dSel = () => picked('d').join(',') + subKey('d');
   function daily(){ const key = 'dly_' + D.ev, l = pool('d'); let v = String(D.prefs[key] || '').split('|'); if (+v[0] !== dayN() || v[1] !== dSel()){ const u = med(l.map(c => avgOf12(c.id))); v = [String(dayN()), dSel(), l.map(c => [weight(c, u)*(.8 + Math.random()*.4), c.id.replace(D.ev + '-', '')]).sort((a, b) => b[0] - a[0]).slice(0, 12).map(x => x[1]).join(','), '0']; D.prefs[key] = v.join('|'); save(); } return {ids:v[2].split(',').filter(Boolean).map(x => D.ev + '-' + x), n:+v[3] || 0}; }
   function pickCase(l){ if (focus) return parseId(focus); const m = tm(); if (!l.length) return null;
     if (m === 'daily'){ const d = daily(), id = d.ids[d.n]; return id ? parseId(id) : 'done'; }
@@ -13589,11 +13660,11 @@ const Lab = (() => {
     return Promise.resolve(plain()); }
   const exact = c => c.ev === 'sq1' ? sq.inv(algOf(c)) : INFO.q(c.ev).inv(algOf(c));
   function renderDrill(fresh){ if (!has()) return; if (!kinds().includes(kind)) kind = 'algs'; if (focus && (!parseId(focus) || parseId(focus).ev !== D.ev)) focus = ''; const a = kind === 'algs', fc = focus && parseId(focus);
-    $('#ldKind').innerHTML = kinds().map(k => `<button data-lk="${k}" aria-pressed="${kind === k}">${k === 'algs' ? 'Algs' : INFO.ST[k][0]}</button>`).join(''); $('#ldTk').hidden = !a; $('#ldTk').innerHTML = TK.map(([v, l]) => `<button data-ltk="${v}" aria-pressed="${tk() === v}">${l}</button>`).join(''); $('#ldNote').hidden = a; $('#ldNote').textContent = a ? '' : INFO.ST[kind][1]; chipsFor('d', '#ldSets', '#ldSt', '#ldGr');
+    $('#ldKind').innerHTML = kinds().map(k => `<button data-lk="${k}" aria-pressed="${kind === k}">${k === 'algs' ? 'Algs' : INFO.ST[k][0]}</button>`).join(''); $('#ldTk').hidden = !a; $('#ldTk').innerHTML = TK.map(([v, l]) => `<button data-ltk="${v}" aria-pressed="${tk() === v}">${l}</button>`).join(''); $('#ldNote').hidden = a; $('#ldNote').textContent = a ? '' : INFO.ST[kind][1]; chipsFor('d', '#ldSets', '#ldSt');
     $('#ldMode').innerHTML = TM.map(([v, l]) => `<button data-ltm="${v}" aria-pressed="${tm() === v}">${l}</button>`).join(''); $('#ldModeNote').textContent = tk() === 'atk' ? 'Attack uses the sets and statuses picked above.' : TMN[tm()]; { const d = tm() === 'daily' && a && tk() !== 'atk' ? daily() : null; $('#ldOptSum').textContent = d ? `Daily · ${d.n} of ${d.ids.length} done` : [optSum('d') || 'All cases', TM.find(([v]) => v === tm())[1]].join(' · '); } $('#ldSets').hidden = $('#ldOpts').hidden = !a || !!fc; $('#ldFocus').hidden = !a || !fc; if (fc) $('#ldFocusName').textContent = nameOf(fc); $('#ldTableBox').hidden = !a; $('#ldHist').closest('.panel').hidden = tk() === 'atk'; $('#ldPrevWrap').querySelector('summary').textContent = `Show the scrambled ${P().n ? 'cube' : 'puzzle'}`;
     const ty = typing(); $('#ldTypeBox').hidden = !ty; dbox.hidden = ty; renderHist(); if (fresh || !dr || dr.ev !== D.ev || dr.kind !== kind) next(); else if (ds === 'idle') setD('idle'); }
   function next(){ if (!didle()) return; const my = ++gen, ev = D.ev, k = kind; dr = {ev, kind:k}; $('#ldPrev').innerHTML = ''; $('#ldHold').textContent = P().hold;
-    const put = o => { if (my !== gen) return; dr = {ev, kind:k, ...o}; $('#ldScr').innerHTML = scrHTML(o.scr); $('#ldScr').className = 'scramble mscr' + (o.scr.length > 160 ? ' xlong' : o.scr.length > 70 ? ' long' : ''); if (o.holdH) $('#ldHold').innerHTML = o.holdH; else $('#ldHold').textContent = o.hold || PZ[ev].hold; prev(); if (ds === 'idle') setD('idle'); };
+    const put = o => { if (my !== gen) return; dr = {ev, ...o, kind:k}; $('#ldScr').innerHTML = scrHTML(o.scr); $('#ldScr').className = 'scramble mscr' + (o.scr.length > 160 ? ' xlong' : o.scr.length > 70 ? ' long' : ''); if (o.holdH) $('#ldHold').innerHTML = o.holdH; else $('#ldHold').textContent = o.hold || PZ[ev].hold; prev(); if (ds === 'idle') setD('idle'); };
     const t = tk(); $('#ldLabel').textContent = t === 'alg' ? 'Setup' : t === 'atk' ? 'Attack' : 'Scramble'; $('#ldNext').textContent = t === 'alg' ? 'New case' : t === 'atk' ? 'Shuffle the order' : 'New scramble'; $('#ldPrevWrap').hidden = t === 'atk'; $('#ldScr').closest('.scrbox').classList.toggle('keep', t === 'atk'); if (t !== 'atk' && kind === 'algs' && $('#ldResult')._atk){ $('#ldResult').hidden = true; $('#ldResult')._atk = 0; }
     if (t === 'atk'){ atkSetup(ev); return; }
     if (k === 'algs'){ const c = pickCase(pool('d')); if (!c || c === 'done'){ $('#ldHold').textContent = ''; $('#ldScr').innerHTML = `<span class="loading">${c ? "Today's list is done. Nice work. Switch modes in Options to keep going, or come back tomorrow for a new list." : 'No cases match. Pick more sets, or change Cases to include in Options.'}</span>`; setD('idle'); return; }
@@ -13601,7 +13672,7 @@ const Lab = (() => {
       $('#ldScr').innerHTML = '<span class="loading sk" role="status">Building a scramble…</span>'; setD('idle'); setTimeout(() => { if (my !== gen) return; let q; try { q = caseScr(c); } catch(e){ q = Promise.reject(e); } q.then(x => { if (!x) throw 0; put({scr:x, c, hold:PZ[ev].hold}); }).catch(() => { if (my === gen) $('#ldScr').innerHTML = '<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; }); }, 20); return; }
     $('#ldScr').innerHTML = '<span class="loading sk" role="status">Building a scramble…</span>'; setD('idle'); ask({ev, k}).then(r => { if (!r || !r.scr) throw 0; put(r); }).catch(() => { if (my === gen) $('#ldScr').innerHTML = '<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; }); }
   // ---- attack: every alg in the picked sets, back to back, on one clock ----
-  let shuf = false; const atkHist = () => { const k = atkKey(); return ((D.prac || {})[D.ev + '-atk'] || []).filter(x => x[2] === k); }, atkKey = () => picked('d').join('+') + (grOn('d').length < groupsIn('d').length ? ':' + grOn('d').join('+') : '') + '|' + pool('d').length;
+  let shuf = false; const atkHist = () => { const k = atkKey(); return ((D.prac || {})[D.ev + '-atk'] || []).filter(x => x[2] === k); }, atkKey = () => picked('d').join('+') + subKey('d') + '|' + pool('d').length;
   function atkSetup(ev){ const l = pool('d').slice(); if (shuf) l.sort(() => Math.random() - .5); $('#ldPrev').innerHTML = ''; if (!l.length){ $('#ldHold').textContent = ''; $('#ldScr').className = 'scramble mscr'; $('#ldScr').innerHTML = '<span class="loading">No cases match. Pick more sets, or change Cases to include in Options.</span>'; renderAtk(); setD('idle'); return; }
     dr = {ev, kind:'algs', atk:l, scr:'attack'}; $('#ldScr').className = 'scramble mscr'; $('#ldScr').textContent = `${picked('d').map(x => INFO.def(ev, x)[1]).join(', ')} · ${l.length} alg${l.length === 1 ? '' : 's'}`; $('#ldHold').innerHTML = `<span class="atknote">Start the timer, do every alg below in order, then stop.</span><span class="atklist${l.length <= 24 ? ' short' : ''}" style="--rows:${Math.ceil(l.length/2)}">${l.map(c => `<span><b>${esc(c.name)}</b><code>${esc(algOf(c))}</code></span>`).join('')}</span>`; renderAtk(); setD('idle'); }
   function renderAtk(fresh){ const el = $('#ldResult'), a = atkHist(); el._atk = 1; el._x = null; el.hidden = !a.length; if (!a.length) return; const n = pool('d').length, x = a[a.length-1], old = a.slice(0, -1).map(v => v[0]), best = Math.min(...a.map(v => v[0])), pb = fresh && old.length && x[0] < Math.min(...old), T = v => fmt(v*1000);
@@ -13626,13 +13697,17 @@ const Lab = (() => {
     else if (pen !== 2){ const l = (D.prac = D.prac || {})[pk()] = ((D.prac || {})[pk()] || []).slice(); l.push([+(s + (pen === 1 ? 2 : 0)).toFixed(2), Math.round(Date.now()/1000), x.scr]); if (l.length > 500) l.shift(); }
     if (x.c && st(x.c.id) === 'new') setSt(x.c.id, 'learning'); save(); result(x, x.c ? realOf(recent[recent.length-1]) : pen === 2 ? null : s + (pen === 1 ? 2 : 0)); renderHist(); if (x.c) renderDrill(true); else next(); }
   function setRPen(p){ const r = recent[recent.length-1], x = $('#ldResult')._x; if (!r || !x || !x.c) return; const a = realOf(r); if (a !== null) dropT(r.id, a, r.a); bump(r.id, 0, (p === 2 ? 1 : 0) - (r.pen === 2 ? 1 : 0)); r.pen = p; const b = realOf(r); if (b !== null) addT2(r.id, b, r.a); save(); result(x, b); renderHist(); }
+  // a past time in a step drill: its scramble is kept, so the auto solver can answer it again
+  async function compare(i, btn){ const h = hist()[i], ev = D.ev, k = kind; if (!h || !h[2]) return; btn.disabled = true; btn.textContent = 'Solving…'; let r = null; try { r = await ask({ev, k, scr:h[2]}); } catch(e){} btn.disabled = false; btn.textContent = 'Compare';
+    if (!r || !r.steps.length){ Toast.show("Couldn't solve that scramble."); return; } if (D.ev === ev && view === 'timer') see({...r, ev, kind:k}); }
+  function delStep(i){ const key = pk(), l = ((D.prac || {})[key] || []).slice(), x = l[i]; if (!x) return; l.splice(i, 1); D.prac[key] = l; save(); if (i === l.length) $('#ldResult').hidden = true; renderHist(); Toast.show('Deleted that time', () => { const m = (D.prac[key] || []).slice(); m.splice(Math.min(i, m.length), 0, x); D.prac[key] = m; save(); renderHist(); }); }
   function delRecent(i){ const r = recent[i]; if (!r) return; const v = realOf(r), last = i === recent.length-1; if (v !== null) dropT(r.id, v, r.a); bump(r.id, -1, r.pen === 2 ? -1 : 0); recent.splice(i, 1); save(); if (last) $('#ldResult').hidden = true; renderHist(); Toast.show('Deleted that time', () => { if (v !== null) addT2(r.id, v, r.a); bump(r.id, 1, r.pen === 2 ? 1 : 0); recent.splice(Math.min(i, recent.length), 0, r); save(); renderHist(); }); }
   function result(x, s){ const el = $('#ldResult'); el.hidden = false; el._atk = 0; const c = x.c, t = c ? timesOf(c.id) : hist().map(v => v[0]), pb = s !== null && t.length > 1 && s <= Math.min(...t.slice(0, -1)), r = recent[recent.length-1]; el._x = x;
-    el.innerHTML = `<div class="drbig"><div class="row" style="justify-content:space-between"><span class="big">${s === null ? 'DNF' : f2(s) + (c && r && r.pen === 1 ? '+' : '')}</span>${pb ? `<span class="pbmsg">New best${c ? ' for this case' : ''}!</span>` : ''}</div>${c ? `<div class="row" style="gap:10px"><a class="morelink" href="#case-${c.id}">${esc(nameOf(c))}</a><button class="status ${st(c.id)}" data-mst="${c.id}">${st(c.id)}</button></div><div class="alg">${esc(x.a || algOf(c))}</div><span class="stats">Case avg ${f2(avgOf12(c.id))} over ${Math.min(12, t.length)}</span>${suggBoxM(c)}` : `${x.r ? `<span class="rec">${esc(holdText(x.ev, x.r, x.scr))}</span>` : ''}${x.steps.map(p => `<div class="vstep"><b>${esc(p.k)}${p.c ? ' · ' + esc(p.c) : ''}</b><code>${esc(x.ev === 'sq1' ? sq.str(p.w) : p.w.join(' '))}</code></div>`).join('')}`}<div class="ractions"><div class="rgroup">${c && r ? penSeg([r.ms, r.pen], 'data-lrpen') : ''}<button class="btn alt sm" data-lsee="1">Turn in 3D</button></div><button class="linkbtn ghost" data-lundo="1">Delete</button></div></div>`; if (pb) celebrate(el.querySelector('.big'), false); }
+    el.innerHTML = `<div class="drbig"><div class="row" style="justify-content:space-between"><span class="big">${s === null ? 'DNF' : f2(s) + (c && r && r.pen === 1 ? '+' : '')}</span>${pb ? `<span class="pbmsg">New best${c ? ' for this case' : ''}!</span>` : ''}</div>${c ? `<div class="row" style="gap:10px"><a class="morelink" href="#case-${c.id}">${esc(nameOf(c))}</a><button class="status ${st(c.id)}" data-mst="${c.id}">${st(c.id)}</button></div><div class="alg">${esc(x.a || algOf(c))}</div><span class="stats">Case avg ${f2(avgOf12(c.id))} over ${Math.min(12, t.length)}</span>${suggBoxM(c)}` : `${x.r ? `<span class="rec">${esc(holdText(x.ev, x.r, x.scr))}</span>` : ''}${x.steps.map(p => `<div class="vstep"><b>${esc(p.k)}${p.c ? ' · ' + esc(p.c) : ''}</b><code>${esc(x.ev === 'sq1' ? sq.str(p.w) : p.w.join(' '))}</code></div>`).join('')}`}<div class="ractions"><div class="rgroup">${c && r ? penSeg([r.ms, r.pen], 'data-lrpen') : ''}<button class="btn alt sm" data-lsee="1">${c ? 'Turn in 3D' : 'Compare with the auto solver'}</button></div><button class="linkbtn ghost" data-lundo="1">Delete</button></div></div>`; if (pb) celebrate(el.querySelector('.big'), false); }
   function see(x){ if (x.c){ open3D(x.c); return; } const z = x.ev === 'sq1' ? null : INFO.q(x.ev); let o; if (x.ev === 'sq1') o = {scr:x.scr}; else { const s = z.apply(z.id, x.scr); o = x.r && x.r.hold ? {st:z.run(s, x.r.hold), map:[...Array(z.P.faces.length).keys()]} : {st:s, map:INFO.cols(x.ev)}; } V.open({ev:x.ev, title:INFO.ST[x.kind][0], group:EV[x.ev].name, hint:(x.r ? holdText(x.ev, x.r, x.scr) : PZ[x.ev].hold) + ' Drag to look around.', steps:x.steps, ...o}); }
   $('#ldResult').addEventListener('click', e => { const x = $('#ldResult')._x, p = e.target.closest('[data-lrpen]'); if (e.target.closest('[data-latkdel]')){ const l = ((D.prac || {})[D.ev + '-atk'] || []).slice(), k = atkKey(); for (let i=l.length-1;i>=0;i--) if (l[i][2] === k){ l.splice(i, 1); break; } D.prac[D.ev + '-atk'] = l; save(); renderAtk(); return; } if (!x) return; if (p) setRPen(+p.dataset.lrpen); else if (e.target.closest('[data-lsee]')) see(x); else if (e.target.closest('[data-lundo]')){ if (x.c) delRecent(recent.length-1); else { const l = ((D.prac || {})[x.ev + '-' + x.kind] || []).slice(); l.pop(); if (D.prac) D.prac[x.ev + '-' + x.kind] = l; save(); $('#ldResult').hidden = true; renderHist(); Toast.show('Deleted that time'); } } });
   function renderHist(){ const a = kind === 'algs', l = hist().slice(-8).reverse(), n = hist().length; $('#ldRecTitle').textContent = a ? 'Recent solves' : INFO.ST[kind][0]; const v = hist().map(x => a ? realOf(x) : x[0]).filter(x => x !== null); $('#ldSum').textContent = v.length ? `Average ${f2(mean(v.slice(-12)))} · best ${f2(Math.min(...v))}` : '';
-    $('#ldHist').innerHTML = l.length ? l.map((x, i) => { const r = a ? realOf(x) : x[0], c = a && parseId(x.id); return `<div><span><span class="num">${n-i}.</span><span class="mono">${r === null ? 'DNF' : f2(r) + (a && x.pen === 1 ? '+' : '')}</span></span><span class="row" style="gap:10px"><span class="stats">${a ? esc(c ? nameOf(c) : '') : new Date(x[1]*1000).toLocaleDateString(undefined, {month:'short', day:'numeric'})}</span>${a ? `<button class="x sm" data-lrdel="${n-1-i}" aria-label="Delete solve ${n-i}">×</button>` : ''}</span></div>`; }).join('') : '<p class="rec">No solves yet. Your last 8 show here.</p>';
+    $('#ldHist').innerHTML = l.length ? l.map((x, i) => { const r = a ? realOf(x) : x[0], c = a && parseId(x.id); return `<div><span><span class="num">${n-i}.</span><span class="mono">${r === null ? 'DNF' : f2(r) + (a && x.pen === 1 ? '+' : '')}</span></span><span class="row" style="gap:10px"><span class="stats">${a ? esc(c ? nameOf(c) : '') : new Date(x[1]*1000).toLocaleDateString(undefined, {month:'short', day:'numeric'})}</span>${a || !x[2] ? '' : `<button class="linkbtn" data-lcmp="${n-1-i}" aria-label="Compare solve ${n-i} with the auto solver">Compare</button>`}<button class="x sm" data-lrdel="${n-1-i}" aria-label="Delete solve ${n-i}">×</button></span></div>`; }).join('') : '<p class="rec">No solves yet. Your last 8 show here.</p>';
     if (a) renderCs(); }
   let csort = {k:'avg', dir:-1}; const CSC = [['name','Case'],['avg','Avg'],['best','Best'],['n','Solves'],['dnf','DNF'],['rec','Recog'],['tps','TPS']];
   function renderCs(){ const sel = $('#ldCsGroup'), g = pref('csG', 'all'); sel.innerHTML = [['all','All sets'], ...P().sets.map(d => [d[0], d[1]])].map(([v, l]) => `<option value="${v}">${l}</option>`).join(''); sel.value = g; if (!sel.value) sel.value = 'all'; $('#ldCsAll').checked = !!D.prefs.csAllM;
@@ -13642,7 +13717,7 @@ const Lab = (() => {
     $('#ldTable').innerHTML = `<thead><tr>${CSC.map(([q, l]) => `<th scope="col" aria-sort="${k === q ? dir > 0 ? 'ascending' : 'descending' : 'none'}"><button data-lsort="${q}">${l}</button></th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr data-lrow="${r.c.id}" tabindex="0" aria-label="Drill ${esc(nameOf(r.c))}"><td>${esc(nameOf(r.c))}</td><td class="${r.avg === null ? 'mut' : pa && r.avg > pa*1.25 ? 'hot' : ''}">${F(r.avg)}</td><td class="${r.best === null ? 'mut' : ''}">${F(r.best)}</td><td class="${r.n ? '' : 'mut'}">${r.n || '–'}</td><td class="${r.dnf === null ? 'mut' : r.dnf >= .1 ? 'hot' : ''}">${r.dnf === null ? '–' : Math.round(r.dnf*100) + '%'}</td><td class="${r.rec === null ? 'mut' : ''}">${F(r.rec)}</td><td class="${r.tps === null ? 'mut' : ''}">${F(r.tps, 1)}</td></tr>`).join('')}</tbody>`; }
   $('#ldCsGroup').addEventListener('change', () => { setPref('csG', $('#ldCsGroup').value); renderCs(); }); $('#ldCsAll').addEventListener('change', () => { D.prefs.csAllM = $('#ldCsAll').checked; save(); renderCs(); });
   $('#ldTable').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const r = e.target.closest('tr[data-lrow]'); if (r){ e.preventDefault(); r.click(); } });
-  $('#v-mdrill').addEventListener('click', e => { if (!didle()) return; const b = k => e.target.closest(`[data-${k}]`); let x; if (x = b('lsort')){ const k = x.dataset.lsort; csort = csort.k === k ? {k, dir:-csort.dir} : {k, dir:k === 'name' ? 1 : -1}; renderCs(); return; } if (x = b('lrdel')){ delRecent(+x.dataset.lrdel); return; } if (x = b('ltk')){ D.prefs.dKind = x.dataset.ltk; save(); $('#ldResult').hidden = true; renderDrill(true); return; } if (x = b('ltm')){ D.prefs.dMode = x.dataset.ltm; save(); renderDrill(true); return; } if (x = b('lk')){ kind = x.dataset.lk; $('#ldResult').hidden = true; renderDrill(true); } else if (pickChip('d', e)){ deck = []; focus = ''; renderDrill(true); } else if (x = b('lrow')){ focus = x.dataset.lrow; if (tk() === 'atk') D.prefs.dKind = 'scr'; renderDrill(true); scrollTo(0, 0); } });
+  $('#v-mdrill').addEventListener('click', e => { if (!didle()) return; const b = k => e.target.closest(`[data-${k}]`); let x; if (x = b('lsort')){ const k = x.dataset.lsort; csort = csort.k === k ? {k, dir:-csort.dir} : {k, dir:k === 'name' ? 1 : -1}; renderCs(); return; } if (x = b('lrdel')){ kind === 'algs' ? delRecent(+x.dataset.lrdel) : delStep(+x.dataset.lrdel); return; } if (x = b('lcmp')){ compare(+x.dataset.lcmp, x); return; } if (x = b('ltk')){ D.prefs.dKind = x.dataset.ltk; save(); $('#ldResult').hidden = true; renderDrill(true); return; } if (x = b('ltm')){ D.prefs.dMode = x.dataset.ltm; save(); renderDrill(true); return; } if (x = b('lk')){ kind = x.dataset.lk; $('#ldResult').hidden = true; renderDrill(true); } else if (pickChip('d', e)){ deck = []; focus = ''; renderDrill(true); } else if (x = b('lrow')){ focus = x.dataset.lrow; if (tk() === 'atk') D.prefs.dKind = 'scr'; renderDrill(true); scrollTo(0, 0); } });
   $('#ldNext').addEventListener('click', () => { if (!didle()) return; if (tk() === 'atk') shuf = true; next(); }); $('#ldFocusOff').addEventListener('click', () => { focus = ''; renderDrill(true); });
   const hold = () => { if (ds !== 'idle' || !dr || !dr.scr) return; setD('holding'); $('#ldTime').textContent = '0.00'; clearTimeout(dh); dh = setTimeout(() => { if (ds === 'holding') setD('ready'); }, 300); };
   const let_ = () => { clearTimeout(dh); if (ds === 'holding') setD('idle'); else if (ds === 'ready'){ dt0 = performance.now(); setD('running'); $('#ldResult').hidden = true; if (D.prefs.hideT) $('#ldTime').textContent = 'Solving'; else { const f = () => { if (ds !== 'running') return; $('#ldTime').textContent = fmt(performance.now() - dt0); draf = requestAnimationFrame(f); }; f(); } } else if (ds === 'stopped') setD('idle'); };
@@ -13720,8 +13795,8 @@ const Lab = (() => {
       pyram:[ins('pyram', 'l4e', 'V → Last 4 edges', 'the V', ['R',"R'",'L',"L'",'U',"U'",'B',"B'"])], skewb:[ins('skewb', 'sint', 'Layer → Intermediate', 'the first layer', ['R',"R'",'F',"F'",'L',"L'",'B',"B'"]), ins('skewb', 'sadv', "Layer → Sarah's Advanced", 'the first layer', ['R',"R'",'F',"F'",'L',"L'",'B',"B'"])]};
     const setOn = x => P().sets.some(s => s[0] === x), modes = () => (PAIRS[D.ev] || []).filter(p => Array.isArray(p) ? setOn(p[0]) && setOn(p[1]) : setOn(p.to)).map(p => Array.isArray(p) ? {from:p[0], to:p[1], name:p[2], under:p[3]} : p), M = () => { const l = modes(); return l.find(m => m.name === pref('oMode', '')) || l[0]; }, solveM = () => pref('oMode', '') === 'Lookahead', setN = id => INFO.def(D.ev, id)[1];
     const SECS = {easy:10, medium:15, hard:20}, LBL = {easy:'10s', medium:'15s', hard:'20s', mixed:'Mixed'}, dif = () => LBL[D.prefs.oDiff] ? D.prefs.oDiff : 'mixed', pick = l => l[Math.floor(Math.random()*l.length)], isSq = () => D.ev === 'sq1', what = () => P().n ? 'cube' : 'puzzle';
-    let r = null, raf = 0, bag = [], sess = {n:0, c:0, s:0}, view1 = () => ['scramble','net','3d'].includes(D.prefs.oView) ? D.prefs.oView : 'scramble';
-    const store = () => { const o = D.ol = D.ol || {}, k = D.ev; return o[k] = o[k] || {n:0, c:0, miss:{}}; }, startSt = () => stats2('o'), fromCases = m => cases(D.ev, m.from || m.to).filter(c => startSt().includes(st(c.id)));
+    let r = null, raf = 0, sess = {n:0, c:0, s:0}, view1 = () => ['scramble','net','3d'].includes(D.prefs.oView) ? D.prefs.oView : 'scramble';
+    const store = () => { const o = D.ol = D.ol || {}, k = D.ev; return o[k] = o[k] || {n:0, c:0, miss:{}}; }, startSt = () => stats2('o'), fromCases = m => cases(D.ev, m.from || m.to).filter(inGr('o', m.from || m.to)).filter(c => startSt().includes(st(c.id)));
     const note = m => m.gens ? `A few moves from ${m.step}. Do them in your head and name the case that's left.` : `${setN(m.from)}, with the rest solved. Do your alg in your head and name the ${setN(m.to)} case it leaves.`;
     const sqRun = l => sq.run(sq.solved(), l.filter(Boolean).join(' '));
     // which case of the next step this is
@@ -13735,7 +13810,7 @@ const Lab = (() => {
       return null; }
     // ---- drawing ----
     const cap = s => s[0].toUpperCase() + s.slice(1), by = id => parseId(id), nm = id => nameOf(by(id));
-    function opts(){ const l = modes(), m = M(), sv = solveM(); $('#loMode').innerHTML = [...l.map(x => x.name), 'Lookahead'].map(n => `<button data-lom="${esc(n)}" aria-pressed="${sv ? n === 'Lookahead' : n === m.name}">${esc(n)}</button>`).join(''); $('#loNote').textContent = sv ? look() : note(m); $('#loDiffBox').hidden = $('#loStBox').hidden = sv; $('#loDiff').innerHTML = Object.entries(LBL).map(([v, t]) => `<button data-lod="${v}" aria-pressed="${dif() === v}">${t}</button>`).join(''); $('#loStLabel').textContent = m.gens ? `${setN(m.to)} cases to include` : `${setN(m.from)} cases to start from`; $('#loSt').innerHTML = chips('lt', STAT, startSt(), true); $('#loSum').textContent = sv ? 'Lookahead · Scramble' : [m.name, LBL[dif()], startSt().length > 3 ? '' : startSt().map(x => STAT.find(z => z[0] === x)[1]).join(', ')].filter(Boolean).join(' · '); }
+    function opts(){ const l = modes(), m = M(), sv = solveM(); $('#loMode').innerHTML = [...l.map(x => x.name), 'Lookahead'].map(n => `<button data-lom="${esc(n)}" aria-pressed="${sv ? n === 'Lookahead' : n === m.name}">${esc(n)}</button>`).join(''); $('#loNote').textContent = sv ? look() : note(m); $('#loDiffBox').hidden = $('#loStBox').hidden = sv; $('#loDiff').innerHTML = Object.entries(LBL).map(([v, t]) => `<button data-lod="${v}" aria-pressed="${dif() === v}">${t}</button>`).join(''); $('#loStLabel').textContent = m.gens ? `${setN(m.to)} cases to include` : `${setN(m.from)} cases to start from`; $('#loSt').innerHTML = chips('lt', STAT, startSt(), true); if (sv) $('#loGr').parentNode.hidden = true; else drawGr('o', [m.from || m.to]); $('#loSum').textContent = sv ? 'Lookahead · Scramble' : [m.name, LBL[dif()], startSt().length > 3 ? '' : startSt().map(x => STAT.find(z => z[0] === x)[1]).join(', ')].filter(Boolean).join(' · '); }
     const looks = () => { const m = M(); return m.gens ? [m.to] : [m.from, m.to]; }, look = () => `Real solves on your own ${what()}. Tap when you reach the ${setN(looks()[0])} step, then pick each case as you see it. It times the start and your recognition.`;
     function stats(){ const S = store(); $('#loStats').textContent = S.n ? `All time: ${S.c} of ${S.n} right (${Math.round(S.c/S.n*100)}%)` : ''; const l = Object.keys(S.miss).filter(by).sort((a, b) => S.miss[b] - S.miss[a]).slice(0, 8); $('#loMissed').hidden = !l.length; if (l.length) $('#loMissed').innerHTML = `<div class="row" style="justify-content:space-between"><span class="label">Missed most</span><button class="linkbtn" data-lox="clear">Clear</button></div><div class="olist">${l.map(id => `<div class="oitem">${picBtn(by(id))}<div><b>${esc(nm(id))}</b><span class="stats">${S.miss[id]} to go</span></div></div>`).join('')}</div>`; }
     const viewSeg = () => `<div class="row" style="justify-content:space-between"><span class="label">Show the ${what()} as</span><div class="seg" role="group" aria-label="How to show it">${[['scramble','Scramble'],['net','Net'],['3d','3D']].map(([v, l]) => `<button aria-pressed="${view1() === v}" data-lov="${v}">${l}</button>`).join('')}</div></div>`;
@@ -13755,7 +13830,7 @@ const Lab = (() => {
     function count(){ cancelAnimationFrame(raf); const f = () => { if (!r || r.done || !r.armed || r.solve) return; const el = $('#loBar'); if (!el) return; const p = Math.min(1, (performance.now() - r.t0)/(r.sec*1000)); el.firstChild.style.transform = `scaleX(${1-p})`; $('#loSec').textContent = p >= 1 ? 'Time is up. Answer from memory.' : Math.ceil((1-p)*r.sec) + 's'; if (p >= 1){ el.classList.add('over'); r.gone = true; const g = $('#loGrid'); if (g) g.classList.add('gone'); } else raf = requestAnimationFrame(f); }; f(); }
     // ---- rounds ----
     function start(){ cancelAnimationFrame(raf); if (!r) sess = {n:0, c:0, s:0}; if (solveM()){ r = {ev:D.ev, solve:true, ph:'ready', li:0, rec:[], picks:[], looks:looks(), scr:makeScramble(D.ev)}; render(); return; }
-      const x = build(M()); if (!x){ r = null; render(); $('#loStage').innerHTML = '<p class="lede" style="text-align:center">No cases match. Mark some as Learning in the Learn tab, or change Cases to include in Options.</p><button class="btn" data-lox="go">Try again</button>'; return; } let k = dif(); if (k === 'mixed'){ if (!bag.length) bag = ['easy','medium','hard'].sort(() => Math.random() - .5); k = bag.pop(); } r = {...x, ev:D.ev, sec:SECS[k], ids:[x.right, ...x.outs.map(o => o.id)], armed:false, done:false, grp:''}; render(); }
+      const x = build(M()); if (!x){ r = null; render(); $('#loStage').innerHTML = '<p class="lede" style="text-align:center">No cases match. Mark some as Learning in the Learn tab, or change Cases to include in Options.</p><button class="btn" data-lox="go">Try again</button>'; return; } let k = dif(); if (k === 'mixed') k = pick(['easy','medium','hard']); r = {...x, ev:D.ev, sec:SECS[k], ids:[x.right, ...x.outs.map(o => o.id)], armed:false, done:false, grp:''}; render(); }
     const arm = () => { if (!r || r.armed || r.done || r.solve) return; r.armed = true; r.t0 = performance.now(); render(); };
     const over = how => { if (!r || r.done || r.solve) return false; r.done = true; r.how = how; r.t1 = performance.now(); sess.s++; render(); return true; }, home = () => { cancelAnimationFrame(raf); r = null; render(); };
     function answer(id){ if (!r || r.done || !r.armed) return; r.ans = id; r.done = true; r.t1 = performance.now(); const S = store(), ok = r.ids.includes(id); S.n++; sess.n++; if (ok){ S.c++; sess.c++; for (const i of r.ids) if (S.miss[i] && !--S.miss[i]) delete S.miss[i]; } else S.miss[r.right] = Math.min(5, (S.miss[r.right] || 0) + 2); const k = dayKey(Date.now()); D.act[k] = (D.act[k] || 0) + 1; save(); render(); }
@@ -13768,7 +13843,7 @@ const Lab = (() => {
       if (['first','look','exec'].includes(r.ph)) h = `<div class="olctl"><button class="linkbtn" data-lox="home">End, don't save</button></div>` + h; box.innerHTML = h; cancelAnimationFrame(raf); const t0 = r.ph === 'first' ? r.t0 : r.ph === 'look' ? r.tl : null; if (t0 !== null){ const g = () => { const el = $('#loClock'); if (!el || !r) return; el.textContent = f(performance.now() - t0); raf = requestAnimationFrame(g); }; g(); } }
     function sstep(w){ const now = performance.now(); if (w === 'start' && r.ph === 'ready'){ r.ph = 'first'; r.t0 = now; } else if (w === 'first' && r.ph === 'first'){ r.f = now - r.t0; r.ph = 'look'; r.tl = now; r.grp = ''; } else if (w === 'exec' && r.ph === 'exec'){ r.ph = 'look'; r.tl = now; r.grp = ''; } else return; render(); }
     function spick(id){ if (r.ph !== 'look') return; r.rec.push(performance.now() - r.tl); r.picks.push(id); r.li++; if (r.li < r.looks.length) r.ph = 'exec'; else { r.ph = 'done'; const S = store(); S.look = (S.look || []).concat([[+(r.f/1000).toFixed(2), +(r.rec.reduce((a, b) => a + b, 0)/r.rec.length/1000).toFixed(2), Math.round(Date.now()/1000)]]).slice(-100); const k = dayKey(Date.now()); D.act[k] = (D.act[k] || 0) + 1; save(); } render(); }
-    $('#v-mone').addEventListener('click', e => { const b = k => e.target.closest(`[data-${k}]`); let x; if (x = b('lom')){ setPref('oMode', x.dataset.lom); home(); } else if (x = b('lod')){ D.prefs.oDiff = x.dataset.lod; save(); home(); } else if (b('lt')){ pickChip('o', e); home(); } else if (x = b('lov')){ D.prefs.oView = x.dataset.lov; save(); render(); } else if (x = b('log')){ r.grp = x.dataset.log; render(); } else if (x = b('lop')) r && r.solve ? spick(x.dataset.lop) : answer(x.dataset.lop); else if (x = b('los')) sstep(x.dataset.los);
+    $('#v-mone').addEventListener('click', e => { const b = k => e.target.closest(`[data-${k}]`); let x; if (x = b('lom')){ setPref('oMode', x.dataset.lom); home(); } else if (x = b('lod')){ D.prefs.oDiff = x.dataset.lod; save(); home(); } else if (b('lt') || b('lgr')){ pickChip('o', e); home(); } else if (x = b('lov')){ D.prefs.oView = x.dataset.lov; save(); render(); } else if (x = b('log')){ r.grp = x.dataset.log; render(); } else if (x = b('lop')) r && r.solve ? spick(x.dataset.lop) : answer(x.dataset.lop); else if (x = b('los')) sstep(x.dataset.los);
       else if (x = b('lox')){ const a = x.dataset.lox; if (a === 'go') start(); else if (a === 'arm') arm(); else if (a === 'skip') over('skip'); else if (a === 'end') over('end') || home(); else if (a === 'home') home(); else if (a === 'clear'){ store().miss = {}; save(); render(); } } });
     document.addEventListener('keydown', e => { if (view !== 'one' || $('#v-mone').closest('#appM').hidden || !$('#mvSheet').hidden || !$('#mhSheet').hidden || e.target.closest('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; if (e.key === 'Escape' && r){ e.preventDefault(); over('end') || home(); return; } if (e.code !== 'Space' || e.target.closest('button,summary,a')) return; e.preventDefault(); if (!r || r.done || r.ph === 'done') start(); else if (r.solve){ if (r.ph !== 'look') sstep({ready:'start', first:'first', exec:'exec'}[r.ph]); } else arm(); });
     return {render, stop(){ cancelAnimationFrame(raf); if (r && !r.done && !r.solve) r = null; }, PAIRS, build:n => build(modes()[n]), modes}; })();
