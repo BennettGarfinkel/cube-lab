@@ -28,6 +28,7 @@
 #appM .gfigs figure{width:130px}
 #appM .scramble.mscr.xlong{word-spacing:3px}
 #appM .groups{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+#appM #ldHold,#appM #mvHint{max-width:none}
 </style>
 <link rel="preload" href="/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <style>
@@ -9467,7 +9468,7 @@ const MoreDraw = (() => { const E = MoreEngine;
     s.top.forEach(p => piece(p, H, 1, p.c)); s.bot.forEach(p => piece(p, -1, -H, p.c));
     // middle layer: the square split along the slash; the right half is mirrored when it's flipped
     const sq = [[1,1],[1,-1],[-1,-1],[-1,1]].map(([x,z]) => [x, z]);
-    const cutDir = [Math.cos(75*Math.PI/180), -Math.sin(75*Math.PI/180)], nrmR = [cutDir[1], -cutDir[0]];   // nrmR points to the right half
+    const cutDir = [Math.cos(75*Math.PI/180), -Math.sin(75*Math.PI/180)], nrmR = [-cutDir[1], cutDir[0]];   // nrmR points to the right half
     const sideOf = ([x,z]) => x*nrmR[0] + z*nrmR[1];
     const half = sgn => { const pts = []; for (let i=0;i<4;i++){ const a = sq[i], b = sq[(i+1)%4], da = sgn*sideOf(a), db = sgn*sideOf(b);
         if (da >= 0) pts.push(a); if ((da < 0) !== (db < 0)){ const t = da/(da-db); pts.push([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]); } } return pts; };
@@ -9564,7 +9565,7 @@ const MoreDraw = (() => { const E = MoreEngine;
   const stk = s => s.r3 || (s.r3 = round(shrink(s.pts, .86)).map(p => E.add(p, E.mul(s.n, .003))));
   const whole = (P, colors) => [...P.faces.map(f => ({pts:f.poly, n:f.n, fill:'var(--s-edge)', k:0})), ...P.stickers.map((s, i) => ({pts:stk(s), n:s.n, fill:colors[i], k:1}))];
   // Square-1: which pieces turn
-  function splitSq(s, t){ const all = sq1Polys(s), H = 1/3, fx = [], mv = []; if (t === '/'){ const c = [Math.cos(75*Math.PI/180), -Math.sin(75*Math.PI/180)], nr = [c[1], -c[0]]; for (const p of all){ const m = p.pts.reduce((a, q) => a + q[0]*nr[0] + q[2]*nr[1], 0)/p.pts.length; (m*-1 > 1e-6 ? fx : mv).push(p); } return [fx, mv]; }
+  function splitSq(s, t){ const all = sq1Polys(s), H = 1/3, fx = [], mv = []; if (t === '/'){ const c = [Math.cos(75*Math.PI/180), -Math.sin(75*Math.PI/180)], nr = [c[1], -c[0]]; for (const p of all){ const m = p.pts.reduce((a, q) => a + q[0]*nr[0] + q[2]*nr[1], 0)/p.pts.length; (m > 1e-6 ? fx : mv).push(p); } return [fx, mv]; }
     const up = [], dn = []; for (const p of all){ const y = p.pts.reduce((a, q) => a + q[1], 0)/p.pts.length; (y > H - 1e-3 && p.pts.every(q => q[1] > H - .02) ? up : y < -H + 1e-3 && p.pts.every(q => q[1] < -H + .02) ? dn : fx).push(p); } return [fx, up, dn]; }
   let anim = 0;
   function meshOf(polys, rad){ const g = new THREE.Group(), by = new Map(), sc = 1/rad; for (const p of polys){ const k = p.k || 0, col = /^#/.test(p.fill) ? parseInt(p.fill.slice(1), 16) : DARK, key = col + ':' + k; let a = by.get(key); if (!a) by.set(key, a = {col, k, pos:[]}); const q = p.pts; for (let i=1;i<q.length-1;i++) for (const v of [q[0], q[i], q[i+1]]) a.pos.push(v[0]*sc, v[1]*sc, v[2]*sc); }
@@ -9944,7 +9945,9 @@ const LabInfo = (E, C, S, SETS) => {
     v:['V','Solve two edges of one side and all four centers.'], layer:['First layer','Solve one side with its four corners.'], shape:['Cubeshape','Turn it back into a cube.'], last:['After cubeshape','It is already a cube. Solve the rest.'], star:['Star','The five edges around the bottom.'], base:['Bottom layer','The bottom edges, centers and corners.']};
   const rnd = (ev, n) => { const z = q(ev), g = ev === 'skewb' ? ['R','F','L','B'] : ev === 'minx' ? C.MF : C.FF, o = []; let l = ''; while (o.length < n){ const m = pick(g); if (m === l) continue; l = m; o.push(m + pick(ev === 'minx' ? ['', "'", '2', "2'"] : ['', "'"])); } return o.join(' '); };
   const algs = id => SETS[id].map(c => c[2]);
-  function drill(ev, k){ const P = PZ[ev], hold = P.hold;
+  // now and then the step is done already, so ask again
+  function drill(ev, k){ let r = null; for (let i=0;i<8;i++){ r = drill1(ev, k); if (r && r.steps.reduce((n, s) => n + s.w.length, 0) > 1) return r; } return r; }
+  function drill1(ev, k){ const P = PZ[ev], hold = P.hold;
     if (ev === 'sq1'){ if (k === 'shape'){ for (;;){ const scr = E.sq1Scramble(), r = S.sq1(scr); if (r && r.steps[0].k === 'Cubeshape') return {scr, hold, steps:r.steps.slice(0, 1)}; } }
       const r = S.sq1(C.sq.inv([...Array(3)].map(() => pick(algs('sep'))).concat(pick(algs('scp')), pick(algs('obl'))).slice(0, 5).reverse().slice(0, 2).join(' '))); const scr = [pick(algs('sep')), pick(algs('scp')), pick(algs('obl'))]; let st = C.sq.solved(), out = []; for (const a of scr){ const w = C.sq.parse(C.sq.inv(a)); const z = C.sq.run(st, w); if (z){ st = z; out.push(...w); } } out = C.sq.tidy(out); const s2 = S.sq1(C.sq.str(out)); return {scr:C.sq.str(out), hold, steps:s2 ? s2.steps : []}; }
     const z = q(ev);
@@ -12002,7 +12005,7 @@ const SEC = {more:'more', prefs:'mprefs', learn:'mlearn', cards:'mcards', timer:
 let backHash = '#learn';
 function fromHash(){ const h = location.hash.slice(1); if (h==='prefs') return 'prefs'; if (!Lab.has()) return h==='stats' ? 'stats' : 'more';
   if (/^case-/.test(h)){ const c = Lab.parseId(h.slice(5)); if (!c) return 'learn'; if (c.ev!==D.ev){ D.ev = c.ev; Lab.reset(); save(); render(false); newScramble(); } return 'case'; }
-  return {learn:'learn', cards:'cards', timer:'timer', onelook:'timer', solve:'more', stats:'stats'}[h] || 'learn'; }
+  return {learn:'learn', cards:'cards', timer:'timer', onelook:'timer', solve:'more', more:'more', stats:'stats'}[h] || 'learn'; }
 const paint = () => { if (view==='learn') Lab.renderLearn(); else if (view==='cards') Lab.renderCards(); else if (view==='timer') Lab.renderDrill(); else if (view==='stats') Lab.renderStats(); else if (view==='case') Lab.renderCase(location.hash.slice(6)); };
 function showView(v, stay){ if (!idle() || !Lab.idle()) return; const was = view; view = v; if (v!=='prefs' && location.hash!=='#prefs') backHash = location.hash || '#learn';
   for (const [k, id] of Object.entries(SEC)) $('#v-' + id).hidden = k!==v; $('#mGear').setAttribute('aria-current', v==='prefs' ? 'page' : 'false'); $('#mEv').hidden = v==='prefs';

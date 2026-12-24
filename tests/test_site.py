@@ -841,6 +841,7 @@ def main():
             out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_more.js'), '6'], capture_output=True, text=True, check=True).stdout)
             check(not out['bad'], f"More sets, solvers or drills: {out['bad'][:8]}")
             check(out['counts'] == {'333oh': 120, '444': 31, '555': 50, '666': 56, '777': 36, 'pyram': 39, 'skewb': 103, 'sq1': 420, 'minx': 455, 'fto': 415}, f"More set sizes: {out['counts']}")
+            t = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_turns.js')], capture_output=True, text=True, check=True).stdout.strip().split('\n')[-1]); check(t['n'] > 25 and not t['bad'], f'3D turns that do not line up: {t}')
             most = {'444': 190, '555': 270, '666': 520, '777': 780, 'pyram': 18, 'skewb': 22, 'sq1': 30, 'minx': 200, 'fto': 160}; check(all(out['moves'][k] <= v for k, v in most.items()), f"More auto solves got long: {out['moves']}")
 
         def t_more_pages():
