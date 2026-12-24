@@ -83,7 +83,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 
 ### More
 
-- 3x3 One-Handed, 4x4, 5x5, 6x6, 7x7, Pyraminx, Skewb, Megaminx, Square-1 and FTO, each with Learn, Cards, Drill, Solve and Stats tabs. (Clock shows up only if you already have Clock solves.)
+- 3x3 One-Handed, 4x4, 5x5, 6x6, 7x7, Pyraminx, Skewb, Megaminx, Square-1 and FTO, each with Learn, Cards, Drill, Solve and Stats tabs. (Clock shows up only if you already have Clock solves.) The FTO follows Bencisco, the method most fast FTO solvers use: Learn has the last three triples (in one or two steps), the last bottom triple and the last two centers, and Drill and Auto solve go step by step. Each puzzle's Learn page links to its page on [LowCubes](https://www.lowcubes.com/) for more algs.
 - Learn: about 1,700 cases with pictures, statuses, search, notes and your own algs, which are checked before they're saved. Tap a picture to watch the alg in 3D.
 - Guides for each puzzle: what the letters mean, then each step (cubeshape, centers, edge pairing, parity, the V, the star and so on), most with an example you can watch.
 - Auto solve for every one of them, step by step in 3D. It solves the way a person would, not in the fewest moves.
@@ -113,7 +113,7 @@ The 2x2 algorithms come from CubingApp, Speedcube.com.au, SpeedCubeDB, and Speed
 
 The 3x3 algorithms come from SolveTheCube and from standard algorithms that most cubers learn. The ZBLL, COLL and Winter Variation algorithms come from SpeedCubeDB, and the ZZ F2L, OCLS, CPLS, TSLE and TTLL algorithms from ZZ solvers' sheets (CPLS by PapaSmurf, itsrrraven and Jæzzy; ZZ-CT by Swagrid and others), by way of the MIT-licensed [@moishy/algsets](https://github.com/moishy-r/moishy-cubing) collection.
 
-For the puzzles in More, the Square-1, Skewb, Pyraminx, one-handed CMLL and 4x4 PLL parity algorithms come from [cubingapp](https://github.com/spencerchubb/cubingapp) (MIT). The Megaminx, FTO, last centers and most last edges algorithms were found by search programs written for Cube Lab. The one-handed OLL and PLL algorithms are picked from the 3x3 lists.
+For the puzzles in More, the Square-1, Skewb, Pyraminx, one-handed CMLL and 4x4 PLL parity algorithms come from [cubingapp](https://github.com/spencerchubb/cubingapp) (MIT). So does Square-1 shape and parity. The Megaminx, FTO, last centers and most last edges algorithms, and the other algs listed for Pyraminx and Skewb cases, were found by search programs written for Cube Lab. The FTO steps are from the Bencisco method by Ben Streeter. The big cube OLL and PLL sets are the 3x3 lists. The one-handed OLL and PLL algorithms are picked from the 3x3 lists.
 
 ## License
 
