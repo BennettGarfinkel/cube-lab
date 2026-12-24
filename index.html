@@ -562,6 +562,8 @@ details.sdrop[open]>*:not(summary){margin-top:10px}
 .hguide h3{font-size:14px}
 .hguide ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--muted)}
 .hguide li b,.hguide p b{color:var(--ink)}
+.lkcase .aparts{margin:0}
+.lkmsg{padding:14px 2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .gbtn{border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:999px;height:28px;padding:0 11px;font-size:13px;font-weight:600;flex:none;position:relative}
 .gbtn::after{content:'';position:absolute;inset:-8px -4px}
@@ -1941,15 +1943,38 @@ const AlgParts = (() => {
     for (let i = n-1; i >= 0; i--){ f[i] = f[i+1];
       for (const e of byFirst[t[i]]||[]){ const L = e.t.length; if (i+L > n) continue; let ok = true; for (let j=1;j<L;j++) if (t[i+j]!==e.t[j]){ ok=false; break; }
         if (ok && L + f[i+L] > f[i]){ f[i] = L + f[i+L]; pick[i] = e; } } }
-    const names = []; for (let i = 0; i < n;){ const e = pick[i]; if (e && f[i] === e.t.length + f[i+e.t.length]){ if (!names.includes(e.name)) names.push(e.name); i += e.t.length; } else i++; }
-    return {cov: f[0]/n, names}; }
+    const names = [], hits = []; for (let i = 0; i < n;){ const e = pick[i]; if (e && f[i] === e.t.length + f[i+e.t.length]){ if (!names.includes(e.name)) names.push(e.name); hits.push([i, e]); i += e.t.length; } else i++; }
+    return {cov: f[0]/n, names, hits}; }
+  // Builds on what you know (Learn): cases with a whole alg you know inside, then ones with almost all of one. Your alg for the case
+  // counts first; if it has nothing, the listed alternate with the most. items: [{c, id, mine, algs:[{n, alg}]}]; more: puts ties in order
+  function builds(items, pz, more){ const has = [], almost = [];
+    for (const x of items){ const K = knownBut(pz, x.id), alts = x.algs.filter(a=>a.alg !== x.mine); let k = knownCov(x.mine, K), n = 0, alg = x.mine;
+      if (!k.names.length){ const nr = near(x.mine, pz, x.id); if (nr){ almost.push({...x, cov:nr.cov, nr, alg, n:0}); continue; }
+        for (const a of alts){ const b = knownCov(a.alg, K); if (b.names.length && b.cov > k.cov){ k = b; n = a.n; alg = a.alg; } } }
+      if (k.names.length){ has.push({...x, cov:k.cov, k, alg, n}); continue; }
+      let best = null; for (const a of alts){ const nr = near(a.alg, pz, x.id); if (nr && (!best || nr.cov > best.cov)) best = {...x, cov:nr.cov, nr, alg:a.alg, n:a.n}; }
+      if (best) almost.push(best); }
+    const by = (a, b) => Math.round(b.cov*10) - Math.round(a.cov*10) || (more ? more(b.c) - more(a.c) : 0) || b.cov - a.cov;
+    return {has:has.sort(by), near:almost.sort(by), any:knownBut(pz, null).length > 0}; }
+  const buildsWhy = x => x.nr ? nearText(x.nr, true) : x.k.cov >= .99 && x.k.names.length === 1 ? `Same moves as your ${x.k.names[0]}` : `Uses your ${x.k.names.slice(0,2).join(' and ')}${x.k.names.length > 2 ? ' and more' : ''}`;
+  // the alg with the part you know boxed, and whatever is different or extra left plain
+  function buildsRow(x, pz){ if (x.nr) return nearHTML(x.nr, pz, false); const t = toks(x.alg), ps = []; let at = 0;
+    for (const [i, e] of x.k.hits){ if (i > at) ps.push({name:null, t:t.slice(at, i)}); ps.push({name:e.name, t:e.t, kind:'alg'}); at = i + e.t.length; } if (at < t.length) ps.push({name:null, t:t.slice(at)}); return row(ps, pz); }
+  // the two lists. o: pz, res, lim (how many of each show), pic, name, group, status, note: ways to draw a case
+  function buildsHTML(o){ const {res, lim} = o; if (!res.any) return '<p class="rec lkmsg">Nothing to build on yet. Mark a few algs Learned, and the ones that use them show up here.</p>';
+    if (!res.has.length && !res.near.length) return '<p class="rec lkmsg">None of the cases left use the algs you know. Turning on another set in Settings may add some.</p>';
+    const card = x => { const c = x.c, st = o.status(c); return `<article class="case lkcase" data-id="${c.id}">${o.pic(c)}
+      <div class="meta"><h3>${esc(c.full)}</h3><button class="status ${st}" data-act="status" aria-label="Status for ${esc(c.full)}: ${st}">${st}</button></div><span class="rec">${esc([o.group(c), o.note(c)].filter(Boolean).join(' · '))}</span>
+      <span class="apin">${esc((x.n ? `Alg ${x.n}: ` : '') + buildsWhy(x))}</span>${buildsRow(x, o.pz)}<a class="morelink" href="#case-${c.id}">Details<span aria-hidden="true">›</span></a></article>`; };
+    return [['has','Contains one you know','The whole alg is in there. The box shows where.'],['near','Almost contains one','It has all but a few moves of one you know.']].map(([k, t, d])=>{ const l = res[k]; return !l.length ? '' :
+      `<div class="setblock"><div class="sethead"><div><h2>${t} · ${l.length}</h2><p>${d} The biggest overlap is first.</p></div></div><div class="grid">${l.slice(0, lim[k]).map(card).join('')}</div>${l.length > lim[k] ? `<button class="linkbtn" data-lkmore="${k}">Show ${Math.min(24, l.length - lim[k])} more</button>` : ''}</div>`; }).join(''); }
   // the listed alg that reuses the most of what you know: at least half its moves, clearly more than yours, at most 2 moves longer
   function suggest(algs, mine, moves, selfId, pz){ const K = knownBut(pz, selfId), base = knownCov(mine, K).cov, mm = moves(mine);
     let best = null; algs.forEach(x => { if (x.alg === mine) return; const k = knownCov(x.alg, K), m = moves(x.alg);
       if (k.cov >= .5 && k.cov >= base + .25 && m <= mm + 2 && (!best || k.cov > best.cov || (k.cov === best.cov && m < best.m))) best = {n:x.n, alg:x.alg, cov:k.cov, names:k.names, m}; });
     return best; }
   const sugText = s => { const nm = s.names.slice(0,2); return s.cov >= .99 && nm.length === 1 ? `It's the same as ${nm[0]}, which you know` : `Built from ${nm.join(' and ')}${s.names.length>2?' and more':''}, which you know`; };
-  return { toks, add, hand, mk, fresh, near, nearText, nearIn, nearHTML, knownCov, known: knownBut, used, setUsed: (id, f) => { usedFor[id] = f; }, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
+  return { toks, add, hand, mk, fresh, near, nearText, nearIn, nearHTML, knownCov, builds, buildsHTML, known: knownBut, used, setUsed: (id, f) => { usedFor[id] = f; }, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; } };
 })();
 // Did you mean: when a typed alg doesn't solve its case, try the small typos (one move's direction, one wrong move,
 // two moves swapped, one missing or extra move, or two directions wrong) and offer the closest ones that do solve it.
@@ -3982,7 +4007,7 @@ function applyLearnQ(){ const q = learnQ.trim(), box = $('#learnSets'); if (!box
   const html = GROUPS.filter(g=>g!==learnGroup).map(g=>{ const l = CASES.filter(c=>c.g===g && ids.has(c.id)); if (!l.length) return '';
     return `<div class="setblock"><div class="sethead"><div><h2>${esc(g)}</h2></div></div><div class="grid">${l.slice(0, OTHER_MAX).map(caseCard).join('')}</div>${l.length > OTHER_MAX ? `<button class="linkbtn" data-lgo="${esc(g)}">Show all ${l.length} in ${esc(g)}</button>` : ''}</div>`; }).join('');
   if (html){ const d = document.createElement('div'); d.className = 'lothers'; d.innerHTML = html; box.appendChild(d); } }
-$('#learnSets').addEventListener('click', e=>{ const b = e.target.closest('[data-lgo]'); if (!b) return; learnGroup = b.dataset.lgo; D.prefs['learnGroup'] = learnGroup; nxNew = false; save(); renderLearn(); $('#learnQ').scrollIntoView({block:'center'}); });
+$('#learnSets').addEventListener('click', e=>{ const b = e.target.closest('[data-lgo]'); if (!b) return; if (learnFilter==='known') learnFilter = 'All'; learnGroup = b.dataset.lgo; D.prefs['learnGroup'] = learnGroup; nxNew = false; save(); renderLearn(); $('#learnQ').scrollIntoView({block:'center'}); });
 function caseCard(c){
   const st=status(c.id), a=avg(c.id), cd=D.cards[c.id];
   return `<article class="case" data-id="${c.id}">
@@ -4137,11 +4162,19 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
 $('#learnSets').addEventListener('click', e=>{ const l=e.target.closest('a.morelink'); if(!l) return; e.preventDefault(); openCase(l.closest('.case').dataset.id); });
 function fillMore(card){ const d=card && card.querySelector('details.more'); if(!d) return; const inner=d.querySelector('.moreinner'); if(inner.dataset.filled) return; inner.innerHTML=moreHTML(BYID[card.dataset.id]); inner.dataset.filled='1'; }
 $('#learnSets').addEventListener('toggle', spotToggle(D, ()=>save()), true);
+// Builds on what you know: every set you have on together, only cases you haven't learned yet, 24 of each kind at a time
+let lkLim = {has:24, near:24};
+function renderKnown(){ const seen = new Set(), list = [];
+  for (const c of CASES){ const id = c.id; if (isOn(status(c.id)) || seen.has(id)) continue; seen.add(id); list.push({c, id, mine:algOf(c), algs:algList(c)}); }
+  $('#learnSets').innerHTML = AlgParts.buildsHTML({pz:'2', res:AlgParts.builds(list, '2'), lim:lkLim, pic:c=>diagBtn(c), group:c=>c.g, note:c=>'', status:c=>status(c.id)}); }
+$('#learnSets').addEventListener('click', e=>{ const b = e.target.closest('[data-lkmore]'); if (!b) return; lkLim[b.dataset.lkmore] += 24; const y = window.scrollY; renderKnown(); window.scrollTo(0, y); });
 function renderLearn(){
   $('#learnGroup').innerHTML = GROUPS.map(g=>`<button aria-pressed="${g===learnGroup}" data-g="${g}">${g}</button>`).join('');
   const sets = SETS.filter(s=>CASES.some(c=>c.g===learnGroup&&c.set===s));
-  if (!sets.includes(learnFilter)) learnFilter='All';
-  $('#learnFilter').innerHTML = ['All',...sets].map(s=>`<button class="chip" aria-pressed="${s===learnFilter}" data-set="${s}">${SET_NAME[s]||s}</button>`).join('');
+  if (learnFilter!=='known' && !sets.includes(learnFilter)) learnFilter='All';
+  const chip = s => `<button class="chip" aria-pressed="${s===learnFilter}" data-set="${s}">${SET_NAME[s]||s}</button>`;
+  $('#learnFilter').innerHTML = chip('All') + `<button class="chip" aria-pressed="${learnFilter==='known'}" data-set="known">Builds on what you know</button>` + sets.map(chip).join('');
+  if (learnFilter==='known' && !learnQ.trim()){ renderKnown(); renderProgress(); return; }
   const show = learnFilter==='All' || learnQ.trim() ? sets : [learnFilter];
   const gi = GROUP_INFO[learnGroup];
   $('#learnSets').innerHTML = spotPanel(D, learnGroup, learnGroup, gi) + show.map(set=>{
@@ -4154,8 +4187,8 @@ function renderLearn(){
 }
 $('#learnQ').addEventListener('input', e=>{ const was = learnQ.trim(); learnQ = e.target.value; if (!!was !== !!learnQ.trim() && learnFilter!=='All') renderLearn(); else applyLearnQ(); });
 $('#learnGroup').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; learnGroup=b.dataset.g; D.prefs.learnGroup=learnGroup; save(); renderLearn(); });
-$('#groups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b || b.dataset.g===learnGroup) return; learnGroup=b.dataset.g; D.prefs.learnGroup=learnGroup; nxNew=false; save(); renderLearn(); renderProgress(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
-$('#learnFilter').addEventListener('click', e=>{ const b=e.target.closest('[data-set]'); if(!b) return; learnFilter=b.dataset.set; D.prefs.learnFilter=learnFilter; save(); renderLearn(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
+$('#groups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b || (b.dataset.g===learnGroup && learnFilter!=='known')) return; if (learnFilter==='known') D.prefs.learnFilter = learnFilter = 'All'; learnGroup=b.dataset.g; D.prefs.learnGroup=learnGroup; nxNew=false; save(); renderLearn(); renderProgress(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
+$('#learnFilter').addEventListener('click', e=>{ const b=e.target.closest('[data-set]'); if(!b) return; learnFilter=b.dataset.set; lkLim = {has:24, near:24}; D.prefs.learnFilter=learnFilter; save(); renderLearn(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
 $('#learnSets').addEventListener('toggle', e=>{ const d=e.target; if(d.matches && d.matches('details.more') && d.open) fillMore(d.closest('.case')); }, true);
 $('#learnSets').addEventListener('click', e=>{
   const al=e.target.closest('[data-alt]'); if(al){ const c=BYID[al.closest('.case').dataset.id]; Viewer.open(c, +al.dataset.alt); return; }
@@ -5187,7 +5220,7 @@ const HELP = {
   learn:{t:'Learn', s:[
     ['Track your progress',['Tap a group at the top to switch to it.','Tap a case\'s status to cycle <b>New → Learning → Learned → Mastered</b>.','Tap any diagram to watch the alg on a 3D cube.']],
     ['Status suggestions',['After solves in the Case timer, Cube Lab offers to move a case up: to <b>Learned</b> after 5 clean solves in a row, and to <b>Mastered</b> after 10 clean in a row that average at or under your usual for the learned cases in that group (it needs 3 timed ones to compare).','A mastered case that starts slipping (2 DNFs in its last 10, or clearly slower times) gets an offer to move back. <b>Not yet</b> hides the offer for 10 more solves.']],
-    ['What to work on next',['<b>Learn next</b> picks a case to start: it keeps going in the set you changed most recently, then follows the suggested order.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.','A learned case you haven\'t practiced in 3 weeks comes back as a <b>quick review</b>, one at a time. Drill it, or tap <b>Still know it</b>.']],
+    ['What to work on next',['<b>Learn next</b> picks a case to start: it keeps going in the set you changed most recently, then follows the suggested order.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.','<b>Builds on what you know</b>, next to All, lists every case left whose alg has one of your Learned algs inside, then the ones that almost do. It covers all your sets at once.','A learned case you haven\'t practiced in 3 weeks comes back as a <b>quick review</b>, one at a time. Drill it, or tap <b>Still know it</b>.']],
     ['The colored dot',['Once a case has some practice, a dot shows how it compares with your other cases: <b style="color:var(--good)">green</b> strong, <b style="color:var(--warn)">yellow</b> about your usual, <b style="color:var(--bad)">red</b> a weak spot.','It combines your recognition (timed flashcards), how fast you execute the alg (turns per second in the Case timer), DNFs and misses. Alg length does not count against a case. If a weak case has a shorter listed alg, its details say so. Open a card\'s details to see the main reason.']],
     ['Ortega',['New to 2x2 speed methods? Start with <b>Ortega</b>: solve the bottom face, orient the top (7 OLLs), then fix both layers (5 PBLs). Its cases work like every other case here, including the Case timer.']],
     ['Suggested order',['CLL first, then EG-1 (adjacent swap on the bottom), then EG-2 (diagonal swap). After full EG, Settings has TCLL+ and TCLL- (a twisted bottom corner) and LEG-1 under Extra sets.','Within each: the sets in the order listed here (Sune, Anti-Sune, Pi, H, U, T, L, Oriented), case 1 first.']],
@@ -7114,7 +7147,7 @@ function applyLearnQ(){ const q = learnQ.trim(), box = $('#learnSets'); if (!box
   const html = GROUPS.filter(g=>g!==learnGroup).map(g=>{ const l = CASES.filter(c=>c.g===g && ids.has(c.id)); if (!l.length) return '';
     return `<div class="setblock"><div class="sethead"><div><h2>${esc(gLab(g))}</h2></div></div><div class="grid">${l.slice(0, OTHER_MAX).map(caseCard).join('')}</div>${l.length > OTHER_MAX ? `<button class="linkbtn" data-lgo="${esc(g)}">Show all ${l.length} in ${esc(gLab(g))}</button>` : ''}</div>`; }).join('');
   if (html){ const d = document.createElement('div'); d.className = 'lothers'; d.innerHTML = html; box.appendChild(d); } }
-$('#learnSets').addEventListener('click', e=>{ const b = e.target.closest('[data-lgo]'); if (!b) return; learnGroup = b.dataset.lgo; D.prefs[mKey('learnGroup')] = learnGroup; nxNew = false; save(); renderLearn(); $('#learnQ').scrollIntoView({block:'center'}); });
+$('#learnSets').addEventListener('click', e=>{ const b = e.target.closest('[data-lgo]'); if (!b) return; if (learnFilter==='known') learnFilter = 'All'; learnGroup = b.dataset.lgo; D.prefs[mKey('learnGroup')] = learnGroup; nxNew = false; save(); renderLearn(); $('#learnQ').scrollIntoView({block:'center'}); });
 function caseCard(c){
   const st=status(c.id);
   return `<article class="case" data-id="${c.id}">
@@ -7265,12 +7298,20 @@ function zbGrid(set){ const cs = CASES.filter(c=>c.set===set), subs = [...new Se
     return `<div class="zbsub"><div class="zbhead">${topSVG(g[0], g[0].state, {mode:'coll'})}<div><h3>${esc(SET_SHORT[set]||set)} · group ${i+1}</h3><p>${esc(g[0].name)} to ${esc(g[g.length-1].name)} · ${a}/${g.length} learned${b?` · ${b} learning`:''}</p></div></div>
       <div class="grid">${g.map(caseCard).join('')}</div></div>`; }).join(''); }
 $('#learnSets').addEventListener('toggle', spotToggle(D, ()=>save()), true);
+// Builds on what you know: every set you have on together, only cases you haven't learned yet, 24 of each kind at a time
+let lkLim = {has:24, near:24};
+function renderKnown(){ const seen = new Set(), list = [];
+  for (const c of CASES){ const id = canon(c); if (isOn(status(c.id)) || ['F2L','Adv F2L','ZZ F2L','LSE'].includes(c.g) || seen.has(id)) continue; seen.add(id); list.push({c, id, mine:algOf(c), algs:algList(c)}); }
+  $('#learnSets').innerHTML = AlgParts.buildsHTML({pz:'3', res:AlgParts.builds(list, '3', c=>{ const f = freqOf(c); return f ? f.n/f.t : 0; }), lim:lkLim, pic:c=>diagBtn(c), group:c=>gLab(c.g), note:c=>freqText(c), status:c=>status(c.id)}); }
+$('#learnSets').addEventListener('click', e=>{ const b = e.target.closest('[data-lkmore]'); if (!b) return; lkLim[b.dataset.lkmore] += 24; const y = window.scrollY; renderKnown(); window.scrollTo(0, y); });
 function renderLearn(){
   $('#learnGroup').innerHTML = GROUPS.map(g=>`<button aria-pressed="${g===learnGroup}" data-g="${g}">${gLab(g)}</button>`).join('');
   const sets = GSETS[learnGroup];
   const zb = isBig(learnGroup);
-  if (!sets.includes(learnFilter)) learnFilter = zb ? sets[0] : 'All';
-  $('#learnFilter').innerHTML = (zb ? sets : ['All',...sets]).map(s=>`<button class="chip" aria-pressed="${s===learnFilter}" data-set="${s}">${SET_SHORT[s]||s}</button>`).join('');
+  if (learnFilter!=='known' && !sets.includes(learnFilter)) learnFilter = zb ? sets[0] : 'All';
+  const chip = s => `<button class="chip" aria-pressed="${s===learnFilter}" data-set="${s}">${SET_SHORT[s]||s}</button>`;
+  $('#learnFilter').innerHTML = (zb ? '' : chip('All')) + `<button class="chip" aria-pressed="${learnFilter==='known'}" data-set="known">Builds on what you know</button>` + sets.map(chip).join('');
+  if (learnFilter==='known' && !learnQ.trim()){ renderKnown(); renderProgress(); return; }
   const show = learnFilter==='All' || learnQ.trim() ? sets : [learnFilter];
   const gi = GROUP_INFO[gLab(learnGroup)];
   $('#learnSets').innerHTML = spotPanel(D, learnGroup, learnGroup==='2-look'?'2-look cases':gLab(learnGroup), gi) + show.map(set=>{
@@ -7283,8 +7324,8 @@ function renderLearn(){
 }
 $('#learnQ').addEventListener('input', e=>{ const was = learnQ.trim(); learnQ = e.target.value; if (!!was !== !!learnQ.trim() && learnFilter!=='All') renderLearn(); else applyLearnQ(); });
 $('#learnGroup').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; learnGroup=b.dataset.g; D.prefs[mKey('learnGroup')]=learnGroup; save(); renderLearn(); });
-$('#groups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b || b.dataset.g===learnGroup) return; learnGroup=b.dataset.g; D.prefs[mKey('learnGroup')]=learnGroup; nxNew=false; save(); renderLearn(); renderProgress(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
-$('#learnFilter').addEventListener('click', e=>{ const b=e.target.closest('[data-set]'); if(!b) return; learnFilter=b.dataset.set; D.prefs.learnFilter=learnFilter; save(); renderLearn(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
+$('#groups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b || (b.dataset.g===learnGroup && learnFilter!=='known')) return; if (learnFilter==='known') D.prefs.learnFilter = learnFilter = 'All'; learnGroup=b.dataset.g; D.prefs[mKey('learnGroup')]=learnGroup; nxNew=false; save(); renderLearn(); renderProgress(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
+$('#learnFilter').addEventListener('click', e=>{ const b=e.target.closest('[data-set]'); if(!b) return; learnFilter=b.dataset.set; lkLim = {has:24, near:24}; D.prefs.learnFilter=learnFilter; save(); renderLearn(); { const g=$('#learnSets'); g.classList.remove('fadein'); void g.offsetWidth; g.classList.add('fadein'); } });
 $('#learnSets').addEventListener('click', e=>{
   const l=e.target.closest('a.morelink'); if(l){ e.preventDefault(); openCase(l.closest('.case').dataset.id); return; }
   const b=e.target.closest('[data-act]'); if(!b) return; const card=b.closest('.case'), c=BYID[card.dataset.id];
@@ -8971,7 +9012,7 @@ const HELP = {
   learn:{t:'Learn', s:[
     ['Track your progress',['Tap a group at the top to switch to it.','Tap a case\'s status to cycle <b>New → Learning → Learned → Mastered</b>.','Tap any diagram to watch the alg on a 3D cube.','[[Arrows on PLL diagrams show where each piece goes.||]]']],
     ['Status suggestions',['After solves in the Case timer, Cube Lab offers to move a case up: to <b>Learned</b> after 5 clean solves in a row, and to <b>Mastered</b> after 10 clean in a row that average at or under your usual for the learned cases in that group (it needs 3 timed ones to compare).','A mastered case that starts slipping (2 DNFs in its last 10, or clearly slower times) gets an offer to move back. <b>Not yet</b> hides the offer for 10 more solves.']],
-    ['What to work on next',['<b>Learn next</b> suggests 3 cases to start. Cases whose alg is mostly algs you know come first[[ (an Na has your Jb inside it)||||]], then common ones, then the set you changed most recently. Each one says why.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.','A learned case you haven\'t practiced in 3 weeks comes back as a <b>quick review</b>, one at a time. Drill it, or tap <b>Still know it</b>.']],
+    ['What to work on next',['<b>Learn next</b> suggests 3 cases to start. Cases whose alg is mostly algs you know come first[[ (an Na has your Jb inside it)||||]], then common ones, then the set you changed most recently. Each one says why.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.','<b>Builds on what you know</b>, next to All, lists every case left whose alg has one of your Learned algs inside, then the ones that almost do. It covers all your sets at once.','A learned case you haven\'t practiced in 3 weeks comes back as a <b>quick review</b>, one at a time. Drill it, or tap <b>Still know it</b>.']],
     ['The colored dot',['Once a case has some practice, a dot shows how it compares with your other cases: <b style="color:var(--good)">green</b> strong, <b style="color:var(--warn)">yellow</b> about your usual, <b style="color:var(--bad)">red</b> a weak spot.','It combines your recognition (timed flashcards and the recognition drill), how fast you execute the alg (turns per second in the Case timer), DNFs and misses. Alg length does not count against a case. If a weak case has a shorter listed alg, its details say so. Open a case\'s details to see the main reason.']],
     ['Suggested order',['[[New to CFOP? Start with <b>2-look</b>: ten algs that solve the last layer in four steps.||New to Roux? Build two blocks, one on each side, solve the top corners with <b>CMLL</b> (42 algs), then finish the last six edges (<b>LSE</b>) with only M and U turns.||New to ZZ? Orient every edge while you build the cross (<b>EOCross</b>). After that you never need an F or B turn or a cube rotation to put the pairs in.]]','[[Then the full <b>PLL</b> (21 algs, usually learned first since they come up every solve), then <b>OLL</b> (57). Learn <b>F2L</b> cases as you meet them: most people solve F2L intuitively first.||Know 2x2 CLL? CMLL has the same 42 cases, so you can already recognize them. Only the algs change.||Learn <b>ZZ F2L</b> first: Both on top, Edge in slot, Corner in slot and Both in slot are just 20 cases. The other sets have a piece stuck in another slot, so save those for later. Then <b>COLL</b> (40 algs) solves the top corners and <b>EPLL</b> (the U, H and Z perms) finishes the cube.]]','[[Already orient edges before the last layer (ZZ, or edge control)? <b>ZBLL</b> solves the whole last layer in one alg. Turn it on in Settings, then learn it a group of 12 at a time.||For LSE, start with the EO cases (4a). Then 4b solves the UL and UR edges, and 4c finishes the middle slice.||Edges are always oriented in ZZ, so <b>ZBLL</b> can solve the whole last layer in one alg. Turn it on in Settings, then learn it a group of 12 at a time. Knowing COLL first helps.]]','[[Comfortable with regular F2L? Turn on <b>Advanced F2L</b> under Extra sets in Settings: keyhole, pseudoslotting, multislotting, edge control and back-slot inserts, each shown on real positions next to the usual way and how many turns it saves.||Comfortable with LSE? Turn on <b>EOLR and EOLRb drills</b> in Settings to practice orienting the edges and placing UL and UR together.||Want the last slot to do more? Extra sets in Settings has <b>Winter Variation</b>, <b>ZZ-C</b> (orient the corners as the last pair goes in, then PLL), <b>ZZ-D</b> (put the corners in order, then 2GLL) and <b>ZZ-CT</b> (last edge and corners oriented, then TTLL). Pick one, and learn COLL first.]]','[[Orienting edges in the last slot? <b>COLL</b> (40 algs) solves the top corners so only an edges PLL is left, and <b>Winter Variation</b> (27) orients the top corners as the last pair goes in. Both are under Extra sets in Settings.||||]]','[[Planning in inspection? The Cross drill has an <b>X-cross</b> switch: plan the cross plus one pair, then see the shortest X-cross.||Planning in inspection? The <b>FB</b> drill times your first block, then shows the shortest one.||Planning in inspection? The <b>EOCross</b> drill times yours, then shows the shortest one.]]']],
     ['Reading a case',['Diagrams show the cube yellow on top, green in front. Gray stickers don\'t matter for that case.','<b>Spot it</b> describes the starting view: <b>headlights</b> are two matching corners on a side, a <b>bar</b> is a full matching row.','Details also shows each last-layer case as you\'ll see it mid-solve: the top plus two sides.']],

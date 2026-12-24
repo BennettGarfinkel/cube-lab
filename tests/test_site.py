@@ -771,6 +771,43 @@ def main():
             check(p2.locator('#startCard:visible').count() == 1, 'ZZ is still new to them'); check(not c2.errors, f'page errors: {c2.errors}'); c2.close()
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_builds():
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            chip = "[data-set=\"known\"]"
+            for pz, key in (('2', ST2), ('3', ST3)):
+                open_puzzle(pg, pz); pg.goto(site.url + '#learn'); time.sleep(0.5); visible(pg, chip).click(); time.sleep(0.4)
+                check('Mark a few algs Learned' in visible(pg, '.lkmsg').text_content(), f'{pz}x{pz}: with nothing learned it should say what to do')
+                visible(pg, '#learnFilter [data-set="All"]').click(); time.sleep(0.2)
+            learned = {ST2: ['CLL-Sune-1', 'CLL-Sune-2', 'CLL-Anti-Sune-1'], ST3: ['PLL-T', 'PLL-Jb', 'PLL-Ua', 'OLL-27']}
+            pg.evaluate("l => { for (const [k, ids] of Object.entries(l)){ const d = JSON.parse(localStorage.getItem(k)); d.status = Object.fromEntries(ids.map(i => [i, 'learned'])); d.times = Object.fromEntries(ids.map(i => [i, [1.5]])); d.prefs = {...d.prefs, hints: false}; localStorage.setItem(k, JSON.stringify(d)); } }", learned)
+            pg.reload(); time.sleep(1.5)
+            for pz, key in (('3', ST3), ('2', ST2)):
+                open_puzzle(pg, pz); known = []
+                for q, qid in ((x, y) for y, x in learned.items()):
+                    for i in q:
+                        if qid == key: pg.goto(site.url + f'#case-{i}'); time.sleep(0.4); known.append(visible(pg, '.chead .alg').text_content().strip())
+                known += [a.split(' ', 1)[1] for a in known if a[0] == 'U']
+                pg.goto(site.url + '#learn'); time.sleep(0.5); visible(pg, chip).click(); time.sleep(0.5)
+                got = pg.evaluate("""() => [...document.querySelectorAll('.lkcase')].filter(x => x.offsetParent).map(c => ({id: c.dataset.id, near: !!c.querySelector('.ap.near'), n: c.querySelectorAll('.aparts code, .apraw').length,
+                  box: [...c.querySelectorAll('.ap.known code')].map(x => x.textContent.trim()), len: [...c.querySelectorAll('.aparts code, .apraw')].map(x => x.textContent.trim().split(' ').length).reduce((a, b) => a + b, 0), why: c.querySelector('.apin').textContent}))""")
+                check(len(got) >= 3, f'{pz}x{pz}: some cases should build on these ({len(got)})')
+                check(all(g['id'] not in learned[key] and g['box'] and g['why'] for g in got), f'{pz}x{pz}: each card should box what you know and leave out learned cases')
+                kinds = [g['near'] for g in got]; check(kinds == sorted(kinds), 'whole algs come before almost ones')
+                for g in got:
+                    if g['near']: check(any(g['box'][0] in k for k in known) or pz == '2' or '2x2' in g['why'], f"{g['id']}: {g['box']} should be most of a known alg")
+                    elif '2x2' not in g['why'] and '3x3' not in g['why']: check(all(b in known for b in g['box']), f"{g['id']}: {g['box']} should be a known alg")
+                cov = [round(10 * sum(len(b.split()) for b in g['box']) / g['len']) for g in got if not g['near']]; check(cov == sorted(cov, reverse=True), f'biggest overlap first: {cov}')
+                if pz == '3':
+                    ids = [g['id'] for g in got]; check('PLL-F' in ids and 'PLL-Nb' in ids or 'PLL-Na' in ids, f'F perm (almost T) and an N perm (has J) should be there: {ids}')
+                    check(not any(i.startswith('F2L') for i in ids), 'F2L cases are left out')
+                visible(pg, '#groups [data-g]').click(); time.sleep(0.4); check(pg.locator('.lkcase:visible').count() == 0 and pg.locator('#learnSets .case:visible').count() > 5, 'tapping a set goes back to it')
+                visible(pg, chip).click(); time.sleep(0.3); visible(pg, '#learnQ').fill('sune'); time.sleep(0.4); check(pg.locator('.lkcase:visible').count() == 0, 'searching shows normal results'); visible(pg, '#learnQ').fill(''); time.sleep(0.4); check(pg.locator('.lkcase:visible').count() == len(got), 'clearing the search brings the list back')
+            # with every big set on it stays quick and shows 24 at a time
+            open_puzzle(pg, '3'); pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '#gZB').check(); time.sleep(0.4); pg.goto(site.url + '#learn'); time.sleep(0.8); visible(pg, '#learnFilter [data-set="All"]').click() if pg.locator('#learnFilter [data-set="All"]:visible').count() else None
+            ms = pg.evaluate("() => { const b = [...document.querySelectorAll('[data-set=known]')].find(x => x.offsetParent), t = performance.now(); b.click(); return performance.now() - t; }"); print(f'      {ms:.0f} ms with ZBLL on'); check(ms < 3000, f'the list took {ms:.0f} ms')
+            n = pg.locator('.lkcase:visible').count(); visible(pg, '[data-lkmore]').click(); time.sleep(0.4); check(n <= 48 and pg.locator('.lkcase:visible').count() > n, 'Show more should add cases')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_drill_catalog():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
             pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prac = {'cross-any': [[3.21, 1795000000]]}; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
@@ -2108,6 +2145,7 @@ def main():
                          ('ZZ: ZZ F2L algs, method switch, labels, splits, filter, backup, csTimer', t_zz),
                          ('ZZ extra sets, EOCross and F2L drills, solvers', t_zz_sets),
                          ('Guides: move letters, first steps, examples', t_guides),
+                         ('Builds on what you know: contains, almost contains, alternates', t_builds),
                          ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),
                          ('More: every event scrambles and draws, timer, backup', t_more),
                          ('One-look: Mixed tiers, OLL → PLL time, Skip and End show the answer', t_onelook),
