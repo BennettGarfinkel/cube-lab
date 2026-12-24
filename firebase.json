@@ -6,6 +6,8 @@
       "firestore.rules",
       "README.md",
       "LICENSE",
+      "build.py",
+      "src/**",
       "**/.*",
       "**/node_modules/**",
       "tests/**"

@@ -74,7 +74,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - No smart cube? Tap Hide on the panel under the Case timer; Show the smart cube panel in Settings brings it back.
 - Works where the browser has Web Bluetooth: Chrome or Edge on a computer or Android, or the Bluefy browser on iPhone and iPad. Safari doesn't support it, so nothing about smart cubes shows there.
 - GAN cubes (Gen2, Gen3 and Gen4, like the GAN12 ui, GAN14 ui FreePlay, GAN356 i Carry 2 and i3), MoYu cubes (AI 2023 and WeiLong V10 AI), QiYi cubes (QY-SC, Tornado AI) and GiiKER cubes, older and newer (encrypted) firmware. Most of these need the cube's Bluetooth address: Cube Lab reads it when Chrome allows, guesses it from the name for QiYi and MoYu, and otherwise asks once and remembers it. Chrome on Linux and ChromeOS can't read it, so there it asks before connecting.
-- Each brand shows a Beta tag until someone with a real cube of that brand runs the cube check and reports that it works. To clear a brand, add it to `CONFIRMED` in `index.html`.
+- Each brand shows a Beta tag until someone with a real cube of that brand runs the cube check and reports that it works. To clear a brand, add it to `CONFIRMED` in `src/js/3x3/smart-cube.js`.
 - **Check it** asks for R U R' U', then U R U' R', and checks what the cube reports against what it should. It spots a cube held differently or turning backwards, and checks the cube's own copy of its state. Either way, one tap opens a GitHub issue with the cube's name, protocol, browser and a log (the second half of the address is hidden), or copies the same report.
 - If the cube drops out, Cube Lab reconnects on its own (up to three tries). If turns go missing, it asks the cube for its full state and catches up.
 - Solve has a Smart cube mode (Settings, How to record times): the scramble checks off each turn as you do it, however you hold the cube (and shows how to undo a wrong one), your first turn starts the clock, and solving the cube stops it. Splits for CFOP or Roux and any OLL, PLL or CMLL skips fill in on their own, timed by the cube's own clock when it has one. A live 3D cube mirrors yours.
@@ -91,7 +91,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - Guides for each puzzle: what the letters mean, then each step (cubeshape, centers, edge pairing, parity, the V, the star and so on), most with an example you can watch.
 - Auto solve for every one of them, step by step in 3D. It solves the way a person would, not in the fewest moves.
 - Drill: time single cases, or one step of a solve (centers, edge pairing, cubeshape, last layer...) with a good answer shown after.
-- The puzzle logic is in the `labcore` part of `index.html`: `LabCore` (moves), `LabSolve` (solvers) and `LabInfo` (sets, goals and drills). It also runs in a background worker. `tests/check_more.js` checks every alg, the solvers and the drills.
+- The puzzle logic is in `src/js/more`: `LabCore` (moves, `lab-core.js`), `LabSolve` (solvers, `lab-solve.js`) and `LabInfo` (sets, goals and drills, `lab-info.js`). It also runs in a background worker. `tests/check_more.js` checks every alg, the solvers and the drills.
 - Random-move scrambles in WCA notation at csTimer lengths. They work offline.
 - Show the scrambled puzzle as a flat net or as a 3D model you can drag.
 - Each puzzle keeps its own practice and competition sessions, with WCA inspection, penalties, ao5 through ao100, and best times. The solves are included in backups and in the csTimer export.
@@ -109,6 +109,24 @@ Each time Cube Lab opens or comes back to the front with internet, it downloads 
 ## Your data
 
 Everything stays on your device. Nothing is sent anywhere unless you make a short backup code: that copy is kept online for 24 hours, can only be opened with its code, and then expires. Backup files and full codes never leave your device.
+
+## Working on the code
+
+The site is one page, `index.html`, built from the files in `src/`. Change the files in `src/`, never `index.html` itself, then run:
+
+```
+python build.py
+python tests/test_site.py
+```
+
+Commit `index.html` together with the source. The deploy stops if the two don't match (`python build.py --check`).
+
+- `src/index.html` is the outline of the page: which file goes where, in order. A new file has to be listed there.
+- `src/js/shared` is used by every puzzle, `src/js/2x2`, `src/js/3x3` and `src/js/more` belong to one part each, and `src/js/page` holds what isn't about a puzzle (opening, offline, backups, updates).
+- The files in one part share one scope, so they can use each other's functions with no imports. Order matters: code that runs right away can only use what's above it.
+- Everything stays inside the one page: its Content-Security-Policy allows inline scripts by hash, and the service worker saves the page as one file for offline use.
+- Keep the `/*<name*/` and `/*name>*/` markers. The page cuts its background workers' code out between them, and so do the tests.
+- Saved progress uses each case's position in its set (like `444-c4-3`). Add new cases at the end of a set; never reorder or remove any.
 
 ## Algorithm credits
 

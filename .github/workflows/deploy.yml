@@ -29,6 +29,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # index.html is built from src/ by build.py. Stop if someone changed one and not the other
+      - name: Check that index.html matches src
+        run: python build.py --check
       - name: Install Playwright
         run: |
           pip install playwright
