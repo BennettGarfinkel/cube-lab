@@ -26,6 +26,8 @@
 #appM .toks span{cursor:pointer}
 #appM .ltools{display:flex;gap:8px;flex-wrap:wrap}
 #appM .gfigs figure{width:130px}
+/* small pictures have no 3D badge, the same as on the 2x2 and 3x3 */
+#appM .nxrow .tag3d,#appM .oitem .tag3d{display:none}
 #lpSets .case,.lkcase{content-visibility:auto;contain-intrinsic-size:auto 290px}
 #appM .scramble.mscr.xlong{word-spacing:3px}
 #appM .groups{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
@@ -12965,7 +12967,7 @@ const Lab = (() => {
   const OH3 = {ooll:'OLL', opll:'PLL', ocm:'CMLL'}, like3 = c => CubeLab.look3(OH3[c.set], c.name, c.grp, c.algs[0]), nameOf = c => c.ev === '333oh' ? like3(c).full : /^p\dll$/.test(c.set) ? c.name + ' perm' : c.name;
   const picOf = (c, plain) => { if (c.ev === 'sq1') return sqPic(sq.inv(c.algs[0]), c.d[3], c.name); const s = startOf(c); if (c.ev === '333oh') return like3(c).top(plain).replace('class="diag"', 'class="lpic diag"'); if (c.ev !== 'pyram') return picState(c.ev, c.d[3], c.d[4], s, c.name, !plain && /^p(\dll|par)/.test(c.set) ? arrowsFor(c.ev, s) : null);
     return picState(c.ev, 'tips', 'iso', s, c.name); };
-  const picBtn = (c, plain) => { let p = ''; try { p = picOf(c, plain); } catch(e){} return plain ? p : `<button class="dbtn" data-m3d="${c.id}" aria-label="Open ${esc(c.name)} in 3D"><span class="tag3d">3D</span>${p}</button>`; };
+  const picBtn = (c, plain) => { let p = ''; try { p = picOf(c, plain); } catch(e){} return plain ? p : `<button class="dbtn" data-m3d="${c.id}" aria-label="Open ${esc(c.name)} in 3D">${p}<span class="tag3d">3D</span></button>`; };
 
   // ---- fingertricks: the same simple rules as on the 3x3, for each puzzle's letters ----
   const FTN = {wr:'wrist', Ri:'right index', Li:'left index', Rt:'right thumb', Lt:'left thumb', Rr:'right ring', Lr:'left ring', rot:'rotation', '?':'awkward: regrip or use whatever feels best'};
@@ -13138,7 +13140,7 @@ const Lab = (() => {
   const gNm = (set, g, short) => G3(set) && g ? CubeLab.set3(G3(set), g, short) : g, gKey = (g3, x) => g3 === 'CMLL' ? 'CMLL ' + ({Antisune:'Anti-Sune'}[x] || x) : x;
   const grpsOf = cs => { const l = [...new Set(cs.map(c => c.grp))].filter(Boolean), g3 = cs[0] && G3(cs[0].set), o = g3 ? CubeLab.sets3(g3) : []; return g3 && l.every(g => o.includes(gKey(g3, g))) ? l.sort((a, b) => o.indexOf(gKey(g3, a)) - o.indexOf(gKey(g3, b))) : l; };
   function renderGrpProg(){ const cs = cases(D.ev, grp), l = grpsOf(cs), el = $('#lpProg'); el.hidden = l.length < 2; if (el.hidden) return; el.innerHTML = `<span class="label psethead">${esc(INFO.def(D.ev, grp)[1])} sets</span>` + l.map(g => { const x = cs.filter(c => c.grp === g), n = x.length, m = x.filter(c => st(c.id) === 'mastered').length, a = x.filter(c => on(c.id)).length, b = x.filter(c => st(c.id) === 'learning').length; return `<div class="pset"><span>${esc(gNm(grp, g, 1))}<i>${a}/${n}</i></span><div class="bar"><i style="width:${m/n*100}%"></i><b style="width:${(a-m)/n*100}%"></b><em style="width:${b/n*100}%"></em></div></div>`; }).join(''); }
-  function renderNext(){ const el = $('#lpNext'), cs = cases(D.ev, gset()), ing = cs.filter(c => st(c.id) === 'learning'), nx = cs.find(c => st(c.id) === 'new'); el.hidden = !nx && !ing.length; if (el.hidden) return;
+  function renderNext(){ const el = $('#lpNext'), cs = cases(D.ev, gset()), ing = cs.filter(c => st(c.id) === 'learning'), gs = grpsOf(cs), nx = (gs.length > 1 ? gs.flatMap(g => cs.filter(c => c.grp === g)) : cs).find(c => st(c.id) === 'new'); el.hidden = !nx && !ing.length; if (el.hidden) return;
     el.innerHTML = `<div class="row" style="justify-content:space-between"><span class="label">${nx ? 'Learn next in ' + esc(INFO.def(D.ev, grp)[1]) : 'Keep going'}</span></div>` + (nx ? `<div class="nxrow">${picBtn(nx)}<div><h3>${esc(nameOf(nx))}</h3><span class="stats">${nx.ev === '333oh' && like3(nx).freq ? like3(nx).freq : 'Next in the suggested order'}</span><div class="alg">${esc(algOf(nx))}</div><div class="row"><button class="btn sm" data-lstart="${nx.id}">Start learning</button><a class="btn alt sm" href="#case-${nx.id}">Details</a></div></div></div>` : '') + (ing.length ? `<button class="btn alt sm" data-ldrill="1" style="align-self:flex-start">Drill the ${ing.length} you're learning</button>` : ''); }
   // ---- Builds on what you know: the same list as on the 2x2 and 3x3, over every set of this puzzle ----
   // moves as a list. An alg typed another way (R2', Rw or r on a 3x3) still matches

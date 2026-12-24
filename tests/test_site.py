@@ -1018,6 +1018,10 @@ def main():
                         J("document.querySelector('#loStage [data-lox=\"go\"]').click()"); check(pg.locator('#loStage .mv').count() > 0, f'{ev}: a scramble'); J("document.querySelector('[data-lox=\"arm\"]').click()"); J("document.querySelector('[data-lox=\"skip\"]').click()"); check('leaves' in pg.locator('#loStage .result').text_content(), f'{ev}: shows the answer')
                 J("document.querySelector('[data-lox=\"home\"]').click()")
             n0 = data()['ol']['fto']['n'] if 'fto' in data().get('ol', {}) else 0; J("document.querySelector('#loStage [data-lox=\"go\"]').click()"); J("document.querySelector('[data-lox=\"arm\"]').click()"); J("() => { const g = document.querySelector('[data-log]'); if (g) g.click(); }"); J("document.querySelector('[data-lop]').click()"); check(data()['ol']['fto']['n'] == n0 + 1, 'an answer counts')
+            # the 3D badge sits on top of every picture, and small pictures don't have one
+            for ev in ('333oh', '444', 'pyram', 'skewb', 'minx', 'sq1', 'fto'):
+                J("e => CubeLab.go('m', e)", ev); go('#learn'); check(pg.locator('#lpNext .tag3d:visible').count() == 0, f'{ev}: no badge on Learn next')
+                top = J("() => { const t = document.querySelector('#lpSets .case .tag3d'); t.scrollIntoView({block: 'center'}); const r = t.getBoundingClientRect(); return [[4, 4], [r.width/2, r.height/2], [4, r.height - 4]].every(([x, y]) => document.elementFromPoint(r.left + x, r.top + y) === t); }"); check(top, f'{ev}: badge on top')
             # splits: a tap for each step, kept with the solve and averaged
             go('#prefs'); visible(pg, '#mEntry [data-men="split"]').click(); J("e => CubeLab.go('m', e)", '444'); go('#solve'); pg.wait_for_function("() => document.querySelector('#mScr .mv')", timeout=20000); check('Splits' in pg.locator('#mEntryChip').text_content(), 'the chip says Splits')
             pg.keyboard.down('Space'); time.sleep(0.5); pg.keyboard.up('Space'); time.sleep(0.8); check('Centers, 1 of 3' in pg.locator('#mHint').text_content(), pg.locator('#mHint').text_content())
