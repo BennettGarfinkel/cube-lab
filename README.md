@@ -33,6 +33,9 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - Roux One-look: the last second-block pair is still out; plan the insert and predict the CMLL it leaves.
 - In Roux mode, Auto solve shows a Roux solve: first block, second block, your CMLL alg, then EO, UL and UR, and the last four edges.
 - ZZ mode (Settings, Method): ZZ F2L (all 83 front-right cases once the cross is done and every edge is oriented, with algs that keep the edges oriented and need no rotations), COLL and EPLL. COLL and EPLL are the same cases CFOP uses, so they share progress. Cases with a piece in another slot also show the cube from the back.
+- ZZ drills for EOCross (white on the bottom, or any color in color neutral mode, with any side in front), followed by the shortest one, and F2L with the EOCross already done.
+- In ZZ mode, Auto solve shows a ZZ solve: the shortest EOCross, four pairs with no cube turns (your ZZ F2L algs, mirrored for the other slots), then COLL and EPLL, or one ZBLL when ZBLL is on and it's fewer moves.
+- ZZ extra sets (Settings, each off by default): Winter Variation, ZZ-C (OCLS, 502 cases, then PLL), ZZ-D (CPLS, 114 cases, then 2GLL, which is 80 of the ZBLLs) and ZZ-CT (TSLE, 98 cases, then TTLL, 72). Their pictures also show the cube from the back.
 - ZZ One-look: the last pair is still out with every edge oriented; plan the insert and predict the COLL (or ZBLL, when it's on) it leaves.
 
 ### Both puzzles
@@ -100,7 +103,7 @@ Everything stays on your device. Nothing is sent anywhere unless you make a shor
 
 The 2x2 algorithms come from CubingApp, Speedcube.com.au, SpeedCubeDB, and Speedcube.us. Cube Lab's own solver generated the few that none of those sites list.
 
-The 3x3 algorithms come from SolveTheCube and from standard algorithms that most cubers learn. The ZBLL, COLL and Winter Variation algorithms come from SpeedCubeDB, and the ZZ F2L algorithms from a ZZ solver's sheet, by way of the MIT-licensed [@moishy/algsets](https://github.com/moishy-r/moishy-cubing) collection.
+The 3x3 algorithms come from SolveTheCube and from standard algorithms that most cubers learn. The ZBLL, COLL and Winter Variation algorithms come from SpeedCubeDB, and the ZZ F2L, OCLS, CPLS, TSLE and TTLL algorithms from ZZ solvers' sheets (CPLS by PapaSmurf, itsrrraven and Jæzzy; ZZ-CT by Swagrid and others), by way of the MIT-licensed [@moishy/algsets](https://github.com/moishy-r/moishy-cubing) collection.
 
 ## License
 

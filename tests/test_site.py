@@ -622,7 +622,7 @@ def main():
               return out; }""", rows)
             check(not bad, f"ZZ F2L cases that don't check out: {bad}")
             pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '[data-gm="zz"]').click(); time.sleep(0.6)
-            check(pg.evaluate("[...document.querySelectorAll('#app3 #gXSets .srow')].filter(x => x.offsetParent).length") == 1, 'ZZ Extra sets should only offer ZBLL')
+            check(pg.evaluate("[...document.querySelectorAll('#app3 #gXSets .srow')].filter(x => x.offsetParent).length") == 5, 'ZZ Extra sets should offer ZBLL, WV, ZZ-C, ZZ-D and ZZ-CT')
             pg.goto(site.url + '#learn'); time.sleep(0.8)
             groups = pg.evaluate("[...document.querySelectorAll('#groups [data-g]')].filter(b => b.offsetParent).map(b => b.querySelector('strong').textContent + ' ' + b.querySelector('span').textContent)")
             check([g.split('/')[1] for g in groups] == ['83 learned', '40 learned', '4 learned'] and groups[2].startswith('EPLL'), f'ZZ Learn should show ZZ F2L, COLL and EPLL: {groups}')
@@ -654,7 +654,9 @@ def main():
             names = pg.evaluate("[...document.querySelectorAll('#sLast .splits i')].filter(x => x.offsetParent).map(x => x.textContent)")
             check(names == ['EOCross', 'F2L', 'COLL', 'EPLL'], f'ZZ splits: {names}')
             visible(pg, '#sLast [data-sauto]').click(); time.sleep(4)
-            check(pg.evaluate("[...document.querySelectorAll('#vGroup')].some(x => x.offsetParent && x.textContent.includes('Auto solve'))"), 'auto solve should still work in ZZ mode')
+            check(pg.evaluate("[...document.querySelectorAll('#vGroup')].some(x => x.offsetParent && x.textContent.includes('(ZZ)'))"), 'auto solve in ZZ mode should be a ZZ solve')
+            labels = pg.evaluate("[...document.querySelectorAll('#sheet')].find(x => x.offsetParent !== null || x.getClientRects().length).innerText")
+            check('EOCross' in labels and 'Pair 2' in labels and ('COLL' in labels or 'perm' in labels), 'ZZ auto solve should list its steps')
             pg.keyboard.press('Escape'); time.sleep(0.4)
             pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '[data-gm="cfop"]').click(); time.sleep(0.4); pg.goto(site.url + '#solve'); time.sleep(1)
             split_solve()
@@ -673,6 +675,61 @@ def main():
             got = p2.evaluate("k => JSON.parse(localStorage.getItem(k)).sessions.flatMap(s => s.solves).filter(x => x[6] === 'z' && Array.isArray(x[4]) && x[4].length === 3).length", ST3)
             check(got == 1, f'csTimer import should bring back the ZZ solve with its splits (found {got})')
             check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
+
+        def t_zz_sets():
+            out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_zz.js')], capture_output=True, text=True, check=True).stdout)
+            check(not out['bad'], f"ZZ sets or solvers: {out['bad'][:10]}")
+            check(out['counts'] == {'OCLS': 502, 'CPLS': 114, 'TSLE': 98, 'TTLL': 72, '2GLL': 80}, f"ZZ set sizes: {out['counts']}")
+            check(out['avg'] < 60, f"ZZ auto solves average {out['avg']:.1f} moves")
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '[data-gm="zz"]').click(); time.sleep(0.5)
+            def groups():
+                pg.goto(site.url + '#learn'); time.sleep(0.8)
+                return pg.evaluate("[...document.querySelectorAll('#groups [data-g]')].filter(b => b.offsetParent).map(b => b.querySelector('strong').textContent)")
+            def toggle(*ids):
+                pg.goto(site.url + '#prefs'); time.sleep(0.5)
+                for i in ids: visible(pg, i).click(); time.sleep(0.4)
+            toggle('#gZD'); got = groups(); check(got == ['ZZ F2L', 'COLL', 'EPLL', '2GLL', 'CPLS'], f'ZZ-D sets: {got}')
+            toggle('#gZB'); got = groups(); check(got == ['ZZ F2L', 'COLL', 'EPLL', 'ZBLL', 'CPLS'], f'ZZ-D with ZBLL on: {got}')
+            toggle('#gZB', '#gZC', '#gZT', '#gWV'); got = groups(); check(got == ['ZZ F2L', 'COLL', 'PLL', '2GLL', 'WV', 'OCLS', 'CPLS', 'TSLE', 'TTLL'], f'every ZZ set on: {got}')
+            # every set opens in Learn, and a scramble lands on the case: its alg (after a top turn, if any) finishes it
+            read = "(() => { const e = [...document.querySelectorAll('#tScr')].find(x => x.closest('#app3')); return e.querySelector('.loading') ? '' : e.textContent; })()"
+            JS = """([scr, alg, g]) => { const Cube = new Function(CubeLab.src('moves') + '; ' + CubeLab.src('engine3') + '; return Cube;')(), S0 = Cube.solved(), ud = c => 'UD'.includes(c), ok = (s, l) => l.every(i => s[i] === S0[i]);
+              const three = s => ok(s, [28,25,30,43,32,16,34,52, 27,44,24,21,41, 33,53,42,50,39, 35,17,51,48,14]), pair = s => ok(s, [29,26,15,23,12]), top = [0,1,2,3,5,6,7,8], C = [[8,9,20],[6,18,38],[0,36,47],[2,45,11]], ids = C.map(f => f.map(i => S0[i]).sort().join(''));
+              const done = {OCLS: s => pair(s) && top.every(i => s[i] === 'U'), CPLS: s => { const p = C.map(f => ids.indexOf(f.map(i => s[i]).sort().join(''))); return pair(s) && [1,3,5,7].every(i => s[i] === 'U') && p.every((v, i) => (v - p[0] - i + 8) % 4 === 0); },
+                TSLE: s => ok(s, [23,12]) && [...top, 29].every(i => ud(s[i])), TTLL: s => ['', 'U', 'U2', "U'"].some(a => Cube.isSolved(Cube.apply(s, a)))}[g];
+              const s = Cube.apply(S0, scr); return three(s) && !done(s) && ['', 'U', 'U2', "U'"].some(a => { const t = Cube.reorient(Cube.apply(Cube.apply(s, a), alg)).s; return three(t) && done(t); }); }"""
+            for cid in ['OCLS-1-3', 'OCLS-14-20', 'OCLS-20-8', 'CPLS-2-4', 'CPLS-17-1', 'CPLS-19-2', 'TSLE-5', 'TSLE-60', 'TSLE-97', 'TTLL-3', 'TTLL-50']:
+                pg.goto(site.url + f'#case-{cid}'); time.sleep(0.5); alg = visible(pg, '.chead .alg').text_content().strip()
+                visible(pg, '[data-act="drillit"]').click(); time.sleep(0.4); scr = ''
+                for _ in range(60):
+                    if scr := pg.evaluate(read): break
+                    time.sleep(0.25)
+                check(scr and pg.evaluate(JS, [scr, alg, cid.split('-')[0]]), f'{cid} scramble should leave that case: {scr!r} for {alg}')
+            # drills: an EOCross with its shortest answer, and F2L with the EOCross done; both keep their times and scrambles
+            for cn in (False, True):
+                if cn: toggle('#gCN')
+                pg.goto(site.url + '#timer'); time.sleep(0.6)
+                for kind in ['eoc', 'zf2l']:
+                    visible(pg, f'[data-tp="{kind}"]').click(); time.sleep(0.3); scr = ''
+                    for _ in range(60):
+                        if scr := pg.evaluate(read): break
+                        time.sleep(0.25)
+                    check(scr, f'{kind} drill should build a scramble')
+                    pg.keyboard.down('Space'); time.sleep(0.6); pg.keyboard.up('Space'); time.sleep(0.5); pg.keyboard.press('KeyA'); time.sleep(0.8)
+                    res = pg.evaluate("[...document.querySelectorAll('#tResult')].find(x => x.closest('#app3')).textContent"); check(('Shortest EOCross' if kind == 'eoc' else 'ZZ F2L') in res, f'{kind} result: {res[:160]!r}')
+            prac = pg.evaluate("k => JSON.parse(localStorage.getItem(k)).prac", ST3) if time.sleep(0.6) is None else None
+            check(sorted(prac) == ['eoc', 'eoccn', 'zf2l', 'zf2lcn'], f'drill records: {sorted(prac)}')
+            res = pg.evaluate("""p => { const Cube = new Function(CubeLab.src('moves') + '; ' + CubeLab.src('engine3') + '; return Cube;')(), S0 = Cube.solved(), H = ['U','R','F','D','L','B'];
+              const EF = [[5,10],[7,19],[3,37],[1,46],[32,16],[28,25],[30,43],[34,52],[23,12],[21,41],[50,39],[48,14]], ud = c => c === 'U' || c === 'D';
+              const done = s0 => { const m = {}; H.forEach((f, i) => m[s0[i*9+4]] = f); const s = s0.map(c => m[c]); return [28,25,30,43,32,16,34,52].every(i => s[i] === S0[i]) && EF.every(([a, b]) => ud(s[a]) || ('FB'.includes(s[a]) && !ud(s[b]))); };
+              const TO = {D:'x2', U:'', F:"x'", B:'x', L:'z', R:"z'"}, W2 = {U:'D',D:'U',R:'L',L:'R',F:'F',B:'B'};
+              return ['eoc','eoccn','zf2l','zf2lcn'].filter(k => { const [, , scr, sol, col, rot] = p[k][0], st = Cube.apply(S0, scr).map(c => W2[c]); return !(k[0] === 'e' ? done(Cube.apply(Cube.apply(st, rot), sol)) : done(Cube.apply(st, TO[col]))); }); }""", prac)
+            check(not res, f'these drill scrambles or answers miss the EOCross: {res}')
+            pg.reload(); time.sleep(1.5); open_puzzle(pg, '3'); check(len(pg.evaluate("k => JSON.parse(localStorage.getItem(k)).prac", ST3)) == 4, 'ZZ drill times should survive a reload')
+            pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '[data-gm="cfop"]').click(); got = groups()
+            check('WV' in got and 'PLL' in got and not set(got) & {'ZZ F2L', 'OCLS', 'CPLS', 'TSLE', 'TTLL', '2GLL', 'EPLL'}, f'CFOP should not show ZZ sets: {got}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_drill_catalog():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
@@ -2009,6 +2066,7 @@ def main():
                          ('split taps: quick double taps count, two-hand slaps are one tap', t_split_taps),
                          ('Roux: CMLL algs, method switch, labels, splits, filter, backup, csTimer', t_roux),
                          ('ZZ: ZZ F2L algs, method switch, labels, splits, filter, backup, csTimer', t_zz),
+                         ('ZZ extra sets, EOCross and F2L drills, solvers', t_zz_sets),
                          ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),
                          ('More: every event scrambles and draws, timer, backup', t_more),
                          ('One-look: Mixed tiers, OLL → PLL time, Skip and End show the answer', t_onelook),
