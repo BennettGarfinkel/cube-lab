@@ -1,6 +1,6 @@
 """Works out every stat again, separately from the page, and compares it with what the page shows.
 
-Used by test_site.py. A solve is [ms, 0 ok / 1 +2 / 2 DNF, unix time, scramble, splits, skips, 'r' for Roux].
+Used by test_site.py. A solve is [ms, 0 ok / 1 +2 / 2 DNF, unix time, scramble, splits, skips, 'r' for Roux or 'z' for ZZ].
 """
 import math, random, statistics as st
 from datetime import datetime
@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 INF, DASH = math.inf, '–'
 TZ = ZoneInfo('America/Chicago')
-STEPS = {'2': ['First side', 'Last layer'], 'cfop': ['Cross', 'F2L', 'OLL', 'PLL'], 'roux': ['FB', 'SB', 'CMLL', 'LSE']}
+STEPS = {'2': ['First side', 'Last layer'], 'cfop': ['Cross', 'F2L', 'OLL', 'PLL'], 'roux': ['FB', 'SB', 'CMLL', 'LSE'], 'zz': ['EOCross', 'F2L', 'COLL', 'EPLL']}
 
 
 def fmt(ms):
@@ -20,7 +20,7 @@ def fmt(ms):
 
 val = lambda x: INF if x[1] == 2 else x[0] + (2000 if x[1] == 1 else 0)
 show = lambda x: (f'DNF ({fmt(x[0])})' if x[0] else 'DNF') if x[1] == 2 else fmt(val(x)) + ('+' if x[1] == 1 else '')
-method = lambda x: 'roux' if len(x) > 6 and x[6] == 'r' else 'cfop'
+method = lambda x: {'r': 'roux', 'z': 'zz'}.get(x[6] if len(x) > 6 else '', 'cfop')
 
 
 def window(v, k):

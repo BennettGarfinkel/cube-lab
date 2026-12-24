@@ -1526,9 +1526,9 @@ window.CubeLabHost = {
     <div class="setgroup" id="gXSets">
       <span class="glabel">Extra sets</span>
       <div class="srow"><label class="check"><input type="checkbox" id="gZB"> ZBLL</label><span class="stats">472 algs for the whole last layer when the edges are already oriented.</span></div>
-      <div class="srow"><label class="check"><input type="checkbox" id="gCOLL"> COLL</label><span class="stats">40 algs that solve the top corners when the edges are already oriented, leaving an edges-only PLL.</span></div>
-      <div class="srow"><label class="check"><input type="checkbox" id="gWV"> Winter Variation</label><span class="stats">27 last-slot algs that orient the top corners as the pair goes in, when the edges are already oriented.</span></div>
-      <div class="srow"><label class="check"><input type="checkbox" id="gAF"> Advanced F2L</label><span class="stats">Keyhole, pseudoslotting, multislotting, edge control and back-slot inserts, shown on real positions.</span></div>
+      <div class="srow cfopX"><label class="check"><input type="checkbox" id="gCOLL"> COLL</label><span class="stats">40 algs that solve the top corners when the edges are already oriented, leaving an edges-only PLL.</span></div>
+      <div class="srow cfopX"><label class="check"><input type="checkbox" id="gWV"> Winter Variation</label><span class="stats">27 last-slot algs that orient the top corners as the pair goes in, when the edges are already oriented.</span></div>
+      <div class="srow cfopX"><label class="check"><input type="checkbox" id="gAF"> Advanced F2L</label><span class="stats">Keyhole, pseudoslotting, multislotting, edge control and back-slot inserts, shown on real positions.</span></div>
     </div>
     <div class="setgroup">
       <span class="glabel">Appearance</span>
@@ -2532,17 +2532,20 @@ function caseTyped(o){ const i = o.input, m = o.msg, v = parseTyped(i.value);
 function gridAt(lo, hi){ const step = [100,200,250,500,1000,2000,5000,10000,20000,30000,60000].find(s=>(hi-lo)/s <= 4) || 120000, out = []; for (let v = Math.ceil(lo/step)*step; v <= hi; v += step) out.push(v); return out; }
 function makeSV(X){
   const {document, window, $, D, save, esc, Cube, S0} = X, PZ = X.pz, P2 = PZ==='2', SFX = X.sfx;
-  // Methods (3x3 only): each solve keeps the method it was timed with. A Roux solve has 'r' at x[6] (with 0s
+  // Methods (3x3 only): each solve keeps the method it was timed with. A Roux solve has 'r' at x[6] and a ZZ one 'z' (with 0s
   // filling x[4] and x[5] when it has no splits or skips); a solve with no label is CFOP. Splits and skips follow the solve's method.
   const MX = X.methods || null;
-  const mOf = x => !MX ? '' : x[6]==='r' ? 'roux' : 'cfop';
+  const MNAME = {cfop:'CFOP', roux:'Roux', zz:'ZZ'}, MCODE = {roux:'r', zz:'z'};
+  const mOf = x => !MX ? '' : x[6]==='r' ? 'roux' : x[6]==='z' ? 'zz' : 'cfop';
+  const mLabel = (r, m) => { if (MCODE[m]){ while (r.length < 6) r.push(0); r.push(MCODE[m]); } };
   const mNow = () => MX ? MX.cur() : '';
   const stepSet = m => MX ? MX.steps[m] : {STEPS:X.SPLIT_STEPS, SAY:X.SPLIT_SAY, SKIPS:X.SKIPS, SKIP_HINT:X.SKIP_HINT};
   const HAS_SPLITS = !!(MX || X.SPLIT_STEPS);
   const stepsOf = m => stepSet(m).STEPS, sayOf = m => stepSet(m).SAY;
-  // which solves the stats count: All, CFOP or Roux. The filter shows once Roux is in use.
-  const mUsed = () => !!MX && (mNow()==='roux' || (D.sessions||[]).some(s=>s.solves.some(x=>mOf(x)==='roux')));
-  const mFilt = () => mUsed() && ['cfop','roux'].includes(D.prefs.sFilt) ? D.prefs.sFilt : 'all';
+  // which solves the stats count: All or one method. The filter shows once a second method is in use, and lists only the ones you've used.
+  const mList = () => { if (!MX) return []; const on = new Set(['cfop', mNow()]); for (const s of D.sessions||[]) for (const x of s.solves) on.add(mOf(x)); return Object.keys(MNAME).filter(m=>on.has(m)); };
+  const mUsed = () => mList().length > 1;
+  const mFilt = () => D.prefs.sFilt && D.prefs.sFilt!=='all' && mUsed() && mList().includes(D.prefs.sFilt) ? D.prefs.sFilt : 'all';
   // the filtered lists keep the same array for each session and filter, so the cached best averages still apply
   const fCache = new WeakMap();
   function only(list, m){ if (!MX || m==='all') return list; let e = fCache.get(list); if (!e) fCache.set(list, e = {}); const c = e[m] || (e[m] = []);
@@ -2589,7 +2592,7 @@ function makeSV(X){
   function cubeFinish(){ const r = run; run = null; if (state!=='running' || !r) return; cancelAnimationFrame(raf); $('#sTime').classList.remove('hidet');
     // the cube's own clock when it gave a time for every turn (steadier than Bluetooth), else when each turn arrived here
     const useC = r.ct.every((v,i)=>typeof v==='number' && isFinite(v) && (!i || v >= r.ct[i-1])), T = useC ? r.ct.map(v=>v - r.ct[0]) : r.t.map(v=>v - r.t[0]);
-    const ms = Math.max(10, Math.round(T[T.length-1]/10)*10), steps = X.smSteps && r.states.every(Boolean) ? X.smSteps(r.states, mNow()==='roux') : null;
+    const ms = Math.max(10, Math.round(T[T.length-1]/10)*10), steps = X.smSteps && r.states.every(Boolean) ? X.smSteps(r.states, mNow()) : null;
     let sp = null, mask = 0;
     if (steps && HAS_SPLITS){ sp = steps.at.map(k=>k ? Math.round(T[k-1]/10)*10 : 0); if (sp.every((v,i)=>v>=0 && v<=ms && (!i || v>=sp[i-1]))) mask = steps.mask; else sp = null; }
     setS('stopped'); add(ms, pen, sp, {mask, moves:r.moves, times:T, at: steps && sp ? steps.at : null, start:r.states[0]}); setS('idle'); }
@@ -2832,7 +2835,7 @@ function makeSV(X){
     X.Toast.show(`${s.name} is full (${SESS_CAP.toLocaleString()} solves), so this one started ${n.name}. Nothing was deleted.`); return n; }
   function add(ms, p, sp, cube){
     const m = mNow(); cancelAnimationFrame(inspRaf); const before = allBest(m), s0 = cur(), s = s0.solves.length >= SESS_CAP ? rollOver(s0) : s0, rec = [ms, p, Math.round(Date.now()/1000), scr||'']; if (sp) rec.push(sp);
-    if (m==='roux'){ while (rec.length < 6) rec.push(0); rec.push('r'); } X.touchDay();
+    mLabel(rec, m); X.touchDay();
     s.solves.push(rec);
     if (cube){ if (cube.mask && rec.length >= 5 && Array.isArray(rec[4])) rec[5] = cube.mask; if (X.keepReplay) X.keepReplay(rec, cube); }
     const after = allBest(m); const msgs = [];
@@ -2897,9 +2900,9 @@ function makeSV(X){
       <div class="ractions"><div class="rgroup"><div class="seg sm" role="group" aria-label="Penalty">${[0,1,2].map(p=>`<button aria-pressed="${x[1]===p}" data-spen="${p}">${['OK','+2','DNF'][p]}</button>`).join('')}</div>${skipSeg(x, so.length-1, 'data-sski')}</div>
       <button class="linkbtn ghost" data-sdel="${so.length-1}">Delete</button></div>`;
   }
-  // All / CFOP / Roux above the stats
+  // All / CFOP / Roux / ZZ above the stats
   const MFILTS = ['#sMFilt', '#stFilt'].map(q=>$(q)).filter(Boolean);   // on Solve and on Stats
-  function renderMFilt(){ const on = mUsed(), f = mFilt(); for (const el of MFILTS){ el.hidden = !on; if (on) el.innerHTML = [['all','All'],['cfop','CFOP'],['roux','Roux']].map(([v,l])=>`<button aria-pressed="${f===v}" data-smf="${v}">${l}</button>`).join(''); } }
+  function renderMFilt(){ const on = mUsed(), f = mFilt(); for (const el of MFILTS){ el.hidden = !on; if (on) el.innerHTML = [['all','All'], ...mList().map(m=>[m, MNAME[m]])].map(([v,l])=>`<button aria-pressed="${f===v}" data-smf="${v}">${l}</button>`).join(''); } }
   for (const el of MFILTS) el.addEventListener('click', e=>{ const b = e.target.closest('[data-smf]'); if (!b) return; D.prefs.sFilt = b.dataset.smf; save(); sOpen = null; render(false); });
   function renderStats(){
     const so = shown(), n = so.length, ab = allBest();
@@ -2913,14 +2916,14 @@ function makeSV(X){
   $('#sList').addEventListener('click', e=>{ const b = e.target.closest('[data-sall]'); if (!b) return; e.stopPropagation(); sAll = b.dataset.sall==='1'; renderList(); });
   function renderList(){
     const all = cur().solves, so = shown();
-    if (!so.length){ $('#sList').innerHTML = all.length ? `<p class="rec">No ${mFilt()==='roux'?'Roux':'CFOP'} solves in this session yet.</p>` : '<p class="rec">No solves in this session yet.</p>'; return; }
+    if (!so.length){ $('#sList').innerHTML = all.length ? `<p class="rec">No ${MNAME[mFilt()]} solves in this session yet.</p>` : '<p class="rec">No solves in this session yet.</p>'; return; }
     const lim = sAll ? 100 : 12;
     // a session with both methods tags each solve with its method (when the stats show all of them)
-    const tagM = MX && so===all && all.some(x=>mOf(x)==='roux') && all.some(x=>mOf(x)==='cfop');
+    const tagM = MX && so===all && new Set(all.map(mOf)).size > 1;
     // j counts within the solves shown; i is the solve's place in the session, which the buttons act on
     const rows = []; for (let j=so.length-1; j>=Math.max(0, so.length-lim); j--){ const a5 = aoAt(so,j,5);
       const x = so[j], i = so===all ? j : all.indexOf(x), open = sOpen===i;
-      rows.push(`<div data-sopen="${i}" role="button" tabindex="0" aria-expanded="${open}" aria-label="Solve ${j+1}: show its scramble" title="Show this solve's scramble"><span><span class="num">${j+1}.</span><span class="mono">${showSolve(x)}</span>${tagM?`<span class="mtag">${mOf(x)==='roux'?'Roux':'CFOP'}</span>`:''}${skipName(x)?`<span class="sktag">${skipName(x)}</span>`:''}</span><span class="row" style="gap:10px"><span class="stats">${a5===null?'':'ao5 '+fmt(a5)}</span><button class="x sm" data-sdel="${i}" aria-label="Delete solve ${j+1}">×</button></span></div>`);
+      rows.push(`<div data-sopen="${i}" role="button" tabindex="0" aria-expanded="${open}" aria-label="Solve ${j+1}: show its scramble" title="Show this solve's scramble"><span><span class="num">${j+1}.</span><span class="mono">${showSolve(x)}</span>${tagM?`<span class="mtag">${MNAME[mOf(x)]}</span>`:''}${skipName(x)?`<span class="sktag">${skipName(x)}</span>`:''}</span><span class="row" style="gap:10px"><span class="stats">${a5===null?'':'ao5 '+fmt(a5)}</span><button class="x sm" data-sdel="${i}" aria-label="Delete solve ${j+1}">×</button></span></div>`);
       if (open) rows.push(`<section class="sdet"><div class="rgroup"><span class="seg sm" role="group" aria-label="Penalty for solve ${j+1}" style="align-self:flex-start">${[0,1,2].map(p=>`<button aria-pressed="${x[1]===p}" data-spi="${i}" data-p="${p}">${['OK','+2','DNF'][p]}</button>`).join('')}</span>${skipSeg(x, i, 'data-ski')}</div><span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${splitHTML(x)}${x[3] ? `<code>${esc(x[3])}</code>${scrBtns(i)}` : '<span class="stats">No scramble saved for this solve (it was timed before scrambles were saved).</span>'}</section>`); }
     const more = so.length > 12 ? (sAll ? `<button class="linkbtn sall" data-sall="0">Show fewer</button>${so.length>100?'<p class="rec" style="padding-top:6px">Showing your latest 100 solves.</p>':''}` : `<button class="linkbtn sall" data-sall="1">Show all ${Math.min(so.length,100)}${so.length>100?' latest':''}</button>`) : '';
     $('#sList').innerHTML = rows.join('') + more;
@@ -3001,7 +3004,7 @@ function makeSV(X){
     const best = Array(n).fill(null), comp = isComp();
     for (const ss of sessions()) if (!!ss.comp===comp) for (const x of ss.solves) if (x[1]!==2 && ofM(x) && hasSplits(x)) stepParts(x).forEach((v,i)=>{ if (!skipped(x,i) && v > 0 && (best[i]===null || v < best[i])) best[i] = v; });
     const nsk = got.filter(x=>skipOf(x)).length;
-    $('#sSplitNote').textContent = `Average of your last ${got.length} ${MX ? (M==='roux'?'Roux ':'CFOP ') : ''}split solve${got.length===1?'':'s'}` + (nsk ? `, leaving out skipped steps (${nsk} solve${nsk===1?'':'s'} had a skip)` : '');
+    $('#sSplitNote').textContent = `Average of your last ${got.length} ${MX ? MNAME[M]+' ' : ''}split solve${got.length===1?'':'s'}` + (nsk ? `, leaving out skipped steps (${nsk} solve${nsk===1?'':'s'} had a skip)` : '');
     $('#sSplitBars').innerHTML = `<div class="splitbar" aria-hidden="true">${mean.map((v,i)=>`<i style="flex:${((v||0)/tot*100).toFixed(1)} 0 0;background:${cols[i%4]}"></i>`).join('')}</div><div class="splits${STEPS.length===2?' two':''}">${mean.map((v,i)=>`<span><i><em style="background:${cols[i%4]}"></em>${STEPS[i]}</i><b>${v===null?'–':fmt(v)}</b><small>${v===null?'All skipped':Math.round(v/tot*100)+'%'}</small>${best[i]!==null?`<small class="sbest">Best ${fmt(best[i])}</small>`:''}</span>`).join('')}</div>${stepLine(got, STEPS, mean)}`; }
   // which step takes the most time, and which changes the most from solve to solve for its size (needs 5 solves of a step; close calls aren't named)
   function stepLine(got, STEPS, mean){ const v = STEPS.map((_, i)=>got.filter(x=>!skipped(x, i)).map(x=>stepParts(x)[i])), n = STEPS.length;
@@ -3019,9 +3022,9 @@ function makeSV(X){
     const f = mFilt(), M = aggM(); for (const s of here) for (const x of only(s.solves, f)) if (x[2]) all.push(x);
     all.sort((a,b)=>a[2]-b[2]);
     const list = byDay(all, val); for (const e of list) e.sp = e.xs.filter(x=>hasSplits(x) && (!MX || mOf(x)===M)).map(x=>stepParts(x).map((v,i)=>skipped(x,i) ? null : v));
-    $('#sTrendNote').textContent = `${f==='all' ? 'Every' : `Your ${f==='roux'?'Roux':'CFOP'} solves in every`} ${comp?'competition':'practice'} session on this puzzle. Each dot is a day's best single; the line is that day's average.`;
+    $('#sTrendNote').textContent = `${f==='all' ? 'Every' : `Your ${MNAME[f]} solves in every`} ${comp?'competition':'practice'} session on this puzzle. Each dot is a day's best single; the line is that day's average.`;
     // nothing timed yet of this kind: say so instead of an empty chart (drills and algs learned still show)
-    $('#sTrend').hidden = !all.length; { const e = $('#stNone'); e.hidden = !!all.length; e.textContent = `No ${f==='roux'?'Roux ':f==='cfop'?'CFOP ':''}${comp?'competition':'practice'} solves yet. Time some on Solve and your progress shows here.`; }
+    $('#sTrend').hidden = !all.length; { const e = $('#stNone'); e.hidden = !!all.length; e.textContent = `No ${MNAME[f] ? MNAME[f]+' ' : ''}${comp?'competition':'practice'} solves yet. Time some on Solve and your progress shows here.`; }
     renderPbs(); drawTrend($('#sTrendChart'), list);
     lastList = list; renderCons(); renderSlow(); renderBreak(list); renderDrill(); renderLearned(); }
   function renderPbs(){ const k = pbKind(D.prefs.pbK), comp = isComp(), f = mFilt(); $('#sPbHead').hidden = $('#sTrend').hidden; $('#sPbK').innerHTML = pbSeg(k);
@@ -3045,7 +3048,7 @@ function makeSV(X){
     sec.hidden = !so.length && !sessions().some(s=>!!s.comp===isComp() && only(s.solves, mFilt()).length); if (sec.hidden) return; const dnf = so.slice(-100).length - ok.length;
     const r = consistHTML(ok, fmt, $('#sConsBody').clientWidth || ($('#sTrendChart').clientWidth) || 600); $('#sConsSum').textContent = r.sum || `${ok.length} of 5 solves`;
     if (!sec.open) return;
-    $('#sConsBody').innerHTML = (ok.length >= 5 ? `<p class="rec">Your last ${ok.length} ${mFilt()==='all' ? '' : mFilt()==='roux' ? 'Roux ' : 'CFOP '}solves in ${esc(cur().name)}${dnf ? `, leaving out ${dnf} DNF${dnf===1?'':'s'}` : ''}.</p>` : '') + r.html; }
+    $('#sConsBody').innerHTML = (ok.length >= 5 ? `<p class="rec">Your last ${ok.length} ${mFilt()==='all' ? '' : MNAME[mFilt()]+' '}solves in ${esc(cur().name)}${dnf ? `, leaving out ${dnf} DNF${dnf===1?'':'s'}` : ''}.</p>` : '') + r.html; }
   for (const [id, fn] of [['#sCons', ()=>renderCons()], ['#sSlow', ()=>renderSlow()], ['#sBreak', ()=>renderBreak(lastList)], ['#sDrill', ()=>renderDrill()], ['#sLearn', ()=>renderLearned()]]){
     const el = $(id); el.open = !shut().includes(id.slice(1));
     el.addEventListener('toggle', ()=>{ const k = id.slice(1), l = shut(); if (l.includes(k) === el.open){ D.prefs.stShut = (el.open ? l.filter(x=>x!==k) : l.concat(k)).join(','); save(); } if (el.open && !$('#v-stats').hidden) fn(); }); }
@@ -3106,7 +3109,7 @@ function makeSV(X){
     $('#sLearnNote').textContent = `${lNow} case${lNow===1?'':'s'} learned, ${mNow} of them mastered.` + (recs.some(r=>r[2]) ? ' Dates for cases you knew before this chart existed are when their status last changed.' : ''); }
   $('#sTrend').addEventListener('toggle', renderTrend);
   function leave(){ if (state==='running'){ stop(); if (state==='stopped') setS('idle'); } else if (inInsp || state==='armed') cancelInsp(); else if (state!=='idle'){ clearTimeout(holdT); setS('idle'); } }
-  const cst = type => sessions().map(s=>({name:s.name, type, solves:s.solves.map(x=>[[x[1]===2 ? -1 : x[1]===1 ? 2000 : 0, x[0], ...(hasSplits(x) ? x[4].slice().reverse() : [])], x[3]||'', [skipName(x), mOf(x)==='roux' ? 'Roux' : ''].filter(Boolean).join(', '), x[2]])}));
+  const cst = type => sessions().map(s=>({name:s.name, type, solves:s.solves.map(x=>[[x[1]===2 ? -1 : x[1]===1 ? 2000 : 0, x[0], ...(hasSplits(x) ? x[4].slice().reverse() : [])], x[3]||'', [skipName(x), MCODE[mOf(x)] ? MNAME[mOf(x)] : ''].filter(Boolean).join(', '), x[2]])}));
   function render(showLast){ sessions(); renderEntry(); if (P2 && METHODS.some(([v])=>v===D.prefs.sMethod) && D.prefs.sMethod!==sMethod){ sMethod = D.prefs.sMethod; renderMethod(); } if (!$('#sInsp').disabled) $('#sInsp').checked = !!D.prefs.insp; renderType(); renderSessions(); renderRounds(); renderLast(!!showLast); renderMFilt(); renderStats(); renderChart(); renderGoal(); renderSplits(); renderTrend(); renderList(); renderEmpty(); if (state==='idle') setS('idle'); }
   // before there's anything to show: one line instead of a table of dashes, an empty chart and an empty list
   function renderEmpty(){ const any = sessions().some(z=>z.solves.length), here = cur().solves.length > 0, sp = $('#sStats').closest('.panel');
@@ -3179,11 +3182,11 @@ function makeSV(X){
     for (const k of Object.keys(o)){ const m = /^session(\d+)$/.exec(k); if (!m) continue; let list = o[k]; if (typeof list==='string'){ try { list = JSON.parse(list); } catch(e){ continue; } } if (!Array.isArray(list)) continue;
       const md = meta[m[1]] || {};
       const solves = list.filter(x=>Array.isArray(x) && Array.isArray(x[0])).map(x=>{ const pen = +x[0][0], ms = Math.round(+x[0][1]), r = [ms, pen===-1 ? 2 : pen>0 ? 1 : 0, Math.round(+x[3]) || Math.round(Date.now()/1000), typeof x[1]==='string' ? x[1].slice(0,120) : ''];
-        const note = typeof x[2]==='string' ? x[2] : '', m = MX && /\broux\b/i.test(note) ? 'roux' : MX ? 'cfop' : '';
+        const note = typeof x[2]==='string' ? x[2] : '', m = !MX ? '' : /\broux\b/i.test(note) ? 'roux' : /\bzz\b/i.test(note) ? 'zz' : 'cfop';
         const sp = x[0].slice(2).map(v=>Math.round(+v)).reverse(); if (HAS_SPLITS && sp.length===stepsOf(m).length-1 && sp.every((v,i)=>isFinite(v) && v>0 && v<ms && (!i || v>sp[i-1]))) r.push(sp);
         // a skip written in the csTimer comment ("PLL skip", "LL skip", "CMLL skip") comes back as a skip
         const sk = r.length===5 && skipsOf(m).find(k=>new RegExp('\\b'+k.name+'\\b', 'i').test(note)); if (sk) r.push(sk.mask);
-        if (m==='roux'){ while (r.length < 6) r.push(0); r.push('r'); }
+        mLabel(r, m);
         return r; }).filter(x=>isFinite(x[0]) && x[0]>=0);
       out.push({idx:+m[1], rank:+md.rank||+m[1], name: md.name!=null && md.name!=='' ? String(md.name) : String(m[1]), type: (md.opt && md.opt.scrType) || '', solves}); }
     if (!out.length) throw 0;
@@ -3224,7 +3227,7 @@ function makeSV(X){
     const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
     const C = {bg:v('--bg'), surf:v('--surface'), ink:v('--ink'), mut:v('--muted'), line:v('--line'), chip:v('--chip'), good:v('--good'), mast:v('--mast'), warn:v('--warn'), F:v('--s-F'), B:v('--s-B'), R:v('--s-R'), L:v('--s-L'), U:v('--s-U')};
     // cases learned: the main groups always; an optional set (ZBLL, Advanced F2L...) only once something in it is started. Four to a row.
-    const BASE_G = ['CLL','EG-1','EG-2','Ortega','PLL','OLL','F2L','2-look','CMLL','LSE'];
+    const BASE_G = ['CLL','EG-1','EG-2','Ortega','PLL','OLL','F2L','2-look','CMLL','LSE','ZZ F2L','COLL'];
     const GR = X.GROUPS.filter(gr => BASE_G.includes(gr) || X.CASES.some(c => c.g===gr && X.status(c.id)!=='new')), PER = 4, ROWS = Math.max(1, Math.ceil(GR.length/PER));
     const W = 1080, H = 1350 + (ROWS-1)*96, P = 72, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
     const DISP = '"Familjen Grotesk", "Helvetica Neue", Arial, sans-serif', MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
@@ -3266,7 +3269,7 @@ function makeSV(X){
     const NG = Math.min(PER, GR.length), gw = (W-2*P-(NG-1)*24)/NG;
     GR.forEach((gr,i0)=>{ const all = X.CASES.filter(c=>c.g===gr), n = all.length, st = all.map(c=>X.status(c.id)), i = i0 % PER, x = P+i*(gw+24), py = py0 + Math.floor(i0/PER)*96;
       const m = st.filter(v=>v==='mastered').length, l = st.filter(v=>v==='learned').length, lg = st.filter(v=>v==='learning').length, a = m + l;
-      text(gr, x, py+56, `700 24px ${DISP}`, C.ink); text(`${a}/${n}`, x+gw, py+56, `500 26px ${MONO}`, C.mut, 'right');
+      text(X.gLab ? X.gLab(gr) : gr, x, py+56, `700 24px ${DISP}`, C.ink); text(`${a}/${n}`, x+gw, py+56, `500 26px ${MONO}`, C.mut, 'right');
       // same colors as the Learn tab: mastered, then learned, then learning
       g.fillStyle = C.chip; rr(x, py+76, gw, 14, 7); g.fill();
       g.save(); rr(x, py+76, gw, 14, 7); g.clip(); let at = x;
@@ -5573,7 +5576,9 @@ const S0 = Cube.solved();
 const ZB_SETS = ['ZBLL T','ZBLL U','ZBLL L','ZBLL H','ZBLL Pi','ZBLL S','ZBLL AS'];
 const CM_SETS = ['CMLL Sune','CMLL Anti-Sune','CMLL Pi','CMLL H','CMLL U','CMLL T','CMLL L','CMLL O'];
 const LSE_SETS = ['LSE EO','LSE EOx','LSE 4b','LSE 4c'];
-const GROUPS = ['PLL','OLL','F2L','2-look','ZBLL','COLL','WV','Adv F2L','CMLL','LSE'];
+// ZZ F2L: every edge is already oriented. The last three sets have a piece of the pair stuck in another slot
+const ZZ_SETS = ['ZZ both on top','ZZ edge in slot','ZZ corner in slot','ZZ both in slot','ZZ edge stuck','ZZ corner stuck','ZZ both stuck'];
+const GROUPS = ['PLL','OLL','F2L','2-look','ZBLL','COLL','WV','Adv F2L','CMLL','LSE','ZZ F2L'];
 const GSETS = {
   'PLL':['Edges only','Corners only','Adjacent swap','Diagonal swap'],
   'OLL':['OCLL','T','Square','C','W','Corners oriented','P','I-shape','Fish','Knight move','Awkward','L-shape','Lightning','Dot'],
@@ -5585,11 +5590,13 @@ const GSETS = {
   'Adv F2L':['Keyhole','Pseudoslotting','Multislotting','Edge control','Back slots'],
   'CMLL':CM_SETS,
   'LSE':LSE_SETS,
+  'ZZ F2L':ZZ_SETS,
 };
+const PLL_SETS = GSETS.PLL;
 const SETS = GROUPS.flatMap(g=>GSETS[g]);
 const SET_G = Object.fromEntries(GROUPS.flatMap(g=>GSETS[g].map(s=>[s,g])));
-const SET_NAME = {'LSE EO':'EO (4a)','LSE EOx':'EO, centers off','LSE 4b':'UL and UR (4b)','LSE 4c':'Last four (4c)','CMLL Sune':'Sune','CMLL Anti-Sune':'Anti-Sune','CMLL Pi':'Pi','CMLL H':'H','CMLL U':'U','CMLL T':'T','CMLL L':'L','CMLL O':'Oriented','OCLL':'All edges up (OCLL)','T':'T shapes','Square':'Squares','C':'C shapes','W':'W shapes','Corners oriented':'Corners up','P':'P shapes','I-shape':'I shapes','Fish':'Fish','Knight move':'Knight move','Awkward':'Awkward','L-shape':'Small L shapes','Lightning':'Lightning','Dot':'Dot','ZBLL T':'T','ZBLL U':'U','ZBLL L':'L','ZBLL H':'H','ZBLL Pi':'Pi','ZBLL S':'Sune','ZBLL AS':'Anti-Sune','COLL Sune':'Sune','COLL Anti-Sune':'Anti-Sune','COLL L':'L','COLL U':'U','COLL T':'T','COLL Pi':'Pi','COLL H':'H','WV 3':'Three corners up','WV 2':'Two corners up','WV 1':'One corner up','WV 0':'No corners up'};
-const SET_SHORT = {'LSE EO':'EO','LSE EOx':'EO centers off','LSE 4b':'4b','LSE 4c':'4c','CMLL Sune':'Sune','CMLL Anti-Sune':'Anti-Sune','CMLL Pi':'Pi','CMLL H':'H','CMLL U':'U','CMLL T':'T','CMLL L':'L','CMLL O':'Oriented','OCLL':'OCLL','Corners oriented':'Corners up','I-shape':'I shapes','L-shape':'L shapes','Knight move':'Knight','Square':'Squares','Edges only':'Edges only','Corners only':'Corners only','Adjacent swap':'Adjacent','Diagonal swap':'Diagonal','Orient edges':'Edges up','Orient corners':'Corners up','Permute corners':'Corners','Permute edges':'Edges','ZBLL T':'T','ZBLL U':'U','ZBLL L':'L','ZBLL H':'H','ZBLL Pi':'Pi','ZBLL S':'Sune','ZBLL AS':'Anti-Sune','COLL Sune':'Sune','COLL Anti-Sune':'Anti-Sune','COLL L':'L','COLL U':'U','COLL T':'T','COLL Pi':'Pi','COLL H':'H','WV 3':'3 up','WV 2':'2 up','WV 1':'1 up','WV 0':'None up'};
+const SET_NAME = {'ZZ both on top':'Both on top','ZZ edge in slot':'Edge in slot','ZZ corner in slot':'Corner in slot','ZZ both in slot':'Both in slot','ZZ edge stuck':'Edge in another slot','ZZ corner stuck':'Corner in another slot','ZZ both stuck':'Both in other slots','LSE EO':'EO (4a)','LSE EOx':'EO, centers off','LSE 4b':'UL and UR (4b)','LSE 4c':'Last four (4c)','CMLL Sune':'Sune','CMLL Anti-Sune':'Anti-Sune','CMLL Pi':'Pi','CMLL H':'H','CMLL U':'U','CMLL T':'T','CMLL L':'L','CMLL O':'Oriented','OCLL':'All edges up (OCLL)','T':'T shapes','Square':'Squares','C':'C shapes','W':'W shapes','Corners oriented':'Corners up','P':'P shapes','I-shape':'I shapes','Fish':'Fish','Knight move':'Knight move','Awkward':'Awkward','L-shape':'Small L shapes','Lightning':'Lightning','Dot':'Dot','ZBLL T':'T','ZBLL U':'U','ZBLL L':'L','ZBLL H':'H','ZBLL Pi':'Pi','ZBLL S':'Sune','ZBLL AS':'Anti-Sune','COLL Sune':'Sune','COLL Anti-Sune':'Anti-Sune','COLL L':'L','COLL U':'U','COLL T':'T','COLL Pi':'Pi','COLL H':'H','WV 3':'Three corners up','WV 2':'Two corners up','WV 1':'One corner up','WV 0':'No corners up'};
+const SET_SHORT = {'ZZ both on top':'Both on top','ZZ edge in slot':'Edge in slot','ZZ corner in slot':'Corner in slot','ZZ both in slot':'Both in slot','ZZ edge stuck':'Edge elsewhere','ZZ corner stuck':'Corner elsewhere','ZZ both stuck':'Both elsewhere','LSE EO':'EO','LSE EOx':'EO centers off','LSE 4b':'4b','LSE 4c':'4c','CMLL Sune':'Sune','CMLL Anti-Sune':'Anti-Sune','CMLL Pi':'Pi','CMLL H':'H','CMLL U':'U','CMLL T':'T','CMLL L':'L','CMLL O':'Oriented','OCLL':'OCLL','Corners oriented':'Corners up','I-shape':'I shapes','L-shape':'L shapes','Knight move':'Knight','Square':'Squares','Edges only':'Edges only','Corners only':'Corners only','Adjacent swap':'Adjacent','Diagonal swap':'Diagonal','Orient edges':'Edges up','Orient corners':'Corners up','Permute corners':'Corners','Permute edges':'Edges','ZBLL T':'T','ZBLL U':'U','ZBLL L':'L','ZBLL H':'H','ZBLL Pi':'Pi','ZBLL S':'Sune','ZBLL AS':'Anti-Sune','COLL Sune':'Sune','COLL Anti-Sune':'Anti-Sune','COLL L':'L','COLL U':'U','COLL T':'T','COLL Pi':'Pi','COLL H':'H','WV 3':'3 up','WV 2':'2 up','WV 1':'1 up','WV 0':'None up'};
 const setLabel = s => SET_NAME[s] || s;
 const SET_INFO = {
   'Edges only':{spot:'Every corner is already in place: each side shows matching corner colors (headlights everywhere). Only edges move.', hold:'A solved side goes to the back for Ua and Ub. H and Z have no solved side.'},
@@ -5636,6 +5643,13 @@ const SET_INFO = {
   'Orient corners':{spot:'All top edges are yellow. The seven corner cases are the same as OCLL.', hold:'Same holds as OCLL.'},
   'Permute corners':{spot:'Look for headlights. One pair: adjacent swap. None: diagonal swap. Headlights on all sides: corners are done.', hold:'Adjacent: headlights on the left (that\u2019s a T perm). Diagonal: any way.'},
   'Permute edges':{spot:'Corners are done. Look for a fully solved side.', hold:'Ua / Ub: solved side at the back. H and Z: no solved side.'},
+  'ZZ both on top':{spot:'The corner and the edge are both in the top layer. The edge always has green on top and orange on its side, so it never needs flipping.', hold:'Front-right slot. Match the corner first, then see where the edge is.'},
+  'ZZ edge in slot':{spot:'The edge is already home in the front-right slot; the corner is on top.', hold:'Front-right slot. See which way white faces on the corner.'},
+  'ZZ corner in slot':{spot:'The corner is in the front-right slot; the edge is on top.', hold:'Front-right slot. See which way white faces on the corner.'},
+  'ZZ both in slot':{spot:'Both pieces are in the front-right slot and the edge is right, but the corner is twisted.', hold:'There are only two of these: white faces the front or the right.'},
+  'ZZ edge stuck':{spot:'The edge is in the middle layer of another slot. The corner is on top or in the front-right slot.', hold:'The small cube shows the back. That other slot isn\'t solved yet, so these algs are free to use it.'},
+  'ZZ corner stuck':{spot:'The corner is at the bottom of another slot. The edge is on top or already home.', hold:'The small cube shows the back. That other slot isn\'t solved yet, so these algs are free to use it.'},
+  'ZZ both stuck':{spot:'The corner and the edge are both in other slots, in the same one or in two different ones.', hold:'The small cube shows the back. Learn these last: you can always bring one piece to the top with a quick insert and use an easier case.'},
   // CMLL: read only the top corners, the same way as 2x2 CLL
   'CMLL Sune':{spot:'One yellow corner on top. Turn it so that yellow is at the front-left: if the front side shows a yellow (on its right sticker), it\'s Sune.', hold:'Top yellow at the front-left. The front, right and back each show one yellow.'},
   'CMLL Anti-Sune':{spot:'One yellow corner on top. Turn it so that yellow is at the front-left: if the front side has no yellow but the left side does, it\'s Anti-Sune.', hold:'Top yellow at the back-right. The left, front and right each show one yellow.'},
@@ -5665,6 +5679,8 @@ const GROUP_INFO = {
   'Adv F2L':{spot:'Not new cases to memorize: ways to see shortcuts when two slots are open, or in the last slot. Each example is a real position with the trick line first and the usual way (one table F2L alg per pair) as the other alg, with how many turns it saves.', then:'Start with keyhole and back-slot inserts, then pseudoslotting (keyhole for two pieces at once). Multislotting and edge control come last. Spotting these mid-solve matters more than the exact turns, so drill them from Scramble.'},
   '2-look':{spot:'Beginner last layer in four short steps: yellow edges, yellow corners, then corners and edges into place.', then:'Ten algs total. Learn these first, then move on to the full OLL and PLL.',
     pic:[3, ['X','U','X','U','U','U','X','U','X'], ['X','X','X','X','X','X','X','X','X'], ['X','X','X','X','X','X','X','X','X']], vs:[['OLL and PLL:','the same job in two algs instead of four, with many more to learn.']]},
+  'ZZ F2L':{spot:'ZZ: the cross is done and every edge is oriented (EOCross). Find the white-green-orange corner and the green-orange edge for the front-right slot.', then:'Every alg here keeps the edges oriented, so you never turn the whole cube and the last layer always starts with a yellow cross on top. For the front-left slot, mirror the alg with L turns.', vs:[['F2L:','CFOP cases can have the edge flipped. In ZZ it never is, so there are fewer cases to know.']]},
+  'EPLL':{spot:'The top corners are solved and the top is all yellow. Look for a side that\'s fully solved: only the edges still move.', then:'These are the U, H and Z perms, the same cases as in PLL, and they share your progress there. About 1 in 12 solves skips this step.'},
   'CMLL':{spot:'Roux: both blocks are built, one on each side. Read only the four top corners. The top edges and the middle slice don\'t matter yet.', then:'One alg solves the top corners and keeps both blocks. These are the same 42 cases as 2x2 CLL, so CLL recognition carries straight over; only the algs change.',
     pic:[3, ['X','X','U','X','X','X','X','X','U'], ['U','X','F','F','X','F','F','X','F'], ['R','X','U','R','R','R','R','R','R']], vs:[['OLL and PLL:','CFOP: the whole first two layers are done, middle slice included.']]},
   'LSE':{spot:'Roux: both blocks and the top corners are solved. What\'s left is six edges (UF, UB, UL, UR, DF, DB) and the middle-slice centers, all solved with M and U turns.', then:'Three steps: EO (4a) flips every edge so yellow and white face up or down, 4b solves UL and UR, 4c finishes the middle slice. Each alg here is the shortest M and U solution.',
@@ -6268,7 +6284,19 @@ const LSE_DATA = [["EO",1,"M' U M'","UUULURUFURURRRRRRRFUFFFFFDFDFDDDDDDDLULLLLL
 { const SET = {EO:'LSE EO', EOx:'LSE EOx', '4b':'LSE 4b', '4c':'LSE 4c'}, GOALK = {EO:'leo', EOx:'leo', '4b':'llr', '4c':'ldone'};
   for (const [k, n, alg, st] of LSE_DATA){ const x = LSEK.read(st.split(''));
     CASES.push({id:'LSE-'+k+'-'+n, g:'LSE', set:SET[k], name:lseName(k, x), nick:'', alg, src:'Shortest M and U', alts:[], goal:GOALK[k], state:st.split(''), tip:lseTip(k, x)}); } }
-CASES.forEach(c=>{ c.full = c.g==='ZBLL' ? 'ZBLL '+c.name : c.g==='COLL' ? 'COLL '+c.name : c.g==='CMLL' ? 'CMLL '+c.name : c.g==='LSE' ? SET_SHORT[c.set]+': '+c.name : c.g==='PLL' ? c.name+' perm' : c.g==='2-look' ? c.name+' ('+(SET_SHORT[c.set]||c.set).toLowerCase()+')' : c.name; });
+// where the corner and edge stickers are: DFR and FR are the pair for the front-right slot
+const CF = [[8,9,20],[6,18,38],[0,36,47],[2,45,11],[29,26,15],[27,44,24],[33,53,42],[35,17,51]], CNAME_POS = ['front-right top','front-left top','back-left top','back-right top','the slot','bottom','bottom','bottom'];
+const EF = [[5,10],[7,19],[3,37],[1,46],[32,16],[28,25],[30,43],[34,52],[23,12],[21,41],[50,39],[48,14]], ENAME_POS = ['top right','top front','top left','top back','','','','','the slot','',''];
+// ZZ F2L: every place the front-right pair can be once the cross is done and all edges are oriented (83 cases). The algs come from the
+// ZZ F2L sheet collected in @moishy/algsets (MIT). Each was checked on the site's cube: the cross, the edge orientation and every slot
+// the pair isn't in all stay solved. Each position comes from its first alg. [set, algs...]
+const ZF_DATA = [[0,"R U R'"],[0,"U R U' R'"],[0,"R' U2 R2 U R2 U R","R U' R' U R U' R' U2 R U' R'"],[0,"R U2 R' U' R U R'"],[0,"R U' R' U2 R U R'","U2 R U R' U R U' R'"],[0,"U' R U2 R' U2 R U' R'"],[0,"U' R U R' U2 R U' R'"],[0,"U' R U' R' U R U R'"],[0,"U' R U R' U R U R'","U2 R U' R' U' R U R'"],[0,"U R U2 R' U R U' R'"],[0,"R' D' R U' R' D R U R U' R'","R U R' U2 R U' R' U R U' R'","U2 R U R' U R U R' U2 R U R'"],[0,"U R U' R' U' R U' R' U R U' R'","R U' R' U R' D' R U R' D R","R U' R2 D' R U2 R' D R","U2 R2 U2 R' U' R U' R2","U2 R' U2 R U R' U R2 U R'"],[1,"U2 R2 U2 R2 U' R2 U' R2","R2 U R2 U R2 U2 R2","U R U' R' U R U' R' U R U' R'"],[1,"U' R U' R' U2 R U' R'"],[1,"U R' D' R U' R' D R","U R U R' U2 R U R'","U' R' D' R U R' D R","U2 R' D' R U2 R' D R"],[2,"R U' R' U R U' R'"],[2,"R U R' U' R U R'"],[2,"R' F' R U R U' R' F","U' F' R U R' U' R' F R"],[3,"R U' R' U' R U R' U2 R U' R'","R2 U2 R' U' R U' R' U2 R'"],[3,"R U' R' U R U2 R' U R U' R'","R U2 R U R' U R U2 R2","R U R' U2 R U' R' U R U R'"],[4,"L F2 L' F2"],[4,"U' L' U' L R U' R'"],[4,"R U' L' U' L U' R'"],[4,"U L' U2 L U R U' R'","U F2 R' F2 R"],[4,"L' U L D R U R' D'","F M' U2 M F'"],[4,"L' U2 L R U' R' U R U' R'","R U L' U2 L R'"],[4,"R2 u R2 u' R2"],[4,"U' L U L' R U R'","U2 L U2 L' U' R U R'"],[4,"U L U' L' R U' R'"],[4,"R U L U' L' U' R'"],[4,"R U' R u R2 u' R2"],[4,"R U' R' U L U' L' R U' R'","L U' L' U' R U' R' U R U' R'"],[4,"R' U' R2 U R'"],[4,"R2 U' R2 U R2"],[4,"U' R' U R2 U' R'"],[4,"U2 R U R2 U' R2 U R'"],[4,"R U2 R' U R' U R2 U' R'","R' U' R U R U' R' U R U' R'"],[4,"R U' R' U' R' U R2 U' R'"],[5,"L' U L R U' R'"],[5,"U L' U' L U R U' R'"],[5,"U' L' U L U' R U R'","U L F' L2 U L U' F"],[5,"D R U R' D' R U' R'"],[5,"L' U L U' D' L' U L D"],[5,"L' U' L U D' L' U' L D"],[5,"U2 L U' L' R U2 R'"],[5,"F' U2 L U L' U F","L2 D' L' U' L D L2"],[5,"R U2 L U' L' U2 R'","R U' D' R' U2 R U' D R'"],[5,"U2 L U L' U R U R'","U L U2 L' R U R'"],[5,"D2 R U R' D2 R U' R'"],[5,"U2 R D' R' U R U D R'","R' D2 R U R' D2 R2 U' R'"],[5,"U' R' U2 R2 U' R'"],[5,"U2 R' U R U2 R U' R'","R' U2 R U' R U R'"],[5,"U R' U R U R U R'"],[5,"D' R U R' D R U' R'","R' U' R D R' U R D'"],[5,"R' U D' R U R' D R"],[5,"R' U' R U D R' U' R D'","R U' R2 U2 R2 U' R'"],[6,"L' U' L R' U2 R2 U R2 U R","F2 R' F2 D' R U' R' D R"],[6,"L' U L U R U R' U R U' R'"],[6,"L' U L U' L' U' L U R U R'","L' U L U R U' R' U' R U R'"],[6,"L U2 F2 L' F2"],[6,"L' U L2 U' L' R U' R'"],[6,"L U L2 U' L R U' R'"],[6,"L U' L2 U' L U R U' R'"],[6,"L U L2 U L U' R U R'","L U' F' L2 U L U' F"],[6,"L U2 L2 U2 L U' R U R'"],[6,"L' U' L R' U' R2 U R'"],[6,"L' U2 L R' U R2 U' R'"],[6,"L' U L R' U' R2 U2 R'"],[6,"L' U L U2 R' U R2 U' R'"],[6,"R' U R L' U' L R U' R'"],[6,"R' U' R U L' U' L R U' R'"],[6,"L R U2 R' L'","L U2 L' U R U' R'"],[6,"L U L' R U' R' U R U R'"],[6,"L U' L' U' L U L' R U' R'"],[6,"L U L' R' U R2 U' R'"],[6,"L U L' R' U2 R2 U' R'"],[6,"L U' L' U2 R' U' R2 U R'"],[6,"L U' L' U R' U R2 U' R'"],[6,"D L U L' U' D' R U2 R'"],[6,"L U' L' R' U R U R U R'"],[6,"R' U R2 U2 R' U2 R U' R'"],[6,"R' U R2 U R' U R U R'"],[6,"R' U' R U R' U R U' R U R'"]];
+const cornerAt = (s, id) => CF.findIndex(f=>f.map(i=>s[i]).sort().join('')===id), edgeAt = (s, id) => EF.findIndex(f=>f.map(i=>s[i]).sort().join('')===id);
+// the other slots (1 front-left, 2 back-left, 3 back-right) that a piece of the front-right pair is sitting in
+const zfOpen = s => { const c = cornerAt(s, 'DFR')-4, e = edgeAt(s, 'FR')-8; return [1,2,3].filter(k=>k===c || k===e).join(''); };
+ZF_DATA.forEach(([k, alg, ...alts], i)=>{ const state = Cube.apply(Cube.solved(), Cube.invert(alg));
+  CASES.push({id:'ZZF-'+(i+1), g:'ZZ F2L', set:ZZ_SETS[k], name:'ZZ '+(i+1), nick:'', alg, src:'ZZ F2L sheet', alts:alts.map(a=>({alg:a, src:'ZZ F2L sheet'})), goal:'zf'+zfOpen(state), state}); });
+CASES.forEach(c=>{ c.full = c.g==='ZZ F2L' ? c.g+' '+c.name.slice(3) : c.g==='ZBLL' ? 'ZBLL '+c.name : c.g==='COLL' ? 'COLL '+c.name : c.g==='CMLL' ? 'CMLL '+c.name : c.g==='LSE' ? SET_SHORT[c.set]+': '+c.name : c.g==='PLL' ? c.name+' perm' : c.g==='2-look' ? c.name+' ('+(SET_SHORT[c.set]||c.set).toLowerCase()+')' : c.name; });
 const BYID = Object.fromEntries(CASES.map(c=>[c.id,c]));
 // alg parts: every OLL, PLL and 2-look alg can show up as a named chunk inside another alg (defaults first, so their names win)
 // 2-look corner orientation and edge permutation cases are the very same cases as OLL 21-27 and the U, H and Z perms,
@@ -6307,6 +6335,10 @@ const SLOT_ST = [[12,15,23,26,29],[21,24,27,41,44],[14,17,35,48,51],[33,39,42,50
 const f2l3Done = s => CROSS_ST.every(i=>s[i]===HOME[Math.floor(i/9)]) && SLOT_ST.filter(l=>l.every(i=>s[i]===HOME[Math.floor(i/9)])).length >= 3;
 const wvDone = s => f2lSolved(s) && [0,2,6,8].every(i=>s[i]==='U');   // Winter Variation: pair in, top corners all yellow up
 const GOAL = {wv:wvDone, f2l3:f2l3Done, blk:blocksDone, full:fullDone, oll:ollDone, f2l:f2lSolved, eo:eoDone, cp:cpDone, cmll:cmllDone, leo:lseGoal('eo'), llr:lseGoal('lr'), ldone:lseGoal('done')};
+// ZZ: every edge oriented (an F or B quarter turn is the only thing that flips one). Goals: the cross and the front-right slot solved with
+// every edge oriented, plus each other slot except the ones the pair started in (their numbers follow zf)
+const isUD = c => c==='U' || c==='D', eoAll = s => EF.every(([p, q])=>isUD(s[p]) || ((s[p]==='F' || s[p]==='B') && !isUD(s[q])));
+for (const o of ['','1','2','3','12','13','23']) GOAL['zf'+o] = s => CROSS_ST.every(i=>s[i]===S0[i]) && [0,1,2,3].every(k=>o.includes(String(k)) || [...CF[4+k], ...EF[8+k]].every(i=>s[i]===S0[i])) && eoAll(s);
 // the top turn (if any) an alg needs first to reach its goal from this state; null if it doesn't
 function preFor(state, alg, goal){ try { Cube.parse(alg); } catch(e){ return null; } for (const a of AUF){ const t = goal[0]==='l' ? Cube.apply(Cube.apply(state,a),alg) : recolor(Cube.reorient(Cube.apply(Cube.apply(state,a),alg)).s); if (GOAL[goal](t)) return a; } return null; }
 const validAlg = (c, alg) => preFor(c.state, alg, c.goal) !== null;
@@ -6333,15 +6365,17 @@ function ollTip(s){ const t=yTop(s), e=[1,3,5,7].filter(i=>s[i]==='U').length, c
   const eShape = e===4?'all 4 edges':e===0?'no edges':e===2?([1,7].every(i=>s[i]==='U')||[3,5].every(i=>s[i]==='U')?'2 edges in a line':'2 edges in an L'):e+' edges';
   const sideY = SIDE.filter(([n,f])=>[0,1,2].some(k=>s[f*9+k]==='U')).map(([n,f])=>n+' '+[0,1,2].filter(k=>s[f*9+k]==='U').length);
   return `Yellow on top: ${eShape}, ${c} corner${c===1?'':'s'}`+(sideY.length?` · Yellow on the sides: ${sideY.join(', ')}`:''); }
-const CF = [[8,9,20],[6,18,38],[0,36,47],[2,45,11],[29,26,15],[27,44,24],[33,53,42],[35,17,51]], CNAME_POS = ['front-right top','front-left top','back-left top','back-right top','the slot','bottom','bottom','bottom'];
-const EF = [[5,10],[7,19],[3,37],[1,46],[32,16],[28,25],[30,43],[34,52],[23,12],[21,41],[50,39],[48,14]], ENAME_POS = ['top right','top front','top left','top back','','','','','the slot','',''];
 const FACEWORD = {U:'up',R:'right',F:'front',D:'down',L:'left',B:'back'};
 function f2lTip(s){ const ci = CF.findIndex(f=>f.map(i=>s[i]).sort().join('')==='DFR'), ei = EF.findIndex(f=>f.map(i=>s[i]).sort().join('')==='FR');
   const wf = Cube.ST[CF[ci].find(i=>s[i]==='D')].f;
   const cs = ci===4 ? (wf==='D' ? 'Corner in the slot, solved' : `Corner in the slot, white facing ${FACEWORD[wf]}`) : `Corner on top (${CNAME_POS[ci].replace(' top','')}), white facing ${FACEWORD[wf]}`;
   const es = ei===8 ? (s[EF[8][0]]==='F' ? 'edge in the slot, solved' : 'edge in the slot, flipped') : `edge on top (${ENAME_POS[ei].replace('top ','')})`;
   return cs+' · '+es; }
-function autoTip(c){ const s=c.state; if (c.g==='PLL' || c.set==='Permute edges') return pllTip(s); if (c.set==='Permute corners') return pllTip(s).replace(/Two-color block[^·]*·?\s?/,'').trim().replace(/·$/,'') || 'No headlights on any side';
+const SLOTWORD = ['front-right','front-left','back-left','back-right'];
+function zfTip(s){ const c = cornerAt(s, 'DFR'), e = edgeAt(s, 'FR'), w = FACEWORD[Cube.ST[CF[c].find(i=>s[i]==='D')].f];
+  return (c < 4 ? `Corner on top (${CNAME_POS[c].replace(' top','')})` : c===4 ? 'Corner in the slot' : `Corner in the ${SLOTWORD[c-4]} slot`) + (c===4 && w==='down' ? ', solved' : `, white facing ${w}`)
+    + ' · ' + (e < 4 ? `Edge on top (${ENAME_POS[e].replace('top ','')})` : e===8 ? 'Edge in the slot, solved' : `Edge in the ${SLOTWORD[e-8]} slot`); }
+function autoTip(c){ const s=c.state; if (c.g==='ZZ F2L') return zfTip(s); if (c.g==='PLL' || c.set==='Permute edges') return pllTip(s); if (c.set==='Permute corners') return pllTip(s).replace(/Two-color block[^·]*·?\s?/,'').trim().replace(/·$/,'') || 'No headlights on any side';
   if (c.g==='F2L') return f2lTip(s);
   if (c.g==='ZBLL' || c.g==='COLL'){ const up = [0,2,6,8].filter(i=>s[i]==='U').length; return `${up} yellow corner${up===1?'':'s'} up · ` + pllTip(s); }
   return ollTip(s); }
@@ -6412,25 +6446,29 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
     o.sessions = o.sessions.filter(x=>/^[A-Za-z0-9_-]{1,64}$/.test(x.id) && !seen.has(x.id) && seen.add(x.id)).map(x=>{ const s = {id:x.id, name:x.name.slice(0, 40), solves:x.solves.map(v=>{
         const r = [v[0], v[1]===1 || v[1]===2 ? v[1] : 0, num(v[2]) ? v[2] : 0, typeof v[3]==='string' ? v[3].slice(0, 200) : ''];
         if (Array.isArray(v[4]) && v[4].length && v[4].length <= 6 && v[4].every(num)){ r.push(v[4]); if (Number.isInteger(v[5]) && v[5] > 0 && v[5] < 64) r.push(v[5]); }
-        if (v[6]==='r'){ while (r.length < 6) r.push(0); r.push('r'); } return r; })};
+        if (v[6]==='r' || v[6]==='z'){ while (r.length < 6) r.push(0); r.push(v[6]); } return r; })};
       if (x.comp) s.comp = true; return s; }); }
   return o; }
 // ZBLL only shows when it's turned on in Settings
 const ALL_CASES = CASES.slice(), ALL_GROUPS = GROUPS.slice();
 const zbOn = () => !!D.prefs.zbll;
 const afOn = () => !!D.prefs.af2l;
-const isF2Lg = c => c.g==='F2L' || c.g==='Adv F2L' || c.g==='WV';   // shown like F2L: cross on the bottom, two-side view
+const isF2Lg = c => c.g==='F2L' || c.g==='Adv F2L' || c.g==='WV' || c.g==='ZZ F2L';   // shown like F2L: cross on the bottom, two-side view
 // Method (Settings): CFOP shows PLL, OLL, F2L, 2-look (and ZBLL and Advanced F2L when they're on); Roux shows its own sets. Progress on both is kept.
+// ZZ shows ZZ F2L, COLL and the edges-only PLLs (EPLL: the very same cases as in PLL, so nothing has to be learned twice), and ZBLL when it's on.
 const ROUX_G = ['CMLL','LSE'];
 const eolrOn = () => isRoux() && !!D.prefs.eolr;
-const isRoux = () => D.prefs.method==='roux';
-const groupOn = g => isRoux() ? ROUX_G.includes(g) : !ROUX_G.includes(g) && (g!=='ZBLL' || zbOn()) && (g!=='Adv F2L' || afOn()) && (g!=='COLL' || !!D.prefs.coll) && (g!=='WV' || !!D.prefs.wv);
-function applyZB(){
-  CASES.length = 0; ALL_CASES.forEach(c=>{ if (groupOn(c.g)) CASES.push(c); });
-  GROUPS.length = 0; ALL_GROUPS.forEach(g=>{ if (groupOn(g)) GROUPS.push(g); });
-  if (D.daily && Array.isArray(D.daily.ids)) D.daily.ids = D.daily.ids.filter(id=>!BYID[id] || groupOn(BYID[id].g)); }
+const isRoux = () => D.prefs.method==='roux', isZZ = () => D.prefs.method==='zz', method = () => isRoux() ? 'roux' : isZZ() ? 'zz' : 'cfop';
+const ZZ_G = ['ZZ F2L','COLL','PLL','ZBLL'];
+const groupOn = g => isRoux() ? ROUX_G.includes(g) : isZZ() ? ZZ_G.includes(g) && (g!=='ZBLL' || zbOn()) : !ROUX_G.includes(g) && g!=='ZZ F2L' && (g!=='ZBLL' || zbOn()) && (g!=='Adv F2L' || afOn()) && (g!=='COLL' || !!D.prefs.coll) && (g!=='WV' || !!D.prefs.wv);
+const caseOn = c => groupOn(c.g) && (c.g!=='PLL' || !isZZ() || c.set==='Edges only');
+const gLab = g => g==='PLL' && isZZ() ? 'EPLL' : g;   // what a group is called on screen
+function applyZB(){ GSETS.PLL = isZZ() ? ['Edges only'] : PLL_SETS;
+  CASES.length = 0; ALL_CASES.forEach(c=>{ if (caseOn(c)) CASES.push(c); });
+  GROUPS.length = 0; (isZZ() ? ZZ_G : ALL_GROUPS).forEach(g=>{ if (groupOn(g)) GROUPS.push(g); });
+  if (D.daily && Array.isArray(D.daily.ids)) D.daily.ids = D.daily.ids.filter(id=>!BYID[id] || caseOn(BYID[id])); }
 // which group Learn and Cards open on is remembered for each method
-const mKey = k => isRoux() ? k+'R' : k;
+const mKey = k => isRoux() ? k+'R' : isZZ() ? k+'Z' : k;
 let raw0 = null; try { const r = raw0 = localStorage.getItem(K); if (r){ try { Object.assign(D, JSON.parse(r)); } catch(e){ try { localStorage.setItem(K+'-unreadable', r); } catch(e2){} } } } catch(e){}
 sanitize(D); trackLearned(D, true);
 applyZB();
@@ -6494,12 +6532,12 @@ function suggest(c){ const s = status(c.id), cs = D.cstat[c.id]; if (!cs || !cs.
   if (s==='learning'){ if (cs.rn >= 5 && !dnfsIn(cs, 5) && meanLast(c.id, 5)!==null) return {to:'learned', why:'5 clean solves in a row.'}; return null; }
   if (s==='learned'){ if (cs.rn < 10 || dnfsIn(cs, 10)) return null; const m = meanLast(c.id, 10), b = groupBase(c.g);
     if (m===null || b===null || m > b) return null;
-    return {to:'mastered', why:`10 clean solves in a row, averaging ${m.toFixed(2)}s vs your ${c.g} usual of ${b.toFixed(2)}s.`}; }
+    return {to:'mastered', why:`10 clean solves in a row, averaging ${m.toFixed(2)}s vs your ${gLab(c.g)} usual of ${b.toFixed(2)}s.`}; }
   // moving back down only looks at solves since it was marked Mastered, and uses a median so one fumble can't trigger it
   if (s==='mastered'){ const since = cs.n - (cs.sc||0); if (since < 5) return null;
     const w = Math.min(10, cs.rn, since), d = dnfsIn(cs, w); if (d >= 2) return {to:'learned', why:`${d} DNFs in your last ${w} solves.`};
     const m = medLast(c.id, 5), b = groupBase(c.g);
-    if (m!==null && b!==null && m > b*1.25) return {to:'learned', why:`Median of your last 5 solves is ${m.toFixed(2)}s, vs your ${c.g} usual of ${b.toFixed(2)}s.`, last:(D.times[c.id]||[]).slice(-5).reverse(), slow:b*1.25}; }
+    if (m!==null && b!==null && m > b*1.25) return {to:'learned', why:`Median of your last 5 solves is ${m.toFixed(2)}s, vs your ${gLab(c.g)} usual of ${b.toFixed(2)}s.`, last:(D.times[c.id]||[]).slice(-5).reverse(), slow:b*1.25}; }
   return null; }
 const ST_CAP = s => s[0].toUpperCase() + s.slice(1);
 const stChip = st => `<span class="status ${st}">${st}</span>`;
@@ -6583,15 +6621,21 @@ const ISO = (() => { const c30 = Math.cos(Math.PI/6), s30 = 0.5;
       quads[i] = [[-h,-h],[h,-h],[h,h],[-h,h]].map(([a,b])=>P(p[0]+u[0]*a+v[0]*b, p[1]+u[1]*a+v[1]*b, p[2]+u[2]*a+v[2]*b)); } }
   return quads; })();
 function isoSVG(c, s, opts={}){
-  const mode = opts.mode || (c ? ((c.goal==='eo' && c.g==='Adv F2L') || c.g==='WV' ? 'f2leo' : isF2Lg(c) ? 'f2l' : modeOf(c)) : 'pll');
+  const mode = opts.mode || (c ? ((c.goal==='eo' && c.g==='Adv F2L') || c.g==='WV' ? 'f2leo' : c.g==='ZZ F2L' ? 'zz' : isF2Lg(c) ? 'f2l' : modeOf(c)) : 'pll');
   let f; const cm = opts.cmap, C = v => COL(cm ? cm[v] : v);
   if (mode==='f2l') f = i => PIECE[i].some(j=>s[j]==='U') ? COL('X') : C(s[i]);
+  // ZZ F2L: only what's solved and the front-right pair; the pieces of a slot that's still open are gray
+  else if (mode==='zz') f = i => { const l = PIECE[i], k = l.map(j=>s[j]).sort().join(''); return k==='DFR' || k==='FR' || (!k.includes('U') && l.every(j=>s[j]===S0[j])) || i%9===4 ? C(s[i]) : COL('X'); };
   else if (mode==='f2leo') f = i => PIECE[i].some(j=>s[j]==='U') ? (s[i]==='U' ? C('U') : COL('X')) : C(s[i]);   // edge control: only yellow shows on top pieces
   else if (mode==='all') f = i => C(s[i]);
   else { const tc = topColor(c, s, mode, cm); f = i => (Math.floor(i/9)===0 || i%9<3) ? tc(i) : (mode==='oll'||mode==='eo'||mode==='cp' || (mode==='cmll' && INM[i]) ? COL('X') : C(s[i])); }
   const sc = 11.5, ox = 60, oy = 60;
-  let g = `<svg viewBox="0 -10 120 140" class="diag iso" role="img" aria-label="${c?esc(c.full)+', ':''}two-side view">`;
-  for (const [i,q] of Object.entries(ISO)) g += `<polygon points="${q.map(([x,y])=>(ox+x*sc).toFixed(1)+','+(oy+y*sc).toFixed(1)).join(' ')}" fill="${f(+i)}" stroke="var(--s-edge)" stroke-width="1.1" stroke-linejoin="round"/>`;
+  // a piece of the pair in another slot can be out of sight, so a small cube beside this one shows it from behind
+  const back = mode==='zz' && zfOpen(s)!=='';
+  let g = `<svg viewBox="0 -10 ${back ? 194 : 120} 140" class="diag iso" role="img" aria-label="${c?esc(c.full)+', ':''}two-side view${back ? ' and the back' : ''}">`;
+  const cube = fl => Object.entries(ISO).map(([i,q])=>`<polygon points="${q.map(([x,y])=>(ox+x*sc).toFixed(1)+','+(oy+y*sc).toFixed(1)).join(' ')}" fill="${fl(+i)}" stroke="var(--s-edge)" stroke-width="1.1" stroke-linejoin="round"/>`).join('');
+  g += cube(f);
+  if (back){ const b = Cube.apply(Cube.ST.map((_,i)=>f(i)), 'y2'); g += `<g transform="translate(123 42) scale(.58)">${cube(i=>b[i])}</g><text x="158" y="36" text-anchor="middle" font-size="10" font-weight="600" fill="currentColor" fill-opacity=".62">Back</text>`; }
   return g + '</svg>';
 }
 function netSVG(s, cmap){
@@ -6622,8 +6666,8 @@ const Y4 = ['', 'y', 'y2', "y'"];
 function orbit(c, st){ const mode = c.g==='COLL' ? 'coll' : modeOf(c), seen = new Set();
   try { for (const r of Y4){ const x = r ? recolor(Cube.apply(st, r)) : st; for (const a of AUF4){ const f = topColor(c, a ? Cube.apply(x, a) : x, mode); seen.add(TOPI.map(f).join('')); } } } catch(e){ return 0; }
   return seen.size; }
-function freqOf(c){ if (!FREQ_G.includes(c.g)) return null; const pool = c.g + '|' + (c.g==='COLL' ? 'coll' : modeOf(c));
-  if (!freqT.has(pool)){ let t = orbit(c, S0); for (const x of ALL_CASES) if (x.g===c.g && (x.g==='COLL' ? 'coll' : modeOf(x))===pool.split('|')[1]){ const n = orbit(x, x.state); freqC.set(x.id, n); t += n; freqM.set(pool, Math.max(freqM.get(pool)||0, n)); } freqT.set(pool, FREQ_ALL[pool] || t); }
+function freqOf(c){ if (!FREQ_G.includes(c.g)) return null; const ep = isZZ() && c.g==='PLL', pool = c.g + '|' + (c.g==='COLL' ? 'coll' : modeOf(c)) + (ep ? '|e' : '');
+  if (!freqT.has(pool)){ let t = orbit(c, S0); for (const x of ALL_CASES) if (x.g===c.g && (!ep || x.set==='Edges only') && (x.g==='COLL' ? 'coll' : modeOf(x))===pool.split('|')[1]){ const n = orbit(x, x.state); freqC.set(x.id, n); t += n; freqM.set(pool, Math.max(freqM.get(pool)||0, n)); } freqT.set(pool, FREQ_ALL[pool] || t); }
   const n = freqC.get(c.id), t = freqT.get(pool); return n && t ? {n, t, pool, one: Math.round(t/n), common: n >= freqM.get(pool)} : null; }
 // for a case page: how often it comes up (ZBLL cases are all about the same, so just the odds there)
 const freqText = c => { const f = freqOf(c); return !f ? '' : c.g==='ZBLL' ? `1 in ${f.one} solves` : `${f.common ? 'Common' : 'Less common'}, 1 in ${f.one} solves`; };
@@ -6660,8 +6704,8 @@ function nextPick(){ const cs = CASES.filter(c=>c.g===learnGroup), st = c => sta
   const learning = cs.filter(c=>st(c)==='learning');
   // CLL and EG: sets in the order Learn lists them (Sune, Anti-Sune, Pi, H, U, T, L, Oriented), cases in number order; F2L: shortest first; the rest: their usual order
   const SO = ['Sune','Anti-Sune','Pi','H','U','T','L','O'], so = c => { const i = SO.indexOf(c.set); return i < 0 ? 99 : i; };
-  const byLen = learnGroup==='F2L', bySet = ['CLL','EG-1','EG-2'].includes(learnGroup);
-  const order = c => bySet ? [so(c), CASES.indexOf(c)] : byLen ? [moveCount(algOf(c)), learnRank(c)] : [learnRank(c), 0];
+  const zzF = learnGroup==='ZZ F2L', byLen = learnGroup==='F2L' || zzF, bySet = ['CLL','EG-1','EG-2'].includes(learnGroup);
+  const order = c => bySet ? [so(c), CASES.indexOf(c)] : byLen && !zzF ? [moveCount(algOf(c)), learnRank(c)] : [learnRank(c), 0];
   // keep going in the set you touched last (the latest status change), not any set with one stray case marked
   const when = c => (D.stamp && D.stamp['status:'+c.id]) || 0;
   let cur = null, curT = 0; for (const c of cs) if (st(c)!=='new' && when(c) > curT){ curT = when(c); cur = unit(c); }
@@ -6679,7 +6723,7 @@ function nextPick(){ const cs = CASES.filter(c=>c.g===learnGroup), st = c => sta
   const whyOf = x => { const c = x.c, nm = x.k2.names, fr = c.g==='ZBLL' ? null : x.fr;
     if (x.sim >= .3) return (x.nr ? AlgParts.nearText(x.nr, true) : x.sim >= .99 && nm.length===1 ? `Same as your ${nm[0]}` : `Uses your ${nm.slice(0,2).join(' and ')}`) + (fr ? (fr.common ? ', common' : ', rare') : '');
     if (fr) return `${fr.common ? 'Common' : 'Less common'}, 1 in ${fr.one} solves`;
-    return x.k[0]===0 ? `Next in the ${unitName(c)} you're working on` : byLen ? `Short alg, ${moveCount(algOf(c))} moves` : 'Next in the suggested order'; };
+    return x.k[0]===0 ? `Next in the ${unitName(c)} you're working on` : byLen && !zzF ? `Short alg, ${moveCount(algOf(c))} moves` : 'Next in the suggested order'; };
   const learns = scored.slice(0, 3).map(x=>({c:x.c, why:whyOf(x)}));
   const learn = learns[0] || null;
   const tries = c => (D.times[c.id]||[]).length + (D.recog[c.id]||[]).length;
@@ -6702,19 +6746,19 @@ function renderNext(){ const box=$('#nextUp'); if(!box) return; const p = nextPi
   const row = (c, why, btns) => `<div class="nxrow">${diagBtn(c,{tag:false})}<div><b>${esc(c.full)}</b><span class="nxwhy">${esc(why)}</span><div class="alg">${esc(algOf(c))}</div><div class="row">${btns}<a class="btn alt sm" href="#case-${c.id}">Details</a></div></div></div>`;
   const rv = reviewPick(), review = rv ? `<span class="label nxrv">Quick review</span>` + row(rv.c, rv.why, `<button class="btn sm" data-nxdrill="${rv.c.id}">Drill it</button><button class="btn alt sm" data-nxknow="${rv.c.id}">Still know it</button>`) : '';
   if (p.practice && !nxNew){
-    box.innerHTML = head('Practice next in '+esc(learnGroup)) + row(p.practice.c, p.practice.why, `<button class="btn sm" data-nxdrill="${p.practice.c.id}">Drill it</button>`)
+    box.innerHTML = head('Practice next in '+esc(gLab(learnGroup))) + row(p.practice.c, p.practice.why, `<button class="btn sm" data-nxdrill="${p.practice.c.id}">Drill it</button>`)
       + (p.learn ? `<button class="linkbtn" data-nxnew>You have ${p.nLearning} in progress. Learn a new one anyway</button>` : ''); return; }
   if (!p.learn){ const gc = CASES.filter(c=>c.g===learnGroup), sv = gc.map(c=>status(c.id)), n = gc.length;
     const mst = sv.filter(v=>v==='mastered').length, known = mst + sv.filter(v=>v==='learned').length;
     // the next group (in the order shown above) that still has cases to learn
     const order = [...document.querySelectorAll('#groups [data-g]')].map(b=>b.dataset.g).filter(g=>g!==learnGroup);
     const nextG = order.find(g=>CASES.some(c=>c.g===g && !['learned','mastered'].includes(status(c.id))));
-    const go = nextG ? `<div class="row"><button class="btn sm" data-nxgroup="${esc(nextG)}">Start ${esc(nextG)}</button></div>` : '';
-    const msg = mst===n ? `Every ${esc(learnGroup)} case is mastered.`
-      : known===n ? `You've learned all ${n} ${esc(learnGroup)} cases, ${mst} mastered. Keep drilling them to master the rest.`
-      : `You've started every ${esc(learnGroup)} case. ${known} of ${n} learned so far; mark each one Learned once it sticks.`;
-    box.innerHTML=`${head(known===n ? esc(learnGroup)+' done' : 'Learn next')}<p class="rec">${msg}</p>${known===n ? go : ''}${review}`; return; }
-  box.innerHTML = head('Learn next in '+esc(learnGroup)) + `<div class="nxlist">${p.learns.slice(0, rv ? 2 : 3).map(x=>row(x.c, x.why, `<button class="btn sm" data-nxstart="${x.c.id}">Start learning</button>`)).join('')}</div>${review}`
+    const go = nextG ? `<div class="row"><button class="btn sm" data-nxgroup="${esc(nextG)}">Start ${esc(gLab(nextG))}</button></div>` : '';
+    const msg = mst===n ? `Every ${esc(gLab(learnGroup))} case is mastered.`
+      : known===n ? `You've learned all ${n} ${esc(gLab(learnGroup))} cases, ${mst} mastered. Keep drilling them to master the rest.`
+      : `You've started every ${esc(gLab(learnGroup))} case. ${known} of ${n} learned so far; mark each one Learned once it sticks.`;
+    box.innerHTML=`${head(known===n ? esc(gLab(learnGroup))+' done' : 'Learn next')}<p class="rec">${msg}</p>${known===n ? go : ''}${review}`; return; }
+  box.innerHTML = head('Learn next in '+esc(gLab(learnGroup))) + `<div class="nxlist">${p.learns.slice(0, rv ? 2 : 3).map(x=>row(x.c, x.why, `<button class="btn sm" data-nxstart="${x.c.id}">Start learning</button>`)).join('')}</div>${review}`
     + (p.practice ? `<button class="linkbtn" data-nxprac>Back to practicing</button>` : ''); }
 $('#nextUp').addEventListener('click', e=>{
   { const g = e.target.closest('[data-nxgroup]'); if (g){ const b = $('#groups [data-g="'+g.dataset.nxgroup+'"]'); if (b) b.click(); return; } }
@@ -6746,8 +6790,8 @@ function renderProgress(){
   renderNext();
   { const gs = [$('#groups'), $('#prog')], old = gs.map(barsOf); queueMicrotask(()=>gs.forEach((g,i)=>growBars(g, old[i]))); }
   $('#groups').innerHTML = GROUPS.map(g=>{ const cs=CASES.filter(c=>c.g===g), n=cs.length, a=cs.filter(c=>isOn(status(c.id))).length, b=cs.filter(c=>status(c.id)==='learning').length;
-    return `<button class="gsum" data-g="${g}" aria-pressed="${g===learnGroup}" title="${a}/${n} learned, ${mOf(cs)} mastered, ${b} learning"><strong>${g}</strong><div class="bar"><i style="width:${mOf(cs)/n*100}%"></i><b style="width:${(a-mOf(cs))/n*100}%"></b><em style="width:${b/n*100}%"></em></div><span>${a}/${n}${n>99 ? '' : ' learned'}</span></button>`; }).join('');
-  $('#prog').innerHTML = `<span class="label psethead">${esc(learnGroup)} sets</span>` + GSETS[learnGroup].map(set=>{ const cs=CASES.filter(c=>c.set===set), n=cs.length;
+    return `<button class="gsum" data-g="${g}" aria-pressed="${g===learnGroup}" title="${a}/${n} learned, ${mOf(cs)} mastered, ${b} learning"><strong>${gLab(g)}</strong><div class="bar"><i style="width:${mOf(cs)/n*100}%"></i><b style="width:${(a-mOf(cs))/n*100}%"></b><em style="width:${b/n*100}%"></em></div><span>${a}/${n}${n>99 ? '' : ' learned'}</span></button>`; }).join('');
+  $('#prog').innerHTML = `<span class="label psethead">${esc(gLab(learnGroup))} sets</span>` + GSETS[learnGroup].map(set=>{ const cs=CASES.filter(c=>c.set===set), n=cs.length;
     const a=cs.filter(c=>isOn(status(c.id))).length, b=cs.filter(c=>status(c.id)==='learning').length;
     return `<div class="pset"><span>${SET_SHORT[set]||set}<i>${a}/${n}</i></span><div class="bar"><i style="width:${mOf(cs)/n*100}%"></i><b style="width:${(a-mOf(cs))/n*100}%"></b><em style="width:${b/n*100}%"></em></div></div>`; }).join('');
 }
@@ -6868,7 +6912,7 @@ function applyLearnQ(){ const q = learnQ.trim(), box = $('#learnSets'); if (!box
   let e = box.querySelector('.lqnone'); if (ids && !ids.size){ if (!e){ e = document.createElement('p'); e.className = 'stats lqnone'; box.prepend(e); } e.textContent = `No cases match "${q}".`; } else if (e) e.remove();
   if (!ids || !ids.size) return;
   const html = GROUPS.filter(g=>g!==learnGroup).map(g=>{ const l = CASES.filter(c=>c.g===g && ids.has(c.id)); if (!l.length) return '';
-    return `<div class="setblock"><div class="sethead"><div><h2>${esc(g)}</h2></div></div><div class="grid">${l.slice(0, OTHER_MAX).map(caseCard).join('')}</div>${l.length > OTHER_MAX ? `<button class="linkbtn" data-lgo="${esc(g)}">Show all ${l.length} in ${esc(g)}</button>` : ''}</div>`; }).join('');
+    return `<div class="setblock"><div class="sethead"><div><h2>${esc(gLab(g))}</h2></div></div><div class="grid">${l.slice(0, OTHER_MAX).map(caseCard).join('')}</div>${l.length > OTHER_MAX ? `<button class="linkbtn" data-lgo="${esc(g)}">Show all ${l.length} in ${esc(gLab(g))}</button>` : ''}</div>`; }).join('');
   if (html){ const d = document.createElement('div'); d.className = 'lothers'; d.innerHTML = html; box.appendChild(d); } }
 $('#learnSets').addEventListener('click', e=>{ const b = e.target.closest('[data-lgo]'); if (!b) return; learnGroup = b.dataset.lgo; D.prefs[mKey('learnGroup')] = learnGroup; nxNew = false; save(); renderLearn(); $('#learnQ').scrollIntoView({block:'center'}); });
 function caseCard(c){
@@ -6905,14 +6949,14 @@ const LINK2 = {'OLL-27':'ORT-OLL-1','OLL-26':'ORT-OLL-2','OLL-21':'ORT-OLL-3','O
   setTimeout(()=>{ for (const id of Object.keys(TO2)) if (status(id)!=='new') StatusLink.send('2', TO2[id], status(id), true, stFrom(id)); }, 0); }
 // ---- alg parts (triggers and algs you know inside an alg) ----
 // every case counts here, also ones this method or your Extra sets don't show: an OLL you learned is still known in Roux
-const partsX = () => ALL_CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))).filter(e=>e.t.length>=5);
+const partsX = () => ALL_CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='ZZ F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))).filter(e=>e.t.length>=5);
 AlgParts.setExtra('app3', partsX);
 const usedCase = id => (D.times[id]||[]).length > 0 || !!D.custom[id];
 AlgParts.setUsed('3', id => TWINS[id] ? TWINS[id].some(usedCase) : usedCase(id));
 // whether a learned case's alg is one you know, when the status may have come from a linked case (see AlgParts)
 const knowsAlg = (c, viewer) => { const k = canon(c), o = LINK2[k]; if (usedCase(c.id)) return true;
   if ((TWINS[k]||[]).some(usedCase) || c.id !== k) return false; return !o || (viewer==='3' && !AlgParts.used('2', o)); };
-AlgParts.setKnown('3', v => ALL_CASES.filter(c=>isOn(status(c.id)) && knowsAlg(c, v) && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))));
+AlgParts.setKnown('3', v => ALL_CASES.filter(c=>isOn(status(c.id)) && knowsAlg(c, v) && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='ZZ F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))));
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
 const algSugg = c => D.prefs.hints===false || status(c.id)==='mastered' ? null : AlgParts.suggest(algList(c), algOf(c), moveCount, canon(c), '3');
 // Learn cards: at a glance, which algs you know are inside this one
@@ -6922,7 +6966,7 @@ const knowLine = (c, full) => { if (D.prefs.hints===false || status(c.id)==='mas
 // shows the Did you mean fixes under the Save row (or clears them)
 const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
   if (!el){ el = document.createElement('div'); el.className = 'apfixwrap'; row.after(el); } el.innerHTML = AlgFix.html(fx); };
-const knownAlgs = () => ALL_CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>({name:c.full, nick:c.nick && c.nick!==c.full ? c.nick : '', alg:a}))).filter(k=>AlgParts.toks(k.alg).length>=5);
+const knownAlgs = () => ALL_CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='ZZ F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>({name:c.full, nick:c.nick && c.nick!==c.full ? c.nick : '', alg:a}))).filter(k=>AlgParts.toks(k.alg).length>=5);
 // ---- case page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
@@ -6939,7 +6983,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}
       <div class="chead"><div class="ctitle"><h2>${needDot(c)}${esc(c.full)}</h2><button class="status ${st}" data-act="status" aria-label="Status for ${esc(c.full)}: ${st}">${st}</button></div>
-        <span class="gbadge">${esc(c.g)} · ${esc(setLabel(c.set))}</span>${freqText(c) ? `<span class="stats cfreq" title="How often this case comes up in a solve">${freqText(c)}</span>` : ''}${klAlt ? '' : kl}${c.cll && st!=='mastered' ? `<span class="stats">Same corners as 2x2 CLL ${esc(c.cll)}.</span>` : ''}
+        <span class="gbadge">${esc(gLab(c.g))} · ${esc(setLabel(c.set))}</span>${freqText(c) ? `<span class="stats cfreq" title="How often this case comes up in a solve">${freqText(c)}</span>` : ''}${klAlt ? '' : kl}${c.cll && st!=='mastered' ? `<span class="stats">Same corners as 2x2 CLL ${esc(c.cll)}.</span>` : ''}
         ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
         ${pv(algOf(c), 'alg')}
         <div class="row">${CASES.includes(c) ? `<button class="btn sm" data-act="drillit">Drill it</button>` : ''}${mainP ? togB : ''}</div>
@@ -7022,13 +7066,13 @@ function zbGrid(set){ const cs = CASES.filter(c=>c.set===set), subs = [...new Se
       <div class="grid">${g.map(caseCard).join('')}</div></div>`; }).join(''); }
 $('#learnSets').addEventListener('toggle', spotToggle(D, ()=>save()), true);
 function renderLearn(){
-  $('#learnGroup').innerHTML = GROUPS.map(g=>`<button aria-pressed="${g===learnGroup}" data-g="${g}">${g}</button>`).join('');
+  $('#learnGroup').innerHTML = GROUPS.map(g=>`<button aria-pressed="${g===learnGroup}" data-g="${g}">${gLab(g)}</button>`).join('');
   const sets = GSETS[learnGroup];
   const zb = learnGroup==='ZBLL';
   if (!sets.includes(learnFilter)) learnFilter = zb ? sets[0] : 'All';
   $('#learnFilter').innerHTML = (zb ? sets : ['All',...sets]).map(s=>`<button class="chip" aria-pressed="${s===learnFilter}" data-set="${s}">${SET_SHORT[s]||s}</button>`).join('');
   const show = learnFilter==='All' || learnQ.trim() ? sets : [learnFilter];
-  const gi = GROUP_INFO[learnGroup];
+  const gi = GROUP_INFO[gLab(learnGroup)];
   $('#learnSets').innerHTML = spotPanel(D, learnGroup, learnGroup==='2-look'?'2-look cases':learnGroup, gi) + show.map(set=>{
     const si = SET_INFO[set] || {spot:'',hold:''};
     return `<div class="setblock"><div class="sethead"><div><h2>${learnGroup==='2-look'?'2-look · ':learnGroup+' · '}${esc(setLabel(set))}</h2><p><b>${learnGroup==='Adv F2L' ? 'When' : 'Spot the set'}:</b> ${si.spot}</p><p><b>${learnGroup==='Adv F2L' ? 'How' : 'Hold'}:</b> ${si.hold}</p></div></div>
@@ -7078,9 +7122,9 @@ function cardLoad(){ const p = D.prefs, old = p.cardPool || '';
   cardSt = p.cardStatus ? stParse(p.cardStatus) : old==='learning' ? 'learning' : old==='active' ? 'learning,learned' : 'all'; cardFix(); }
 cardLoad();
 function cardSummary(){ const sets = cardG==='all' ? [] : cardSetsOf(cardG), on = sets.filter(s=>cardSel.has(s));
-  $('#cardSummary').textContent = [cardG==='all' ? cardAllLabel() : cardG, cardG==='all' ? '' : on.length===sets.length ? 'All sets' : on.map(cardSetLabel).join(', '), cardSt==='all' ? '' : stLabel(cardSt), {top:'Top', iso:'Two sides', '3d':'3D'}[cardViewOf(cardG==='F2L')]].filter(Boolean).join(' · '); }
+  $('#cardSummary').textContent = [cardG==='all' ? cardAllLabel() : gLab(cardG), cardG==='all' ? '' : on.length===sets.length ? 'All sets' : on.map(cardSetLabel).join(', '), cardSt==='all' ? '' : stLabel(cardSt), {top:'Top', iso:'Two sides', '3d':'3D'}[cardViewOf(cardG==='F2L' || cardG==='ZZ F2L')]].filter(Boolean).join(' · '); }
 function renderCardOpts(){ cardFix(); cardSummary();
-  $('#cardG').innerHTML = [['all', cardAllLabel()], ...GROUPS.map(g=>[g,g])].map(([v,l])=>`<button aria-pressed="${cardG===v}" data-cgp="${v}">${l}</button>`).join('');
+  $('#cardG').innerHTML = [['all', cardAllLabel()], ...GROUPS.map(g=>[g,gLab(g)])].map(([v,l])=>`<button aria-pressed="${cardG===v}" data-cgp="${v}">${l}</button>`).join('');
   const sets = cardG==='all' ? [] : cardSetsOf(cardG); $('#cardSets').closest('.dgroup').hidden = sets.length < 2;
   $('#cardSets').innerHTML = sets.length < 2 ? '' : `<button class="chip" aria-pressed="${sets.every(s=>cardSel.has(s))}" data-csall>All</button>` + sets.map(s=>`<button class="chip" aria-pressed="${cardSel.has(s)}" data-cset="${esc(s)}">${esc(cardSetLabel(s))}</button>`).join('');
   $('#cardSt').innerHTML = stChipsHTML(cardSt,'cst');
@@ -7119,7 +7163,7 @@ let cardMode = cardModeOf(D.prefs.cardMode), cardView = cardViewIs(D.prefs.cardV
 const cardViewOf = f2l => f2l && cardView==='top' ? 'iso' : cardView;
 const CARD_NOTE = {timed:'Times how fast you know each case.', pick:'Pick the case from a list. The clock runs until you answer.'};
 function renderCardMode(){ $('#cardMode').innerHTML = [['self','Self-check'],['timed','Timed'],['pick','Pick the case']].map(([v,l])=>`<button aria-pressed="${cardMode===v}" data-cm="${v}">${l}</button>`).join('');
-  const f2l = cardG==='F2L' || cardG==='Adv F2L', cv = cardViewOf(f2l);
+  const f2l = cardG==='F2L' || cardG==='Adv F2L' || cardG==='ZZ F2L', cv = cardViewOf(f2l);
   $('#cardView').innerHTML = [...(f2l ? [] : [['top','Top']]), ['iso','Two sides'], ['3d','3D']].map(([v,l])=>`<button aria-pressed="${cv===v}" data-cv="${v}">${l}</button>`).join('');
   $('#cardModeNote').textContent = CARD_NOTE[cardMode]||''; $('#cardModeNote').hidden = !CARD_NOTE[cardMode];
   $('#cardBox').hidden = cardMode==='pick'; $('#pickBox').hidden = cardMode!=='pick';
@@ -7155,7 +7199,7 @@ function renderCard(){
   const pic = st => view==='iso' ? isoSVG(c, st, {cmap:cardMap}) : topSVG(c, st, {arrows:[], cmap:cardMap});
   if (!cardShown && cardMode==='timed' && !cardArmed){ cancelAnimationFrame(cardRaf);
     $('#cardStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${view!=='top'?isoSVG(null, blankState(), {mode:'all'}):topSVG(c, blankState(), {mode:'pll', arrows:[]})}</div></div><div class="ctxt"><p class="lede" style="text-align:center">The case appears when you tap Start, and the clock starts with it.</p><button class="btn" data-g="arm">Start</button></div>`; return; }
-  $('#cardStage').innerHTML = `<div class="cpic">${cardShown || cardMode!=='timed' ? `<span class="gbadge">${esc(c.g)} · ${esc(SET_SHORT[c.set]||c.set)}</span>` : ''}${view==='3d' ? stage3dHTML('card3d') : `<div class="big">${cardShown ? (view==='iso' ? isoSVG(c, c.state, {cmap:cardMap}) : topSVG(c, c.state, {cmap:cardMap})) : pic(s)}</div>`}${cardMap && !cardShown ? `<p class="rec" style="text-align:center">${CNAME[cardMap.D]} cross</p>` : ''}</div><div class="ctxt">
+  $('#cardStage').innerHTML = `<div class="cpic">${cardShown || cardMode!=='timed' ? `<span class="gbadge">${esc(gLab(c.g))} · ${esc(SET_SHORT[c.set]||c.set)}</span>` : ''}${view==='3d' ? stage3dHTML('card3d') : `<div class="big">${cardShown ? (view==='iso' ? isoSVG(c, c.state, {cmap:cardMap}) : topSVG(c, c.state, {cmap:cardMap})) : pic(s)}</div>`}${cardMap && !cardShown ? `<p class="rec" style="text-align:center">${CNAME[cardMap.D]} cross</p>` : ''}</div><div class="ctxt">
     ${cardShown ? `${cardRec!==null?`<p class="stats" style="text-align:center">Recognized in <b style="color:var(--ink)">${cardRec.toFixed(2)}s</b>${ra?` · your average ${ra.toFixed(2)}s`:''}. Tap Got it only if you named it right.</p>`:''}<h2>${esc(c.full)}</h2><div class="alg">${esc(algOf(c))}</div>${alsoOf(c).map(a=>`<div class="alg">${esc(a)}</div>`).join('')}${spot(c,true)}${noteHTML(c)}<p class="rec setup" style="text-align:center">Setup from solved: <code>${esc(setupOf(c))}</code></p>
       <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn bad" data-g="m">Missed it</button><button class="btn good" data-g="h">Got it</button></div>${statusSeg(c)}`
     : cardMode==='timed'
@@ -7199,17 +7243,20 @@ const Scr = (() => {
   return { start, forState, random, get ready(){ return ready; } };
 })();
 // ---- a fresh position of a case: random top turn, and whatever the rest of the last layer is doesn't matter, so randomize it ----
-const byGoal = g => CASES.filter(c=>c.g===g);
+const byGoal = g => ALL_CASES.filter(c=>c.g===g);   // every case, since ZZ and Roux don't show the full PLL and OLL
 const PLLS = () => byGoal('PLL'), OLLS = () => byGoal('OLL');
-const EPS = () => CASES.filter(c=>c.set==='Permute edges'), OCLLS = () => CASES.filter(c=>c.set==='OCLL');
+const EPS = () => ALL_CASES.filter(c=>c.set==='Permute edges'), OCLLS = () => ALL_CASES.filter(c=>c.set==='OCLL');
 // Roux: a random state of the last six edges. Each M turn is undone after its U turn, so the centers end up where they started.
 function lseNoise(){ const out = []; for (let k=0; k<16; k++){ const m = pickOne(['', '', 'M', "M'", 'M2']), u = pickOne(AUF.slice(1)); out.push(m ? m+' '+u+' '+Cube.invert(m) : u); } return out.join(' '); }
 // noise: the random last-layer algs the case sits on top of (each one gets undone, deepest first)
+const ZF_MIX = {1:["L' U L","L' U' L","L' U2 L U L' U' L","L' U L U' L' U' L"], 2:["L U L'","L U' L'","L U2 L' U' L U L'","L U' L' U L U L'"], 3:["R' U R","R' U' R","R' U2 R U R' U' R","R' U R U' R' U' R"]};
 function noiseFor(c){ const al = x => x ? x.alg : '', maybe = (l, p) => Math.random() < p ? pickOne(l) : null;
   if (c.goal==='full') return [pickOne(AUF)];
   if (c.goal==='oll') return [al(maybe(PLLS(), .95)), pickOne(AUF)];
   if (c.goal==='eo') return [al(maybe(PLLS(), .95)), al(maybe(OCLLS(), .9)), pickOne(AUF)];
   if (c.goal==='cmll') return [lseNoise(), pickOne(AUF)];
+  // ZZ F2L: any last layer with its edges oriented, and any slot the pair is sitting in mixed up too
+  if (c.goal.startsWith('zf')) return [al(maybe(PLLS(), .95)), al(maybe(OCLLS(), .95)), pickOne(AUF), ...c.goal.slice(2).split('').filter(Boolean).flatMap(k=>[pickOne(ZF_MIX[k]), pickOne(AUF)])];
   if (c.goal==='cp') return [al(maybe(EPS(), .8)), pickOne(AUF)];
   return [al(maybe(PLLS(), .95)), al(maybe(OLLS(), .95)), pickOne(AUF)]; }
 // The position alg a solves into s. Some algs end with the cube tilted (l' U R' D2 R U' R' D2 R2 ends rotated),
@@ -7239,13 +7286,13 @@ let tStatus = tStatusOf();
 function renderTStatus(){ $('#tStatus').innerHTML = stChipsHTML(tStatus,'ts'); }
 renderTStatus();
 let tCase=null, tState='idle', tStart=0, tRaf=0, tHoldT=0, tGen=0, tReady=false; const tSess=[];
-function loadSess(){ tSess.length=0; (D.recent||[]).forEach(r=>{ const c=BYID[r.id]; if(c && groupOn(c.g)) tSess.push({c, base:r.base, pen:r.pen||'', cur:r.cur, k:r.k||'', ak:r.ak||'', mv:r.mv||0}); }); }
+function loadSess(){ tSess.length=0; (D.recent||[]).forEach(r=>{ const c=BYID[r.id]; if(c && caseOn(c)) tSess.push({c, base:r.base, pen:r.pen||'', cur:r.cur, k:r.k||'', ak:r.ak||'', mv:r.mv||0}); }); }
 function keepSess(){ D.recent = tSess.slice(0,40).map(x=>({id:x.c.id, base:x.base, pen:x.pen, cur:x.cur, k:x.k||'', ak:x.ak||'', mv:x.mv||0})); }
 loadSess();
 let tMode = ['weak','deck','random','daily'].includes(D.prefs.tMode) ? D.prefs.tMode : 'weak', tDeck = [], tFocus = null;
 let tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr', tPair = null;
 // what the Drill tab can practice besides algs: CFOP's cross and F2L, or Roux's EOLR and EOLRb (when they're on)
-const pracOK = v => isRoux() ? ['fb','sb'].includes(v) || (eolrOn() && ['eolr','eolrb'].includes(v)) : ['cross','f2l'].includes(v);
+const pracOK = v => isZZ() ? false : isRoux() ? ['fb','sb'].includes(v) || (eolrOn() && ['eolr','eolrb'].includes(v)) : ['cross','f2l'].includes(v);
 const isB = k => k==='fb' || k==='sb';
 const B_NAME = {fb:'First block', sb:'Second block'};
 const isL = k => k==='eolr' || k==='eolrb';
@@ -7254,16 +7301,16 @@ const saveTPrefs = () => { D.prefs.tG=[...tG, ...(D.prefs.tG||[]).filter(g=>!tG.
 function tSummary(){ const st=[...tSel].filter(s=>tG.has(SET_G[s])), ml={weak:'Weak first',deck:'Shuffled deck',random:'Random',daily:'Daily'}[tMode]||'';
   const el=$('#tSummary'); if(!el) return; if(tMode==='daily' && !tFocus){ const d=ensureDaily(); el.textContent=`Daily · ${d.done.length} of ${d.ids.length} done`; return; }
   const some = GROUPS.filter(g=>tG.has(g) && !GSETS[g].every(s=>tSel.has(s)));   // the groups themselves show above
-  el.textContent=[some.length ? some.map(g=>{ const on = GSETS[g].filter(s=>tSel.has(s)); return tG.size>1 ? `${g} ${on.length} of ${GSETS[g].length}` : on.map(s=>SET_SHORT[s]||s).join(', '); }).join(', ') : 'All cases', ml, stLabel(tStatus)].filter(Boolean).join(' · '); }
+  el.textContent=[some.length ? some.map(g=>{ const on = GSETS[g].filter(s=>tSel.has(s)); return tG.size>1 ? `${gLab(g)} ${on.length} of ${GSETS[g].length}` : on.map(s=>SET_SHORT[s]||s).join(', '); }).join(', ') : 'All cases', ml, stLabel(tStatus)].filter(Boolean).join(' · '); }
 let tOpenG = null;   // whose subsets are showing
 function renderTSets(){ setTimeout(tSummary);
-  $('#tGroups').innerHTML = GROUPS.map(g=>`<button class="chip" aria-pressed="${tG.has(g)}" data-g="${g}">${g}</button>`).join('');
+  $('#tGroups').innerHTML = GROUPS.map(g=>`<button class="chip" aria-pressed="${tG.has(g)}" data-g="${g}">${gLab(g)}</button>`).join('');
   // one group picked: its subsets. More than one: a dropdown for each, opening one at a time, as the buttons for all of them are a lot
   const gs = GROUPS.filter(g=>tG.has(g) && GSETS[g].length > 1), many = tG.size > 1; $('#tSetsBox').hidden = !gs.length;
   if (!gs.includes(tOpenG)) tOpenG = null;
-  const chips = g => `<div class="chips" id="tSub" role="group" aria-label="${g} sets"><button class="chip" aria-pressed="${GSETS[g].every(s=>tSel.has(s))}" data-allsets="${g}">All</button>${GSETS[g].map(s=>`<button class="chip" aria-pressed="${tSel.has(s)}" data-set="${s}">${SET_SHORT[s]||s}</button>`).join('')}</div>`;
+  const chips = g => `<div class="chips" id="tSub" role="group" aria-label="${gLab(g)} sets"><button class="chip" aria-pressed="${GSETS[g].every(s=>tSel.has(s))}" data-allsets="${g}">All</button>${GSETS[g].map(s=>`<button class="chip" aria-pressed="${tSel.has(s)}" data-set="${s}">${SET_SHORT[s]||s}</button>`).join('')}</div>`;
   $('#tSets').innerHTML = !many ? gs.map(chips).join('') : `<div class="chips">${gs.map(g=>{ const n = GSETS[g].filter(s=>tSel.has(s)).length, all = n===GSETS[g].length;
-    return `<button class="tdd${all ? '' : ' some'}" data-tdd="${g}" aria-expanded="${tOpenG===g}"><b>${g}</b> ${all ? 'All' : `${n} of ${GSETS[g].length}`}<i aria-hidden="true"></i></button>`; }).join('')}</div>${tOpenG ? chips(tOpenG) : ''}`;
+    return `<button class="tdd${all ? '' : ' some'}" data-tdd="${g}" aria-expanded="${tOpenG===g}"><b>${gLab(g)}</b> ${all ? 'All' : `${n} of ${GSETS[g].length}`}<i aria-hidden="true"></i></button>`; }).join('')}</div>${tOpenG ? chips(tOpenG) : ''}`;
   $('#tZBRow').hidden = !tG.has('ZBLL') || tStatus!=='all'; $('#tZBAll').checked = !!D.prefs.zbAll;
 }
 $('#tGroups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; const g=b.dataset.g; if(tG.has(g)&&tG.size>1) tG.delete(g); else tG.add(g); fixSets(); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); });
@@ -7326,7 +7373,7 @@ function pickCase(l){ const prev=tCase; if(l.length===1) return l[0];
   const w=l.map(c=>c===prev?0:caseWeight(c)); let r=Math.random()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<l.length;i++){ r-=w[i]; if(r<=0 && w[i]>0) return l[i]; } return l.find(c=>c!==prev)||l[0]; }
 const cap = w => w[0].toUpperCase()+w.slice(1);
-const holdNote = (c, m) => { m = m || CN_MAPS[0]; const hold = `${cap(CNAME[m.U])} on top, ${CNAME[m.F]} in front.`; if (c.g==='WV') return `${hold} The last pair goes in at the front-right, and every top corner ends up ${CNAME[m.U]} on top.`; if (c.g==='Adv F2L') return `${hold} The ${CNAME[m.D]} cross stays on the bottom; ${c.goal==='f2l3' ? 'three slots end up solved and the spare one stays open.' : c.goal==='eo' ? 'all four slots end up solved, with every top edge showing ' + CNAME[m.U] + '.' : 'all four slots end up solved.'}`; return c.g==='F2L' ? `${hold} The ${CNAME[m.D]} cross and three slots end up solved; the front-right pair is the case.` : c.goal==='cmll' ? `${hold} Both blocks end up solved, one on each side, with ${CNAME[m.D]} on the bottom. The top corners are the case; the top edges and middle slice stay mixed up.` : c.g==='LSE' ? `${hold} Both blocks and the top corners end up solved (the corners may need a U turn); the last six edges are the case. If the scramble ends with x or x', do that turn too.` : `${hold} F2L ends up solved with the ${CNAME[m.D]} cross on the bottom; the top is the case.`; };
+const holdNote = (c, m) => { m = m || CN_MAPS[0]; const hold = `${cap(CNAME[m.U])} on top, ${CNAME[m.F]} in front.`; if (c.g==='WV') return `${hold} The last pair goes in at the front-right, and every top corner ends up ${CNAME[m.U]} on top.`; if (c.g==='Adv F2L') return `${hold} The ${CNAME[m.D]} cross stays on the bottom; ${c.goal==='f2l3' ? 'three slots end up solved and the spare one stays open.' : c.goal==='eo' ? 'all four slots end up solved, with every top edge showing ' + CNAME[m.U] + '.' : 'all four slots end up solved.'}`; if (c.g==='ZZ F2L') return `${hold} The ${CNAME[m.D]} cross is done and every edge is oriented, so no F or B turns needed. The front-right pair is the case${c.goal==='zf' ? '; the other three slots end up solved' : '; the slot it sits in stays open'}.`; return c.g==='F2L' ? `${hold} The ${CNAME[m.D]} cross and three slots end up solved; the front-right pair is the case.` : c.goal==='cmll' ? `${hold} Both blocks end up solved, one on each side, with ${CNAME[m.D]} on the bottom. The top corners are the case; the top edges and middle slice stay mixed up.` : c.g==='LSE' ? `${hold} Both blocks and the top corners end up solved (the corners may need a U turn); the last six edges are the case. If the scramble ends with x or x', do that turn too.` : `${hold} F2L ends up solved with the ${CNAME[m.D]} cross on the bottom; the top is the case.`; };
 function newScramble(){
   const my = ++tGen; dr = null; $('#tBox').classList.remove('ready'); tCubeShow();
   if(tPrac!=='algs') return pracSetup(my);
@@ -7511,7 +7558,7 @@ const PC = makePracCat({$, D, save, esc, fmt:fmtA, key:()=>pracKey(), toast:t=>T
     const my = ++tGen, r = pracRec(rec), cross = tPrac==='cross'; pracCur = {scr:r.scr, st:r.st, col:r.col, best: cross ? {col:r.col, rot:r.rot, sol:r.sol, n:mvCount(r.sol)} : null, key:pracKey()};
     tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; if (!cross && cnOn()) $('#tHold').textContent = `White on top, green in front. The ${CNAME[r.col]} cross is solved: hold it on the bottom (${CR_HOLD[r.col] || 'no turn needed'}), then time all four pairs.`; if (tState==='idle') setTState('idle'); },
   changed:gone=>{ if (gone && pracLast && pracLast.ts===gone[1] && pracLast.t===gone[0]){ pracLast = null; renderPracRes(); } else pracNote(); } });
-function renderPrac(){ const kinds = isRoux() ? [['algs','Algs'],['fb','FB'],['sb','SB'], ...(eolrOn() ? [['eolr','EOLR'],['eolrb','EOLRb']] : [])] : [['algs','Algs'],['cross','Cross'],['f2l','F2L']];
+function renderPrac(){ const kinds = isZZ() ? [['algs','Algs']] : isRoux() ? [['algs','Algs'],['fb','FB'],['sb','SB'], ...(eolrOn() ? [['eolr','EOLR'],['eolrb','EOLRb']] : [])] : [['algs','Algs'],['cross','Cross'],['f2l','F2L']];
   $('#tPrac').hidden = kinds.length < 2; $('#tPrac').innerHTML = kinds.map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join('');
   const on = tPrac!=='algs'; $('#tKind').hidden = on; $('#tSettings').hidden = on; $('#tGroups').hidden = on; $('#tRecent').hidden = on; $('#csPanel').hidden = on; $('#tFocusRow').hidden = on || !tFocus;
   $('#pracCat').hidden = !on; if (on){ PC.reset(); PC.render(); }
@@ -7684,8 +7731,15 @@ const sbOn = s => fbOn(s) && Object.values(RB_G).every(l=>uni(s, l)) && s[LB_G[K
 const cmllOn = s => sbOn(s) && AUF.some(a=>{ const t = a ? Cube.apply(s, a) : s;
   return TC_G[K_L].every(i=>t[i]===t[40]) && TC_G[K_R].every(i=>t[i]===t[13]) && TC_G[K_F].every(i=>t[i]===t[LB_G[K_F][0]]) && TC_G[K_B].every(i=>t[i]===t[LB_G[K_B][0]]) && uni(t, TC_G[K_U]); });
 // states[k] is the cube after k turns. CFOP: cross, F2L, OLL (on the cross color that finished F2L first); Roux: first block, second block, CMLL
-function smSteps(states, roux){ const n = states.length - 1;
-  if (!roux){ let best = null;
+// ZZ: the cross with every edge oriented (front to back either way), F2L, then the top corners
+function smSteps(states, m){ const n = states.length - 1;
+  if (m==='zz'){ let best = null;
+    for (const r of SM_ROT6) for (const y of ['', ' y']){ const w = (r+y).trim(); let c = -1, f = -1, o = -1, so = null;
+      for (let k = 0; k <= n; k++){ const s = recolor(w ? Cube.apply(states[k], w) : states[k]);
+        if (c < 0 && crossOn(s) && eoAll(s)) c = k; if (c >= 0 && f < 0 && f2lSolved(s)) f = k; if (f >= 0 && cpDone(s)){ o = k; so = s; break; } }
+      if (o >= 0 && (!best || f < best.f || (f===best.f && c < best.c))) best = {c, f, o, so}; }
+    return best ? {at:[best.c, best.f, best.o], mask: (best.o===best.f ? 4 : 0) | (fullDone(best.so) ? 8 : 0)} : null; }
+  if (m!=='roux'){ let best = null;
     for (const r of SM_ROT6){ let c = -1, f = -1, o = -1, so = null;
       for (let k = 0; k <= n; k++){ const s = recolor(r ? Cube.apply(states[k], r) : states[k]);
         if (c < 0 && crossOn(s)) c = k; if (c >= 0 && f < 0 && f2lSolved(s)) f = k; if (f >= 0 && ollDone(s)){ o = k; so = s; break; } }
@@ -7722,7 +7776,7 @@ function stopTimer(msIn, sm){ if(tState!=='running') return false; cancelAnimati
 let dr = null;
 const SM_GOALS = ['full','oll','f2l','f2l3','wv','eo','cp','cmll'];
 // which way of holding the cube shows this case (null if none): the alg must finish it from there, and it isn't finished already
-function smCaseRot(st, c, alg){ if (!SM_GOALS.includes(c.goal)) return null;
+function smCaseRot(st, c, alg){ if (!SM_GOALS.includes(c.goal) && !c.goal.startsWith('zf')) return null;
   for (const r of Cube.ROTS){ const t = recolor(r ? Cube.apply(st, r) : st); if (!GOAL[c.goal](t) && preFor(t, alg, c.goal)!==null) return r; } return null; }
 // the cube exactly as the setup (or scramble) leaves it, held any way: the case can be on the cube a U turn before the setup ends
 function smSetupState(){ const txt = tKind==='alg' && tPair ? tPair.setup : ($('#tScr').textContent || ''); try { const s = Cube.apply(S0, txt); return s ? recolor(s).join('') : null; } catch(e){ return null; } }
@@ -7794,7 +7848,7 @@ function renderTRes(){
   $('#tAvg').textContent = tSess.length ? `${tSess.length} solve${tSess.length>1?'s':''} · mean of last ${ok.length} (DNFs left out): ${ok.length?fmtT(ok.reduce((s,x)=>s+x.cur*1000,0)/ok.length):'–'}` : '';
   if(tKind==='atk') renderAtk();
 }
-const fillCsGroup = () => { const v = $('#csGroup').value; $('#csGroup').innerHTML = [['all','All sets'],...GROUPS.map(g=>[g,g])].map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); $('#csGroup').value = v; if (!$('#csGroup').value) $('#csGroup').value = 'all'; };
+const fillCsGroup = () => { const v = $('#csGroup').value; $('#csGroup').innerHTML = [['all','All sets'],...GROUPS.map(g=>[g,gLab(g)])].map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); $('#csGroup').value = v; if (!$('#csGroup').value) $('#csGroup').value = 'all'; };
 fillCsGroup();
 if (D.prefs.csGroup){ $('#csGroup').value=D.prefs.csGroup; if(!$('#csGroup').value) $('#csGroup').selectedIndex=0; }
 $('#csAll').checked = !!D.prefs.csAll;
@@ -7900,7 +7954,7 @@ function renderRd(){ if (!rd) return; const c = rd.c, view0 = cardViewOf(isF2Lg(
       ${ok?'':`<p class="stats" style="text-align:center">You picked <b style="color:var(--ink)">${esc(pk.full)}</b>.</p>`}
       <h2>${esc(c.full)}</h2><div class="alg">${esc(algOf(c))}</div>${spot(c,true)}
       <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn" data-rd="next">Next</button></div>${statusSeg(c)}</div>`; return; }
-  const choices = rd.opts ? `<div class="pick">${rd.opts.map(o=>`<button data-ans="${o.id}">${topSVG(o, o.state, {arrows:[]})}<span>${esc(o.name)}</span></button>`).join('')}</div>`
+  const choices = rd.opts ? `<div class="pick">${rd.opts.map(o=>`<button data-ans="${o.id}">${o.g==='ZZ F2L' ? isoSVG(o, o.state) : topSVG(o, o.state, {arrows:[]})}<span>${esc(o.name)}</span></button>`).join('')}</div>`
     : `<div class="names">${GSETS.PLL.map(s=>`<div class="nrow"><span class="label">${esc(SET_SHORT[s]||s)}</span><div class="nbtns">${CASES.filter(x=>x.set===s).map(o=>`<button data-ans="${o.id}">${esc(o.name)}</button>`).join('')}</div></div>`).join('')}</div>`;
   $('#rdStage').innerHTML = `<div class="recog" id="rdClock" aria-live="off">0.00</div><div class="cpic">${pic}</div><div class="ctxt"><p class="stats" style="text-align:center">${c.g==='PLL'?'Which PLL is it?':'Which case is it?'} The top may be turned, and any side may be in front.</p>${choices}</div>`;
   mount(); rd.t0 = performance.now(); cancelAnimationFrame(rdRaf); rdRaf = requestAnimationFrame(rdTick); }
@@ -7972,12 +8026,14 @@ const O3 = (() => {
   // Roux: the last second-block pair goes in with one of these (each keeps the first block), as pretend cases so the round works like Pair → OLL
   const SB_INS = ["R U R'","R U' R'","R' U R","R' U' R","R U2 R'","R' U2 R","r U r'","r U' r'","r' U r","r' U' r","U R U' R'","U' R' U R","R U R' U' R U R'","R' U' R U R' U' R","r U2 r'","M' U R U' r'"]
     .map((alg,i)=>({id:'sbp-'+i, g:'SB', set:'SB', name:'Last pair', full:'Last pair: '+alg, nick:'', alg, src:'', alts:[], goal:'blk', state:Cube.apply(S0, Cube.invert(alg))}));
-  const MODES_CFOP = [['oll','Pair → OLL'],['pll','OLL → PLL'],['zb','Pair → ZBLL'],['solve','Lookahead']], MODES_ROUX = [['cmll','Pair → CMLL']];
-  let MODES = isRoux() ? MODES_ROUX : MODES_CFOP;
+  const MODES_CFOP = [['oll','Pair → OLL'],['pll','OLL → PLL'],['zb','Pair → ZBLL'],['solve','Lookahead']], MODES_ROUX = [['cmll','Pair → CMLL']], MODES_ZZ = [['coll','Pair → COLL'],['zb','Pair → ZBLL']];
+  const modesNow = () => isRoux() ? MODES_ROUX : isZZ() ? MODES_ZZ : MODES_CFOP, ONE = ['zb','cmll','coll'];   // ONE: no 2-look version
+  let MODES = modesNow();
   const NOTE = {
     oll: a => a==='2lk' ? 'F2L is done but the last pair. Plan the insert and predict the edge shape it leaves.' : 'F2L is done but the last pair. Plan the insert and predict the OLL it leaves.',
     pll: a => a==='2lk' ? 'Edges are oriented. Predict the corner swap your corner alg leaves.' : 'An OLL case on a solved F2L. Predict the PLL your OLL alg leaves.',
     zb: () => 'The last pair goes in with the edges already oriented. Predict the ZBLL case.',
+    coll: () => 'ZZ: F2L is done but the last pair, with every edge oriented. Plan the insert and predict the COLL it leaves.',
     cmll: () => 'Roux: both blocks are done but the last second-block pair. Plan the insert and predict the CMLL it leaves.',
     solve: () => 'Real solves on your own cube. Tap when F2L is done, then pick each case as you reach it. It times F2L and your recognition.'};
   const sk = (id, name, test) => ({id, name, test});
@@ -7988,6 +8044,7 @@ const O3 = (() => {
     pll:  {cases:()=>CASES.filter(c=>c.g==='PLL'), q:'Which PLL?'},
     pll2: {cases:()=>CASES.filter(c=>c.set==='Permute corners'), skip:sk('skip-cp','Corners already solved', cpDone), q:'Which corner swap?'},
     zb:   {cases:()=>CASES.filter(c=>c.g==='ZBLL'), q:'Which ZBLL?'},
+    coll: {cases:()=>CASES.filter(c=>c.g==='COLL'), skip:sk('skip-coll','COLL skip', cpDone), q:'Which COLL?'},
     cmll: {cases:()=>CASES.filter(c=>c.g==='CMLL'), skip:sk('skip-cmll','CMLL skip', s=>cmllDone(s)), q:'Which CMLL?'},
     // lookahead solves also ask for the steps 2-look skips over
     oc:   {cases:()=>CASES.filter(c=>c.set==='Orient corners'), skip:sk('skip-oc','Corners already oriented', ollDone), q:'Which corner case?'},
@@ -7999,25 +8056,25 @@ const O3 = (() => {
 
   let mode, algs, diff, from, stF, view, ol = null, raf = 0;
   function load(){ const p = D.prefs;
-    MODES = isRoux() ? MODES_ROUX : MODES_CFOP;
-    mode = ['oll','pll','zb','solve'].includes(p.o3Mode) ? p.o3Mode : 'oll'; if (mode==='zb' && !zbOn()) mode = 'oll'; if (isRoux()) mode = 'cmll';
+    MODES = modesNow();
+    mode = ['oll','pll','zb','solve'].includes(p.o3Mode) ? p.o3Mode : 'oll'; if (mode==='zb' && !zbOn()) mode = 'oll'; if (isRoux()) mode = 'cmll'; if (isZZ()) mode = p.o3Mode==='zb' && zbOn() ? 'zb' : 'coll';
     algs = p.o3Algs==='2lk' ? '2lk' : 'full'; diff = ['easy','medium','hard','mixed'].includes(p.o3Diff) ? p.o3Diff : 'mixed';
     from = p.o3Start==='scr' ? 'scr' : 'cross'; stF = p.o3St ? stParse(p.o3St) : 'all';
     view = ['scramble','net','3d'].includes(p.o3View) ? p.o3View : 'scramble'; }
   load();
   const store = () => { if (!D.ol || typeof D.ol!=='object') D.ol = {n:0, c:0}; return D.ol; };
-  const kindOf = () => mode==='cmll' ? 'cmll' : mode==='solve' ? 'solve' : mode==='zb' ? 'zb' : mode + (algs==='2lk' ? '2' : '');
-  const savePrefs = () => { Object.assign(D.prefs, {o3Mode:mode==='cmll' ? (D.prefs.o3Mode || 'oll') : mode, o3Algs:algs, o3Diff:diff, o3Start:from, o3St:stF, o3View:view}); save(); };
+  const kindOf = () => mode==='cmll' || mode==='coll' ? mode : mode==='solve' ? 'solve' : mode==='zb' ? 'zb' : mode + (algs==='2lk' ? '2' : '');
+  const savePrefs = () => { Object.assign(D.prefs, {o3Mode:mode==='cmll' || (mode==='coll' && D.prefs.o3Mode!=='zb') ? (D.prefs.o3Mode || 'oll') : mode==='coll' ? 'oll' : mode, o3Algs:algs, o3Diff:diff, o3Start:from, o3St:stF, o3View:view}); save(); };
 
   // ---- options ----
-  function renderOpts(){ const two = algs==='2lk' && mode!=='zb';
+  function renderOpts(){ const two = algs==='2lk' && !ONE.includes(mode);
     $('#o3Mode').innerHTML = MODES.filter(([v])=>v!=='zb' || zbOn()).map(([v,l])=>`<button aria-pressed="${mode===v}" data-o3m="${v}">${l}</button>`).join('');
     $('#o3ModeNote').textContent = NOTE[mode](algs);
-    $('#o3AlgsBox').hidden = mode==='zb' || mode==='cmll'; $('#o3Algs').innerHTML = [['full','Full'],['2lk','2-look']].map(([v,l])=>`<button aria-pressed="${algs===v}" data-o3a="${v}">${l}</button>`).join('');
+    $('#o3AlgsBox').hidden = ONE.includes(mode); $('#o3Algs').innerHTML = [['full','Full'],['2lk','2-look']].map(([v,l])=>`<button aria-pressed="${algs===v}" data-o3a="${v}">${l}</button>`).join('');
     $('#o3DiffBox').hidden = mode==='solve'; $('#o3DiffLabel').textContent = timeOnly() ? 'Time' : 'Difficulty'; $('#o3Diff').innerHTML = Object.entries(DIFF_LBL()).map(([v,l])=>`<button aria-pressed="${diff===v}" data-o3d="${v}">${l}</button>`).join('');
     $('#o3DiffNote').textContent = mode==='cmll' ? 'Goes by how many moves the last-pair insert takes. Easy gives 10 seconds, Medium 15, Hard 20.' : mode==='pll' ? 'How long you get to look before the cube hides. Mixed changes it each round.' : 'Goes by how many moves your F2L alg takes. Easy gives 10 seconds, Medium 15, Hard 20.';
     $('#o3StartBox').hidden = mode!=='solve'; $('#o3Start').innerHTML = [['cross','Cross solved'],['scr','Scramble']].map(([v,l])=>`<button aria-pressed="${from===v}" data-o3s="${v}">${l}</button>`).join('');
-    $('#o3StBox').hidden = mode==='solve' || two; $('#o3StLabel').textContent = mode==='cmll' ? 'CMLL cases to include' : mode==='pll' ? 'OLL cases to start from' : mode==='zb' ? 'ZBLL cases to include' : 'OLL cases to include';
+    $('#o3StBox').hidden = mode==='solve' || two; $('#o3StLabel').textContent = mode==='cmll' ? 'CMLL cases to include' : mode==='coll' ? 'COLL cases to include' : mode==='pll' ? 'OLL cases to start from' : mode==='zb' ? 'ZBLL cases to include' : 'OLL cases to include';
     $('#o3St').innerHTML = stChipsHTML(stF, 'o3st');
     $('#o3Summary').textContent = [MODES.find(x=>x[0]===mode)[1], two ? '2-look' : '', mode==='solve' ? (from==='cross' ? 'Cross solved' : 'Scramble') : DIFF_LBL()[diff], mode==='solve' || two || stF==='all' ? '' : stLabel(stF)].filter(Boolean).join(' · '); }
   const changed = () => { savePrefs(); renderOpts(); stop(); ol = null; render(); stats(); };
@@ -8049,7 +8106,7 @@ const O3 = (() => {
     return list.map(a=>{ const pre = preFor(st, a.alg, c.goal); if (pre===null) return null;
       return {n:a.n, alg:a.alg, mine:a.alg===algOf(c), id:classify(Cube.apply(Cube.apply(st, pre), a.alg), k)}; }).filter(x=>x && x.id); }
   function newPredict(k){
-    const tier = pickTier(), pair = k==='oll' || k==='oll2' || k==='zb', A = ANS[k];
+    const tier = pickTier(), pair = k==='oll' || k==='oll2' || k==='zb' || k==='coll', A = ANS[k];
     if (k==='cmll') for (let tries=0; tries<12; tries++){ const targets = A.cases().filter(c=>stPass(c.id, stF)); if (!targets.length) return null;
       const from_ = pickOne(byTier(SB_INS, CUT.sbp, tier)), base = Math.random() < 1/12 ? lseVariantSolved() : variant(pickMissed(targets)), st = setupFrom(base, from_); if (!st) continue;
       const outs = outcomes(st, from_, k), mine = outs.find(o=>o.mine); if (!mine) continue;
@@ -8058,8 +8115,8 @@ const O3 = (() => {
       let from_, base;
       if (pair){
         let targets = A.cases(); if (k!=='oll2') targets = targets.filter(c=>stPass(c.id, stF)); if (!targets.length) return null;
-        from_ = pickOne(byTier(CASES.filter(c=>c.g==='F2L'), CUT.pair, tier));
-        base = k==='oll2' && Math.random() < 1/8 ? variant(pickOne(CASES.filter(c=>c.set==='Orient corners'))) : variant(pickMissed(targets));
+        from_ = pickOne(byTier(CASES.filter(c=>isZZ() ? c.goal==='zf' : c.g==='F2L'), CUT.pair, tier));   // ZZ: pairs whose pieces aren't stuck in another slot
+        base = k==='oll2' && Math.random() < 1/8 ? variant(pickOne(CASES.filter(c=>c.set==='Orient corners'))) : k==='coll' && Math.random() < 1/12 ? variant(pickOne(EPS())) : variant(pickMissed(targets));
       } else if (k==='pll'){
         const starts = CASES.filter(c=>c.g==='OLL' && stPass(c.id, stF)); if (!starts.length) return null;
         from_ = pickOne(timeOnly() ? starts : byTier(starts, CUT.oll, tier)); base = variant(pickMissed(A.cases()));
@@ -8121,7 +8178,7 @@ const O3 = (() => {
   // start screen: a picture of where each round starts, what to do, and one clear button
   const INTRO_PIC = {pair:"R U' R'", ll:"R U2 R' U' R U' R'", solve:"R U F' L2 B D' R2 U' F"};
   function intro(){ const k = kindOf(), pic = k==='solve' ? 'solve' : mode==='pll' ? 'll' : 'pair';
-    const title = MODES.find(x=>x[0]===mode)[1] + (algs==='2lk' && mode!=='zb' ? ' (2-look)' : '');
+    const title = MODES.find(x=>x[0]===mode)[1] + (algs==='2lk' && !ONE.includes(mode) ? ' (2-look)' : '');
     const sub = k==='solve' ? (from==='cross' ? 'Starts from a solved cross' : 'Starts from a full scramble') : `${diff==='mixed' ? '10 to 20' : TIERS[diff].sec} seconds a round`;
     return `<div class="o3intro"><div class="o3pic" aria-hidden="true">${isoSVG(null, Cube.apply(S0, INTRO_PIC[pic]), {mode:'all'})}</div>
       <h2>${esc(title)}</h2><p class="lede">${NOTE[mode](algs)}</p><span class="stats">${sub} · ${k==='solve' ? 'change it in Options' : (timeOnly() ? 'set by Time in Options' : 'set by Difficulty in Options')}</span>
@@ -8306,7 +8363,7 @@ const Viewer = (() => {
     $('#vPlay').textContent = playing ? 'Pause' : (pos>=toks.length&&!off&&toks.length ? 'Replay' : 'Play');
     $('#vPlay').disabled = !toks.length; $('#vBack').disabled = off>0 || pos===0; $('#vFwd').disabled = off>0 || pos>=toks.length;
     $('#vSetupBtn').disabled = settingUp; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
-    $('#vNote').textContent = off ? `You've made ${off} move${off>1?'s':''} of your own. Reset to go back${toks.length?' to the algorithm':''}.` : (toks.length && pos>=toks.length ? (opts[curIdx] && opts[curIdx].steps ? 'Solved.' : curCase && curCase.g==='F2L' ? 'The pair is in.' : curCase && curCase.goal!=='full' ? 'Step done.' : 'Solved (up to a final U turn).') : '');
+    $('#vNote').textContent = off ? `You've made ${off} move${off>1?'s':''} of your own. Reset to go back${toks.length?' to the algorithm':''}.` : (toks.length && pos>=toks.length ? (opts[curIdx] && opts[curIdx].steps ? 'Solved.' : curCase && (curCase.g==='F2L' || curCase.g==='ZZ F2L') ? 'The pair is in.' : curCase && curCase.goal!=='full' ? 'Step done.' : 'Solved (up to a final U turn).') : '');
   }
 
   // auto solve: Play step plays one step and stops; tapping a step jumps the cube to where it starts
@@ -8488,13 +8545,13 @@ const RX = makeRoux(Cube, LSEK, () => ALL_CASES.filter(c=>c.g==='CMLL').map(c=>(
 // ---------- auto solve: CFOP steps (or Roux steps, in Roux mode) on the 3D cube ----------
 const AutoSolve = (() => {
   const algsFor = c => { const out = [], add = a => { if (a && !out.includes(a)) out.push(a); }; add(D.custom[c.id]); add(c.alg); c.alts.forEach(x=>add(x.alg)); return out; };
-  const engine = makeAutoSolve(Cube, () => CASES.filter(c=>c.g==='F2L'||c.g==='OLL'||c.g==='PLL'||c.g==='ZBLL').map(c=>({g:c.g, name:c.g==='ZBLL'?c.full:c.name, algs: c.g==='F2L' ? algsFor(c) : [D.custom[c.id] || c.alg]})));
+  const engine = makeAutoSolve(Cube, () => ALL_CASES.filter(c=>c.g==='F2L'||c.g==='OLL'||c.g==='PLL'||(c.g==='ZBLL' && zbOn())).map(c=>({g:c.g, name:c.g==='ZBLL'?c.full:c.name, algs: c.g==='F2L' ? algsFor(c) : [D.custom[c.id] || c.alg]})));
   function run(state, title, btn){
     const was = btn ? btn.textContent : ''; if (btn){ btn.disabled = true; btn.textContent = 'Solving…'; }
     const rx = isRoux(); setTimeout(()=>{ let r = null; try { r = rx ? RX.solve(state, {any: cnOn()}) : engine.solve(state, {any: cnOn()}); } catch(e){ r = null; }
       if (btn){ btn.disabled = false; btn.textContent = was; }
       if (!r){ Toast.show("Couldn't auto solve that position. Check the scramble."); return; }
-      Viewer.openSolve(title, `Auto solve${rx ? ' (Roux)' : ''} · ${r.total} moves`, state, r.steps); }, 30); }
+      Viewer.openSolve(title, `Auto solve${rx ? ' (Roux)' : isZZ() ? ' (CFOP)' : ''} · ${r.total} moves`, state, r.steps); }, 30); }
   return { run, engine };
 })();
 
@@ -8511,11 +8568,12 @@ const slowOdds = c => { const f = freqOf(c); return f ? {p:f.n/f.t, text:`1 in $
 // ---------- full solves ----------
 const SPLIT_STEPS = ['Cross','F2L','OLL','PLL'], SPLIT_SAY = ['the cross','F2L','OLL','PLL'];
 const SV = makeSV({pz:'3', sfx:'3', canonId:id=>CANON[id] || id, document, window, $, D, save, esc, Cube, S0, smart:SC, smSteps, keepReplay, readReplay,
-  methods:{cur:()=>isRoux() ? 'roux' : 'cfop', steps:{
+  gLab, methods:{cur:method, steps:{
+    zz:{STEPS:['EOCross','F2L','COLL','EPLL'], SAY:['the EOCross','F2L','COLL','EPLL'], SKIPS:[{name:'COLL skip', steps:[2]}, {name:'EPLL skip', steps:[3]}, {name:'LL skip', steps:[2,3]}], SKIP_HINT:{2:900, 3:700}},
     cfop:{STEPS:SPLIT_STEPS, SAY:SPLIT_SAY, SKIPS:[{name:'OLL skip', steps:[2]}, {name:'PLL skip', steps:[3]}, {name:'LL skip', steps:[2,3]}], SKIP_HINT:{2:1000, 3:1000}},
     roux:{STEPS:['FB','SB','CMLL','LSE'], SAY:['first block','second block','CMLL','LSE'], SKIPS:[{name:'CMLL skip', steps:[2]}], SKIP_HINT:{2:900}}}},
   drillName:k=>{ if (blkDrillName(k)) return blkDrillName(k); if (lseDrillName(k)) return lseDrillName(k); let m = /^cross-(cn-)?(any|\d|x)$/.exec(k); if (m) return m[2]==='x' ? `X-cross${m[1]?' any color':''}` : `Cross${m[2]==='any'?'':' ('+m[2]+' moves)'}${m[1]?' any color':''}`; return k==='f2l' ? 'F2L' : k==='f2lcn' ? 'F2L any color' : null; },
-  drillOn:k=>/^(cross|f2l)/.test(k) !== isRoux(),
+  drillOn:k=>!isZZ() && /^(cross|f2l)/.test(k) !== isRoux(),
   slowCases, drillCase(id){ drillCase(id); location.hash = '#timer'; },
   get AutoSolve(){ return AutoSolve; }, get netSVG(){ return netSVG; }, get shareSet(){ return shareSet; }, get touchDay(){ return touchDay; }, get GROUPS(){ return GROUPS; }, get CASES(){ return CASES; }, get Toast(){ return Toast; }, get status(){ return status; }, get Scr(){ return Scr; }, get Viewer(){ return Viewer; }});
 
@@ -8547,11 +8605,11 @@ applyTheme();
 function renderSettings(){
   { const o = entryOpts(true, SC.supported()); $('#gEntry').innerHTML = entrySeg(o, D.prefs.entry); $('#gEntryNote').textContent = ENTRY_NOTE[entryOn(o, D.prefs.entry)]; $('#gSCRow').hidden = !SC.supported(); $('#gSC').checked = !D.prefs.scHide; }
   $('#gTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
-  $('#gCN').checked = cnOn(); $('#gZB').checked = zbOn(); $('#gAF').checked = afOn(); $('#gCOLL').checked = !!D.prefs.coll; $('#gWV').checked = !!D.prefs.wv; $('#gXSets').hidden = isRoux(); $('#gEOLRRow').hidden = !isRoux(); $('#gEOLR').checked = !!D.prefs.eolr;
-  $('#gMethod').innerHTML = [['cfop','CFOP'],['roux','Roux']].map(([v,l])=>`<button aria-pressed="${(isRoux()?'roux':'cfop')===v}" data-gm="${v}">${l}</button>`).join('');
+  $('#gCN').checked = cnOn(); $('#gZB').checked = zbOn(); $('#gAF').checked = afOn(); $('#gCOLL').checked = !!D.prefs.coll; $('#gWV').checked = !!D.prefs.wv; $('#gXSets').hidden = isRoux(); $('#gXSets').querySelectorAll('.cfopX').forEach(x=>{ x.hidden = isZZ(); }); $('#gEOLRRow').hidden = !isRoux(); $('#gEOLR').checked = !!D.prefs.eolr;
+  $('#gMethod').innerHTML = [['cfop','CFOP'],['roux','Roux'],['zz','ZZ']].map(([v,l])=>`<button aria-pressed="${method()===v}" data-gm="${v}">${l}</button>`).join('');
   $('#gCNNote').textContent = `Any color can ${isRoux() ? 'go on the bottom' : 'be the cross'}. Drills, flashcards and auto solve all follow it.`;
   $('#pasteNote').textContent = `Paste a scramble (white on top, green in front, like a WCA scramble) to see it solved ${isRoux() ? 'Roux' : 'CFOP'} style, step by step, on the 3D cube. It uses the algs you've picked as yours.`;
-  $('#gMethodNote').textContent = isRoux() ? 'Learn, Cards and Drill show CMLL and LSE, with first- and second-block drills; One-look predicts CMLL and Auto solve uses Roux. New solves are labeled Roux and split into first block, second block, CMLL and LSE. Your CFOP progress is kept.' : 'Learn, Cards and Drill show PLL, OLL and F2L. Switch to Roux for CMLL and Roux splits. Progress for each method is kept.'; $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gMulti').checked = !!D.prefs.multi; $('#gHints').checked = D.prefs.hints!==false; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#gHideT').checked = !!D.prefs.hideT;
+  $('#gMethodNote').textContent = isRoux() ? 'Learn, Cards and Drill show CMLL and LSE, with first- and second-block drills; One-look predicts CMLL and Auto solve uses Roux. New solves are labeled Roux and split into first block, second block, CMLL and LSE. Your CFOP progress is kept.' : isZZ() ? 'Learn, Cards and Drill show ZZ F2L, COLL and EPLL, and One-look predicts COLL. New solves are labeled ZZ and split into EOCross, F2L, COLL and EPLL. Auto solve still shows a CFOP solve for now. COLL and EPLL share their progress with CFOP.' : 'Learn, Cards and Drill show PLL, OLL and F2L. Switch to Roux for CMLL and LSE, or to ZZ for ZZ F2L and COLL. Progress for each method is kept.'; $('#gWake').checked = D.prefs.wake!==false; $('#gAnim').checked = D.prefs.anim!==false; $('#gMulti').checked = !!D.prefs.multi; $('#gHints').checked = D.prefs.hints!==false; $('#gAlerts').disabled = !D.prefs.insp; $('#gAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#gHideT').checked = !!D.prefs.hideT;
   const comp = !!((D.sessions||[]).find(x=>x.id===D.cur)||{}).comp, ib = $('#sInsp');
   ib.checked = comp || !!D.prefs.insp; ib.disabled = comp; ib.closest('label').classList.toggle('off', comp);
   $('#sInspNote').textContent = comp ? 'On for this Competition session. Switch to a Practice session to change it.' : 'For practice solves. Competition sessions always use it.'; }
@@ -8565,33 +8623,33 @@ $('#gAlerts').addEventListener('change', ()=>{ D.prefs.alerts=$('#gAlerts').chec
 $('#gHideT').addEventListener('change', ()=>{ D.prefs.hideT=$('#gHideT').checked; shareSet('hideT'); });
 $('#gEntry').addEventListener('click', e=>{ const b=e.target.closest('[data-en]'); if(!b) return; D.prefs.entry=b.dataset.en; shareSet('entry'); renderSettings(); tCubeShow(); });
 $('#gSC').addEventListener('change', ()=>{ D.prefs.scHide=!$('#gSC').checked; shareSet('scHide'); tCubeShow(); });
-$('#gMethod').addEventListener('click', e=>{ const b=e.target.closest('[data-gm]'); if(!b || b.dataset.gm===(isRoux()?'roux':'cfop') || busy()) return; D.prefs.method=b.dataset.gm; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
+$('#gMethod').addEventListener('click', e=>{ const b=e.target.closest('[data-gm]'); if(!b || b.dataset.gm===method() || busy()) return; D.prefs.method=b.dataset.gm; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 $('#gEOLR').addEventListener('change', ()=>{ D.prefs.eolr=$('#gEOLR').checked; save(); refreshAll(); });
 $('#gZB').addEventListener('change', ()=>{ D.prefs.zbll=$('#gZB').checked; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 $('#gAF').addEventListener('change', ()=>{ D.prefs.af2l=$('#gAF').checked; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 $('#gCOLL').addEventListener('change', ()=>{ D.prefs.coll=$('#gCOLL').checked; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 $('#gWV').addEventListener('change', ()=>{ D.prefs.wv=$('#gWV').checked; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 $('#setDone').addEventListener('click', ()=>{ location.hash = '#' + (lastTab || 'learn'); });
-// [[words for CFOP||words for Roux]]: help shows the half for the method in use; a line or section left empty is dropped
+// [[words for CFOP||words for Roux||words for ZZ]]: help shows the part for the method in use (ZZ gets the CFOP words when it has none of its own); a line or section left empty is dropped
 const HELP = {
   learn:{t:'Learn', s:[
     ['Track your progress',['Tap a group at the top to switch to it.','Tap a case\'s status to cycle <b>New → Learning → Learned → Mastered</b>.','Tap any diagram to watch the alg on a 3D cube.','[[Arrows on PLL diagrams show where each piece goes.||]]']],
     ['Status suggestions',['After solves in the Case timer, Cube Lab offers to move a case up: to <b>Learned</b> after 5 clean solves in a row, and to <b>Mastered</b> after 10 clean in a row that average at or under your usual for the learned cases in that group (it needs 3 timed ones to compare).','A mastered case that starts slipping (2 DNFs in its last 10, or clearly slower times) gets an offer to move back. <b>Not yet</b> hides the offer for 10 more solves.']],
-    ['What to work on next',['<b>Learn next</b> suggests 3 cases to start. Cases whose alg is mostly algs you know come first[[ (an Na has your Jb inside it)||]], then common ones, then the set you changed most recently. Each one says why.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.','A learned case you haven\'t practiced in 3 weeks comes back as a <b>quick review</b>, one at a time. Drill it, or tap <b>Still know it</b>.']],
+    ['What to work on next',['<b>Learn next</b> suggests 3 cases to start. Cases whose alg is mostly algs you know come first[[ (an Na has your Jb inside it)||||]], then common ones, then the set you changed most recently. Each one says why.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.','A learned case you haven\'t practiced in 3 weeks comes back as a <b>quick review</b>, one at a time. Drill it, or tap <b>Still know it</b>.']],
     ['The colored dot',['Once a case has some practice, a dot shows how it compares with your other cases: <b style="color:var(--good)">green</b> strong, <b style="color:var(--warn)">yellow</b> about your usual, <b style="color:var(--bad)">red</b> a weak spot.','It combines your recognition (timed flashcards and the recognition drill), how fast you execute the alg (turns per second in the Case timer), DNFs and misses. Alg length does not count against a case. If a weak case has a shorter listed alg, its details say so. Open a case\'s details to see the main reason.']],
-    ['Suggested order',['[[New to CFOP? Start with <b>2-look</b>: ten algs that solve the last layer in four steps.||New to Roux? Build two blocks, one on each side, solve the top corners with <b>CMLL</b> (42 algs), then finish the last six edges (<b>LSE</b>) with only M and U turns.]]','[[Then the full <b>PLL</b> (21 algs, usually learned first since they come up every solve), then <b>OLL</b> (57). Learn <b>F2L</b> cases as you meet them: most people solve F2L intuitively first.||Know 2x2 CLL? CMLL has the same 42 cases, so you can already recognize them. Only the algs change.]]','[[Already orient edges before the last layer (ZZ, or edge control)? <b>ZBLL</b> solves the whole last layer in one alg. Turn it on in Settings, then learn it a group of 12 at a time.||For LSE, start with the EO cases (4a). Then 4b solves the UL and UR edges, and 4c finishes the middle slice.]]','[[Comfortable with regular F2L? Turn on <b>Advanced F2L</b> under Extra sets in Settings: keyhole, pseudoslotting, multislotting, edge control and back-slot inserts, each shown on real positions next to the usual way and how many turns it saves.||Comfortable with LSE? Turn on <b>EOLR and EOLRb drills</b> in Settings to practice orienting the edges and placing UL and UR together.]]','[[Orienting edges in the last slot? <b>COLL</b> (40 algs) solves the top corners so only an edges PLL is left, and <b>Winter Variation</b> (27) orients the top corners as the last pair goes in. Both are under Extra sets in Settings.||]]','[[Planning in inspection? The Cross drill has an <b>X-cross</b> switch: plan the cross plus one pair, then see the shortest X-cross.||Planning in inspection? The <b>FB</b> drill times your first block, then shows the shortest one.]]']],
+    ['Suggested order',['[[New to CFOP? Start with <b>2-look</b>: ten algs that solve the last layer in four steps.||New to Roux? Build two blocks, one on each side, solve the top corners with <b>CMLL</b> (42 algs), then finish the last six edges (<b>LSE</b>) with only M and U turns.||New to ZZ? Orient every edge while you build the cross (<b>EOCross</b>). After that you never need an F or B turn or a cube rotation to put the pairs in.]]','[[Then the full <b>PLL</b> (21 algs, usually learned first since they come up every solve), then <b>OLL</b> (57). Learn <b>F2L</b> cases as you meet them: most people solve F2L intuitively first.||Know 2x2 CLL? CMLL has the same 42 cases, so you can already recognize them. Only the algs change.||Learn <b>ZZ F2L</b> first: Both on top, Edge in slot, Corner in slot and Both in slot are just 20 cases. The other sets have a piece stuck in another slot, so save those for later. Then <b>COLL</b> (40 algs) solves the top corners and <b>EPLL</b> (the U, H and Z perms) finishes the cube.]]','[[Already orient edges before the last layer (ZZ, or edge control)? <b>ZBLL</b> solves the whole last layer in one alg. Turn it on in Settings, then learn it a group of 12 at a time.||For LSE, start with the EO cases (4a). Then 4b solves the UL and UR edges, and 4c finishes the middle slice.||Edges are always oriented in ZZ, so <b>ZBLL</b> can solve the whole last layer in one alg. Turn it on in Settings, then learn it a group of 12 at a time. Knowing COLL first helps.]]','[[Comfortable with regular F2L? Turn on <b>Advanced F2L</b> under Extra sets in Settings: keyhole, pseudoslotting, multislotting, edge control and back-slot inserts, each shown on real positions next to the usual way and how many turns it saves.||Comfortable with LSE? Turn on <b>EOLR and EOLRb drills</b> in Settings to practice orienting the edges and placing UL and UR together.||]]','[[Orienting edges in the last slot? <b>COLL</b> (40 algs) solves the top corners so only an edges PLL is left, and <b>Winter Variation</b> (27) orients the top corners as the last pair goes in. Both are under Extra sets in Settings.||||]]','[[Planning in inspection? The Cross drill has an <b>X-cross</b> switch: plan the cross plus one pair, then see the shortest X-cross.||Planning in inspection? The <b>FB</b> drill times your first block, then shows the shortest one.||]]']],
     ['Reading a case',['Diagrams show the cube yellow on top, green in front. Gray stickers don\'t matter for that case.','<b>Spot it</b> describes the starting view: <b>headlights</b> are two matching corners on a side, a <b>bar</b> is a full matching row.','Details also shows each last-layer case as you\'ll see it mid-solve: the top plus two sides.']],
     ['Make it yours',['Open a case\'s Details to pick an alternate as <b>Mine</b>, type your own alg, see fingertrick hints and add notes. Every alg here was checked on a simulated cube. <b>Show parts</b> splits an alg into the triggers and algs you already know, and the buttons under your own alg insert Sexy, Sledge and the rest.']]]},
   cards:{t:'Flashcards', s:[
-    ['Modes',['<b>Self-check</b>: name the case, reveal, then mark Got it or Missed it. Tapped the wrong one? Undo next to the session count takes it back.','<b>Timed recognition</b>: tap Start (or space) to show the case and start the clock; it runs until you tap I know it. Times are only saved when you got it right.','Your last few timed cards show under the card. Tap ✕ on one to delete its time and take back the Got it or Missed it.','<b>Pick the case</b>: tap Start, then pick the case from a list as fast as you can.[[ PLL shows all 21 names; other sets show six options.|| You get six options.]] Cases you mix up come up more, and show under <b>Mixed up most</b>.','<b>Top</b>, <b>Two sides</b> or <b>3D</b> under Options sets how the case is shown. 3D is a whole cube at a random angle: drag to turn it and find the case, like mid-solve.[[ F2L has no top view.||]]']],
+    ['Modes',['<b>Self-check</b>: name the case, reveal, then mark Got it or Missed it. Tapped the wrong one? Undo next to the session count takes it back.','<b>Timed recognition</b>: tap Start (or space) to show the case and start the clock; it runs until you tap I know it. Times are only saved when you got it right.','Your last few timed cards show under the card. Tap ✕ on one to delete its time and take back the Got it or Missed it.','<b>Pick the case</b>: tap Start, then pick the case from a list as fast as you can.[[ PLL shows all 21 names; other sets show six options.|| You get six options.|| You pick from up to six options.]] Cases you mix up come up more, and show under <b>Mixed up most</b>.','<b>Top</b>, <b>Two sides</b> or <b>3D</b> under Options sets how the case is shown. 3D is a whole cube at a random angle: drag to turn it and find the case, like mid-solve.[[ F2L has no top view.||]]']],
     ['What comes up',['Pick the set, any mix of its subsets, and which cases (by Learning status) under <b>Options</b>.','Cases you miss, are slow on or are still Learning come up more often.','Cards you keep getting right wait longer before coming back (1 day, then 2, 4, 8…), so old cases still get reviewed now and then.']],
     ['Keyboard',['Space reveals (or starts, and moves on in Pick the case) · 1 Missed it · 2 Got it.']]]},
   timer:{t:'Case timer', s:[
-    ['Algs, [[Cross or F2L||FB or SB]]',['<b>Algs</b> times the cases in your sets. [[<b>Cross</b> and <b>F2L</b> time one step of a solve.||<b>FB</b> (first block) and <b>SB</b> (second block) time one step of a solve.]]','[[For both, scramble with white on top and green in front, then turn the cube over (x2) so white is on the bottom.||The line under the scramble says how to hold the cube.]]','[[With <b>color neutral</b> on (in Settings), Cross shows the shortest cross on any color, and F2L starts with a cross on a random color already solved.||With <b>color neutral</b> on (in Settings), FB looks for the shortest block on any color. Otherwise white goes on the bottom and the block can be on any side.]]','[[<b>Cross</b>: pick how many moves the best cross takes, plan it, then time it. After you stop you see the best cross and can tap whether yours was that short.||<b>FB</b>: plan your first block, then time it. After you stop you see the shortest one.]]','[[<b>F2L</b>: the white cross is already solved, so time all four pairs. <b>Compare with the auto solver</b> shows another way through.||<b>SB</b>: the first block is already built, so time the second.]]']],
-    ['Each attempt',['Hold the cube <b>yellow on top, green in front</b> (with color neutral on, the line under the scramble says which colors) and apply the scramble. It\'s a real, random-looking scramble that lands on the case.','[[Last-layer cases leave F2L solved. F2L cases leave the cross and three slots solved; the front-right pair is the case.||CMLL cases leave both blocks solved; the top corners are the case. LSE cases leave both blocks and the top corners solved.]]','Hold the timer (or space) until it turns green, let go to start, tap anywhere or press any key to stop.']],
+    ['Algs[[, Cross or F2L||, FB or SB||]]',['<b>Algs</b> times the cases in your sets. [[<b>Cross</b> and <b>F2L</b> time one step of a solve.||<b>FB</b> (first block) and <b>SB</b> (second block) time one step of a solve.||]]','[[For both, scramble with white on top and green in front, then turn the cube over (x2) so white is on the bottom.||The line under the scramble says how to hold the cube.||]]','[[With <b>color neutral</b> on (in Settings), Cross shows the shortest cross on any color, and F2L starts with a cross on a random color already solved.||With <b>color neutral</b> on (in Settings), FB looks for the shortest block on any color. Otherwise white goes on the bottom and the block can be on any side.||]]','[[<b>Cross</b>: pick how many moves the best cross takes, plan it, then time it. After you stop you see the best cross and can tap whether yours was that short.||<b>FB</b>: plan your first block, then time it. After you stop you see the shortest one.||]]','[[<b>F2L</b>: the white cross is already solved, so time all four pairs. <b>Compare with the auto solver</b> shows another way through.||<b>SB</b>: the first block is already built, so time the second.||]]']],
+    ['Each attempt',['Hold the cube <b>yellow on top, green in front</b> (with color neutral on, the line under the scramble says which colors) and apply the scramble. It\'s a real, random-looking scramble that lands on the case.','[[Last-layer cases leave F2L solved. F2L cases leave the cross and three slots solved; the front-right pair is the case.||CMLL cases leave both blocks solved; the top corners are the case. LSE cases leave both blocks and the top corners solved.||COLL and EPLL cases leave F2L solved. ZZ F2L cases leave the cross done and every edge oriented; the front-right pair is the case.]]','Hold the timer (or space) until it turns green, let go to start, tap anywhere or press any key to stop.']],
     ['Scramble or Alg only',['<b>Alg only</b> shows setup moves from solved, then times just the alg and shows your turns per second next to fast solvers (about 12).','Both count toward the same case average.']],
     ['Attack',['<b>Attack</b> lists every alg in the sets you picked. Start the clock, do them all back to back, then stop. While it runs you can scroll the list without stopping the clock. It keeps your best time for that selection.']],
-    ['Sets',['[[Tap the sets to drill, like PLL or OLL. Extra sets (ZBLL, COLL, WV, Adv F2L) join the row once you turn them on in Settings.||Tap the sets to drill: CMLL, LSE or both.]]','Pick more than one and they take equal turns, whatever their size.[[ ZBLL sticks to cases you\'ve started, if there are any. <b>Include new ZBLL cases</b> in Options brings in the rest.||]]']],
+    ['Sets',['[[Tap the sets to drill, like PLL or OLL. Extra sets (ZBLL, COLL, WV, Adv F2L) join the row once you turn them on in Settings.||Tap the sets to drill: CMLL, LSE or both.||Tap the sets to drill: ZZ F2L, COLL and EPLL, plus ZBLL once you turn it on in Settings.]]','Pick more than one and they take equal turns, whatever their size.[[ ZBLL sticks to cases you\'ve started, if there are any. <b>Include new ZBLL cases</b> in Options brings in the rest.||]]']],
     ['Options',['Pick subsets, how cases are chosen (<b>Weak first</b>, <b>Shuffled deck</b>, <b>Random</b> or <b>Daily</b>: 12 cases a day from your slowest and least-practiced), and which statuses to include.']],
     ['Comparing algs',['Times are also saved per alg. Set an alternate as <b>Mine</b> in Learn, time it, and both averages show next to each alg in the case\'s details.']],
     ['Case stats',['Tap a column to sort, or a case to drill just that one.','<b>Avg</b> is your last 12 solves. <b>Recog</b> comes from timed flashcards and Pick the case. <b>TPS</b> is your alg\'s moves over your average with it.']],
@@ -8600,11 +8658,11 @@ const HELP = {
   solve:{t:'Solve', s:[
     ['Each solve',['Hold <b>white on top, green in front</b>, then scramble. Scrambles are random-state, like WCA.','With inspection on (Settings), you get 15 seconds: +2 after 15, DNF after 17. With inspection calls on, it beeps once at 8 seconds and twice at 12. Esc or <b>Cancel inspection</b> throws the attempt away.']],
     ['Practice vs competition',['<b>Practice</b> sessions leave DNFs out: ao5 is your last 5 non-DNF solves, best and worst dropped.','<b>Competition</b> sessions follow WCA rules: DNFs count, inspection is always on, and solves come in rounds of 5 with results. Records are kept separately.','Switch type, rename or start a session from the <b>Session</b> panel.']],
-    ['Auto solve',['[[<b>Auto solve</b> shows the scramble solved CFOP style: cross, four pairs, OLL and PLL, using the algs you\'ve picked as yours.||<b>Auto solve</b> shows the scramble solved Roux style: first block, second block, CMLL and the last six edges, using the CMLL algs you\'ve picked as yours.]] Each step is listed under the 3D cube.','[[With color neutral on, it picks the cross color with the shortest cross.||White goes on the bottom, with the first block on whichever side is shortest. With color neutral on, any color can go on the bottom.]]','[[With ZBLL on, it uses one ZBLL instead of OLL and PLL when the top edges are already oriented after F2L and the ZBLL is fewer moves.||]]']],
+    ['Auto solve',['[[<b>Auto solve</b> shows the scramble solved CFOP style: cross, four pairs, OLL and PLL, using the algs you\'ve picked as yours.||<b>Auto solve</b> shows the scramble solved Roux style: first block, second block, CMLL and the last six edges, using the CMLL algs you\'ve picked as yours.||<b>Auto solve</b> shows a CFOP solve for now, even in ZZ: cross, four pairs, OLL and PLL.]] Each step is listed under the 3D cube.','[[With color neutral on, it picks the cross color with the shortest cross.||White goes on the bottom, with the first block on whichever side is shortest. With color neutral on, any color can go on the bottom.]]','[[With ZBLL on, it uses one ZBLL instead of OLL and PLL when the top edges are already oriented after F2L and the ZBLL is fewer moves.||]]']],
     ['Your solves',['Tap any solve to see its scramble and date, change its penalty, redo it, copy it or auto solve it.','A new best single or average is called out right after the solve.']],
-    ['Smart cube',['In Chrome or Edge on a computer or Android (or the Bluefy browser on iPhone and iPad), set <b>How to record times</b> to <b>Smart cube</b> in Settings and connect a GAN, MoYu (AI 2023 or WeiLong V10 AI), QiYi or GiiKER cube.','The first time, tap <b>Check it</b> and do the four turns it asks for. It makes sure Cube Lab reads your cube right, and one tap sends a report so that brand can lose its Beta tag (or so a problem can get fixed).','Do the scramble on the cube however you hold it. Each turn is checked off, and a wrong turn shows how to undo it.','Once it\'s scrambled, your first turn starts the clock (after inspection, if it\'s on) and solving the cube stops it. [[Cross, F2L, OLL and PLL splits||First block, second block, CMLL and LSE splits]] and any skips fill in on their own.','Tap any of these solves and choose <b>Replay</b> to step through it turn by turn, with each step\'s time and turns per second.','In the Drill (Algs), once the case is on the cube your first turn starts the clock and finishing the case stops it. The wait before that first turn is kept as your recognition time.','If the cube drops out, Cube Lab reconnects on its own and catches up on any turns it missed. If the 3D cube ever looks wrong, tap <b>It\'s solved</b> with the cube solved to line them back up.','No smart cube? Tap <b>Hide</b> on the panel under the Case timer. <b>Show the smart cube panel</b> in Settings brings it back.']],
+    ['Smart cube',['In Chrome or Edge on a computer or Android (or the Bluefy browser on iPhone and iPad), set <b>How to record times</b> to <b>Smart cube</b> in Settings and connect a GAN, MoYu (AI 2023 or WeiLong V10 AI), QiYi or GiiKER cube.','The first time, tap <b>Check it</b> and do the four turns it asks for. It makes sure Cube Lab reads your cube right, and one tap sends a report so that brand can lose its Beta tag (or so a problem can get fixed).','Do the scramble on the cube however you hold it. Each turn is checked off, and a wrong turn shows how to undo it.','Once it\'s scrambled, your first turn starts the clock (after inspection, if it\'s on) and solving the cube stops it. [[Cross, F2L, OLL and PLL splits||First block, second block, CMLL and LSE splits||EOCross, F2L, COLL and EPLL splits]] and any skips fill in on their own.','Tap any of these solves and choose <b>Replay</b> to step through it turn by turn, with each step\'s time and turns per second.','In the Drill (Algs), once the case is on the cube your first turn starts the clock and finishing the case stops it. The wait before that first turn is kept as your recognition time.','If the cube drops out, Cube Lab reconnects on its own and catches up on any turns it missed. If the 3D cube ever looks wrong, tap <b>It\'s solved</b> with the cube solved to line them back up.','No smart cube? Tap <b>Hide</b> on the panel under the Case timer. <b>Show the smart cube panel</b> in Settings brings it back.']],
     ['Keyboard',['N new scramble · 1 / 2 / 3 sets the last solve to OK / +2 / DNF · Backspace deletes it (with Undo).']],
-    ['Splits',['Set <b>How to record times</b> to <b>Splits</b> in Settings. While the clock runs, tap (or press a key) [[as you finish the cross, F2L and OLL, then once more||as you finish the first block, second block and CMLL, then once more]] when the cube is solved.','<b>Where your time goes</b> then shows your average for each step.']],
+    ['Splits',['Set <b>How to record times</b> to <b>Splits</b> in Settings. While the clock runs, tap (or press a key) [[as you finish the cross, F2L and OLL, then once more||as you finish the first block, second block and CMLL, then once more||as you finish the EOCross, F2L and COLL, then once more]] when the cube is solved.','<b>Where your time goes</b> then shows your average for each step.']],
     ['Targets and trends',['Set a <b>target time</b> in the Session panel to draw it on the chart and count how many recent solves beat it.','The <b>Stats</b> tab shows your progress by day, how consistent you are, your drills and the algs you\'ve learned.']]]},
   stats:{t:'Stats', s:[
     ['Your times by day',['One point for each day you practiced, across every session of the same type (practice or competition). Once you have both, a switch at the top picks which.','Below the chart: each time your best single, ao5 or ao12 fell.']],
@@ -8613,18 +8671,18 @@ const HELP = {
     ['Steps over time',['Your average for each step on days you timed solves with Splits or a smart cube.']],
     ['Drills and algs learned',['Daily times for each drill, and how many cases you had learned and mastered by each day.','Tap a heading to fold a section. It stays folded until you open it again.']]]},
   onelook:{t:'One-look drill', s:[
-    ['Prediction rounds',['[[<b>Pair → OLL</b>: F2L is done except the last pair, in the front-right slot. Plan the insert, then predict the OLL case it leaves and pick it before time runs out (10, 15 or 20 seconds).||<b>Pair → CMLL</b>: both blocks are done except the last pair of the second block. Plan the insert, then predict the CMLL case it leaves and pick it before time runs out (10, 15 or 20 seconds).]]','[[<b>OLL → PLL</b>: an OLL case with F2L solved. Predict the PLL you get after your OLL alg.||]]','[[<b>Pair → ZBLL</b> (with ZBLL on in Settings): the pair goes in with the edges already oriented, so predict the ZBLL case.||]]','[[Predictions use <b>your</b> alg from Learn. If another listed alg for that case leaves a different case, that answer counts too.||]]','[[<b>2-look</b> asks for the first look only: which edge shape after the pair, or which corner swap after the corners are oriented.||]]']],
-    ['Difficulty',['[[Easy, Medium and Hard go by how long your alg for the step you track is.||Easy, Medium and Hard go by how many moves the last-pair insert takes.]] Mixed picks one each round.','<b>Cases to include</b> filters by Learn status: [[the OLL you name in Pair → OLL, the OLL you start from in OLL → PLL.||only CMLL cases with the statuses you pick come up.]]']],
-    ['Lookahead solves',['[[<b>Lookahead</b> times real solves on your own cube, from a solved cross or a full scramble. Tap when F2L is done, then tap the OLL you see; tap again when OLL is done, then tap the PLL.||]]','[[It times F2L and how long each case takes you to recognize. The app can\'t see your cube, so it trusts your picks.||]]','[[Short recognition times mean you saw the case coming during F2L.||]]']],
+    ['Prediction rounds',['[[<b>Pair → OLL</b>: F2L is done except the last pair, in the front-right slot. Plan the insert, then predict the OLL case it leaves and pick it before time runs out (10, 15 or 20 seconds).||<b>Pair → CMLL</b>: both blocks are done except the last pair of the second block. Plan the insert, then predict the CMLL case it leaves and pick it before time runs out (10, 15 or 20 seconds).||<b>Pair → COLL</b>: F2L is done except the last pair, in the front-right slot, and every edge is oriented. Plan the insert, then predict the COLL case it leaves and pick it before time runs out (10, 15 or 20 seconds).]]','[[<b>OLL → PLL</b>: an OLL case with F2L solved. Predict the PLL you get after your OLL alg.||||]]','[[<b>Pair → ZBLL</b> (with ZBLL on in Settings): the pair goes in with the edges already oriented, so predict the ZBLL case.||]]','[[Predictions use <b>your</b> alg from Learn. If another listed alg for that case leaves a different case, that answer counts too.||]]','[[<b>2-look</b> asks for the first look only: which edge shape after the pair, or which corner swap after the corners are oriented.||||]]']],
+    ['Difficulty',['[[Easy, Medium and Hard go by how long your alg for the step you track is.||Easy, Medium and Hard go by how many moves the last-pair insert takes.]] Mixed picks one each round.','<b>Cases to include</b> filters by Learn status: [[the OLL you name in Pair → OLL, the OLL you start from in OLL → PLL.||only CMLL cases with the statuses you pick come up.||only cases with the statuses you pick come up.]]']],
+    ['Lookahead solves',['[[<b>Lookahead</b> times real solves on your own cube, from a solved cross or a full scramble. Tap when F2L is done, then tap the OLL you see; tap again when OLL is done, then tap the PLL.||||]]','[[It times F2L and how long each case takes you to recognize. The app can\'t see your cube, so it trusts your picks.||||]]','[[Short recognition times mean you saw the case coming during F2L.||||]]']],
     ['Setting up',['Show the cube as a scramble to do on your own cube, a net or a 3D view. Scrambles are done yellow on top, green in front (color neutral changes this; the line under the scramble says how).']]]},
   improve:{t:"How to get faster", s:[
-    ["Memorizing algs",["[[Start with 2-look OLL and PLL so you can solve with few algs, then learn full PLL (21) before full OLL (57).||Learn CMLL (42) a set at a time, common cases first. LSE is mostly understanding: learn how the EO cases work, then practice until you see them.]]","[[Learn one set at a time and mark it <b>Learning</b> in Learn so the drills focus on it.||Mark what you\'re working on as <b>Learning</b> in Learn so the drills focus on it.]]","Break algs into triggers you already know, like R U R' U' (sexy) or R' F R F' (sledgehammer).","Do a few minutes of <b>Cards</b> every day, and get each alg right slowly before using <b>Drill \u2192 Alg only</b> for speed."]],
-    ["Turning speed",["[[Use finger tricks for U, U' and F so your grip stays the same through the alg.||Practice M and M\' until they\'re as quick as your U turns. All of LSE is M and U.]]","[[Cut rotations and regrips. In F2L, try to insert pairs into the back slots without turning the whole cube.||Cut rotations and regrips. You can build the whole second block with R, r, U and M, so the cube never has to turn.]]","Go smooth, not fast. Pauses cost more than slow turns.","Drill one alg 5 times in a row with the same fingering until it is automatic."]],
-    ["Recognition and lookahead",["[[Plan the full cross in inspection and solve it on the bottom, so you can see F2L pieces while you do it.||Plan the full first block in inspection, so you can look for second-block pieces while you build it.]]","[[In F2L, slow down so you can look for the next pair while you insert the current one. Slow with no pauses beats fast with stops.||In the second block, slow down so you can look for the next pair while you place the current one. Slow with no pauses beats fast with stops.]]","[[For PLL, read two sides: headlights and bars tell you most cases. <b>Cards → Pick the case</b> trains this.||For CMLL, read the yellow stickers for the set first, then the side colors for the case. <b>Cards → Pick the case</b> trains this.]]","[[Once OLL is solid, start noticing which PLL each OLL leaves you with.||Start noticing which CMLL your last pair leaves you with.]] The <b>One-look</b> drill trains this."]],
-    ["Practice plan (about 25 min)",["<b>5 min Cards</b> on the algs you are learning.","<b>5 min Drill</b> [[on Cross or F2L to train planning and lookahead.||on FB or SB to train planning and lookahead.]]","<b>5 min One-look</b> [[on Pair → OLL or OLL → PLL.||on Pair → CMLL.]]","<b>10 min Solve</b> with <b>Splits</b> on, to see which stage is slowest. Work on that one next."]]]},
+    ["Memorizing algs",["[[Start with 2-look OLL and PLL so you can solve with few algs, then learn full PLL (21) before full OLL (57).||Learn CMLL (42) a set at a time, common cases first. LSE is mostly understanding: learn how the EO cases work, then practice until you see them.||Learn ZZ F2L a set at a time, starting with Both on top, then COLL (40). EPLL is only four algs, so learn those early.]]","[[Learn one set at a time and mark it <b>Learning</b> in Learn so the drills focus on it.||Mark what you\'re working on as <b>Learning</b> in Learn so the drills focus on it.]]","Break algs into triggers you already know, like R U R' U' (sexy) or R' F R F' (sledgehammer).","Do a few minutes of <b>Cards</b> every day, and get each alg right slowly before using <b>Drill \u2192 Alg only</b> for speed."]],
+    ["Turning speed",["[[Use finger tricks for U, U' and F so your grip stays the same through the alg.||Practice M and M\' until they\'re as quick as your U turns. All of LSE is M and U.]]","[[Cut rotations and regrips. In F2L, try to insert pairs into the back slots without turning the whole cube.||Cut rotations and regrips. You can build the whole second block with R, r, U and M, so the cube never has to turn.||ZZ has no cube rotations, so keep your hands where they are and get equally comfortable inserting with R and with L.]]","Go smooth, not fast. Pauses cost more than slow turns.","Drill one alg 5 times in a row with the same fingering until it is automatic."]],
+    ["Recognition and lookahead",["[[Plan the full cross in inspection and solve it on the bottom, so you can see F2L pieces while you do it.||Plan the full first block in inspection, so you can look for second-block pieces while you build it.||In inspection, find the bad edges first, then plan how to fix them on the way to the cross.]]","[[In F2L, slow down so you can look for the next pair while you insert the current one. Slow with no pauses beats fast with stops.||In the second block, slow down so you can look for the next pair while you place the current one. Slow with no pauses beats fast with stops.]]","[[For PLL, read two sides: headlights and bars tell you most cases. <b>Cards → Pick the case</b> trains this.||For CMLL, read the yellow stickers for the set first, then the side colors for the case. <b>Cards → Pick the case</b> trains this.||For COLL, read the yellow stickers for the set first, then the side colors for the case. <b>Cards → Pick the case</b> trains this.]]","[[Once OLL is solid, start noticing which PLL each OLL leaves you with.||Start noticing which CMLL your last pair leaves you with.||Once you know some COLL, start noticing which one your last pair leaves you with.]] The <b>One-look</b> drill trains this."]],
+    ["Practice plan (about 25 min)",["<b>5 min Cards</b> on the algs you are learning.","<b>5 min Drill</b> [[on Cross or F2L to train planning and lookahead.||on FB or SB to train planning and lookahead.||on ZZ F2L, so pairs go in without a pause.]]","<b>5 min One-look</b> [[on Pair → OLL or OLL → PLL.||on Pair → CMLL.||on Pair → COLL.]]","<b>10 min Solve</b> with <b>Splits</b> on, to see which stage is slowest. Work on that one next."]]]},
 };
 const Help = (() => { const sh = $('#helpSheet');
-  function open(k){ const h = HELP[k]; if (!h) return; const by = t => t.replace(/\[\[([^]*?)\|\|([^]*?)\]\]/g, (_, c, r)=>isRoux() ? r : c);
+  function open(k){ const h = HELP[k]; if (!h) return; const by = t => t.replace(/\[\[([^]*?)\]\]/g, (_, b)=>{ const [c, r, z] = b.split('||'); return isRoux() ? r : isZZ() && z!==undefined ? z : c; });
     $('#hTitle3').textContent = h.t;
     $('#hBody').innerHTML = h.s.map(([t, items])=>[by(t), items.map(by).filter(Boolean)]).filter(([, items])=>items.length).map(([t, items])=>`<section><h3>${t}</h3><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul></section>`).join('');
     sh.hidden = false; sh.classList.remove('closing'); document.body.style.overflow = 'hidden'; $('#hClose').focus(); }
@@ -9484,7 +9542,7 @@ CubeLab.register('m', {exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stri
     const draw = () => { armed = false; const t = tally(listOf(pick)), p = parts(t), any = p.length > 0 || t.other > 0;
       d.querySelectorAll('[data-rs]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rs === pick)));
       $('.rsWhat').textContent = !any ? (pick === 'all' ? 'Nothing is saved yet.' : `Nothing is saved in ${NAME[pick]} yet.`)
-        : (p.length ? `This erases ${join(p)}${t.solves ? ', along with your sessions' : ''}.` : 'This erases your practice history.') + (pick === '3' || pick === 'all' ? ' For the 3x3, that covers CFOP, Roux and the extra sets.' : '');
+        : (p.length ? `This erases ${join(p)}${t.solves ? ', along with your sessions' : ''}.` : 'This erases your practice history.') + (pick === '3' || pick === 'all' ? ' For the 3x3, that covers CFOP, Roux, ZZ and the extra sets.' : '');
       go.textContent = `Reset ${nameOf(pick)}`; go.className = 'btn alt rsGo'; go.disabled = !any; msg.className = 'msg rsMsg'; msg.textContent = ''; };
     d.addEventListener('toggle', () => { pick = pz; $('.bkSendMsg').textContent = ''; if (d.open) draw(); });
     $('.rsPick').addEventListener('click', e => { const b = e.target.closest('[data-rs]'); if (b){ pick = b.dataset.rs; draw(); } });

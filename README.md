@@ -32,17 +32,19 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - Roux drills for first block (white on the bottom, any side; any color in color neutral mode) and second block (first block already built, R, r, U and M only), each followed by the shortest block.
 - Roux One-look: the last second-block pair is still out; plan the insert and predict the CMLL it leaves.
 - In Roux mode, Auto solve shows a Roux solve: first block, second block, your CMLL alg, then EO, UL and UR, and the last four edges.
+- ZZ mode (Settings, Method): ZZ F2L (all 83 front-right cases once the cross is done and every edge is oriented, with algs that keep the edges oriented and need no rotations), COLL and EPLL. COLL and EPLL are the same cases CFOP uses, so they share progress. Cases with a piece in another slot also show the cube from the back.
+- ZZ One-look: the last pair is still out with every edge oriented; plan the insert and predict the COLL (or ZBLL, when it's on) it leaves.
 
 ### Both puzzles
 
 - Full solve timer with WCA inspection, practice and competition sessions, and averages that follow WCA rules in competition sessions.
 - How to record times (Settings, shared by every puzzle): Timer, Splits, Type (enter times from your own timer, on Solve, the Case timer and drills: 123 is 1.23, + for a +2, DNF with the time), or Smart cube where the browser has Bluetooth.
-- Splits that record each step of a solve (first side and last layer on the 2x2; cross, F2L, OLL, and PLL on the 3x3; first block, second block, CMLL, and LSE in Roux mode). Mark an OLL, PLL, LL, or CMLL skip on a split solve and that step is left out of your split averages and best splits; the solve still counts in every normal average. A very quick step highlights the matching skip so you can confirm it with one tap. Skips go into the comment when you export to csTimer and come back when you import.
+- Splits that record each step of a solve (first side and last layer on the 2x2; cross, F2L, OLL, and PLL on the 3x3; first block, second block, CMLL, and LSE in Roux mode; EOCross, F2L, COLL, and EPLL in ZZ mode). Mark an OLL, PLL, LL, or CMLL skip on a split solve and that step is left out of your split averages and best splits; the solve still counts in every normal average. A very quick step highlights the matching skip so you can confirm it with one tap. Skips go into the comment when you export to csTimer and come back when you import.
 - A target time for each session, and a chart for each session. Under your splits, a line says which step takes the most time and which varies the most.
 - Stats tab: your average and best for each day, each time your best single, ao5 or ao12 fell, consistency, the cases costing you the most time, your steps over time, drills, and algs learned.
 - Consistency (in Stats): the mean, spread (σ) and middle 80% of your last 100 solves in the session, a histogram of them, and whether your recent solves are steadier than the ones before.
 - A session holds 1,500 solves. When one fills up, the next solve starts a new session of the same type and target, so no solve is ever deleted.
-- On the 3x3, each solve keeps the method it was timed with (CFOP or Roux). Sessions hold both; once you use Roux, an All / CFOP / Roux switch picks which solves the stats, charts and list count, and the method goes into the csTimer comment and comes back on import.
+- On the 3x3, each solve keeps the method it was timed with (CFOP, Roux or ZZ). Sessions hold them all; once you use a second method, a switch (All, CFOP, Roux, ZZ) picks which solves the stats, charts and list count, and the method goes into the csTimer comment and comes back on import.
 - An auto solver that shows a step-by-step solution for any scramble.
 - Alg parts: Show parts on a case page splits each alg into the triggers and algs inside it, like the Y perm as Mounted fish (Alg 2) followed by Shoelaces (Sexy, then Sledge), or Spotted chameleon as S' (Shoelaces) U S. When you type your own alg, buttons insert Sexy, Reverse sexy, Sledge or Hedge, and Known algs inserts any alg you've marked learning or better. On 2x2, every CLL and Ortega alg can show up as a part too.
 - Did you mean: if your own alg doesn't solve the case, Cube Lab tries the small typos (a move turned the wrong way, a wrong, missing, extra or swapped move, or two directions wrong) and offers the closest fixes that work, with the changed moves highlighted and a Use it button.
@@ -98,7 +100,7 @@ Everything stays on your device. Nothing is sent anywhere unless you make a shor
 
 The 2x2 algorithms come from CubingApp, Speedcube.com.au, SpeedCubeDB, and Speedcube.us. Cube Lab's own solver generated the few that none of those sites list.
 
-The 3x3 algorithms come from SolveTheCube and from standard algorithms that most cubers learn. The ZBLL, COLL and Winter Variation algorithms come from SpeedCubeDB, by way of the MIT-licensed [@moishy/algsets](https://github.com/moishy-r/moishy-cubing) collection.
+The 3x3 algorithms come from SolveTheCube and from standard algorithms that most cubers learn. The ZBLL, COLL and Winter Variation algorithms come from SpeedCubeDB, and the ZZ F2L algorithms from a ZZ solver's sheet, by way of the MIT-licensed [@moishy/algsets](https://github.com/moishy-r/moishy-cubing) collection.
 
 ## License
 

@@ -599,6 +599,81 @@ def main():
             check(got == want and got >= 1, f'csTimer import should bring back Roux solves with their splits (found {got} of {want})')
             check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
 
+        def t_zz():
+            # every ZZ F2L alg puts the pair in, keeps the cross, the edge orientation and each slot the pair wasn't in
+            src = open(os.path.join(ROOT, 'index.html')).read()
+            m = re.search(r'const ZF_DATA = (\[.*?\]);\n', src); check(m, 'ZZ F2L data not found')
+            rows = json.loads(m.group(1)); check(len(rows) == 83, f'expected 83 ZZ F2L cases, found {len(rows)}')
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            JS = """const Cube = new Function(CubeLab.src('moves') + '; ' + CubeLab.src('engine3') + '; return Cube;')(), S0 = Cube.solved(), AUF = ['', 'U', 'U2', "U'"], H = 'URFDLB';
+              const CF = [[8,9,20],[6,18,38],[0,36,47],[2,45,11],[29,26,15],[27,44,24],[33,53,42],[35,17,51]], EF = [[5,10],[7,19],[3,37],[1,46],[32,16],[28,25],[30,43],[34,52],[23,12],[21,41],[50,39],[48,14]];
+              const at = (s, L, id) => L.findIndex(f => f.map(i => s[i]).sort().join('') === id), ok = (s, l) => l.every(i => s[i] === S0[i]);
+              const ud = c => 'UD'.includes(c), eo = s => EF.every(([p, q]) => ud(s[p]) || ('FB'.includes(s[p]) && !ud(s[q])));
+              const norm = s => { const t = Cube.reorient(s).s, m = {}; [...H].forEach((f, i) => m[t[i*9+4]] = f); return t.map(c => m[c]); };
+              const done = (s, open) => ok(s, [28,30,32,34,25,16,43,52]) && [0,1,2,3].every(k => open.includes(k) || ok(s, [...CF[4+k], ...EF[8+k]])) && eo(s);
+              const openOf = s => [at(s, CF, 'DFR') - 4, at(s, EF, 'FR') - 8].filter(k => k > 0);
+              const finishes = (s, a) => AUF.some(p => done(norm(Cube.apply(Cube.apply(s, p), a)), openOf(s)));"""
+            bad = pg.evaluate('rows => {' + JS + """ const out = [], seen = new Set();
+              rows.forEach(([k, ...algs], i) => { const s = Cube.apply(S0, Cube.invert(algs[0])), open = openOf(s);
+                const c = at(s, CF, 'DFR'), e = at(s, EF, 'FR'), want = c < 4 ? (e < 4 ? 0 : e === 8 ? 1 : 4) : c === 4 ? (e < 4 ? 2 : e === 8 ? 3 : 4) : e < 4 || e === 8 ? 5 : 6;
+                if (!eo(s) || done(s, open)) out.push(`${i+1}: bad start`); if (k !== want) out.push(`${i+1}: wrong set`);
+                const key = AUF.map(a => { const t = Cube.apply(s, a); return [at(t, CF, 'DFR'), CF[at(t, CF, 'DFR')].findIndex(x => t[x] === 'D'), at(t, EF, 'FR')].join(); }).sort()[0]; if (seen.has(key)) out.push(`${i+1}: repeated`); seen.add(key);
+                for (const a of algs) if (!finishes(s, a)) out.push(`${i+1}: ${a}`); });
+              return out; }""", rows)
+            check(not bad, f"ZZ F2L cases that don't check out: {bad}")
+            pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '[data-gm="zz"]').click(); time.sleep(0.6)
+            check(pg.evaluate("[...document.querySelectorAll('#app3 #gXSets .srow')].filter(x => x.offsetParent).length") == 1, 'ZZ Extra sets should only offer ZBLL')
+            pg.goto(site.url + '#learn'); time.sleep(0.8)
+            groups = pg.evaluate("[...document.querySelectorAll('#groups [data-g]')].filter(b => b.offsetParent).map(b => b.querySelector('strong').textContent + ' ' + b.querySelector('span').textContent)")
+            check([g.split('/')[1] for g in groups] == ['83 learned', '40 learned', '4 learned'] and groups[2].startswith('EPLL'), f'ZZ Learn should show ZZ F2L, COLL and EPLL: {groups}')
+            # scrambles land on the case, with the edges oriented, whichever slot the pair is stuck in
+            read = "(() => { const e = [...document.querySelectorAll('#tScr')].find(x => x.closest('#app3')); return e.querySelector('.loading') ? '' : e.textContent; })()"
+            for i in [1, 14, 20, 30, 45, 60, 83]:
+                pg.goto(site.url + f'#case-ZZF-{i}'); time.sleep(0.4); visible(pg, '[data-act="drillit"]').click(); time.sleep(0.4); scr = ''
+                for _ in range(60):
+                    if scr := pg.evaluate(read): break
+                    time.sleep(0.25)
+                check(scr, f'ZZ F2L {i} should build a scramble')
+                res = pg.evaluate('([scr, algs]) => {' + JS + " const s = Cube.apply(S0, scr); return eo(s) && !done(s, openOf(s)) && algs.every(a => finishes(s, a)); }", [scr, rows[i-1][1:]])
+                check(res, f'ZZ F2L {i} scramble should leave that case: {scr}')
+            # a U perm learned in ZZ is the same case as in PLL
+            pg.goto(site.url + '#case-PLL-Ua'); time.sleep(0.5); check('1 in 3' in visible(pg, '.cfreq').text_content(), 'EPLL odds should count edges only')
+            visible(pg, '[data-act="status"]').click(); time.sleep(0.6)
+            # One-look: a round starts, and its answer is a COLL case or a skip
+            pg.goto(site.url + '#onelook'); time.sleep(0.6)
+            check('COLL' in pg.evaluate("[...document.querySelectorAll('#o3Summary')].find(x => x.closest('#app3')).textContent"), 'ZZ One-look should be Pair → COLL')
+            visible(pg, '#o3Go').click(); time.sleep(3); check(pg.evaluate("!![...document.querySelectorAll('#o3Arm')].find(x => x.offsetParent)"), 'a ZZ One-look round should start')
+            # splits, label and filter
+            set_entry(pg, site.url, 'split')
+            def press(): pg.keyboard.down('Space'); pg.keyboard.up('Space')
+            def split_solve():
+                pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space')
+                for _ in range(4): time.sleep(0.6); press()
+                time.sleep(1.2)
+            split_solve()
+            names = pg.evaluate("[...document.querySelectorAll('#sLast .splits i')].filter(x => x.offsetParent).map(x => x.textContent)")
+            check(names == ['EOCross', 'F2L', 'COLL', 'EPLL'], f'ZZ splits: {names}')
+            visible(pg, '#sLast [data-sauto]').click(); time.sleep(4)
+            check(pg.evaluate("[...document.querySelectorAll('#vGroup')].some(x => x.offsetParent && x.textContent.includes('Auto solve'))"), 'auto solve should still work in ZZ mode')
+            pg.keyboard.press('Escape'); time.sleep(0.4)
+            pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '[data-gm="cfop"]').click(); time.sleep(0.4); pg.goto(site.url + '#solve'); time.sleep(1)
+            split_solve()
+            check(pg.evaluate("[...document.querySelectorAll('#sList .mtag')].filter(x => x.offsetParent).map(x => x.textContent)") == ['CFOP', 'ZZ'], 'a mixed session should tag each solve')
+            check(pg.evaluate("[...new Set([...document.querySelectorAll('#app3 [data-smf]')].filter(x => x.offsetParent).map(x => x.dataset.smf))]") == ['all', 'cfop', 'zz'], 'the filter should list only the methods in use')
+            pg.goto(site.url + '#learn'); time.sleep(0.6)
+            check(pg.evaluate("k => JSON.parse(localStorage.getItem(k)).status['PLL-Ua']", ST3) == 'learning', 'EPLL progress should be the PLL progress')
+            check(pg.evaluate("![...document.querySelectorAll('#app3 #groups [data-g]')].some(b => b.dataset.g === 'ZZ F2L' || b.textContent.includes('EPLL'))"), 'CFOP should not show the ZZ groups')
+            orig = pg.evaluate(SNAP); code = pg.evaluate('CubeLab.backupCode()'); cst = pg.evaluate('CubeLab.cstFile()')
+            c2 = r.context(); p2 = r.page(c2, site.url); p2.evaluate('async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))', code); time.sleep(0.6)
+            check(snap_when_saved(p2, orig) == orig, 'backup should keep ZZ solves exactly'); check('"ZZ"' in cst, 'csTimer export should name ZZ')
+            p2.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.sessions = []; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
+            p2.reload(); time.sleep(1.2); p2.goto(site.url + '#solve'); open_puzzle(p2, '3'); time.sleep(0.8)
+            p2.evaluate("t => { const e = [...document.querySelectorAll('#ctPaste')].find(x => x.closest('#app3')); e.value = t; }", cst)
+            for b in ['#ctPasteGo', '#ctImport']: p2.evaluate("b => [...document.querySelectorAll(b)].find(x => x.closest('#app3')).click()", b); time.sleep(0.8)
+            got = p2.evaluate("k => JSON.parse(localStorage.getItem(k)).sessions.flatMap(s => s.solves).filter(x => x[6] === 'z' && Array.isArray(x[4]) && x[4].length === 3).length", ST3)
+            check(got == 1, f'csTimer import should bring back the ZZ solve with its splits (found {got})')
+            check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
+
         def t_drill_catalog():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
             pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prac = {'cross-any': [[3.21, 1795000000]]}; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
@@ -1933,6 +2008,7 @@ def main():
                          ('Hide the time while solving: every puzzle', t_hide_time),
                          ('split taps: quick double taps count, two-hand slaps are one tap', t_split_taps),
                          ('Roux: CMLL algs, method switch, labels, splits, filter, backup, csTimer', t_roux),
+                         ('ZZ: ZZ F2L algs, method switch, labels, splits, filter, backup, csTimer', t_zz),
                          ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),
                          ('More: every event scrambles and draws, timer, backup', t_more),
                          ('One-look: Mixed tiers, OLL → PLL time, Skip and End show the answer', t_onelook),
