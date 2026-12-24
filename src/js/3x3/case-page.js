@@ -39,32 +39,14 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
     ${(()=>{ const l = CASES.filter(x=>x.g===c.g), i = l.indexOf(c), a = l[i-1], b = i < 0 ? null : l[i+1]; return `<div class="row" style="justify-content:space-between">${a ? `<a class="linkbtn" href="#case-${a.id}">‹ ${esc(a.full)}</a>` : '<span></span>'}${b ? `<a class="linkbtn" href="#case-${b.id}">${esc(b.full)} ›</a>` : ''}</div>`; })()}`;
   const ci = $('#cus3'); if (ci && ci.value) AlgParts.preview(ci); }
 let ctOpen = false, rtOpen = false;
-function ctimesHTML(c){ const t = D.times[c.id]||[]; if (!t.length) return '';
-  return `<details class="ctimes"${ctOpen?' open':''}><summary>Your times <span class="stats">${t.length}</span></summary>
-    <div class="ctlist">${t.map((v,i)=>[v,i]).reverse().map(([v,i])=>`<span class="ctime">${v.toFixed(2)}<button class="x sm" data-tdel="${i}" aria-label="Delete ${v.toFixed(2)} seconds">×</button></span>`).join('')}</div>
-    <p class="stats">Newest first. DNFs aren't listed. Case avg uses your last 12.</p></details>`; }
-function delCaseTime(c, i){ const t = D.times[c.id]; if (!t || i<0 || i>=t.length) return; const v = t[i]; t.splice(i,1); if (!t.length) delete D.times[c.id];
-  const si = tSess.findIndex(e=>e.c.id===c.id && e.pen!=='DNF' && e.cur===v), se = si>=0 ? tSess.splice(si,1)[0] : null; if (se) keepSess();
-  let ak = null, j = -1; const m = D.algt[c.id], pref = (se && se.ak) || algOf(c);
-  if (m){ const keys = Object.keys(m).sort((a,b)=>(b===pref)-(a===pref)); for (const k of keys){ const x = m[k].lastIndexOf(v); if (x>=0){ ak = k; j = x; break; } }
-    if (ak){ m[ak].splice(j,1); if (!m[ak].length) delete m[ak]; if (!Object.keys(m).length) delete D.algt[c.id]; } }
-  const cs = D.cstat[c.id]; if (cs) cs.n = Math.max(0, cs.n-1);
-  save(); renderCasePage();
-  Toast.show(`Deleted ${v.toFixed(2)}s`, ()=>{ const a = D.times[c.id]||(D.times[c.id]=[]); a.splice(Math.min(i,a.length),0,v);
-    if (ak){ const mm = D.algt[c.id]||(D.algt[c.id]={}), b = mm[ak]||(mm[ak]=[]); b.splice(Math.min(j,b.length),0,v); }
-    if (cs) cs.n++; if (se){ tSess.splice(Math.min(si,tSess.length),0,se); keepSess(); }
-    save(); if (caseId===c.id) renderCasePage(); }); }
 function rtimesHTML(c){ const r = D.recog[c.id]||[]; if (!r.length) return '';
   return `<details class="ctimes rtimes"${rtOpen?' open':''}><summary>Recognition times <span class="stats">${r.length}</span></summary>
     <div class="ctlist">${r.map((v,i)=>[v,i]).reverse().map(([v,i])=>`<span class="ctime">${v.toFixed(2)}<button class="x sm" data-rdel="${i}" aria-label="Delete ${v.toFixed(2)} seconds">×</button></span>`).join('')}</div>
     <p class="stats">Newest first. From timed flashcards and Pick the case. Recognition uses your last 10.</p></details>`; }
-// deleting here also stops the session's recent-cards list from removing the same time again
-const unkeep = (list, id, v) => { const e = list.find(x=>x.id===id && x.kept && +x.t.toFixed(2)===v); if (e) e.kept = false; return e; };
 function delRecog(c, i){ const r = D.recog[c.id]; if (!r || i<0 || i>=r.length) return; const v = r[i]; r.splice(i,1); if (!r.length) delete D.recog[c.id];
   const e = unkeep(cardRecent, c.id, v) || unkeep(rdRecent, c.id, v);
   save(); renderCasePage();
   Toast.show(`Deleted ${v.toFixed(2)}s`, ()=>{ const a = D.recog[c.id]||(D.recog[c.id]=[]); a.splice(Math.min(i,a.length),0,v); if (e) e.kept = true; save(); if (caseId===c.id) renderCasePage(); }); }
-function openCase(id){ if (!$('#v-learn').hidden){ learnScroll = window.scrollY; caseFromLearn = true; } location.hash = '#case-' + id; }
 $('#caseBack').addEventListener('click', ()=>{ if (caseFromLearn){ caseFromLearn = false; history.back(); } else location.hash = '#learn'; });
 $('#caseBody').addEventListener('change', e=>{ if (e.target.id==='cnote3'){ const v=e.target.value.trim().slice(0,400); if(v) D.notes[caseId]=v; else delete D.notes[caseId]; save(); } });
 $('#caseBody').addEventListener('toggle', e=>{ if (e.target.classList && e.target.classList.contains('ctimes')){ if (e.target.classList.contains('rtimes')) rtOpen = e.target.open; else ctOpen = e.target.open; } }, true);

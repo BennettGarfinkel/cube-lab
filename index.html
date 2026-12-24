@@ -3993,6 +3993,20 @@ const diagBtn = (c, opts={}) => `<button class="dbtn${c.set==='PBL'?' pblbtn':''
 const statusSeg = c => `<div class="row" style="justify-content:space-between"><span class="label">Status</span><div class="seg" role="group" aria-label="Status for ${c.full}" data-stid="${c.id}" style="flex-wrap:wrap;justify-content:flex-end">${['new','learning','learned','mastered'].map(s=>`<button aria-pressed="${status(c.id)===s}" data-st="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div></div>`;
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-st]'); if(!b) return; const id=b.closest('[data-stid]').dataset.stid; D.status[id]=b.dataset.st; stChanged(id); save();
   document.querySelectorAll(`[data-stid="${id}"] [data-st]`).forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.st===b.dataset.st))); renderProgress(); });
+// ---- Learn next: starting a case, quick reviews, practice days ----
+function reviewPick(){ const now = Date.now(); let b = null; for (const c of CASES) if (c.g===learnGroup && isOn(status(c.id))){ const t = practicedAt(c); if (t && now - t > REVIEW_MS && (!b || t < b.t)) b = {c, t}; }
+  return b && {c:b.c, why:`Not practiced in ${Math.floor((now - b.t)/6048e5)} weeks`}; }
+const markLearning = id => { D.status[id] = 'learning'; save(); };
+// open a case you just started, with an Undo in case it was the wrong one (after the page change, which clears old messages)
+function startOn(id){ if (!$('#v-case').hidden) location.replace('#case-' + id);   // from one case to the next: Learn stays one step back
+  else { if ($('#v-learn').hidden) caseFromLearn = false; openCase(id); }
+  setTimeout(()=>{ if (caseId===id) Toast.show(`${BYID[id].full} marked learning`, ()=>{ delete D.status[id]; save(); stRefresh(BYID[id]); }); }, 80); }
+// the top suggestion in a case's group, for the Next button after it's learned
+function nextAfter(c){ const g = learnGroup; try { learnGroup = c.g; const p = nextPick(); return p.learn && p.learn.c; } catch(e){ return null; } finally { learnGroup = g; } }
+// days you practiced, for the streak (kept for about a year)
+const dayKeyOf = t => { const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+function touchDay(){ const k=dayKeyOf(Date.now()); D.act[k]=(D.act[k]||0)+1; const ks=Object.keys(D.act); if(ks.length>400) for(const x of ks.sort().slice(0, ks.length-400)) delete D.act[x]; }
+function actDays(){ const set=new Set(Object.keys(D.act||{})); for(const ss of (D.sessions||[])) for(const x of (ss.solves||[])) if(x[2]) set.add(dayKeyOf(x[2]*1000)); return [...set]; }
 // ---- what to work on next ----
 // With 4+ cases in progress and one not solid yet, practice that one (least-timed, then weakest).
 // Otherwise learn a new case: finish sets you've started first; then the usual order (PLL, OLL) or the shortest alg.
@@ -4021,8 +4035,6 @@ function nextPick(){ const cs = CASES.filter(c=>c.g===learnGroup), st = c => sta
 // marking it learned all count as practice, and so does saying you still know it
 const REVIEW_MS = 21*864e5;
 const practicedAt = c => { let t = 0; for (const id of [c.id]) t = Math.max(t, (D.rev||{})[id]||0, ...['status','times','cstat','recog','cards'].map(f=>(D.stamp||{})[f+':'+id]||0)); return t; };
-function reviewPick(){ const now = Date.now(); let b = null; for (const c of CASES) if (c.g===learnGroup && isOn(status(c.id))){ const t = practicedAt(c); if (t && now - t > REVIEW_MS && (!b || t < b.t)) b = {c, t}; }
-  return b && {c:b.c, why:`Not practiced in ${Math.floor((now - b.t)/6048e5)} weeks`}; }
 function renderNext(){ const box=$('#nextUp'); if(!box) return; const p = nextPick();
   const atkBest = () => { let b = null; for (const [k, a] of Object.entries(D.atk||{})){ if (k.split('|')[0]!==learnGroup || !a.length) continue; const n = a[a.length-1][1], t = Math.min(...a.map(x=>x[0])); if (!b || n > b.n || (n===b.n && t < b.t)) b = {n, t}; }
     if (!b) return ''; const f = b.t<60 ? b.t.toFixed(2) : Math.floor(b.t/60)+':'+(b.t%60).toFixed(2).padStart(5,'0'); return `<span class="stats" title="Your best Attack time in the Case timer">Attack best ${f} · ${b.n} algs</span>`; };
@@ -4053,19 +4065,8 @@ $('#nextUp').addEventListener('click', e=>{
   const d = e.target.closest('[data-nxdrill]'); if (d){ drillCase(d.dataset.nxdrill); location.hash = '#timer'; return; }
   const b=e.target.closest('[data-nxstart]'); if(!b) return; const id = b.dataset.nxstart; nxNew=false; nxWas = NextFx.ids($('#nextUp')); markLearning(id);
   NextFx.done(b, 'Learning ✓', ()=>{ if ($('#v-learn').hidden) return; startOn(id); }); });
-const markLearning = id => { D.status[id] = 'learning'; save(); };
-// open a case you just started, with an Undo in case it was the wrong one (after the page change, which clears old messages)
-function startOn(id){ if (!$('#v-case').hidden) location.replace('#case-' + id);   // from one case to the next: Learn stays one step back
-  else { if ($('#v-learn').hidden) caseFromLearn = false; openCase(id); }
-  setTimeout(()=>{ if (caseId===id) Toast.show(`${BYID[id].full} marked learning`, ()=>{ delete D.status[id]; save(); stRefresh(BYID[id]); }); }, 80); }
-// the top suggestion in a case's group, for the Next button after it's learned
-function nextAfter(c){ const g = learnGroup; try { learnGroup = c.g; const p = nextPick(); return p.learn && p.learn.c; } catch(e){ return null; } finally { learnGroup = g; } }
 let nxWas = null;   // what Learn next showed before Start learning opened a case: on the way back, whatever's new comes in
 const LEARN_SETS=['Sune','Anti-Sune','Pi','H','U','T','L','O','OLL','PBL'], learnRank=c=>LEARN_SETS.indexOf(c.set)*1000+CASES.indexOf(c);
-// days you practiced, for the streak (kept for about a year)
-const dayKeyOf = t => { const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
-function touchDay(){ const k=dayKeyOf(Date.now()); D.act[k]=(D.act[k]||0)+1; const ks=Object.keys(D.act); if(ks.length>400) for(const x of ks.sort().slice(0, ks.length-400)) delete D.act[x]; }
-function actDays(){ const set=new Set(Object.keys(D.act||{})); for(const ss of (D.sessions||[])) for(const x of (ss.solves||[])) if(x[2]) set.add(dayKeyOf(x[2]*1000)); return [...set]; }
 // progress
 let learnGroup=GROUPS.includes(D.prefs.learnGroup)?D.prefs.learnGroup:'CLL', learnFilter=D.prefs.learnFilter||'All';
 function renderProgress(){ renderStart();
@@ -4263,6 +4264,25 @@ const knowLine = (c, full) => { if (D.prefs.hints===false || status(c.id)==='mas
 const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
   if (!el){ el = document.createElement('div'); el.className = 'apfixwrap'; row.after(el); } el.innerHTML = AlgFix.html(fx); };
 const knownAlgs = () => ALL_CASES2.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>({name:c.full, nick:c.nick && c.nick!==c.full ? c.nick : '', alg:a}))).filter(k=>AlgParts.toks(k.alg).length>=5);
+// ---- a case page's time and recognition history ----
+function ctimesHTML(c){ const t = D.times[c.id]||[]; if (!t.length) return '';
+  return `<details class="ctimes"${ctOpen?' open':''}><summary>Your times <span class="stats">${t.length}</span></summary>
+    <div class="ctlist">${t.map((v,i)=>[v,i]).reverse().map(([v,i])=>`<span class="ctime">${v.toFixed(2)}<button class="x sm" data-tdel="${i}" aria-label="Delete ${v.toFixed(2)} seconds">×</button></span>`).join('')}</div>
+    <p class="stats">Newest first. DNFs aren't listed. Case avg uses your last 12.</p></details>`; }
+function delCaseTime(c, i){ const t = D.times[c.id]; if (!t || i<0 || i>=t.length) return; const v = t[i]; t.splice(i,1); if (!t.length) delete D.times[c.id];
+  const si = tSess.findIndex(e=>e.c.id===c.id && e.pen!=='DNF' && e.cur===v), se = si>=0 ? tSess.splice(si,1)[0] : null; if (se) keepSess();
+  let ak = null, j = -1; const m = D.algt[c.id], pref = (se && se.ak) || algOf(c);
+  if (m){ const keys = Object.keys(m).sort((a,b)=>(b===pref)-(a===pref)); for (const k of keys){ const x = m[k].lastIndexOf(v); if (x>=0){ ak = k; j = x; break; } }
+    if (ak){ m[ak].splice(j,1); if (!m[ak].length) delete m[ak]; if (!Object.keys(m).length) delete D.algt[c.id]; } }
+  const cs = D.cstat[c.id]; if (cs) cs.n = Math.max(0, cs.n-1);
+  save(); renderCasePage();
+  Toast.show(`Deleted ${v.toFixed(2)}s`, ()=>{ const a = D.times[c.id]||(D.times[c.id]=[]); a.splice(Math.min(i,a.length),0,v);
+    if (ak){ const mm = D.algt[c.id]||(D.algt[c.id]={}), b = mm[ak]||(mm[ak]=[]); b.splice(Math.min(j,b.length),0,v); }
+    if (cs) cs.n++; if (se){ tSess.splice(Math.min(si,tSess.length),0,se); keepSess(); }
+    save(); if (caseId===c.id) renderCasePage(); }); }
+// deleting here also stops the session's recent-cards list from removing the same time again
+const unkeep = (list, id, v) => { const e = list.find(x=>x.id===id && x.kept && +x.t.toFixed(2)===v); if (e) e.kept = false; return e; };
+function openCase(id){ if (!$('#v-learn').hidden){ learnScroll = window.scrollY; caseFromLearn = true; } location.hash = '#case-' + id; }
 // ---- case page: everything about one case, on its own page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
@@ -4302,32 +4322,14 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
     ${(()=>{ const l = CASES.filter(x=>x.g===c.g), i = l.indexOf(c), a = l[i-1], b = i < 0 ? null : l[i+1]; return `<div class="row" style="justify-content:space-between">${a ? `<a class="linkbtn" href="#case-${a.id}">‹ ${esc(a.full)}</a>` : '<span></span>'}${b ? `<a class="linkbtn" href="#case-${b.id}">${esc(b.full)} ›</a>` : ''}</div>`; })()}`;
   const ci = $('#cus'); if (ci && ci.value) AlgParts.preview(ci); }
 let ctOpen = false, rtOpen = false;
-function ctimesHTML(c){ const t = D.times[c.id]||[]; if (!t.length) return '';
-  return `<details class="ctimes"${ctOpen?' open':''}><summary>Your times <span class="stats">${t.length}</span></summary>
-    <div class="ctlist">${t.map((v,i)=>[v,i]).reverse().map(([v,i])=>`<span class="ctime">${v.toFixed(2)}<button class="x sm" data-tdel="${i}" aria-label="Delete ${v.toFixed(2)} seconds">×</button></span>`).join('')}</div>
-    <p class="stats">Newest first. DNFs aren't listed. Case avg uses your last 12.</p></details>`; }
-function delCaseTime(c, i){ const t = D.times[c.id]; if (!t || i<0 || i>=t.length) return; const v = t[i]; t.splice(i,1); if (!t.length) delete D.times[c.id];
-  const si = tSess.findIndex(e=>e.c.id===c.id && e.pen!=='DNF' && e.cur===v), se = si>=0 ? tSess.splice(si,1)[0] : null; if (se) keepSess();
-  let ak = null, j = -1; const m = D.algt[c.id], pref = (se && se.ak) || algOf(c);
-  if (m){ const keys = Object.keys(m).sort((a,b)=>(b===pref)-(a===pref)); for (const k of keys){ const x = m[k].lastIndexOf(v); if (x>=0){ ak = k; j = x; break; } }
-    if (ak){ m[ak].splice(j,1); if (!m[ak].length) delete m[ak]; if (!Object.keys(m).length) delete D.algt[c.id]; } }
-  const cs = D.cstat[c.id]; if (cs) cs.n = Math.max(0, cs.n-1);
-  save(); renderCasePage();
-  Toast.show(`Deleted ${v.toFixed(2)}s`, ()=>{ const a = D.times[c.id]||(D.times[c.id]=[]); a.splice(Math.min(i,a.length),0,v);
-    if (ak){ const mm = D.algt[c.id]||(D.algt[c.id]={}), b = mm[ak]||(mm[ak]=[]); b.splice(Math.min(j,b.length),0,v); }
-    if (cs) cs.n++; if (se){ tSess.splice(Math.min(si,tSess.length),0,se); keepSess(); }
-    save(); if (caseId===c.id) renderCasePage(); }); }
 function rtimesHTML(c){ const r = D.recog[c.id]||[]; if (!r.length) return '';
   return `<details class="ctimes rtimes"${rtOpen?' open':''}><summary>Recognition times <span class="stats">${r.length}</span></summary>
     <div class="ctlist">${r.map((v,i)=>[v,i]).reverse().map(([v,i])=>`<span class="ctime">${v.toFixed(2)}<button class="x sm" data-rdel="${i}" aria-label="Delete ${v.toFixed(2)} seconds">×</button></span>`).join('')}</div>
     <p class="stats">Newest first. From timed flashcards. Recognition uses your last 10.</p></details>`; }
-// deleting here also stops the session's recent-cards list from removing the same time again
-const unkeep = (list, id, v) => { const e = list.find(x=>x.id===id && x.kept && +x.t.toFixed(2)===v); if (e) e.kept = false; return e; };
 function delRecog(c, i){ const r = D.recog[c.id]; if (!r || i<0 || i>=r.length) return; const v = r[i]; r.splice(i,1); if (!r.length) delete D.recog[c.id];
   const e = unkeep(cardRecent, c.id, v);
   save(); renderCasePage();
   Toast.show(`Deleted ${v.toFixed(2)}s`, ()=>{ const a = D.recog[c.id]||(D.recog[c.id]=[]); a.splice(Math.min(i,a.length),0,v); if (e) e.kept = true; save(); if (caseId===c.id) renderCasePage(); }); }
-function openCase(id){ if (!$('#v-learn').hidden){ learnScroll = window.scrollY; caseFromLearn = true; } location.hash = '#case-' + id; }
 $('#caseBack').addEventListener('click', ()=>{ if (caseFromLearn){ caseFromLearn = false; history.back(); } else location.hash = '#learn'; });
 $('#caseBody').addEventListener('change', e=>{ if (e.target.id==='cnote'){ const v=e.target.value.trim().slice(0,400); if(v) D.notes[caseId]=v; else delete D.notes[caseId]; save(); } });   // a note saves when you leave the box too
 $('#caseBody').addEventListener('toggle', e=>{ if (e.target.classList && e.target.classList.contains('ctimes')){ if (e.target.classList.contains('rtimes')) rtOpen = e.target.open; else ctOpen = e.target.open; } }, true);
@@ -4407,6 +4409,25 @@ $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.cla
   CubeLab.restoreBackup(parts); bkReset(); $('#bkIn,#bkIn3').value=''; encD(); m.className='msg ok'; m.textContent=`Restored your ${what} progress.`; });
 // any diagram button opens the viewer
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-v3]'); if(!b) return; const id=b.dataset.v3; if (BYID[id]) Viewer.open(BYID[id], null); });
+// ---- flashcards: which card comes next, answers, taking one back ----
+const cardSessText = () => sess.h+sess.m ? `This session: ${sess.h} right, ${sess.m} missed` : '';
+// take back one answer: the tally, the saved time, and (if nothing newer touched this case) its review schedule
+function revertCard(e, restore){ const s=D.cards[e.id]; if(s){ s[e.g]=Math.max(0,(s[e.g]||0)-1); if(restore){ s.s=e.prev.s; s.t=e.prev.t; s.l=e.prev.l; for (const k of ['s','t','l']) if (s[k]===undefined) delete s[k]; } if(!s.h && !s.m && !s.t) delete D.cards[e.id]; }
+  if(e.kept){ const r=D.recog[e.id]; if(r){ const j=r.lastIndexOf(e.t); if(j>=0) r.splice(j,1); if(!r.length) delete D.recog[e.id]; } }
+  sess[e.g]=Math.max(0,sess[e.g]-1); }
+function renderCardStats(){ const t = cardSessText(); $('#cardStats').innerHTML = t + (cardUndo && cardMode==='self' ? `${t?' · ':''}<button class="linkbtn" data-cundo>Undo</button>` : ''); }
+function cardTick(){ const el=$('#cardClock'); if(!el || cardShown) return; el.textContent=((performance.now()-cardT0)/1000).toFixed(2); cardRaf=requestAnimationFrame(cardTick); }
+function armCard(){ if(!cardCur || cardShown || cardArmed) return; cardArmed=true; renderCard(); }
+function revealCard(){ if(!cardCur || cardShown) return; if(cardMode==='timed' && !cardArmed) return armCard(); cancelAnimationFrame(cardRaf); cardRec = cardMode==='timed' ? +((performance.now()-cardT0)/1000).toFixed(2) : null; cardShown=true; CubeLab.flip($('#cardStage'), renderCard); }
+function pickWeighted(list, avoid){
+  const now=Date.now()/1000;
+  const w = list.map(c=>{ const s=D.cards[c.id]||{h:0,m:0}; let x=1+1.5*Math.min(s.m,4)/(1+2*(s.s||0))-Math.min(s.h,6)*0.12; if(status(c.id)==='learning') x*=1.6;   // misses count less as your right-in-a-row streak grows
+    // spaced repetition: each right answer in a row doubles the wait before a card is due again (1, 2, 4… days); misses reset it
+    if(s.t){ const due=(now-s.t)/86400/SR_DAYS[Math.min(s.s||0, SR_DAYS.length-1)]; x *= due<1 ? .2+.8*due : Math.min(3, 1+.5*Math.log2(due)); }
+    if(cardMode==='timed'){ const ra=recAvg(c.id); x *= ra===null ? 1.5 : Math.min(2.5, Math.max(.6, ra/1.5)); } return Math.max(.25,x)*(c===avoid&&list.length>1?0:1); });
+  let r=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<list.length;i++){ r-=w[i]; if(r<=0) return list[i]; } return list[list.length-1];
+}
+function cardIn(){ const cs = $('#cardStage'); cs.classList.remove('cardin'); void cs.offsetWidth; cs.classList.add('cardin'); }   // a quick fade, so a new card is noticeable
 // pick which cases come up: a set (or all), any mix of its subsets, and a status filter; tucked in a drawer so the page stays clean
 
 const cardSetsOf = g => SETS.filter(s=>CASES.some(c=>c.g===g && c.set===s)), cardSetLabel = s => SET_NAME[s]||s, cardAllLabel = () => 'All';
@@ -4438,18 +4459,12 @@ $('#cardSt').addEventListener('click', e=>{ const b=e.target.closest('[data-cst]
 let cardCur=null, cardShown=false, cardView=null, cardT0=0, cardRec=null, cardRaf=0, cardArmed=false; const sess={h:0,m:0};
 // recent timed cards this session; ✕ deletes the time and takes back the Got it / Missed it
 const cardRecent = [];
-const cardSessText = () => sess.h+sess.m ? `This session: ${sess.h} right, ${sess.m} missed` : '';
 function renderCardRecent(){ const box=$('#cardRecent'); box.hidden = cardMode!=='timed' || !cardRecent.length; if (box.hidden) return;
   box.innerHTML = `<span class="label">Recent cards</span>` + cardRecent.map((e,i)=>{ const c=BYID[e.id]; return `<div class="crow"><span>${esc(c?c.name:e.id)}</span><span class="ct">${e.t.toFixed(2)}s</span><span class="cres" style="color:var(--${e.g==='h'?'good':'bad'})">${e.g==='h'?'Got it':'Missed'}</span><button class="cdel" data-cdel="${i}" aria-label="Delete this card">✕</button></div>`; }).join(''); }
-// take back one answer: the tally, the saved time, and (if nothing newer touched this case) its review schedule
-function revertCard(e, restore){ const s=D.cards[e.id]; if(s){ s[e.g]=Math.max(0,(s[e.g]||0)-1); if(restore){ s.s=e.prev.s; s.t=e.prev.t; s.l=e.prev.l; for (const k of ['s','t','l']) if (s[k]===undefined) delete s[k]; } if(!s.h && !s.m && !s.t) delete D.cards[e.id]; }
-  if(e.kept){ const r=D.recog[e.id]; if(r){ const j=r.lastIndexOf(e.t); if(j>=0) r.splice(j,1); if(!r.length) delete D.recog[e.id]; } }
-  sess[e.g]=Math.max(0,sess[e.g]-1); }
 $('#cardRecent').addEventListener('click', ev=>{ const b=ev.target.closest('[data-cdel]'); if(!b) return; const i=+b.dataset.cdel, e=cardRecent[i]; if(!e) return;
   revertCard(e, !e.stale && !cardRecent.slice(0,i).some(x=>x.id===e.id)); cardRecent.splice(i,1); save(); renderCardStats(); renderCardRecent(); });
 // Self-check: Undo next to the session count takes back the last tap and shows that card again
 let cardUndo = null;
-function renderCardStats(){ const t = cardSessText(); $('#cardStats').innerHTML = t + (cardUndo && cardMode==='self' ? `${t?' · ':''}<button class="linkbtn" data-cundo>Undo</button>` : ''); }
 $('#cardStats').addEventListener('click', ev=>{ if(!ev.target.closest('[data-cundo]') || !cardUndo) return; const e=cardUndo; cardUndo=null;
   revertCard(e, true); save(); cancelAnimationFrame(cardRaf); cardCur=BYID[e.id]; cardShown=true; cardArmed=false; cardRec=null; cardView=e.state; renderCard(); renderCardStats(); });
 let cardMode = D.prefs.cardMode==='timed' ? 'timed' : 'self', cardShow = D.prefs.cardShow==='3d' ? '3d' : 'diag', card3dFresh = true;
@@ -4459,24 +4474,12 @@ function renderCardMode(){ $('#cardMode').innerHTML = [['self','Self-check'],['t
 $('#cardMode').addEventListener('click', e=>{ const b=e.target.closest('[data-cm]'); if(!b) return; cardMode=b.dataset.cm; D.prefs.cardMode=cardMode; cardUndo=null; save(); renderCardMode(); renderCardStats(); nextCard(); });
 $('#cardShow').addEventListener('click', e=>{ const b=e.target.closest('[data-csh]'); if(!b) return; cardShow=b.dataset.csh; D.prefs.cardShow=cardShow; save(); renderCardMode(); if (typeof cardSummary==='function') cardSummary(); if (cardCur) renderCard(); });
 renderCardMode(); renderCardOpts();
-function cardTick(){ const el=$('#cardClock'); if(!el || cardShown) return; el.textContent=((performance.now()-cardT0)/1000).toFixed(2); cardRaf=requestAnimationFrame(cardTick); }
-function armCard(){ if(!cardCur || cardShown || cardArmed) return; cardArmed=true; renderCard(); }
-function revealCard(){ if(!cardCur || cardShown) return; if(cardMode==='timed' && !cardArmed) return armCard(); cancelAnimationFrame(cardRaf); cardRec = cardMode==='timed' ? +((performance.now()-cardT0)/1000).toFixed(2) : null; cardShown=true; CubeLab.flip($('#cardStage'), renderCard); }
 const SR_DAYS = [.01, 1, 2, 4, 8, 16, 32];
-function pickWeighted(list, avoid){
-  const now=Date.now()/1000;
-  const w = list.map(c=>{ const s=D.cards[c.id]||{h:0,m:0}; let x=1+1.5*Math.min(s.m,4)/(1+2*(s.s||0))-Math.min(s.h,6)*0.12; if(status(c.id)==='learning') x*=1.6;   // misses count less as your right-in-a-row streak grows
-    // spaced repetition: each right answer in a row doubles the wait before a card is due again (1, 2, 4… days); misses reset it
-    if(s.t){ const due=(now-s.t)/86400/SR_DAYS[Math.min(s.s||0, SR_DAYS.length-1)]; x *= due<1 ? .2+.8*due : Math.min(3, 1+.5*Math.log2(due)); }
-    if(cardMode==='timed'){ const ra=recAvg(c.id); x *= ra===null ? 1.5 : Math.min(2.5, Math.max(.6, ra/1.5)); } return Math.max(.25,x)*(c===avoid&&list.length>1?0:1); });
-  let r=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<list.length;i++){ r-=w[i]; if(r<=0) return list[i]; } return list[list.length-1];
-}
 function nextCard(){
   const list=poolCases();
   if(!list.length){ cardCur=null; $('#cardStage').innerHTML='<p class="lede" style="text-align:center">No cases match. Mark some as Learning in the Learn tab, or change Options.</p>'; return; }
   cancelAnimationFrame(cardRaf); cardRec=null; cardCur=pickWeighted(list,cardCur); cardShown=false; cardArmed=false; cardView=Cube.apply(cardCur.state, ['U','U2',"U'",'U U U U'][rnd(4)]); card3dFresh=true; renderCard(); cardIn();
 }
-function cardIn(){ const cs = $('#cardStage'); cs.classList.remove('cardin'); void cs.offsetWidth; cs.classList.add('cardin'); }   // a quick fade, so a new card is noticeable
 function renderCard(){
   const c=cardCur, s=cardShown?c.state:cardView;
   const ra = recAvg(c.id);
@@ -4545,18 +4548,51 @@ function wcaScramble(st){ let best='';
     const r=R.join(' '), seq=simp((r+' '+Cube.solve(Cube.apply(st,r))).trim()), n=seq ? seq.split(' ').length : 0;
     if(n===11) return Cube.invert(seq); if(n<11 && n>(best ? best.split(' ').length : 0)) best=seq; }
   return Cube.invert(best || Cube.solve(st)); }
+// ---- the case timer's modes, daily set and averages ----
+function renderTStatus(){ $('#tStatus').innerHTML = stChipsHTML(tStatus,'ts'); }
+function keepSess(){ D.recent = tSess.slice(0,40).map(x=>({id:x.c.id, base:x.base, pen:x.pen, cur:x.cur, k:x.k||'', ak:x.ak||'', mv:x.mv||0})); }
+// TPS bar color: red at 2 or slower, yellow at 6, green from 11 up, blended in between (follows light/dark theme)
+const tpsColor = t => { const mix = (a, b, f) => `color-mix(in oklab, var(${b}) ${Math.round(f*100)}%, var(${a}))`;
+  return t <= 2 ? 'var(--bad)' : t < 6 ? mix('--bad', '--accent', (t-2)/4) : t < 11 ? mix('--accent', '--good', (t-6)/5) : 'var(--good)'; };
+const kTimes = id => D.times[id];
+function renderTKind(){ $('#tKind').innerHTML = [['scr','Scramble'],['alg','Alg only'],['atk','Attack']].map(([v,l])=>`<button aria-pressed="${tKind===v}" data-tk="${v}">${l}</button>`).join(''); }
+// daily queue: 12 cases a day, half your slowest, half the ones you haven't touched in longest
+const todayKey = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const shuffled = l => { const a = l.slice(); for (let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function buildDaily(){ const now=Date.now()/1000, started=c=>status(c.id)!=='new' || (D.times[c.id]||[]).length;
+  let cand=CASES.filter(started);
+  // top up to 12, taking turns between the groups picked
+  const topUp = ok => { const by = GROUPS.filter(g=>tG.has(g)).map(g=>shuffled(CASES.filter(c=>c.g===g && ok(c) && !cand.includes(c)))); while (cand.length<12 && by.some(x=>x.length)) for (const x of by) if (x.length && cand.length<12) cand = cand.concat(x.pop()); };
+  topUp(c=>tSel.has(c.set)); topUp(()=>true);
+  const av=cand.map(c=>avg(c.id)).filter(x=>x!==null), pa=av.length?av.reduce((a,b)=>a+b,0)/av.length:null;
+  const slow=c=>{ const a=avg(c.id); return a===null||!pa ? 1.2 : a/pa; }, stale=c=>{ const t=(D.cstat[c.id]||{}).t; return t ? (now-t)/86400 : 60; };
+  const bySlow=cand.slice().sort((a,b)=>slow(b)-slow(a)).slice(0,6);
+  const rest=cand.filter(c=>!bySlow.includes(c)).sort((a,b)=>stale(b)-stale(a)||Math.random()-.5).slice(0,12-bySlow.length);
+  const ids=bySlow.concat(rest).map(c=>c.id); for(let i=ids.length-1;i>0;i--){ const j=rnd(i+1); [ids[i],ids[j]]=[ids[j],ids[i]]; }
+  D.daily={date:todayKey(), ids, done:[]}; save(); }
+function ensureDaily(){ if(!D.daily || D.daily.date!==todayKey() || !Array.isArray(D.daily.ids) || !D.daily.ids.length) buildDaily(); D.daily.done=D.daily.done||[]; return D.daily; }
+function renderTMode(){ setTimeout(tSummary); $('#tMode').innerHTML = [['weak','Weak first'],['deck','Shuffled deck'],['random','Random'],['daily','Daily']].map(([v,l])=>`<button aria-pressed="${tMode===v}" data-tm="${v}">${l}</button>`).join('');
+  const fr=$('#tFocusRow'); fr.hidden=!tFocus || tPrac!=='algs'; if(tFocus) $('#tFocusChip').textContent='Drilling '+BYID[tFocus].full; }
+function tModeNote(){ const n=$('#tModeNote'); if(tFocus){ n.textContent=''; return; }
+  if(tMode==='daily'){ const d=ensureDaily(); n.textContent=`${d.done.length} of ${d.ids.length} done today · uses every set you've started`; return; }
+  n.textContent = tMode==='weak' ? 'Your weakest cases come up more: slow recognition, slow case times, DNFs, misses' : tMode==='deck' ? (tG.size>1 ? 'Every case once before any repeat, in each set' : `${tDeck.length} left before the deck reshuffles`) : 'Every case equally likely'; if (tG.size>1) n.textContent += '. Sets take equal turns'; }
+// how much a case needs work: slower than your usual, few solves, or DNFs
+function caseWeight(c){ const t=kTimes(c.id), nd=need(c, tKind==='alg'?'a':'');
+  if((!t || !t.length) && nd.score===null){ const ln = lenOf(c); return 3 * (ln ? Math.min(1.4, Math.max(.85, ln.v)) : 1); }
+  let w = Math.min(5, Math.max(.3, Math.pow(nd.score===null ? 1 : nd.score, 2)));
+  if(!t || t.length < 3) w += 1;
+  if(status(c.id)==='learning') w *= 1.3; else if(status(c.id)==='mastered') w *= 0.7;
+  return w; }
 // timer
 const tG = new Set((D.prefs.tG||[]).filter(g=>GROUPS.includes(g))), tSel = new Set((D.prefs.tSel||[]).filter(s=>SETS.includes(s)));
 if(!tG.size) tG.add('CLL'); if(!tSel.size) ['Sune','Anti-Sune'].forEach(s=>tSel.add(s));
 // which cases by status: all, learning, learned, or both (older saves had a Learning-only checkbox)
 const tStatusOf = () => D.prefs.tStatus ? stParse(D.prefs.tStatus) : (D.prefs.tOnly ? 'learning' : 'all');
 let tStatus = tStatusOf();
-function renderTStatus(){ $('#tStatus').innerHTML = stChipsHTML(tStatus,'ts'); }
 renderTStatus();
 let tCase=null, tState='idle', tStart=0, tRaf=0, tHoldT=0; const tSess=[];
 const tReady = true;   // a 2x2 scramble is made on the spot; the 3x3 waits for its worker
 function loadSess(){ tSess.length=0; (D.recent||[]).forEach(r=>{ const c=BYID[r.id]; if(c) tSess.push({c, base:r.base, pen:r.pen||'', cur:r.cur, k:r.k||'', ak:r.ak||'', mv:r.mv||0}); }); }
-function keepSess(){ D.recent = tSess.slice(0,40).map(x=>({id:x.c.id, base:x.base, pen:x.pen, cur:x.cur, k:x.k||'', ak:x.ak||'', mv:x.mv||0})); }
 loadSess();
 const saveTPrefs = () => { D.prefs.tG=[...tG]; D.prefs.tSel=[...tSel]; D.prefs.tStatus=tStatus; delete D.prefs.tOnly; save(); tSummary(); };
 function tSummary(){ const kinds=new Set([...tG].map(g=>g==='Ortega'?'ort':g==='TCLL+'||g==='TCLL-'?'tc':'ll')), st=[...tSel].filter(x=>kinds.has(setKind(x))).map(x=>SET_NAME[x]||x), ml={weak:'Weak first',deck:'Shuffled deck',random:'Random',daily:'Daily'}[tMode]||'';
@@ -4578,47 +4614,14 @@ let tMode = ['weak','deck','random','daily'].includes(D.prefs.tMode) ? D.prefs.t
 let tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr', tPair = null;
 let tPrac = D.prefs.tPrac==='first' ? 'first' : 'algs', fsGoal = D.prefs.fsGoal==='face' ? 'face' : 'layer', fsLast = null;
 const PRO_TPS = 13;
-// TPS bar color: red at 2 or slower, yellow at 6, green from 11 up, blended in between (follows light/dark theme)
-const tpsColor = t => { const mix = (a, b, f) => `color-mix(in oklab, var(${b}) ${Math.round(f*100)}%, var(${a}))`;
-  return t <= 2 ? 'var(--bad)' : t < 6 ? mix('--bad', '--accent', (t-2)/4) : t < 11 ? mix('--accent', '--good', (t-6)/5) : 'var(--good)'; };
-// average with one alg (its last 12 times). A case with no per-alg times yet uses the case average.
-const kTimes = id => D.times[id];
 // the setup and the alg it pairs with, so the alg solves exactly what the setup builds
 function algPair(c, alg){ alg = alg || algOf(c); const l=algList(c), i=l.findIndex(x=>x.alg===alg); if(i>=0 && l[i].setup) return {setup:l[i].setup, alg:l[i].alg, ak:alg}; const a=fitAlg(c.state, alg); return {setup:setupFor(c.state,a), alg:a, ak:alg}; }
-function renderTKind(){ $('#tKind').innerHTML = [['scr','Scramble'],['alg','Alg only'],['atk','Attack']].map(([v,l])=>`<button aria-pressed="${tKind===v}" data-tk="${v}">${l}</button>`).join(''); }
 $('#tKind').addEventListener('click', e=>{ const b=e.target.closest('[data-tk]'); if(!b || (tState!=='idle' && tState!=='stopped')) return; tKind=b.dataset.tk; D.prefs.tKind=tKind; save(); renderTKind(); renderTRes(); newScramble(); });
-// daily queue: 12 cases a day, half your slowest, half the ones you haven't touched in longest
-const todayKey = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
-const shuffled = l => { const a = l.slice(); for (let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-function buildDaily(){ const now=Date.now()/1000, started=c=>status(c.id)!=='new' || (D.times[c.id]||[]).length;
-  let cand=CASES.filter(started);
-  // top up to 12, taking turns between the groups picked
-  const topUp = ok => { const by = GROUPS.filter(g=>tG.has(g)).map(g=>shuffled(CASES.filter(c=>c.g===g && ok(c) && !cand.includes(c)))); while (cand.length<12 && by.some(x=>x.length)) for (const x of by) if (x.length && cand.length<12) cand = cand.concat(x.pop()); };
-  topUp(c=>tSel.has(c.set)); topUp(()=>true);
-  const av=cand.map(c=>avg(c.id)).filter(x=>x!==null), pa=av.length?av.reduce((a,b)=>a+b,0)/av.length:null;
-  const slow=c=>{ const a=avg(c.id); return a===null||!pa ? 1.2 : a/pa; }, stale=c=>{ const t=(D.cstat[c.id]||{}).t; return t ? (now-t)/86400 : 60; };
-  const bySlow=cand.slice().sort((a,b)=>slow(b)-slow(a)).slice(0,6);
-  const rest=cand.filter(c=>!bySlow.includes(c)).sort((a,b)=>stale(b)-stale(a)||Math.random()-.5).slice(0,12-bySlow.length);
-  const ids=bySlow.concat(rest).map(c=>c.id); for(let i=ids.length-1;i>0;i--){ const j=rnd(i+1); [ids[i],ids[j]]=[ids[j],ids[i]]; }
-  D.daily={date:todayKey(), ids, done:[]}; save(); }
-function ensureDaily(){ if(!D.daily || D.daily.date!==todayKey() || !Array.isArray(D.daily.ids) || !D.daily.ids.length) buildDaily(); D.daily.done=D.daily.done||[]; return D.daily; }
-function renderTMode(){ setTimeout(tSummary); $('#tMode').innerHTML = [['weak','Weak first'],['deck','Shuffled deck'],['random','Random'],['daily','Daily']].map(([v,l])=>`<button aria-pressed="${tMode===v}" data-tm="${v}">${l}</button>`).join('');
-  const fr=$('#tFocusRow'); fr.hidden=!tFocus || tPrac!=='algs'; if(tFocus) $('#tFocusChip').textContent='Drilling '+BYID[tFocus].full; }
-function tModeNote(){ const n=$('#tModeNote'); if(tFocus){ n.textContent=''; return; }
-  if(tMode==='daily'){ const d=ensureDaily(); n.textContent=`${d.done.length} of ${d.ids.length} done today · uses every set you've started`; return; }
-  n.textContent = tMode==='weak' ? 'Your weakest cases come up more: slow recognition, slow case times, DNFs, misses' : tMode==='deck' ? (tG.size>1 ? 'Every case once before any repeat, in each set' : `${tDeck.length} left before the deck reshuffles`) : 'Every case equally likely'; if (tG.size>1) n.textContent += '. Sets take equal turns'; }
 $('#tMode').addEventListener('click', e=>{ const b=e.target.closest('[data-tm]'); if(!b) return; tMode=b.dataset.tm; D.prefs.tMode=tMode; tDeck=[]; save(); renderTMode(); if(tState==='idle') newScramble(); });
 $('#tFocusOff').addEventListener('click', ()=>{ tFocus=null; renderTMode(); if(tState==='idle') newScramble(); });
 function tPool(){ if(tFocus && BYID[tFocus]) return [BYID[tFocus]];
   if(tMode==='daily'){ const d=ensureDaily(); return d.ids.filter(id=>!d.done.includes(id) && BYID[id]).map(id=>BYID[id]); }
   let l=CASES.filter(c=>tG.has(c.g)&&tSel.has(c.set)); l=l.filter(c=>stPass(c.id,tStatus)); return l; }
-// how much a case needs work: slower than your usual, few solves, or DNFs
-function caseWeight(c){ const t=kTimes(c.id), nd=need(c, tKind==='alg'?'a':'');
-  if((!t || !t.length) && nd.score===null){ const ln = lenOf(c); return 3 * (ln ? Math.min(1.4, Math.max(.85, ln.v)) : 1); }
-  let w = Math.min(5, Math.max(.3, Math.pow(nd.score===null ? 1 : nd.score, 2)));
-  if(!t || t.length < 3) w += 1;
-  if(status(c.id)==='learning') w *= 1.3; else if(status(c.id)==='mastered') w *= 0.7;
-  return w; }
 function pickCase(l){ const prev=tCase; if(l.length===1) return l[0];
   if(tMode==='daily' && !tFocus) return l.find(c=>c!==prev) || l[0];
   // more than one group: each gets an equal share, whatever its size, and the mode below picks within it
@@ -4765,24 +4768,12 @@ $('#tPrevWrap').addEventListener('toggle', ()=>tPrevRender(true));
 $('#tPrevView').addEventListener('click', e=>{ const b = e.target.closest('[data-pv]'); if (!b) return; D.prefs.sPrevView = b.dataset.pv; save(); tPrevRender(true); });
 $('#fsGoal').addEventListener('click', e=>{ const b = e.target.closest('[data-fg]'); if (!b || b.dataset.fg===fsGoal || (tState!=='idle' && tState!=='stopped')) return; fsGoal = b.dataset.fg; D.prefs.fsGoal = fsGoal; save(); renderPrac(); renderFsRes(); newScramble(); });
 renderPrac();
+// ---- times in the case timer: adding, penalties, deleting ----
 const fmtT = ms => (ms/1000).toFixed(2);
-const tBox = $('#tBox');
-const HINTS = {idle:'Hold, then let go to start', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go'};
 // Attack: the alg list fills the screen while the clock runs. It scrolls, and touching it doesn't stop the timer.
 const atkOn = () => tKind==='atk' && tPrac==='algs';
-function setTState(s){ tState=s; CubeLab.focusMode(s==='running', tBox); { const on = s==='running' && atkOn(), was = document.body.classList.contains('atkrun'); document.body.classList.toggle('atkrun', on); if (on && !was){ const l = $('#tHold .atklist'); if (l) l.scrollTop = 0; } } ['holding','ready','running'].forEach(k=>tBox.classList.toggle(k, s===k)); $('#tHint').textContent = s==='idle' && !tCase ? 'Nothing to time yet. Check Options.' : s==='running' && atkOn() ? 'Tap here or press any key to stop' : HINTS[s]; }
 function tick(){ $('#tTime').textContent=fmtT(performance.now()-tStart); tRaf=requestAnimationFrame(tick); }
-function holdStart(){ if(tState!=='idle'||!tCase||tTyping()) return; setTState('holding'); $('#tTime').textContent='0.00'; clearTimeout(tHoldT); tHoldT=setTimeout(()=>{ if(tState==='holding') setTState('ready'); }, 300); }
 function holdEnd(){ clearTimeout(tHoldT); if(tState==='ready'){ tStart=performance.now(); setTState('running'); $('#tResult').hidden=true; tick(); } else if(tState==='holding'||tState==='stopped') setTState('idle'); }
-function stopTimer(msIn){ if(tState!=='running') return false; cancelAnimationFrame(tRaf); const ms = typeof msIn==='number' ? Math.max(10, Math.round(msIn/10)*10) : Math.floor((performance.now()-tStart)/10)*10; $('#tTime').textContent=fmtT(ms); setTState('stopped');
-  if(tPrac!=='algs'){ fsStop(ms); return true; }
-  if(tKind==='atk'){ atkStop(ms); return true; }
-  touchDay();
-  const c=tCase, v=+(ms/1000).toFixed(2), k=tKind==='alg'?'a':'', ak=(k && tPair && tPair.ak) || algOf(c); addT(c.id, v, k, ak);
-  const cs=D.cstat[c.id]||(D.cstat[c.id]={n:0,d:0}); cs.n++; cs.t=Math.round(Date.now()/1000); pushRes(c.id, 0);
-  if(tMode==='daily' && !tFocus){ const d=ensureDaily(); if(d.ids.includes(c.id) && !d.done.includes(c.id)) d.done.push(c.id); setTimeout(tSummary); }
-  save();
-  tSess.unshift({c, base:v, pen:'', cur:v, k, ak, mv: k && tPair ? moveCount(tPair.alg) : 0}); keepSess(); save(); renderTRes(); newScramble(); return true; }
 // Scramble and Alg only times go into the same list, so a case has one average. Alg only times also stay in atimes.
 function addT(id,v,k,ak){ const t=D.times[id]||(D.times[id]=[]); t.push(v); if(t.length>50) t.shift();
   addAlgT(id, ak, v); }
@@ -4796,6 +4787,19 @@ function delSolve(e){ if(!e) return; const rk=resK(e); dropRes(e.c.id, rk); cons
   Toast.show(`Deleted ${e.c.full} · ${showT(e)}`, ()=>{ tSess.splice(Math.min(at,tSess.length),0,e); if(e.pen!=='DNF') addT(e.c.id, e.cur, e.k, e.ak);
     { const c2=D.cstat[e.c.id]||(D.cstat[e.c.id]={n:0,d:0}); c2.n++; if(e.pen==='DNF') c2.d++; insRes(e.c.id, rk, e.pen==='DNF'); } keepSess(); save(); renderTRes(); }); }
 const showT = e => e.pen==='DNF' ? `DNF (${fmtT(e.base*1000)})` : fmtT(e.cur*1000)+(e.pen==='+2'?'+':'');
+const tBox = $('#tBox');
+const HINTS = {idle:'Hold, then let go to start', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go'};
+function setTState(s){ tState=s; CubeLab.focusMode(s==='running', tBox); { const on = s==='running' && atkOn(), was = document.body.classList.contains('atkrun'); document.body.classList.toggle('atkrun', on); if (on && !was){ const l = $('#tHold .atklist'); if (l) l.scrollTop = 0; } } ['holding','ready','running'].forEach(k=>tBox.classList.toggle(k, s===k)); $('#tHint').textContent = s==='idle' && !tCase ? 'Nothing to time yet. Check Options.' : s==='running' && atkOn() ? 'Tap here or press any key to stop' : HINTS[s]; }
+function holdStart(){ if(tState!=='idle'||!tCase||tTyping()) return; setTState('holding'); $('#tTime').textContent='0.00'; clearTimeout(tHoldT); tHoldT=setTimeout(()=>{ if(tState==='holding') setTState('ready'); }, 300); }
+function stopTimer(msIn){ if(tState!=='running') return false; cancelAnimationFrame(tRaf); const ms = typeof msIn==='number' ? Math.max(10, Math.round(msIn/10)*10) : Math.floor((performance.now()-tStart)/10)*10; $('#tTime').textContent=fmtT(ms); setTState('stopped');
+  if(tPrac!=='algs'){ fsStop(ms); return true; }
+  if(tKind==='atk'){ atkStop(ms); return true; }
+  touchDay();
+  const c=tCase, v=+(ms/1000).toFixed(2), k=tKind==='alg'?'a':'', ak=(k && tPair && tPair.ak) || algOf(c); addT(c.id, v, k, ak);
+  const cs=D.cstat[c.id]||(D.cstat[c.id]={n:0,d:0}); cs.n++; cs.t=Math.round(Date.now()/1000); pushRes(c.id, 0);
+  if(tMode==='daily' && !tFocus){ const d=ensureDaily(); if(d.ids.includes(c.id) && !d.done.includes(c.id)) d.done.push(c.id); setTimeout(tSummary); }
+  save();
+  tSess.unshift({c, base:v, pen:'', cur:v, k, ak, mv: k && tPair ? moveCount(tPair.alg) : 0}); keepSess(); save(); renderTRes(); newScramble(); return true; }
 function renderTRes(){
   if(tPrac!=='algs') return renderFsRes();
   const e=tKind==='atk'?null:tSess[0];
@@ -7099,6 +7103,20 @@ const diagBtn = (c, opts={}) => `<button class="dbtn" data-v3="${c.id}" aria-lab
 const statusSeg = c => `<div class="row" style="justify-content:space-between"><span class="label">Status</span><div class="seg" role="group" aria-label="Status for ${esc(c.full)}" data-stid="${c.id}" style="flex-wrap:wrap;justify-content:flex-end">${['new','learning','learned','mastered'].map(s=>`<button aria-pressed="${status(c.id)===s}" data-st="${s}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div></div>`;
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-st]'); if(!b) return; const id=b.closest('[data-stid]').dataset.stid; D.status[id]=b.dataset.st; stChanged(id); save();
   document.querySelectorAll(`[data-stid="${id}"] [data-st]`).forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.st===b.dataset.st))); renderProgress(); });
+// ---- Learn next: starting a case, quick reviews, practice days ----
+function reviewPick(){ const now = Date.now(); let b = null; for (const c of CASES) if (c.g===learnGroup && isOn(status(c.id))){ const t = practicedAt(c); if (t && now - t > REVIEW_MS && (!b || t < b.t)) b = {c, t}; }
+  return b && {c:b.c, why:`Not practiced in ${Math.floor((now - b.t)/6048e5)} weeks`}; }
+const markLearning = id => { D.status[id] = 'learning'; save(); };
+// open a case you just started, with an Undo in case it was the wrong one (after the page change, which clears old messages)
+function startOn(id){ if (!$('#v-case').hidden) location.replace('#case-' + id);   // from one case to the next: Learn stays one step back
+  else { if ($('#v-learn').hidden) caseFromLearn = false; openCase(id); }
+  setTimeout(()=>{ if (caseId===id) Toast.show(`${BYID[id].full} marked learning`, ()=>{ delete D.status[id]; save(); stRefresh(BYID[id]); }); }, 80); }
+// the top suggestion in a case's group, for the Next button after it's learned
+function nextAfter(c){ const g = learnGroup; try { learnGroup = c.g; const p = nextPick(); return p.learn && p.learn.c; } catch(e){ return null; } finally { learnGroup = g; } }
+// days you practiced, for the streak (kept for about a year)
+const dayKeyOf = t => { const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+function touchDay(){ const k=dayKeyOf(Date.now()); D.act[k]=(D.act[k]||0)+1; const ks=Object.keys(D.act); if(ks.length>400) for(const x of ks.sort().slice(0, ks.length-400)) delete D.act[x]; }
+function actDays(){ const set=new Set(Object.keys(D.act||{})); for(const ss of (D.sessions||[])) for(const x of (ss.solves||[])) if(x[2]) set.add(dayKeyOf(x[2]*1000)); return [...set]; }
 // ---- what to work on next ----
 // With 4+ cases in progress and one not solid yet, practice that one (least-timed, then weakest).
 // Otherwise suggest 3 new cases to learn: ones built from algs you know come first, then the common ones
@@ -7186,8 +7204,6 @@ const TWINS = {}; for (const c of ALL_CASES) (TWINS[canon(c)] = TWINS[canon(c)] 
 // marking it learned all count as practice, and so does saying you still know it
 const REVIEW_MS = 21*864e5;
 const practicedAt = c => { let t = 0; for (const id of TWINS[canon(c)]) t = Math.max(t, (D.rev||{})[id]||0, ...['status','times','cstat','recog','cards'].map(f=>(D.stamp||{})[f+':'+id]||0)); return t; };
-function reviewPick(){ const now = Date.now(); let b = null; for (const c of CASES) if (c.g===learnGroup && isOn(status(c.id))){ const t = practicedAt(c); if (t && now - t > REVIEW_MS && (!b || t < b.t)) b = {c, t}; }
-  return b && {c:b.c, why:`Not practiced in ${Math.floor((now - b.t)/6048e5)} weeks`}; }
 function renderNext(){ const box=$('#nextUp'); if(!box) return; const p = nextPick();
   const atkBest = () => { let b = null; for (const [k, a] of Object.entries(D.atk||{})){ if (k.split('|')[0]!==learnGroup || !a.length) continue; const n = a[a.length-1][1], t = Math.min(...a.map(x=>x[0])); if (!b || n > b.n || (n===b.n && t < b.t)) b = {n, t}; }
     if (!b) return ''; const f = b.t<60 ? b.t.toFixed(2) : Math.floor(b.t/60)+':'+(b.t%60).toFixed(2).padStart(5,'0'); return `<span class="stats" title="Your best Attack time in the Case timer">Attack best ${f} · ${b.n} algs</span>`; };
@@ -7218,20 +7234,9 @@ $('#nextUp').addEventListener('click', e=>{
   const d = e.target.closest('[data-nxdrill]'); if (d){ drillCase(d.dataset.nxdrill); location.hash = '#timer'; return; }
   const b=e.target.closest('[data-nxstart]'); if(!b) return; const id = b.dataset.nxstart; nxNew=false; nxWas = NextFx.ids($('#nextUp')); markLearning(id);
   NextFx.done(b, 'Learning ✓', ()=>{ if ($('#v-learn').hidden) return; startOn(id); }); });
-const markLearning = id => { D.status[id] = 'learning'; save(); };
-// open a case you just started, with an Undo in case it was the wrong one (after the page change, which clears old messages)
-function startOn(id){ if (!$('#v-case').hidden) location.replace('#case-' + id);   // from one case to the next: Learn stays one step back
-  else { if ($('#v-learn').hidden) caseFromLearn = false; openCase(id); }
-  setTimeout(()=>{ if (caseId===id) Toast.show(`${BYID[id].full} marked learning`, ()=>{ delete D.status[id]; save(); stRefresh(BYID[id]); }); }, 80); }
-// the top suggestion in a case's group, for the Next button after it's learned
-function nextAfter(c){ const g = learnGroup; try { learnGroup = c.g; const p = nextPick(); return p.learn && p.learn.c; } catch(e){ return null; } finally { learnGroup = g; } }
 let nxWas = null;   // what Learn next showed before Start learning opened a case: on the way back, whatever's new comes in
 const PLL_ORDER=['Ua','Ub','H','Z','Aa','Ab','T','Jb','Ja','Y','F','Ra','Rb','V','E','Na','Nb','Ga','Gb','Gc','Gd'], OLL_SETS=['OCLL','T','Square','C','W','Corners oriented','P','I-shape','Fish','Knight move','L-shape','Lightning','Awkward','Dot'];
 const learnRank=c=>c.g==='PLL' ? PLL_ORDER.indexOf(c.name) : c.g==='OLL' ? OLL_SETS.indexOf(c.set)*1000+CASES.indexOf(c) : CASES.indexOf(c);
-// days you practiced, for the streak (kept for about a year)
-const dayKeyOf = t => { const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
-function touchDay(){ const k=dayKeyOf(Date.now()); D.act[k]=(D.act[k]||0)+1; const ks=Object.keys(D.act); if(ks.length>400) for(const x of ks.sort().slice(0, ks.length-400)) delete D.act[x]; }
-function actDays(){ const set=new Set(Object.keys(D.act||{})); for(const ss of (D.sessions||[])) for(const x of (ss.solves||[])) if(x[2]) set.add(dayKeyOf(x[2]*1000)); return [...set]; }
 let learnGroup = GROUPS.includes(D.prefs[mKey('learnGroup')]) ? D.prefs[mKey('learnGroup')] : GROUPS[0], learnFilter = D.prefs.learnFilter||'All';
 function renderProgress(){ renderStart();
   const learned = CASES.filter(c=>isOn(status(c.id))).length;
@@ -7423,6 +7428,25 @@ const knowLine = (c, full) => { if (D.prefs.hints===false || status(c.id)==='mas
 const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
   if (!el){ el = document.createElement('div'); el.className = 'apfixwrap'; row.after(el); } el.innerHTML = AlgFix.html(fx); };
 const knownAlgs = () => ALL_CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='ZZ F2L' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>({name:c.full, nick:c.nick && c.nick!==c.full ? c.nick : '', alg:a}))).filter(k=>AlgParts.toks(k.alg).length>=5);
+// ---- a case page's time and recognition history ----
+function ctimesHTML(c){ const t = D.times[c.id]||[]; if (!t.length) return '';
+  return `<details class="ctimes"${ctOpen?' open':''}><summary>Your times <span class="stats">${t.length}</span></summary>
+    <div class="ctlist">${t.map((v,i)=>[v,i]).reverse().map(([v,i])=>`<span class="ctime">${v.toFixed(2)}<button class="x sm" data-tdel="${i}" aria-label="Delete ${v.toFixed(2)} seconds">×</button></span>`).join('')}</div>
+    <p class="stats">Newest first. DNFs aren't listed. Case avg uses your last 12.</p></details>`; }
+function delCaseTime(c, i){ const t = D.times[c.id]; if (!t || i<0 || i>=t.length) return; const v = t[i]; t.splice(i,1); if (!t.length) delete D.times[c.id];
+  const si = tSess.findIndex(e=>e.c.id===c.id && e.pen!=='DNF' && e.cur===v), se = si>=0 ? tSess.splice(si,1)[0] : null; if (se) keepSess();
+  let ak = null, j = -1; const m = D.algt[c.id], pref = (se && se.ak) || algOf(c);
+  if (m){ const keys = Object.keys(m).sort((a,b)=>(b===pref)-(a===pref)); for (const k of keys){ const x = m[k].lastIndexOf(v); if (x>=0){ ak = k; j = x; break; } }
+    if (ak){ m[ak].splice(j,1); if (!m[ak].length) delete m[ak]; if (!Object.keys(m).length) delete D.algt[c.id]; } }
+  const cs = D.cstat[c.id]; if (cs) cs.n = Math.max(0, cs.n-1);
+  save(); renderCasePage();
+  Toast.show(`Deleted ${v.toFixed(2)}s`, ()=>{ const a = D.times[c.id]||(D.times[c.id]=[]); a.splice(Math.min(i,a.length),0,v);
+    if (ak){ const mm = D.algt[c.id]||(D.algt[c.id]={}), b = mm[ak]||(mm[ak]=[]); b.splice(Math.min(j,b.length),0,v); }
+    if (cs) cs.n++; if (se){ tSess.splice(Math.min(si,tSess.length),0,se); keepSess(); }
+    save(); if (caseId===c.id) renderCasePage(); }); }
+// deleting here also stops the session's recent-cards list from removing the same time again
+const unkeep = (list, id, v) => { const e = list.find(x=>x.id===id && x.kept && +x.t.toFixed(2)===v); if (e) e.kept = false; return e; };
+function openCase(id){ if (!$('#v-learn').hidden){ learnScroll = window.scrollY; caseFromLearn = true; } location.hash = '#case-' + id; }
 // ---- case page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
@@ -7464,32 +7488,14 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
     ${(()=>{ const l = CASES.filter(x=>x.g===c.g), i = l.indexOf(c), a = l[i-1], b = i < 0 ? null : l[i+1]; return `<div class="row" style="justify-content:space-between">${a ? `<a class="linkbtn" href="#case-${a.id}">‹ ${esc(a.full)}</a>` : '<span></span>'}${b ? `<a class="linkbtn" href="#case-${b.id}">${esc(b.full)} ›</a>` : ''}</div>`; })()}`;
   const ci = $('#cus3'); if (ci && ci.value) AlgParts.preview(ci); }
 let ctOpen = false, rtOpen = false;
-function ctimesHTML(c){ const t = D.times[c.id]||[]; if (!t.length) return '';
-  return `<details class="ctimes"${ctOpen?' open':''}><summary>Your times <span class="stats">${t.length}</span></summary>
-    <div class="ctlist">${t.map((v,i)=>[v,i]).reverse().map(([v,i])=>`<span class="ctime">${v.toFixed(2)}<button class="x sm" data-tdel="${i}" aria-label="Delete ${v.toFixed(2)} seconds">×</button></span>`).join('')}</div>
-    <p class="stats">Newest first. DNFs aren't listed. Case avg uses your last 12.</p></details>`; }
-function delCaseTime(c, i){ const t = D.times[c.id]; if (!t || i<0 || i>=t.length) return; const v = t[i]; t.splice(i,1); if (!t.length) delete D.times[c.id];
-  const si = tSess.findIndex(e=>e.c.id===c.id && e.pen!=='DNF' && e.cur===v), se = si>=0 ? tSess.splice(si,1)[0] : null; if (se) keepSess();
-  let ak = null, j = -1; const m = D.algt[c.id], pref = (se && se.ak) || algOf(c);
-  if (m){ const keys = Object.keys(m).sort((a,b)=>(b===pref)-(a===pref)); for (const k of keys){ const x = m[k].lastIndexOf(v); if (x>=0){ ak = k; j = x; break; } }
-    if (ak){ m[ak].splice(j,1); if (!m[ak].length) delete m[ak]; if (!Object.keys(m).length) delete D.algt[c.id]; } }
-  const cs = D.cstat[c.id]; if (cs) cs.n = Math.max(0, cs.n-1);
-  save(); renderCasePage();
-  Toast.show(`Deleted ${v.toFixed(2)}s`, ()=>{ const a = D.times[c.id]||(D.times[c.id]=[]); a.splice(Math.min(i,a.length),0,v);
-    if (ak){ const mm = D.algt[c.id]||(D.algt[c.id]={}), b = mm[ak]||(mm[ak]=[]); b.splice(Math.min(j,b.length),0,v); }
-    if (cs) cs.n++; if (se){ tSess.splice(Math.min(si,tSess.length),0,se); keepSess(); }
-    save(); if (caseId===c.id) renderCasePage(); }); }
 function rtimesHTML(c){ const r = D.recog[c.id]||[]; if (!r.length) return '';
   return `<details class="ctimes rtimes"${rtOpen?' open':''}><summary>Recognition times <span class="stats">${r.length}</span></summary>
     <div class="ctlist">${r.map((v,i)=>[v,i]).reverse().map(([v,i])=>`<span class="ctime">${v.toFixed(2)}<button class="x sm" data-rdel="${i}" aria-label="Delete ${v.toFixed(2)} seconds">×</button></span>`).join('')}</div>
     <p class="stats">Newest first. From timed flashcards and Pick the case. Recognition uses your last 10.</p></details>`; }
-// deleting here also stops the session's recent-cards list from removing the same time again
-const unkeep = (list, id, v) => { const e = list.find(x=>x.id===id && x.kept && +x.t.toFixed(2)===v); if (e) e.kept = false; return e; };
 function delRecog(c, i){ const r = D.recog[c.id]; if (!r || i<0 || i>=r.length) return; const v = r[i]; r.splice(i,1); if (!r.length) delete D.recog[c.id];
   const e = unkeep(cardRecent, c.id, v) || unkeep(rdRecent, c.id, v);
   save(); renderCasePage();
   Toast.show(`Deleted ${v.toFixed(2)}s`, ()=>{ const a = D.recog[c.id]||(D.recog[c.id]=[]); a.splice(Math.min(i,a.length),0,v); if (e) e.kept = true; save(); if (caseId===c.id) renderCasePage(); }); }
-function openCase(id){ if (!$('#v-learn').hidden){ learnScroll = window.scrollY; caseFromLearn = true; } location.hash = '#case-' + id; }
 $('#caseBack').addEventListener('click', ()=>{ if (caseFromLearn){ caseFromLearn = false; history.back(); } else location.hash = '#learn'; });
 $('#caseBody').addEventListener('change', e=>{ if (e.target.id==='cnote3'){ const v=e.target.value.trim().slice(0,400); if(v) D.notes[caseId]=v; else delete D.notes[caseId]; save(); } });
 $('#caseBody').addEventListener('toggle', e=>{ if (e.target.classList && e.target.classList.contains('ctimes')){ if (e.target.classList.contains('rtimes')) rtOpen = e.target.open; else ctOpen = e.target.open; } }, true);
@@ -7576,6 +7582,25 @@ $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.cla
   CubeLab.restoreBackup(parts); bkReset(); $('#bkIn,#bkIn3').value=''; encD(); m.className='msg ok'; m.textContent=`Restored your ${what} progress.`; });
 // any diagram button opens the viewer
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-v3]'); if(!b) return; const id=b.dataset.v3; if (BYID[id]) Viewer.open(BYID[id], null); });
+// ---- flashcards: which card comes next, answers, taking one back ----
+const cardSessText = () => sess.h+sess.m ? `This session: ${sess.h} right, ${sess.m} missed` : '';
+// take back one answer: the tally, the saved time, and (if nothing newer touched this case) its review schedule
+function revertCard(e, restore){ const s=D.cards[e.id]; if(s){ s[e.g]=Math.max(0,(s[e.g]||0)-1); if(restore){ s.s=e.prev.s; s.t=e.prev.t; s.l=e.prev.l; for (const k of ['s','t','l']) if (s[k]===undefined) delete s[k]; } if(!s.h && !s.m && !s.t) delete D.cards[e.id]; }
+  if(e.kept){ const r=D.recog[e.id]; if(r){ const j=r.lastIndexOf(e.t); if(j>=0) r.splice(j,1); if(!r.length) delete D.recog[e.id]; } }
+  sess[e.g]=Math.max(0,sess[e.g]-1); }
+function renderCardStats(){ const t = cardSessText(); $('#cardStats').innerHTML = t + (cardUndo && cardMode==='self' ? `${t?' · ':''}<button class="linkbtn" data-cundo>Undo</button>` : ''); }
+function cardTick(){ const el=$('#cardClock'); if(!el || cardShown) return; el.textContent=((performance.now()-cardT0)/1000).toFixed(2); cardRaf=requestAnimationFrame(cardTick); }
+function armCard(){ if(!cardCur || cardShown || cardArmed) return; cardArmed=true; renderCard(); }
+function revealCard(){ if(!cardCur || cardShown) return; if(cardMode==='timed' && !cardArmed) return armCard(); cancelAnimationFrame(cardRaf); cardRec = cardMode==='timed' ? +((performance.now()-cardT0)/1000).toFixed(2) : null; cardShown=true; CubeLab.flip($('#cardStage'), renderCard); }
+function pickWeighted(list, avoid){
+  const now=Date.now()/1000;
+  const w = list.map(c=>{ const s=D.cards[c.id]||{h:0,m:0}; let x=1+1.5*Math.min(s.m,4)/(1+2*(s.s||0))-Math.min(s.h,6)*0.12; if(status(c.id)==='learning') x*=1.6;   // misses count less as your right-in-a-row streak grows
+    // spaced repetition: each right answer in a row doubles the wait before a card is due again (1, 2, 4… days); misses reset it
+    if(s.t){ const due=(now-s.t)/86400/SR_DAYS[Math.min(s.s||0, SR_DAYS.length-1)]; x *= due<1 ? .2+.8*due : Math.min(3, 1+.5*Math.log2(due)); }
+    if(cardMode==='timed'){ const ra=recAvg(c.id); x *= ra===null ? 1.5 : Math.min(2.5, Math.max(.6, ra/1.5)); } return Math.max(.25,x)*(c===avoid&&list.length>1?0:1); });
+  let r=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<list.length;i++){ r-=w[i]; if(r<=0) return list[i]; } return list[list.length-1];
+}
+function cardIn(){ const cs = $('#cardStage'); cs.classList.remove('cardin'); void cs.offsetWidth; cs.classList.add('cardin'); }   // a quick fade, so a new card is noticeable
 // ---- flashcards ----
 // pick which cases come up: a set (or all), any mix of its subsets, and a status filter; tucked in a drawer so the page stays clean
 
@@ -7608,18 +7633,12 @@ $('#cardSt').addEventListener('click', e=>{ const b=e.target.closest('[data-cst]
 let cardMap=null, cardCur=null, cardShown=false, cardState=null, cardT0=0, cardRec=null, cardRaf=0, cardArmed=false; const sess={h:0,m:0};
 // recent timed cards this session; ✕ deletes the time and takes back the Got it / Missed it
 const cardRecent = [];
-const cardSessText = () => sess.h+sess.m ? `This session: ${sess.h} right, ${sess.m} missed` : '';
 function renderCardRecent(){ const box=$('#cardRecent'); box.hidden = cardMode!=='timed' || !cardRecent.length; if (box.hidden) return;
   box.innerHTML = `<span class="label">Recent cards</span>` + cardRecent.map((e,i)=>{ const c=BYID[e.id]; return `<div class="crow"><span>${esc(c?c.full:e.id)}</span><span class="ct">${e.t.toFixed(2)}s</span><span class="cres" style="color:var(--${e.g==='h'?'good':'bad'})">${e.g==='h'?'Got it':'Missed'}</span><button class="cdel" data-cdel="${i}" aria-label="Delete this card">✕</button></div>`; }).join(''); }
-// take back one answer: the tally, the saved time, and (if nothing newer touched this case) its review schedule
-function revertCard(e, restore){ const s=D.cards[e.id]; if(s){ s[e.g]=Math.max(0,(s[e.g]||0)-1); if(restore){ s.s=e.prev.s; s.t=e.prev.t; s.l=e.prev.l; for (const k of ['s','t','l']) if (s[k]===undefined) delete s[k]; } if(!s.h && !s.m && !s.t) delete D.cards[e.id]; }
-  if(e.kept){ const r=D.recog[e.id]; if(r){ const j=r.lastIndexOf(e.t); if(j>=0) r.splice(j,1); if(!r.length) delete D.recog[e.id]; } }
-  sess[e.g]=Math.max(0,sess[e.g]-1); }
 $('#cardRecent').addEventListener('click', ev=>{ const b=ev.target.closest('[data-cdel]'); if(!b) return; const i=+b.dataset.cdel, e=cardRecent[i]; if(!e) return;
   revertCard(e, !e.stale && !cardRecent.slice(0,i).some(x=>x.id===e.id)); cardRecent.splice(i,1); save(); renderCardStats(); renderCardRecent(); });
 // Self-check: Undo next to the session count takes back the last tap and shows that card again
 let cardUndo = null;
-function renderCardStats(){ const t = cardSessText(); $('#cardStats').innerHTML = t + (cardUndo && cardMode==='self' ? `${t?' · ':''}<button class="linkbtn" data-cundo>Undo</button>` : ''); }
 $('#cardStats').addEventListener('click', ev=>{ if(!ev.target.closest('[data-cundo]') || !cardUndo) return; const e=cardUndo; cardUndo=null;
   revertCard(e, true); save(); cancelAnimationFrame(cardRaf); cardCur=BYID[e.id]; cardShown=true; cardArmed=false; cardRec=null; cardState=e.state; cardMap=e.map; renderCard(); renderCardStats(); });
 // modes: Self-check, Timed, and Pick the case (the old Recognition drill); views: top, two sides, or a 3D cube you turn
@@ -7638,23 +7657,12 @@ $('#cardMode').addEventListener('click', e=>{ const b=e.target.closest('[data-cm
   if (cardMode==='pick'){ if (!rd) rdNew(); else renderRd(); rdStats(); renderRdRecent(); } else nextCard(); });
 $('#cardView').addEventListener('click', e=>{ const b=e.target.closest('[data-cv]'); if(!b) return; cardView=b.dataset.cv; D.prefs.cardView=cardView; save(); renderCardMode(); cardSummary(); if (cardMode==='pick'){ if (rd) renderRd(); } else if (cardCur) renderCard(); });
 renderCardMode(); renderCardOpts();
-function cardTick(){ const el=$('#cardClock'); if(!el || cardShown) return; el.textContent=((performance.now()-cardT0)/1000).toFixed(2); cardRaf=requestAnimationFrame(cardTick); }
-function armCard(){ if(!cardCur || cardShown || cardArmed) return; cardArmed=true; renderCard(); }
-function revealCard(){ if(!cardCur || cardShown) return; if(cardMode==='timed' && !cardArmed) return armCard(); cancelAnimationFrame(cardRaf); cardRec = cardMode==='timed' ? +((performance.now()-cardT0)/1000).toFixed(2) : null; cardShown=true; CubeLab.flip($('#cardStage'), renderCard); }
 const SR_DAYS = [.01, 1, 2, 4, 8, 16, 32];
-function pickWeighted(list, avoid){
-  const now=Date.now()/1000;
-  const w = list.map(c=>{ const s=D.cards[c.id]||{h:0,m:0}; let x=1+1.5*Math.min(s.m,4)/(1+2*(s.s||0))-Math.min(s.h,6)*0.12; if(status(c.id)==='learning') x*=1.6;
-    if(s.t){ const due=(now-s.t)/86400/SR_DAYS[Math.min(s.s||0, SR_DAYS.length-1)]; x *= due<1 ? .2+.8*due : Math.min(3, 1+.5*Math.log2(due)); }
-    if(cardMode==='timed'){ const ra=recAvg(c.id); x *= ra===null ? 1.5 : Math.min(2.5, Math.max(.6, ra/1.5)); } return Math.max(.25,x)*(c===avoid&&list.length>1?0:1); });
-  let r=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<list.length;i++){ r-=w[i]; if(r<=0) return list[i]; } return list[list.length-1];
-}
 function nextCard(){
   const list=poolCases();
   if(!list.length){ cardCur=null; $('#cardStage').innerHTML='<p class="lede" style="text-align:center">No cases match. Mark some as Learning in the Learn tab, or change Options.</p>'; return; }
   cancelAnimationFrame(cardRaf); cardRec=null; cardCur=pickWeighted(list,cardCur); cardShown=false; cardArmed=false; cardState=Cube.apply(cardCur.state, pickOne(AUF)); cardMap = cnOn() ? pickOne(CN_MAPS) : null; card3d = null; card3dFresh = true; renderCard(); cardIn();
 }
-function cardIn(){ const cs = $('#cardStage'); cs.classList.remove('cardin'); void cs.offsetWidth; cs.classList.add('cardin'); }   // a quick fade, so a new card is noticeable
 const blankState = () => Array(54).fill('X');
 let card3d = null, card3dFresh = true;
 // the 3D card is a whole cube: F2L solved, the rest of the last layer random, so it looks like a real solve
@@ -7745,6 +7753,41 @@ function lseVariant(c, alg){ const a = alg || fitAlg(c, algOf(c)); if (c.goal===
 const scrFor = st => { const ro = Cube.reorient(st); return ro.rot ? Scr.forState(ro.s).then(x => x ? x + ' ' + Cube.invert(ro.rot) : x) : Scr.forState(st); };
 function variant(c, alg){ if (c.g==='LSE') return lseVariant(c, alg); const a = alg || fitAlg(c, algOf(c));
   return Cube.apply(undoSteps(S0, [...noiseFor(c), a]), pickOne(AUF)); }
+// ---- the case timer's modes, daily set and averages ----
+function renderTStatus(){ $('#tStatus').innerHTML = stChipsHTML(tStatus,'ts'); }
+function keepSess(){ D.recent = tSess.slice(0,40).map(x=>({id:x.c.id, base:x.base, pen:x.pen, cur:x.cur, k:x.k||'', ak:x.ak||'', mv:x.mv||0})); }
+// TPS bar color: red at 2 or slower, yellow at 6, green from 11 up, blended in between (follows light/dark theme)
+const tpsColor = t => { const mix = (a, b, f) => `color-mix(in oklab, var(${b}) ${Math.round(f*100)}%, var(${a}))`;
+  return t <= 2 ? 'var(--bad)' : t < 6 ? mix('--bad', '--accent', (t-2)/4) : t < 11 ? mix('--accent', '--good', (t-6)/5) : 'var(--good)'; };
+const kTimes = id => D.times[id];
+function renderTKind(){ $('#tKind').innerHTML = [['scr','Scramble'],['alg','Alg only'],['atk','Attack']].map(([v,l])=>`<button aria-pressed="${tKind===v}" data-tk="${v}">${l}</button>`).join(''); }
+// daily queue: 12 cases a day, half your slowest, half the ones you haven't touched in longest
+const todayKey = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const shuffled = l => { const a = l.slice(); for (let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+function buildDaily(){ const now=Date.now()/1000, started=c=>status(c.id)!=='new' || (D.times[c.id]||[]).length;
+  let cand=CASES.filter(started);
+  // top up to 12, taking turns between the groups picked
+  const topUp = ok => { const by = GROUPS.filter(g=>tG.has(g)).map(g=>shuffled(CASES.filter(c=>c.g===g && ok(c) && !cand.includes(c)))); while (cand.length<12 && by.some(x=>x.length)) for (const x of by) if (x.length && cand.length<12) cand = cand.concat(x.pop()); };
+  topUp(c=>tSel.has(c.set)); topUp(()=>true);
+  const av=cand.map(c=>avg(c.id)).filter(x=>x!==null), pa=av.length?av.reduce((a,b)=>a+b,0)/av.length:null;
+  const slow=c=>{ const a=avg(c.id); return a===null||!pa ? 1.2 : a/pa; }, stale=c=>{ const t=(D.cstat[c.id]||{}).t; return t ? (now-t)/86400 : 60; };
+  const bySlow=cand.slice().sort((a,b)=>slow(b)-slow(a)).slice(0,6);
+  const rest=cand.filter(c=>!bySlow.includes(c)).sort((a,b)=>stale(b)-stale(a)||Math.random()-.5).slice(0,12-bySlow.length);
+  const ids=bySlow.concat(rest).map(c=>c.id); for(let i=ids.length-1;i>0;i--){ const j=rnd(i+1); [ids[i],ids[j]]=[ids[j],ids[i]]; }
+  D.daily={date:todayKey(), ids, done:[]}; save(); }
+function ensureDaily(){ if(!D.daily || D.daily.date!==todayKey() || !Array.isArray(D.daily.ids) || !D.daily.ids.length) buildDaily(); D.daily.done=D.daily.done||[]; return D.daily; }
+function renderTMode(){ setTimeout(tSummary); $('#tMode').innerHTML = [['weak','Weak first'],['deck','Shuffled deck'],['random','Random'],['daily','Daily']].map(([v,l])=>`<button aria-pressed="${tMode===v}" data-tm="${v}">${l}</button>`).join('');
+  const fr=$('#tFocusRow'); fr.hidden=!tFocus || tPrac!=='algs'; if(tFocus) $('#tFocusChip').textContent='Drilling '+BYID[tFocus].full; }
+function tModeNote(){ const n=$('#tModeNote'); if(tFocus){ n.textContent=''; return; }
+  if(tMode==='daily'){ const d=ensureDaily(); n.textContent=`${d.done.length} of ${d.ids.length} done today · uses every set you've started`; return; }
+  n.textContent = tMode==='weak' ? 'Your weakest cases come up more: slow recognition, slow case times, DNFs, misses' : tMode==='deck' ? (tG.size>1 ? 'Every case once before any repeat, in each set' : `${tDeck.length} left before the deck reshuffles`) : 'Every case equally likely'; if (tG.size>1) n.textContent += '. Sets take equal turns'; }
+// how much a case needs work: slower than your usual, few solves, or DNFs
+function caseWeight(c){ const t=kTimes(c.id), nd=need(c, tKind==='alg'?'a':'');
+  if((!t || !t.length) && nd.score===null){ const ln = lenOf(c); return 3 * (ln ? Math.min(1.4, Math.max(.85, ln.v)) : 1); }
+  let w = Math.min(5, Math.max(.3, Math.pow(nd.score===null ? 1 : nd.score, 2)));
+  if(!t || t.length < 3) w += 1;
+  if(status(c.id)==='learning') w *= 1.3; else if(status(c.id)==='mastered') w *= 0.7;
+  return w; }
 // ---- case timer ----
 const tG = new Set((D.prefs.tG||[]).filter(g=>GROUPS.includes(g))), tSel = new Set((D.prefs.tSel||[]).filter(s=>SETS.includes(s)));
 if(!tG.size) tG.add(GROUPS[0]);
@@ -7752,11 +7795,9 @@ function fixSets(){ for (const g of GROUPS){ if (!tG.has(g)) continue; if (!GSET
 fixSets();
 const tStatusOf = () => D.prefs.tStatus ? stParse(D.prefs.tStatus) : 'all';
 let tStatus = tStatusOf();
-function renderTStatus(){ $('#tStatus').innerHTML = stChipsHTML(tStatus,'ts'); }
 renderTStatus();
 let tCase=null, tState='idle', tStart=0, tRaf=0, tHoldT=0, tGen=0, tReady=false; const tSess=[];
 function loadSess(){ tSess.length=0; (D.recent||[]).forEach(r=>{ const c=BYID[r.id]; if(c && caseOn(c)) tSess.push({c, base:r.base, pen:r.pen||'', cur:r.cur, k:r.k||'', ak:r.ak||'', mv:r.mv||0}); }); }
-function keepSess(){ D.recent = tSess.slice(0,40).map(x=>({id:x.c.id, base:x.base, pen:x.pen, cur:x.cur, k:x.k||'', ak:x.ak||'', mv:x.mv||0})); }
 loadSess();
 let tMode = ['weak','deck','random','daily'].includes(D.prefs.tMode) ? D.prefs.tMode : 'weak', tDeck = [], tFocus = null;
 let tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr', tPair = null;
@@ -7790,32 +7831,8 @@ $('#tZBAll').addEventListener('change', ()=>{ D.prefs.zbAll = $('#tZBAll').check
 $('#tStatus').addEventListener('click', e=>{ const b=e.target.closest('[data-ts]'); if(!b) return; tStatus=stToggle(tStatus,b.dataset.ts); renderTStatus(); renderTSets(); saveTPrefs(); if(tState==='idle'||tState==='stopped') newScramble(); });
 $('#tNext').addEventListener('click', e=>{ e.currentTarget.blur(); if(tState==='idle'){ atkShuf = tKind==='atk'; newScramble(); atkShuf=false; } });
 const PRO_TPS = 12;
-// TPS bar color: red at 2 or slower, yellow at 6, green from 11 up, blended in between (follows light/dark theme)
-const tpsColor = t => { const mix = (a, b, f) => `color-mix(in oklab, var(${b}) ${Math.round(f*100)}%, var(${a}))`;
-  return t <= 2 ? 'var(--bad)' : t < 6 ? mix('--bad', '--accent', (t-2)/4) : t < 11 ? mix('--accent', '--good', (t-6)/5) : 'var(--good)'; };
-const kTimes = id => D.times[id];
 function algPair(c, alg){ alg = alg || algOf(c); const a = fitAlg(c, alg); return {setup:Cube.simplify((c.pre ? c.pre+' ' : '') + Cube.invert(a)), alg:a, ak:alg}; }
-function renderTKind(){ $('#tKind').innerHTML = [['scr','Scramble'],['alg','Alg only'],['atk','Attack']].map(([v,l])=>`<button aria-pressed="${tKind===v}" data-tk="${v}">${l}</button>`).join(''); }
 $('#tKind').addEventListener('click', e=>{ const b=e.target.closest('[data-tk]'); if(!b || (tState!=='idle' && tState!=='stopped')) return; tKind=b.dataset.tk; D.prefs.tKind=tKind; save(); renderTKind(); renderTRes(); newScramble(); });
-const todayKey = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
-const shuffled = l => { const a = l.slice(); for (let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
-function buildDaily(){ const now=Date.now()/1000, started=c=>status(c.id)!=='new' || (D.times[c.id]||[]).length;
-  let cand=CASES.filter(started);
-  // top up to 12, taking turns between the groups picked so a big one like ZBLL can't fill the list
-  const topUp = ok => { const by = GROUPS.filter(g=>tG.has(g)).map(g=>shuffled(CASES.filter(c=>c.g===g && ok(c) && !cand.includes(c)))); while (cand.length<12 && by.some(x=>x.length)) for (const x of by) if (x.length && cand.length<12) cand = cand.concat(x.pop()); };
-  topUp(c=>tSel.has(c.set)); topUp(()=>true);
-  const av=cand.map(c=>avg(c.id)).filter(x=>x!==null), pa=av.length?av.reduce((a,b)=>a+b,0)/av.length:null;
-  const slow=c=>{ const a=avg(c.id); return a===null||!pa ? 1.2 : a/pa; }, stale=c=>{ const t=(D.cstat[c.id]||{}).t; return t ? (now-t)/86400 : 60; };
-  const bySlow=cand.slice().sort((a,b)=>slow(b)-slow(a)).slice(0,6);
-  const rest=cand.filter(c=>!bySlow.includes(c)).sort((a,b)=>stale(b)-stale(a)||Math.random()-.5).slice(0,12-bySlow.length);
-  const ids=bySlow.concat(rest).map(c=>c.id); for(let i=ids.length-1;i>0;i--){ const j=rnd(i+1); [ids[i],ids[j]]=[ids[j],ids[i]]; }
-  D.daily={date:todayKey(), ids, done:[]}; save(); }
-function ensureDaily(){ if(!D.daily || D.daily.date!==todayKey() || !Array.isArray(D.daily.ids) || !D.daily.ids.length) buildDaily(); D.daily.done=D.daily.done||[]; return D.daily; }
-function renderTMode(){ setTimeout(tSummary); $('#tMode').innerHTML = [['weak','Weak first'],['deck','Shuffled deck'],['random','Random'],['daily','Daily']].map(([v,l])=>`<button aria-pressed="${tMode===v}" data-tm="${v}">${l}</button>`).join('');
-  const fr=$('#tFocusRow'); fr.hidden=!tFocus || tPrac!=='algs'; if(tFocus) $('#tFocusChip').textContent='Drilling '+BYID[tFocus].full; }
-function tModeNote(){ const n=$('#tModeNote'); if(tFocus){ n.textContent=''; return; }
-  if(tMode==='daily'){ const d=ensureDaily(); n.textContent=`${d.done.length} of ${d.ids.length} done today · uses every set you've started`; return; }
-  n.textContent = tMode==='weak' ? 'Your weakest cases come up more: slow recognition, slow case times, DNFs, misses' : tMode==='deck' ? (tG.size>1 ? 'Every case once before any repeat, in each set' : `${tDeck.length} left before the deck reshuffles`) : 'Every case equally likely'; if (tG.size>1) n.textContent += '. Sets take equal turns'; }
 $('#tMode').addEventListener('click', e=>{ const b=e.target.closest('[data-tm]'); if(!b) return; tMode=b.dataset.tm; D.prefs.tMode=tMode; tDeck=[]; save(); renderTMode(); if(tState==='idle') newScramble(); });
 $('#tFocusOff').addEventListener('click', ()=>{ tFocus=null; renderTMode(); if(tState==='idle') newScramble(); });
 function tPool(){ if(tFocus && BYID[tFocus]) return [BYID[tFocus]];
@@ -7824,12 +7841,6 @@ function tPool(){ if(tFocus && BYID[tFocus]) return [BYID[tFocus]];
 // ZBLL is 472 cases, so only the ones you've started come up, unless none are, or you ask for the rest (or pick statuses yourself)
 const startedCase = c => status(c.id)!=='new' || (D.times[c.id]||[]).length > 0;
 function zbStarted(l){ if (D.prefs.zbAll || tStatus!=='all') return l; const on = new Set(l.filter(c=>isBig(c.g) && startedCase(c)).map(c=>c.g)); return on.size ? l.filter(c=>!on.has(c.g) || startedCase(c)) : l; }
-function caseWeight(c){ const t=kTimes(c.id), nd=need(c, tKind==='alg'?'a':'');
-  if((!t || !t.length) && nd.score===null){ const ln = lenOf(c); return 3 * (ln ? Math.min(1.4, Math.max(.85, ln.v)) : 1); }
-  let w = Math.min(5, Math.max(.3, Math.pow(nd.score===null ? 1 : nd.score, 2)));
-  if(!t || t.length < 3) w += 1;
-  if(status(c.id)==='learning') w *= 1.3; else if(status(c.id)==='mastered') w *= 0.7;
-  return w; }
 function pickCase(l){ const prev=tCase; if(l.length===1) return l[0];
   if(tMode==='daily' && !tFocus) return l.find(c=>c!==prev) || l[0];
   // more than one group: each gets an equal share, whatever its size, and the mode below picks within it
@@ -8066,17 +8077,31 @@ $('#lseEO').addEventListener('click', e=>{ const b = e.target.closest('[data-leo
 $('#crKind').addEventListener('click', e=>{ const b = e.target.closest('[data-ck]'); if (!b || (tState!=='idle' && tState!=='stopped')) return; D.prefs.crX = b.dataset.ck==='x'; save(); renderPrac(); renderPracRes(); newScramble(); });
 $('#crLevel').addEventListener('click', e=>{ const b = e.target.closest('[data-cl]'); if (!b || (tState!=='idle' && tState!=='stopped')) return; crLvl = b.dataset.cl==='any' ? 'any' : +b.dataset.cl; D.prefs.crLevel = crLvl; save(); renderPrac(); renderPracRes(); newScramble(); });
 renderPrac();
+// ---- times in the case timer: adding, penalties, deleting ----
 const fmtT = ms => (ms/1000).toFixed(2);
-const tBox = $('#tBox');
-const HINTS = {idle:'Hold, then let go to start', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go'};
 // Attack: the alg list fills the screen while the clock runs. It scrolls, and touching it doesn't stop the timer.
 const atkOn = () => tKind==='atk' && tPrac==='algs';
+function tick(){ $('#tTime').textContent=fmtT(performance.now()-tStart); tRaf=requestAnimationFrame(tick); }
+function holdEnd(){ clearTimeout(tHoldT); if(tState==='ready'){ tStart=performance.now(); setTState('running'); $('#tResult').hidden=true; tick(); } else if(tState==='holding'||tState==='stopped') setTState('idle'); }
+// Scramble and Alg only times go into the same list, so a case has one average. Alg only times also stay in atimes.
+function addT(id,v,k,ak){ const t=D.times[id]||(D.times[id]=[]); t.push(v); if(t.length>50) t.shift();
+  addAlgT(id, ak, v); }
+function removeVal(id,v,k,ak){ { const a=D.times[id]; if(a){ const i=a.lastIndexOf(v); if(i>=0) a.splice(i,1); } }
+  const b=ak&&D.algt[id]&&D.algt[id][ak]; if(b){ const j=b.lastIndexOf(v); if(j>=0) b.splice(j,1); if(!b.length){ delete D.algt[id][ak]; if(!Object.keys(D.algt[id]).length) delete D.algt[id]; } } }
+function addAlgT(id,ak,v){ if(!ak) return; const m=D.algt[id]||(D.algt[id]={}); (m[ak]=m[ak]||[]).push(v); if(m[ak].length>30) m[ak].shift(); }
+function setPen(e,p){ { const cs=D.cstat[e.c.id]||(D.cstat[e.c.id]={n:1,d:0}); if(e.pen==='DNF' && p!=='DNF') cs.d=Math.max(0,cs.d-1); if(e.pen!=='DNF' && p==='DNF') cs.d++; if((e.pen==='DNF')!==(p==='DNF')) setRes(e.c.id, resK(e), p==='DNF'); }
+  if(e.pen!=='DNF') removeVal(e.c.id,e.cur,e.k,e.ak); e.pen=p;
+  if(p!=='DNF'){ e.cur=+(e.base+(p==='+2'?2:0)).toFixed(2); addT(e.c.id, e.cur, e.k, e.ak); } keepSess(); save(); renderTRes(); }
+function delSolve(e){ if(!e) return; const rk=resK(e); dropRes(e.c.id, rk); const cs=D.cstat[e.c.id]; if(cs){ cs.n=Math.max(0,cs.n-1); if(e.pen==='DNF') cs.d=Math.max(0,cs.d-1); } if(e.pen!=='DNF') removeVal(e.c.id,e.cur,e.k,e.ak); const at=tSess.indexOf(e); tSess.splice(at,1); keepSess(); save(); renderTRes();
+  Toast.show(`Deleted ${e.c.full} · ${showT(e)}`, ()=>{ tSess.splice(Math.min(at,tSess.length),0,e); if(e.pen!=='DNF') addT(e.c.id, e.cur, e.k, e.ak);
+    { const c2=D.cstat[e.c.id]||(D.cstat[e.c.id]={n:0,d:0}); c2.n++; if(e.pen==='DNF') c2.d++; insRes(e.c.id, rk, e.pen==='DNF'); } keepSess(); save(); renderTRes(); }); }
+const showT = e => e.pen==='DNF' ? `DNF (${fmtT(e.base*1000)})` : fmtT(e.cur*1000)+(e.pen==='+2'?'+':'');
+const tBox = $('#tBox');
+const HINTS = {idle:'Hold, then let go to start', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go'};
 function setTState(s){ tState=s; CubeLab.focusMode(s==='running', tBox); { const on = s==='running' && atkOn(), was = document.body.classList.contains('atkrun'); document.body.classList.toggle('atkrun', on); if (on && !was){ const l = $('#tHold .atklist'); if (l) l.scrollTop = 0; } } ['holding','ready','running'].forEach(k=>tBox.classList.toggle(k, s===k)); $('#tHint').textContent = s==='idle' && !tCase ? 'Nothing to time yet. Check Options.' : s==='running' && atkOn() ? 'Tap here or press any key to stop' : HINTS[s]; 
   // the Connect smart cube panel steps aside while you hold and time a case (a connected cube keeps its panel, it's timing you)
   { const tc = $('#tCube'); let conn = false; try { conn = SC.connected; } catch(e){} if (tc) tc.classList.toggle('tbusy', ['holding','ready','running'].includes(s) && !conn); } }
-function tick(){ $('#tTime').textContent=fmtT(performance.now()-tStart); tRaf=requestAnimationFrame(tick); }
 function holdStart(){ if(tState!=='idle'||!tCase||!tReady||tTyping()) return; dr = null; tBox.classList.remove('ready'); setTState('holding'); $('#tTime').textContent='0.00'; clearTimeout(tHoldT); tHoldT=setTimeout(()=>{ if(tState==='holding') setTState('ready'); }, 300); }
-function holdEnd(){ clearTimeout(tHoldT); if(tState==='ready'){ tStart=performance.now(); setTState('running'); $('#tResult').hidden=true; tick(); } else if(tState==='holding'||tState==='stopped') setTState('idle'); }
 // ---------- smart cubes: a Bluetooth cube's turns start and stop Solve, fill in its splits and time Drill cases ----------
 // The protocol code (vendor/smartcube-v2.js) loads only when you tap Connect. Everything here works on the cube as the cube
 // reports it (white on top, green in front); checks that don't care how you hold it try every way of holding it.
@@ -8305,19 +8330,6 @@ SC.on((t, a)=>{
   tBox.classList.toggle('ready', !!dr); if (dr){ $('#tTime').textContent = '0.00'; $('#tHint').textContent = 'Your first turn starts the clock'; }
   tCubeMsg(); });
 
-// Scramble and Alg only times go into the same list, so a case has one average. Alg only times also stay in atimes.
-function addT(id,v,k,ak){ const t=D.times[id]||(D.times[id]=[]); t.push(v); if(t.length>50) t.shift();
-  addAlgT(id, ak, v); }
-function removeVal(id,v,k,ak){ { const a=D.times[id]; if(a){ const i=a.lastIndexOf(v); if(i>=0) a.splice(i,1); } }
-  const b=ak&&D.algt[id]&&D.algt[id][ak]; if(b){ const j=b.lastIndexOf(v); if(j>=0) b.splice(j,1); if(!b.length){ delete D.algt[id][ak]; if(!Object.keys(D.algt[id]).length) delete D.algt[id]; } } }
-function addAlgT(id,ak,v){ if(!ak) return; const m=D.algt[id]||(D.algt[id]={}); (m[ak]=m[ak]||[]).push(v); if(m[ak].length>30) m[ak].shift(); }
-function setPen(e,p){ { const cs=D.cstat[e.c.id]||(D.cstat[e.c.id]={n:1,d:0}); if(e.pen==='DNF' && p!=='DNF') cs.d=Math.max(0,cs.d-1); if(e.pen!=='DNF' && p==='DNF') cs.d++; if((e.pen==='DNF')!==(p==='DNF')) setRes(e.c.id, resK(e), p==='DNF'); }
-  if(e.pen!=='DNF') removeVal(e.c.id,e.cur,e.k,e.ak); e.pen=p;
-  if(p!=='DNF'){ e.cur=+(e.base+(p==='+2'?2:0)).toFixed(2); addT(e.c.id, e.cur, e.k, e.ak); } keepSess(); save(); renderTRes(); }
-function delSolve(e){ if(!e) return; const rk=resK(e); dropRes(e.c.id, rk); const cs=D.cstat[e.c.id]; if(cs){ cs.n=Math.max(0,cs.n-1); if(e.pen==='DNF') cs.d=Math.max(0,cs.d-1); } if(e.pen!=='DNF') removeVal(e.c.id,e.cur,e.k,e.ak); const at=tSess.indexOf(e); tSess.splice(at,1); keepSess(); save(); renderTRes();
-  Toast.show(`Deleted ${e.c.full} · ${showT(e)}`, ()=>{ tSess.splice(Math.min(at,tSess.length),0,e); if(e.pen!=='DNF') addT(e.c.id, e.cur, e.k, e.ak);
-    { const c2=D.cstat[e.c.id]||(D.cstat[e.c.id]={n:0,d:0}); c2.n++; if(e.pen==='DNF') c2.d++; insRes(e.c.id, rk, e.pen==='DNF'); } keepSess(); save(); renderTRes(); }); }
-const showT = e => e.pen==='DNF' ? `DNF (${fmtT(e.base*1000)})` : fmtT(e.cur*1000)+(e.pen==='+2'?'+':'');
 // your smart cube averages for a case: recognition and execution over the last 12
 function smAvgHTML(c){ const l = (D.srec && D.srec[c.id] || []).slice(-12); if (l.length < 2) return '';
   const m = i => l.reduce((a,x)=>a+x[i],0)/l.length; return `<p class="stats" style="margin:0">Smart cube average of ${l.length}: recognition ${m(0).toFixed(2)}, execution ${m(1).toFixed(2)}</p>`; }

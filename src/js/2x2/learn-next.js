@@ -26,8 +26,6 @@ function nextPick(){ const cs = CASES.filter(c=>c.g===learnGroup), st = c => sta
 // marking it learned all count as practice, and so does saying you still know it
 const REVIEW_MS = 21*864e5;
 const practicedAt = c => { let t = 0; for (const id of [c.id]) t = Math.max(t, (D.rev||{})[id]||0, ...['status','times','cstat','recog','cards'].map(f=>(D.stamp||{})[f+':'+id]||0)); return t; };
-function reviewPick(){ const now = Date.now(); let b = null; for (const c of CASES) if (c.g===learnGroup && isOn(status(c.id))){ const t = practicedAt(c); if (t && now - t > REVIEW_MS && (!b || t < b.t)) b = {c, t}; }
-  return b && {c:b.c, why:`Not practiced in ${Math.floor((now - b.t)/6048e5)} weeks`}; }
 function renderNext(){ const box=$('#nextUp'); if(!box) return; const p = nextPick();
   const atkBest = () => { let b = null; for (const [k, a] of Object.entries(D.atk||{})){ if (k.split('|')[0]!==learnGroup || !a.length) continue; const n = a[a.length-1][1], t = Math.min(...a.map(x=>x[0])); if (!b || n > b.n || (n===b.n && t < b.t)) b = {n, t}; }
     if (!b) return ''; const f = b.t<60 ? b.t.toFixed(2) : Math.floor(b.t/60)+':'+(b.t%60).toFixed(2).padStart(5,'0'); return `<span class="stats" title="Your best Attack time in the Case timer">Attack best ${f} · ${b.n} algs</span>`; };
@@ -58,19 +56,8 @@ $('#nextUp').addEventListener('click', e=>{
   const d = e.target.closest('[data-nxdrill]'); if (d){ drillCase(d.dataset.nxdrill); location.hash = '#timer'; return; }
   const b=e.target.closest('[data-nxstart]'); if(!b) return; const id = b.dataset.nxstart; nxNew=false; nxWas = NextFx.ids($('#nextUp')); markLearning(id);
   NextFx.done(b, 'Learning ✓', ()=>{ if ($('#v-learn').hidden) return; startOn(id); }); });
-const markLearning = id => { D.status[id] = 'learning'; save(); };
-// open a case you just started, with an Undo in case it was the wrong one (after the page change, which clears old messages)
-function startOn(id){ if (!$('#v-case').hidden) location.replace('#case-' + id);   // from one case to the next: Learn stays one step back
-  else { if ($('#v-learn').hidden) caseFromLearn = false; openCase(id); }
-  setTimeout(()=>{ if (caseId===id) Toast.show(`${BYID[id].full} marked learning`, ()=>{ delete D.status[id]; save(); stRefresh(BYID[id]); }); }, 80); }
-// the top suggestion in a case's group, for the Next button after it's learned
-function nextAfter(c){ const g = learnGroup; try { learnGroup = c.g; const p = nextPick(); return p.learn && p.learn.c; } catch(e){ return null; } finally { learnGroup = g; } }
 let nxWas = null;   // what Learn next showed before Start learning opened a case: on the way back, whatever's new comes in
 const LEARN_SETS=['Sune','Anti-Sune','Pi','H','U','T','L','O','OLL','PBL'], learnRank=c=>LEARN_SETS.indexOf(c.set)*1000+CASES.indexOf(c);
-// days you practiced, for the streak (kept for about a year)
-const dayKeyOf = t => { const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
-function touchDay(){ const k=dayKeyOf(Date.now()); D.act[k]=(D.act[k]||0)+1; const ks=Object.keys(D.act); if(ks.length>400) for(const x of ks.sort().slice(0, ks.length-400)) delete D.act[x]; }
-function actDays(){ const set=new Set(Object.keys(D.act||{})); for(const ss of (D.sessions||[])) for(const x of (ss.solves||[])) if(x[2]) set.add(dayKeyOf(x[2]*1000)); return [...set]; }
 // progress
 let learnGroup=GROUPS.includes(D.prefs.learnGroup)?D.prefs.learnGroup:'CLL', learnFilter=D.prefs.learnFilter||'All';
 function renderProgress(){ renderStart();

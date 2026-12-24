@@ -123,6 +123,7 @@ Commit `index.html` together with the source. The deploy stops if the two don't 
 
 - `src/index.html` is the outline of the page: which file goes where, in order. A new file has to be listed there.
 - `src/js/shared` is used by every puzzle, `src/js/2x2`, `src/js/3x3` and `src/js/more` belong to one part each, and `src/js/page` holds what isn't about a puzzle (opening, offline, backups, updates).
+- `src/js/trainer` is code the 2x2 and 3x3 both use. It's written once, and the build puts a copy in each part, because each runs it on its own saved data and page. Where the two differ, the shared code calls a small function that each part defines (like `gLab`, what a group is called).
 - The files in one part share one scope, so they can use each other's functions with no imports. Order matters: code that runs right away can only use what's above it.
 - Everything stays inside the one page: its Content-Security-Policy allows inline scripts by hash, and the service worker saves the page as one file for offline use.
 - Keep the `/*<name*/` and `/*name>*/` markers. The page cuts its background workers' code out between them, and so do the tests.
