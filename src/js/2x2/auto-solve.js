@@ -1,6 +1,3 @@
-// ortega cases live in Learn now; ORT stays for old 3D links
-const ORT = {};
-
 // ---------- auto solve: first layer or face (any color), then your CLL / EG alg ----------
 // distance tables to "some layer solved" and "some face solved", built once in a worker
 // the goal positions for the auto solver's first side tables; the worker runs the same lines

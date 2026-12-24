@@ -35,12 +35,9 @@ const PRO_TPS = 13;
 const tpsColor = t => { const mix = (a, b, f) => `color-mix(in oklab, var(${b}) ${Math.round(f*100)}%, var(${a}))`;
   return t <= 2 ? 'var(--bad)' : t < 6 ? mix('--bad', '--accent', (t-2)/4) : t < 11 ? mix('--accent', '--good', (t-6)/5) : 'var(--good)'; };
 // average with one alg (its last 12 times). A case with no per-alg times yet uses the case average.
-function algAvgOf(id, ak){ const m=D.algt[id]; if(!m) return avg(id); const t=ak&&m[ak]; if(!t||!t.length) return null; const r=t.slice(-12); return r.reduce((a,b)=>a+b,0)/r.length; }
-function mineAvg(id){ const c=BYID[id]; return c ? algAvgOf(id, algOf(c)) : avg(id); }
 const kTimes = id => D.times[id];
 // the setup and the alg it pairs with, so the alg solves exactly what the setup builds
 function algPair(c, alg){ alg = alg || algOf(c); const l=algList(c), i=l.findIndex(x=>x.alg===alg); if(i>=0 && l[i].setup) return {setup:l[i].setup, alg:l[i].alg, ak:alg}; const a=fitAlg(c.state, alg); return {setup:setupFor(c.state,a), alg:a, ak:alg}; }
-const moveCount = a => { try { return Cube.parse(a).filter(([m])=>!'xyz'.includes(m)).length; } catch(e){ return 0; } };
 function renderTKind(){ $('#tKind').innerHTML = [['scr','Scramble'],['alg','Alg only'],['atk','Attack']].map(([v,l])=>`<button aria-pressed="${tKind===v}" data-tk="${v}">${l}</button>`).join(''); }
 $('#tKind').addEventListener('click', e=>{ const b=e.target.closest('[data-tk]'); if(!b || (tState!=='idle' && tState!=='stopped')) return; tKind=b.dataset.tk; D.prefs.tKind=tKind; save(); renderTKind(); renderTRes(); newScramble(); });
 // daily queue: 12 cases a day, half your slowest, half the ones you haven't touched in longest

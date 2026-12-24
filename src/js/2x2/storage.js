@@ -1,6 +1,8 @@
 // storage (+ migrate v1 ids)
 const K='cll-lab-v1';
 const D = {v:2,status:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},ol:{n:0,c:0}};
+// what differs in an empty save, for restoring a backup into
+const blankSave = () => ({v:2, ol:{n:0,c:0}});
 // repair anything malformed (a bad restore, an old version, a half-written save) instead of letting it break the page
 function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.isArray(x);
   for (const f of ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev']) if (!isObj(o[f])) o[f] = {};
@@ -65,32 +67,3 @@ let raw0 = null; try { const r = raw0 = localStorage.getItem(K); if (r){ try { O
 sanitize(D); trackLearned(D, true);
 if (D.v!==2){ for (const f of ['status','times','cards','custom']){ const o=D[f]||{}, n={}; for (const [k,v] of Object.entries(o)) n[DATA.mig[k]||k]=v; D[f]=n; } D.v=2; }
 apply2();
-let storeWarned = false;
-// other tabs' changes come in with each save, and when this tab comes back into view
-const Tabs = makeTabSync({K, D, clean:sanitize, busy:()=>busy(), refresh:()=>refreshAll(), before(){ if (saveDirty) flushSave(); }, after(){ NEED = null; lastSeen = keysOf(D); }});
-Tabs.start(raw0);
-const writeLocal = () => { try { if (Tabs.write()){ NEED = null; lastSeen = keysOf(D); } }
-  catch(e){ if (!storeWarned){ storeWarned = true; setTimeout(()=>{ try { Toast.show("This browser's storage is full, so progress isn't saving. Back up from Settings, or free up space."); } catch(e2){} }, 1500); } } };
-// Every piece of progress is a "key" with its own last-changed time (the Learn page uses these to date status changes).
-const KEYED = ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev'];
-const SINGLE = ['prefs','ol','recent','cur','daily'];
-function keysOf(o){ const m = {};
-  for (const f of KEYED) for (const id of Object.keys(o[f]||{})) m[f+':'+id] = JSON.stringify(o[f][id]);
-  for (const f of SINGLE) if (o[f] !== undefined) m[f] = JSON.stringify(o[f]);
-  return m; }
-if (!D.stamp){ D.stamp = {}; const t0 = D.updatedAt || 0; for (const k of Object.keys(keysOf(D))) D.stamp[k] = t0; }
-let lastSeen = keysOf(D);
-// saving is batched: taps mark the data dirty, and one write happens shortly after (or right away when the page is hidden)
-let saveT = 0, saveDirty = false, NEED = null;
-function flushSave(){ clearTimeout(saveT); saveT = 0; if (!saveDirty) return; saveDirty = false; trackLearned(D);
-  const now = Date.now(); D.updatedAt = now; const cur = keysOf(D);
-  for (const k of new Set([...Object.keys(cur), ...Object.keys(lastSeen)])) if (cur[k] !== lastSeen[k]) D.stamp[k] = now;
-  lastSeen = cur; writeLocal(); }
-let onSave = null;  // keeps linked cases' statuses together (set up once the cases are known)
-const save = () => { if (onSave) onSave(); NEED = null; saveDirty = true; clearTimeout(saveT); saveT = setTimeout(flushSave, 350); };
-window.addEventListener('pagehide', flushSave);
-document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='hidden') flushSave(); });
-D.prefs = D.prefs || {}; for (const f of ['cstat','recog','notes','atimes','algt']) D[f] = D[f] || {};
-writeLocal();
-const shareSet = k => { (D.prefs.sharedT = D.prefs.sharedT || {})[k] = Date.now(); save(); CubeLab.syncShared(); };
-const status = id => D.status[id] || 'new';

@@ -1,6 +1,8 @@
 // storage
 const K='cube-lab-333-v1';
 const D = {v:1,status:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},rd:{n:0,c:0}};
+// what differs in an empty save, for restoring a backup into
+const blankSave = () => ({v:1, rd:{n:0,c:0}, ol:{n:0,c:0}});
 function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.isArray(x);
   for (const f of ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev']) if (!isObj(o[f])) o[f] = {};
   // a few algs used to be stored with a doubled turn (U U, U' U'): move saved choices and per-alg times to the fixed text
