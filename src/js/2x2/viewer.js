@@ -1,0 +1,143 @@
+// ---------- 3D viewer ----------
+const Viewer = (() => {
+  const HEX = {U:0xF5D80F,F:0x1FA34A,R:0xF2851D,B:0x2463D6,L:0xD6322E,D:0xFFFFFF};
+  const AXIS = {R:[1,0,0],L:[-1,0,0],U:[0,1,0],D:[0,-1,0],F:[0,0,1],B:[0,0,-1],x:[1,0,0],y:[0,1,0],z:[0,0,1]};
+  let ok = typeof THREE !== 'undefined', inited=false, renderer, scene, camera, root, pivot, cubies=[], stickers=[];
+  let theta=0.62, phi=0.5, raf=0, open=false;
+  let state=null, base=null, toks=[], pos=0, off=0, busy=false, queue=[], playing=false, mod='', settingUp=false, setupToks=[];
+  let opts=[], curCase=null, curIdx=0; // opts: [{src, alg, state, setup, li}]
+  function init(){
+    renderer = new THREE.WebGLRenderer({antialias:true, alpha:true}); renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+    scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(30,1,0.1,100);
+    root = new THREE.Group(); scene.add(root); pivot = new THREE.Group(); root.add(pivot);
+    const body = new THREE.BoxGeometry(0.98,0.98,0.98), bodyMat = new THREE.MeshBasicMaterial({color:0x16181e});
+    const sh = new THREE.Shape(), w=0.42, r=0.09; sh.moveTo(-w+r,-w); sh.lineTo(w-r,-w); sh.quadraticCurveTo(w,-w,w,-w+r); sh.lineTo(w,w-r); sh.quadraticCurveTo(w,w,w-r,w); sh.lineTo(-w+r,w); sh.quadraticCurveTo(-w,w,-w,w-r); sh.lineTo(-w,-w+r); sh.quadraticCurveTo(-w,-w,-w+r,-w);
+    const sg = new THREE.ShapeGeometry(sh);
+    Cube.SLOTS.forEach((sl)=>{ const p=Cube.ST[sl[0]].p; const g=new THREE.Group(); g.userData.home=new THREE.Vector3(p[0]*0.5,p[1]*0.5,p[2]*0.5); g.userData.p=p; g.position.copy(g.userData.home);
+      g.add(new THREE.Mesh(body, bodyMat));
+      sl.forEach(i=>{ const n=Cube.ST[i].n; const m=new THREE.Mesh(sg, new THREE.MeshBasicMaterial({color:0x888888, side:THREE.DoubleSide}));
+        m.position.set(n[0]*0.495,n[1]*0.495,n[2]*0.495); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1), new THREE.Vector3(n[0],n[1],n[2])); g.add(m); stickers[i]=m; });
+      root.add(g); cubies.push(g); });
+    $('#vStage').appendChild(renderer.domElement);
+    // drag to orbit
+    const el=renderer.domElement; let drag=null;
+    el.addEventListener('pointerdown', e=>{ drag={x:e.clientX,y:e.clientY}; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', e=>{ if(!drag) return; theta -= (e.clientX-drag.x)*0.01; phi = Math.max(-1.45, Math.min(1.45, phi + (e.clientY-drag.y)*0.01)); drag={x:e.clientX,y:e.clientY}; });
+    const end=()=>{ drag=null; }; el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    inited=true;
+  }
+  function paint(){ state.forEach((c,i)=>stickers[i].material.color.setHex(HEX[c])); }
+  function loop(){ if(!open) return; const st=$('#vStage'); const w=st.clientWidth; if(renderer.domElement.width!==Math.round(w*renderer.getPixelRatio())) renderer.setSize(w,w,false);
+    const r=7.6; camera.position.set(r*Math.cos(phi)*Math.sin(theta), r*Math.sin(phi), r*Math.cos(phi)*Math.cos(theta)); camera.lookAt(0,0,0); camera.aspect=1; camera.updateProjectionMatrix();
+    renderer.render(scene,camera); raf=requestAnimationFrame(loop); }
+  function animate(tok, dur, start){ return new Promise(res=>{
+    const [[m,k]] = Cube.parse(tok); const n=AXIS[m]; const whole = m===m.toLowerCase();
+    const sel = cubies.filter(c=> whole || (c.userData.p[0]*n[0]+c.userData.p[1]*n[1]+c.userData.p[2]*n[2])>0);
+    const total = (k===3? Math.PI/2 : -Math.PI/2*k); const axis=new THREE.Vector3(n[0],n[1],n[2]);
+    sel.forEach(c=>pivot.attach(c)); const t0=start ?? performance.now(), len=dur*(k===2?1.4:1);
+    // at fast speeds turns blend into each other: mostly steady speed with a little easing, instead of a full stop between turns
+    const w = dur<=80 ? 0.25 : dur<=140 ? 0.55 : 1;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const step=()=>{ let t=reduce?1:Math.min(1,(performance.now()-t0)/len); const e=(1-w)*t + w*(t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2);
+      pivot.quaternion.setFromAxisAngle(axis,total*e);
+      if(t<1) requestAnimationFrame(step); else { sel.forEach(c=>{ root.attach(c); c.position.copy(c.userData.home); c.quaternion.identity(); }); pivot.quaternion.identity();
+        state=Cube.apply(state,tok); paint(); res(t0+len); } };
+    step(); }); }
+  let clock=null;   // when the last turn was due to end; Play queues one turn at a time, so this outlives each run
+  async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after]=queue.shift(); const now=performance.now(); clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
+  const speed = () => +$('#vSpeed').value;
+  if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);
+  $('#vSpeed').addEventListener('change', ()=>{ D.prefs.vSpeed = $('#vSpeed').value; save(); });
+  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos]; queue.push([t,speed(),()=>{pos++;}]); run(); }
+  function renderSteps(){ const o=opts[curIdx], el=$('#vSteps'); if(!o || !o.steps || !o.steps.length){ el.hidden=true; $('#vNow').hidden=true; return; } el.hidden=false; let k=0;
+    el.innerHTML = o.steps.map((st,si)=>{ const a=k, b=k+st.n; k=b; const cls = off ? '' : pos>=b ? 'done' : pos>=a ? 'cur' : '';
+      return `<div class="vstep ${cls}" data-step="${si}" role="button" tabindex="0" aria-label="Go to ${esc(st.label)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(st.label)}</b><span class="stats">${st.cnt ? st.cnt+' move'+(st.cnt>1?'s':'') : 'rotation'}</span></div><code>${esc(st.moves)}</code>${st.why?`<span class="why">${esc(st.why)}</span>`:''}</div>`; }).join(''); { let e=0, w=o.steps.length-1; for (let i=0;i<o.steps.length;i++){ e+=o.steps[i].n; if (pos<e){ w=i; break; } } const h=CubeLab.stepNow(o.steps, w, off), n=$('#vNow'); n.hidden=!h; if (n.innerHTML!==h) n.innerHTML=h; } }
+  function renderToks(){ renderSteps();
+    $('#vToks').innerHTML = toks.map((t,i)=>`<span class="${i<pos?'done':''} ${i===pos&&!off?'cur':''}">${t}</span>`).join('');
+    $('#vPlay').textContent = playing ? 'Pause' : (pos>=toks.length&&!off ? 'Replay' : 'Play');
+    $('#vBack').disabled = off>0 || pos===0; $('#vFwd').disabled = off>0 || pos>=toks.length;
+    $('#vSetupBtn').disabled = settingUp; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
+    $('#vNote').textContent = off ? `You've made ${off} move${off>1?'s':''} of your own. Reset to go back to the algorithm.` : (pos>=toks.length ? (opts[curIdx] && opts[curIdx].steps ? opts[curIdx].end || 'Solved.' : 'Solved (up to a final U or D turn).') : '');
+  }
+
+  // auto solve: Play step plays one step and stops; tapping a step jumps the cube to where it starts
+  let stopAt = null, nextHint = null; const HINT0 = $('#vHint') ? $('#vHint').textContent : '';
+  const stepEnds = () => { const o = opts[curIdx]; if (!o || !o.steps || !o.steps.length) return null; let k = 0; return o.steps.map(st => (k += st.n)); };
+  const _renderToks = renderToks;
+  renderToks = function(){ _renderToks(); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
+    b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
+    if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all';
+    if (!playing && !off && pos > 0 && pos < toks.length){ const st = opts[curIdx].steps[ends.findIndex(e => e > pos)]; if (st && !st.why) $('#vNote').textContent = `Next: ${st.label}. Play step plays just that.`; } };
+  function jumpStep(i){ const ends = stepEnds(); if (!ends || !ok || settingUp) return; const a = i ? ends[i-1] : 0; playing = false; stopAt = null; queue = [];
+    const go = () => { if (busy) return setTimeout(go, 30); state = a ? Cube.apply(base, toks.slice(0, a).join(' ')) : base.slice(); pos = a; off = 0; if (inited) paint(); renderToks(); }; go(); }
+  function load(i){ const o=opts[i]; base=o.state.slice(); state=base.slice(); toks=Cube.fmt(Cube.parse(o.alg)).split(' ').filter(Boolean); pos=0; off=0; playing=false; queue=[]; settingUp=false;
+    const su=o.setup!=null?o.setup:setupFor(o.state,o.alg); setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=!ok||!setupToks.length; $('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=ftHTML(o.alg); renderTabs(); if(inited) paint(); renderToks(); }
+  // Algs, Fingertricks and Turn it: only the ones that have something, on the tab you used last
+  let vTab = 'algs';
+  function renderTabs(){ const on = {algs: !!curCase, ft: !!$('#vFt').innerHTML, turn: true}, list = Object.keys(on).filter(k=>on[k]), now = on[vTab] ? vTab : list[0];
+    $('#vTabs').hidden = list.length < 2; $('#vTabs').querySelectorAll('[data-vt]').forEach(b=>{ b.hidden = !on[b.dataset.vt]; b.setAttribute('aria-pressed', b.dataset.vt===now); });
+    $('#sheet').querySelectorAll('[data-vp]').forEach(p=>{ p.hidden = p.dataset.vp!==now; }); }
+  $('#vTabs').addEventListener('click', e=>{ const b = e.target.closest('[data-vt]'); if (!b) return; vTab = b.dataset.vt; renderTabs(); CubeLab.fade($('#sheet [data-vp="'+vTab+'"]')); });
+  function setupFromSolved(){ if(!ok||settingUp||!setupToks.length) return; playing=false; queue=[];
+    const go=()=>{ if(busy) return setTimeout(go,30); state=S0.slice(); paint(); settingUp=true; pos=0; off=0; renderToks();
+      setupToks.forEach((t,i)=>queue.push([t,speed(), i===setupToks.length-1 ? ()=>{ settingUp=false; state=base.slice(); paint(); pos=0; off=0; } : null])); run(); };
+    go(); }
+  function show(title, group, list, idx){ stopAt = null; if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
+    opts=list; $('#vTitle').textContent=title; $('#vGroup').textContent=group;
+    curIdx=idx||0; renderOpts();
+    { const a = $('#vDetails'), h = curCase ? '#case-' + curCase.id : ''; a.hidden = !h || location.hash===h; if (h) a.setAttribute('href', h); } $('#sheet').classList.toggle('oncase', !!curCase);
+    $('#sheet').hidden=false; $('#sheet').classList.remove('closing'); open=true; document.body.style.overflow='hidden';
+    if(!ok && window.THREE) ok = true;
+    if(!ok){ const failMsg = '<div class="err">The 3D view could not load on this device. The algorithm player below still lists each move.</div>';
+      $('#vStage').innerHTML = threeFailed ? failMsg : '<div class="err">Loading 3D…</div>';
+      if(!threeFailed) loadThree().then(()=>{ ok = true; if(!open) return; $('#vStage').querySelectorAll('.err').forEach(x=>x.remove()); if(!inited) init(); else $('#vStage').appendChild(renderer.domElement); load(curIdx); cancelAnimationFrame(raf); loop(); }, ()=>{ if(open) $('#vStage').innerHTML = failMsg; }); }
+    else if(!inited) init();
+    theta=0.62; phi=0.5; load(idx||0); if(ok){ cancelAnimationFrame(raf); loop(); }
+    $('#vClose').focus();
+  }
+  function caseOpts(c){ const l=algList(c).map((x,i)=>({src:`Alg ${x.n} · ${x.src}`, alg:x.alg, state:x.state, setup:x.setup, li:i}));
+    if (D.custom[c.id] && mineIdx(c)<0){ const a=fitAlg(c.state, D.custom[c.id]); l.unshift({src:'Your own', alg:a, state:c.state, setup:setupFor(c.state,a), li:-1}); }
+    return l; }
+  function renderOpts(){ const mi = curCase ? mineIdx(curCase) : null;
+    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && (o.li===mi && (o.li>=0 || D.custom[curCase.id])); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
+    $('#vAlgSel').hidden = opts.length<2 && !curCase;
+    const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
+    if (curCase){ const o=opts[curIdx], me = o.li===mi && (o.li>=0 || !!D.custom[curCase.id]); $('#vMine').hidden = me; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
+  function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.li===mineIdx(c) && (o.li>=0 || D.custom[c.id]))) : l.findIndex(o=>o.li===idx); show(c.name, c.g, l, i<0?0:i); }
+  let after = null;   // where closing goes back to (a guide)
+  function openSolve(title, group, st, steps, hint, more){ curCase=null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
+    show(title, group, [{src:'Auto solve', alg: steps.map(x=>x.moves).join(' '), state: st.slice(), li:0, setup:'', steps, end:more && more.end}], 0); after = more && more.then || null; }
+  function openRaw(o){ curCase=null; nextHint = 'Drag to look around.'; $('#vNotes').innerHTML=''; $('#vSpot').hidden=true; show(o.title, o.group, [{src:'Algorithm', alg:o.alg, state:o.state, li:0}], 0); }
+  function close(){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); CubeLab.sheetOut($('#sheet')); document.body.style.overflow=''; const t = after; after = null; if (t) t(); }
+  $('#vClose').addEventListener('click', close);
+  $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });
+  $('#vAlgSel').addEventListener('click', e=>{ const b=e.target.closest('[data-ai]'); if(!b) return; curIdx=+b.dataset.ai; renderOpts(); load(curIdx); });
+  $('#vMine').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(o.li>=0) setMine(curCase, o.li); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase, false); if(!$('#v-case').hidden) renderCasePage(); });
+  $('#vSetupBtn').addEventListener('click', setupFromSolved);
+  $('#vReset').addEventListener('click', ()=>{ playing=false; queue=[]; settingUp=false; const wait=()=>{ if(busy) return setTimeout(wait,30); state=base.slice(); pos=0; off=0; if(inited) paint(); renderToks(); }; wait(); });
+  $('#vFwd').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos>=toks.length||!ok) { if(!ok&&pos<toks.length){pos++;renderToks();} return; } playing=false; const t=toks[pos]; pos++; queue.push([t,speed()]); run(); });
+  $('#vBack').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos===0) return; if(!ok){pos--;renderToks();return;} playing=false; pos--; queue.push([Cube.invert(toks[pos]),speed()]); run(); });
+  $('#vPlay').addEventListener('click', ()=>{ if(playing && stopAt!==null){ stopAt=null; renderToks(); return; } if(!ok||settingUp) return; if(playing){ playing=false; renderToks(); return; }
+    if(off) return; if(pos>=toks.length){ state=base.slice(); pos=0; paint(); }
+    stopAt=null; playing=true; renderToks(); if(!busy) playNext(); });
+  $('#vStep').addEventListener('click', ()=>{ const ends = stepEnds(); if (!ends || !ok || settingUp || off) return;
+    if (playing){ playing = false; stopAt = null; renderToks(); return; }
+    const go = () => { if (busy) return setTimeout(go, 30); if (pos >= toks.length){ state = base.slice(); pos = 0; if (inited) paint(); }
+      const e = ends.find(x => x > pos); if (e === undefined) return; stopAt = e; playing = true; renderToks(); playNext(); }; go(); });
+  $('#vSteps').addEventListener('click', e=>{ const c = e.target.closest('[data-step]'); if (c) jumpStep(+c.dataset.step); });
+  $('#vSteps').addEventListener('keydown', e=>{ if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest('[data-step]'); if (!c) return; e.preventDefault(); jumpStep(+c.dataset.step); });
+
+  $('#vMods').addEventListener('click', e=>{ const b=e.target.closest('[data-mod]'); if(!b) return; mod=b.dataset.mod; $('#vMods').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x===b)); });
+  $('#vPad').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||!ok||settingUp) return; playing=false; off++; queue.push([b.textContent+mod, speed()]); renderToks(); run(); });
+
+  // keyboard turns while the 3D cube is open: R U F L D B (and M on the 3x3) turn a face, x y z rotate the cube, and Shift makes the turn prime
+  const padHasM = [...$('#vPad').children].some(b=>b.textContent==='M');
+  window.addEventListener('keydown', e=>{ if ($('#sheet').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target; if (t && t.closest && t.closest('input,textarea,select,[contenteditable]')) return;
+    const k = e.key && e.key.length===1 ? e.key.toLowerCase() : '';
+    const face = !k ? null : 'rufldb'.includes(k) || (k==='m' && padHasM) ? k.toUpperCase() : 'xyz'.includes(k) ? k : null; if (!face) return;
+    e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat || !ok || settingUp) return;
+    playing=false; off++; queue.push([face + (e.shiftKey ? "'" : mod), speed()]); renderToks(); run(); }, true);
+  $('#vSolveHere').addEventListener('click', e=>{ const btn=e.currentTarget; if(settingUp) return; playing=false; queue=[]; const go=()=>{ if(busy) return setTimeout(go,30); AutoSolve.run(state.slice(), 'Auto solve', btn); }; go(); });
+  return { open: openCase, openRaw, openSolve, close };
+})();

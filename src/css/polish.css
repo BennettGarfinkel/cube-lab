@@ -1,0 +1,139 @@
+/* ---------- polish layer (Nov 2026): depth, glass header, motion. Everything animated is skipped when Animations is off or the device asks for reduced motion ---------- */
+:root{
+  --shadow:0 1px 1px rgba(18,20,24,.04),0 2px 6px rgba(18,20,24,.04),0 10px 28px -12px rgba(18,20,24,.10);
+  --shadow-lift:0 2px 4px rgba(18,20,24,.05),0 14px 34px -14px rgba(18,20,24,.22);
+  --glass:color-mix(in srgb,var(--bg) 80%,transparent);
+}
+:root[data-theme="dark"]{--shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 30px -18px rgba(0,0,0,.8);--shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 36px -16px rgba(0,0,0,.9)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 30px -18px rgba(0,0,0,.8);--shadow-lift:inset 0 1px 0 rgba(255,255,255,.05),0 16px 36px -16px rgba(0,0,0,.9)}}
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+/* frosted tab bar: content scrolls softly underneath */
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  nav.tabs{background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px)}
+}
+/* numbers line up and don't jiggle while they change */
+.timer .t,.overall,.stats,.mono,.v,.bkCode,.big{font-variant-numeric:tabular-nums}
+.timer .t{letter-spacing:-.02em;transition:color .18s ease,transform .25s var(--ease),text-shadow .3s ease}
+.timer.holding .t{transform:scale(.97)}
+.timer.ready .t{text-shadow:0 0 28px color-mix(in srgb,var(--good) 35%,transparent)}
+.timer .t.pb{animation:pbglow 1.6s ease-out}
+
+.timer .t.land.pb{animation:land .38s var(--ease),pbglow 1.6s ease-out}
+@keyframes pbglow{0%{text-shadow:0 0 0 transparent}18%{text-shadow:0 0 34px color-mix(in srgb,var(--accent) 80%,transparent);color:var(--ink)}100%{text-shadow:0 0 0 transparent}}
+/* pressing things feels physical */
+.btn,.chip,.seg button,.gsum,.linkbtn,.qbtn,.gear{transition:transform .12s ease,background-color .15s ease,color .15s ease,box-shadow .2s ease,border-color .15s ease}
+.btn:active,.chip:active,.seg button:active,.gsum:active,.qbtn:active{transform:scale(.97)}
+.ctxt>.btn{min-width:200px}
+/* cards: soft depth, and a gentle lift under the pointer on laptops */
+.case,.card,.panel.card,.drawer{box-shadow:var(--shadow)}
+@media (hover:hover) and (pointer:fine){
+  .case{transition:transform .22s var(--ease),box-shadow .22s var(--ease),border-color .2s ease}
+  .case:hover{transform:translateY(-2px);box-shadow:var(--shadow-lift);border-color:color-mix(in srgb,var(--ink) 14%,var(--line))}
+  .btn:hover{filter:brightness(1.06)}
+  /* a selected chip keeps its own colors (ink on ink made its name vanish) */
+  .chip:not([aria-pressed="true"]):hover,.chip.apt:hover{border-color:color-mix(in srgb,var(--ink) 25%,var(--line));color:var(--ink)}
+  .chip[aria-pressed="true"]:not(.apt):hover{filter:brightness(.92)}
+  .gsum:hover{background:var(--chip)}
+}
+/* each tab eases in when you switch to it */
+section.view:not([hidden]){animation:viewin .26s var(--ease) both}
+@keyframes viewin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* charts draw themselves in when opened */
+.chartwrap path.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .8s var(--ease) forwards}
+.chartwrap circle.pop{opacity:0;animation:fadein .3s ease forwards;animation-delay:calc(var(--i,0) * 18ms + .25s)}
+@keyframes draw{to{stroke-dashoffset:0}}
+/* drawers open smoothly */
+.drawer[open]>.dbody,.tsec[open]>.tbody,details.sdrop[open]>*:not(summary){animation:fadein .22s ease both}
+/* the "N learned" count in the header ticks up */
+.overall b{display:inline-block;transition:transform .3s var(--ease)}
+.overall b.bump{transform:scale(1.18)}
+/* settings: lighter help text, hairlines between rows */
+.setgroup .srow > .stats,.setgroup .srow > p.stats{font-size:13px;line-height:1.5;color:var(--muted)}
+.setgroup > .srow + .srow{border-top:1px solid var(--line);padding-top:14px}
+.bkRem{gap:6px 14px}.bkRem[hidden]{display:none}.bkRem .stats{flex:1 0 100%}
+/* the scramble buttons look small but take a full-size tap */
+.scrhead .linkbtn{position:relative}.scrhead .linkbtn::after{content:'';position:absolute;inset:-11px -3px}
+.linkbtn.sall{align-self:center;margin-top:10px}
+/* selected alg group lifts off the page */
+.gsum[aria-pressed="true"]{background:var(--surface);box-shadow:var(--shadow);outline:1px solid var(--line)}
+/* "Learn next" sits on a plain raised card */
+.nextup{border-top:0;margin-top:4px;padding:12px 10px;border-radius:16px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+/* the timer sits on a soft stage */
+.timer{background:radial-gradient(120% 90% at 50% 40%,color-mix(in srgb,var(--surface) 92%,var(--ink)) 0%,transparent 70%)}
+.timer.running{background:transparent}
+.timer .t{font-weight:600}
+/* tab hover on laptops */
+@media (hover:hover) and (pointer:fine){nav.tabs a:not([aria-current="page"]):hover{color:var(--ink)}}
+/* scrambles that are still being built show a soft shimmer instead of a sentence */
+.loading.sk{display:block;width:min(100%,420px);height:2.6em;margin:0 auto;border-radius:10px;color:transparent;font-size:14px;overflow:hidden;user-select:none;
+  background:linear-gradient(90deg,transparent 0,color-mix(in srgb,var(--surface) 70%,transparent) 50%,transparent 100%) no-repeat,
+    linear-gradient(var(--chip),var(--chip)) 0 0/100% 42% no-repeat,linear-gradient(var(--chip),var(--chip)) 50% 100%/64% 42% no-repeat;
+  background-size:40% 100%,100% 42%,64% 42%;background-position:-60% 0,0 0,50% 100%;animation:sk 1.2s ease-in-out infinite}
+@keyframes sk{to{background-position:160% 0,0 0,50% 100%}}
+body.noanim .loading.sk{animation:none}
+@media (prefers-reduced-motion:reduce){.loading.sk{animation:none}}
+/* focus mode: the page fades away more gently and the running time grows */
+header.top,nav.tabs,section.view>*,.scrbox{transition:opacity .32s ease}
+body.focus header.top,body.focus nav.tabs,body.focus section.view>:not(.stage),body.focus .scrbox{transition:opacity .32s ease,visibility 0s linear .32s}
+body.focus .timer.running .t{transform:scale(1.22);transform-origin:50% 85%;transition:transform .45s var(--ease)}
+body.focus{background:radial-gradient(90% 70% at 50% 62%,var(--bg) 0%,color-mix(in srgb,var(--bg) 92%,var(--ink)) 100%) fixed}
+/* skips */
+.rgroup{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0;flex:1 1 0}
+.ractions{align-items:flex-end}
+.ractions>.linkbtn{flex:none}
+.skipseg button{white-space:nowrap}
+.skipseg button.sug{box-shadow:inset 0 0 0 1.5px var(--mast);color:var(--ink)}
+.skipseg button[aria-pressed="true"]{background:var(--mast);color:#fff}
+.splits span.skp{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.splits span.skp b{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px}
+.splits small.sbest{color:var(--ink);opacity:.75}
+.sktag{margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--mast);border:1px solid color-mix(in srgb,var(--mast) 45%,transparent);border-radius:999px;padding:1px 7px;white-space:nowrap}
+.dot.skip{background:transparent;box-shadow:inset 0 0 0 2px var(--mast)}
+.mtag{margin-left:8px;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 7px;white-space:nowrap}
+/* drill catalog */
+.pcrow{cursor:pointer}.pcrow[aria-expanded="true"]{background:var(--chip);border-radius:8px;padding-left:6px;padding-right:6px}
+.pctag{font-size:11px;font-weight:700;color:var(--good);margin-left:6px}
+.pcdet{display:flex;flex-direction:column;gap:8px;padding:8px 6px 12px;border-top:0!important}
+.pct tr.cur td{font-weight:700;color:var(--ink)}
+#pracCat .drawer{margin-top:10px}
+/* celebration canvas (PBs, mastered cases) */
+#celebrate{position:fixed;inset:0;pointer-events:none;z-index:80}
+@media (prefers-reduced-motion:reduce){section.view:not([hidden]),.chartwrap path.draw,.chartwrap circle.pop,.timer .t.pb{animation:none!important}.chartwrap path.draw{stroke-dasharray:none}.chartwrap circle.pop{opacity:1}}
+body.noanim .chartwrap path.draw{stroke-dasharray:none;stroke-dashoffset:0}body.noanim .chartwrap circle.pop{opacity:1}
+/* More: a third place in the puzzle switch, and the other events */
+/* the sets to drill, on one line that scrolls sideways when it doesn't fit */
+.tgroups{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:3px 16px}.tgroups::-webkit-scrollbar{display:none}.tgroups[hidden]{display:none}.tgroups .chip{flex:none}
+.tsets{display:flex;flex-direction:column;gap:10px}.tdd{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13.5px;border-radius:9px;padding:7px 11px;cursor:pointer}.tdd b{color:var(--ink);font-weight:600}
+.tdd i{width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin-left:2px}.tdd[aria-expanded="true"]{background:var(--bg);color:var(--ink);border-color:var(--muted)}.tdd[aria-expanded="true"] i{transform:translateY(1px) rotate(225deg)}.tdd.some{color:var(--ink)}
+.mblind{grid-template-columns:auto minmax(0,1fr);border-top:1px solid var(--line);padding-top:12px}.mblind[hidden]{display:none}
+.mevents{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-2px;padding:2px}
+.mevents::-webkit-scrollbar{display:none}
+.mevents .chip{flex:none;cursor:pointer}
+/* which way Solve records times; tapping it opens that setting */
+.echip{cursor:pointer;padding:5px 10px;font-size:12.5px;white-space:nowrap}
+.echip:hover{color:var(--ink)}
+.mscr.long{font-size:17px;word-spacing:3px}
+.mscr.xlong{font-size:14.5px;line-height:1.55;word-spacing:2px}
+.mscr.lines,.sdet code.lines{white-space:pre-line}
+.mprev{display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px}
+.mnet{width:100%;max-width:340px;height:auto;max-height:340px}
+.m3dwrap{width:min(260px,100%);aspect-ratio:1}
+.m3d{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.m3d:active{cursor:grabbing}
+button.gear{border:0;background:transparent;padding:0;cursor:pointer}
+/* the learned count sits left of the puzzle switch, so the switch and gear stay put on every puzzle (More has no count) */
+.hdr-r .overall{order:-1;margin-right:4px}
+button.gear:not([aria-current="page"]):not(:hover){background:transparent}
+.mscr .mv{white-space:nowrap}
+/* relays: one row per puzzle, with a box to check off as you scramble */
+.scramble.mrel{display:flex;flex-direction:column;gap:0;text-align:left;font-size:14.5px;line-height:1.55;word-spacing:2px;width:100%}
+.mrel .rrow{display:grid;grid-template-columns:auto 5.6em minmax(0,1fr);gap:10px;align-items:start;padding:9px 0;cursor:pointer}.mrel .rrow+.rrow{border-top:1px solid var(--line)}
+.mrel .rrow input[type="checkbox"]{appearance:none;-webkit-appearance:none;box-sizing:border-box;flex:none;width:20px;height:20px;min-width:0;margin:1px 0 0;border:1.5px solid var(--muted);border-radius:6px;background:transparent;cursor:pointer;position:relative;box-shadow:none}.mrel .rrow input[type="checkbox"]::before{content:none}.mrel .rrow input[type="checkbox"]:checked{background:var(--good);border-color:var(--good)}.mrel .rrow input[type="checkbox"]::after{content:none}.mrel .rrow input[type="checkbox"]:checked::after{content:'';position:absolute;left:5.5px;top:1.5px;width:5px;height:10px;border:solid var(--bg);border-width:0 2px 2px 0;transform:rotate(45deg);background:none;border-radius:0;box-shadow:none}.mrel .rrow b{font-family:var(--f-body,inherit);font-size:14px;word-spacing:normal}.mrel .rrow:has(input:checked) .rs,.mrel .rrow:has(input:checked) b{opacity:.4}
+@media (max-width:520px){.mrel .rrow{grid-template-columns:auto minmax(0,1fr)}.mrel .rrow .rs{grid-column:1/-1}}
+.rchip{display:inline-flex;gap:6px;align-items:center}
+#mBlind.rspl .h{text-transform:none;letter-spacing:0;font-size:13.5px}
+.mscr.lines{font-size:15px;word-spacing:2px}
+@media (max-width:400px){header.top .brand h1{font-size:19px;white-space:nowrap}header.top .brand .mark{width:22px;height:22px}header.top .brand{gap:8px}.pzn{font-size:12.5px;padding:4px 7px 4px 9px}}
+/* the smallest phones (320px, or Display Zoom): the header still fits on one line, so the page never scrolls sideways */
+@media (max-width:350px){header.top{gap:8px}header.top .brand h1{font-size:16.5px}header.top .brand .mark{width:20px;height:20px}header.top .brand{gap:6px}.hdr-r{gap:4px}.gear{width:32px}}
+

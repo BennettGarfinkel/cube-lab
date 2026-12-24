@@ -1,0 +1,291 @@
+<div id="app3" hidden>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1><button type="button" class="homeb" data-home aria-haspopup="dialog"><svg class="mark" viewBox="0 0 30 30" aria-hidden="true"><rect x="1.00" y="1.00" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="10.67" y="1.00" width="8.6" height="8.6" rx="2" fill="var(--s-L)"/><rect x="20.34" y="1.00" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="1.00" y="10.67" width="8.6" height="8.6" rx="2" fill="var(--s-F)"/><rect x="10.67" y="10.67" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="20.34" y="10.67" width="8.6" height="8.6" rx="2" fill="var(--s-R)"/><rect x="1.00" y="20.34" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/><rect x="10.67" y="20.34" width="8.6" height="8.6" rx="2" fill="var(--s-B)"/><rect x="20.34" y="20.34" width="8.6" height="8.6" rx="2" fill="var(--s-U)"/></svg><span class="bname">Cube Lab</span><span class="pzn"><b data-pzn></b><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></h1>
+    </div>
+    <div class="hdr-r"><div class="overall" id="overall"></div><a href="#prefs" class="gear" id="gearBtn" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></a></div>
+  </header>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#learn">Learn</a><a href="#cards">Cards</a><a href="#timer">Drill</a><a href="#solve">Solve</a><a href="#onelook">One-look</a><a href="#stats">Stats</a>
+  </nav>
+
+  <section class="view" id="v-learn">
+    <div class="panel first">
+      <div class="row" style="justify-content:space-between"><div class="ttl"><h2>Your progress</h2><button class="qbtn" data-help="learn" aria-label="How this tab works">?</button><button class="gbtn" data-help="guides">Guides</button></div><span class="stats" id="progtxt"></span></div>
+      <div class="startc" id="startCard" role="group" aria-label="Start here" hidden></div>
+      <div class="groups" id="groups"></div>
+      <div class="prog" id="prog"></div>
+      <div class="nextup" id="nextUp" hidden></div>
+      <div class="row bkRem" hidden><span class="stats" aria-live="polite"></span><button class="linkbtn bkNow">Save backup file</button><button class="linkbtn bkLater">Not now</button></div>
+    </div>
+    <div class="row" style="justify-content:space-between"><div class="seg" id="learnGroup" role="group" aria-label="Algorithm set"></div></div>
+    <div class="chips" id="learnFilter" role="group" aria-label="Show one set"></div>
+    <input id="learnQ" class="textin lsearch" type="search" placeholder="Search cases: name, number or moves" aria-label="Search cases" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div id="learnSets" style="display:flex;flex-direction:column;gap:22px"></div>
+  </section>
+
+  <section class="view" id="v-cards" hidden>
+    <div class="vhead"><div class="ttl"><h2>Flashcards</h2><button class="qbtn" data-help="cards" aria-label="How this tab works">?</button></div></div>
+    <details class="drawer" id="cardSettings"><summary><span class="dlabel">Options</span><span class="dsum" id="cardSummary"></span></summary>
+      <div class="dbody">
+        <div class="dgroup"><span class="label">Cases from</span><div class="seg" id="cardG" role="group" aria-label="Algorithm set" style="align-self:flex-start;flex-wrap:wrap"></div></div>
+        <div class="dgroup"><span class="label">Sets</span><div class="chips" id="cardSets" role="group" aria-label="Sets to include"></div></div>
+        <div class="dgroup"><span class="label">Cases to include</span><div class="chips" id="cardSt" role="group" aria-label="Which cases to include by status"></div></div>
+        <div class="dgroup"><span class="label">View</span><div class="seg sm" id="cardView" role="group" aria-label="How the case is shown" style="align-self:flex-start"></div></div>
+      </div>
+    </details>
+    <div class="row" style="justify-content:space-between"><div class="seg" id="cardMode" role="group" aria-label="Flashcard mode"></div></div>
+    <span class="stats" id="cardModeNote"></span>
+    <div id="cardBox" style="display:contents">
+      <div class="card card-stage" id="cardStage"></div>
+      <p class="stats" id="cardStats"></p>
+      <div class="panel crecent" id="cardRecent" hidden></div>
+    </div>
+    <div id="pickBox" style="display:contents" hidden>
+      <div class="card card-stage" id="rdStage"></div>
+      <p class="stats" id="rdStats"></p>
+      <div class="panel crecent" id="rdRecent" hidden></div>
+      <div class="panel" id="rdMissed" hidden></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-timer" hidden>
+    <div class="vhead"><div class="ttl"><h2>Case timer</h2><button class="qbtn" data-help="timer" aria-label="How this tab works">?</button></div><div class="seg" id="tKind" role="group" aria-label="What to time"></div></div>
+    <div class="seg" id="tPrac" role="group" aria-label="What to practice" style="align-self:flex-start"></div>
+    <div class="dgroup" id="pracOpts" hidden><div class="seg" id="crKind" role="group" aria-label="Cross or X-cross" style="align-self:flex-start"></div><span class="label" id="pracOptLabel">Moves in the best cross</span><div class="seg" id="crLevel" role="group" aria-label="Moves in the best cross" style="align-self:flex-start;flex-wrap:wrap"></div><div class="chips" id="lseEO" role="group" aria-label="EO cases" hidden></div><span class="stats" id="pracNote" aria-live="polite"></span><button class="linkbtn" data-help="step" id="pracGuide" style="align-self:flex-start" hidden></button></div>
+    <div class="chips tgroups" id="tGroups" role="group" aria-label="Algorithm sets to drill"></div>
+    <details class="drawer" id="tSettings"><summary><span class="dlabel">Options</span><span class="dsum" id="tSummary"></span></summary>
+      <div class="dbody">
+        <div class="dgroup" id="tSetsBox"><span class="label">Sets</span><div class="tsets" id="tSets"></div></div>
+        <div class="dgroup"><span class="label">How cases are picked</span><div class="seg" id="tMode" role="group" aria-label="How cases are picked" style="align-self:flex-start"></div><span class="stats" id="tModeNote" aria-live="polite"></span></div>
+        <div class="dgroup"><span class="label">Cases to include</span><div class="chips" id="tStatus" role="group" aria-label="Which cases to include by status"></div><label class="check" id="tZBRow" hidden><input type="checkbox" id="tZBAll"> <span>Include new ZBLL cases</span></label></div>
+      </div>
+    </details>
+    <div class="row" id="tFocusRow" hidden><span class="chip" aria-pressed="true" id="tFocusChip"></span><button class="linkbtn" id="tFocusOff">Back to your picked sets</button></div>
+    <div class="stage">
+      <div class="scrbox"><div class="scrhead"><span class="label" id="tScrLabel">Scramble</span><button class="linkbtn" id="tNext">New scramble</button></div><div class="scramble" id="tScr"><span class="loading sk" role="status">Preparing scrambles…</span></div><p class="stats" id="tHold" style="text-align:center" hidden></p><details id="tPrevWrap" hidden><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="seg sm" id="tPrevView" role="group" aria-label="Show the cube as"></div><div class="netwrap" id="tPrev" style="width:100%"></div></div></details></div>
+      <div class="timer" id="tBox" role="button" tabindex="0" aria-label="Start or stop the timer"><div class="t" id="tTime">0.00</div><div class="hint" id="tHint">Hold, then let go to start</div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
+      <div class="typebox" id="tTypeBox" hidden><label class="label" for="tTypeIn3">Type your time</label><div class="row"><input id="tTypeIn3" class="textin mono" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123 = 1.23"><button class="btn sm" id="tTypeGo">Add</button></div><p class="stats" id="tTypeMsg" aria-live="polite">Digits only: 123 is 1.23, 1234 is 12.34. Add + for a +2, or type DNF.</p></div>
+      <div class="cubehost" id="tCube" hidden></div>
+    </div>
+    <div class="card" id="tResult" hidden></div>
+    <div class="panel" id="tRecent"><div class="row" style="justify-content:space-between"><span class="label">Recent solves</span><span class="stats" id="tAvg"></span></div><div class="hist" id="tHist"></div></div>
+    <div class="panel" id="pracCat" hidden>
+      <div class="row" style="justify-content:space-between;gap:10px"><span class="label" id="pcTitle">This drill</span><span class="stats" id="pcSum"></span></div>
+      <div class="hist" id="pcList"></div>
+      <details class="drawer" id="pcAll"><summary><span class="dlabel">Every drill</span><span class="dsum" id="pcAllSum"></span></summary><div class="dbody"><div class="tblwrap"><table class="cst pct" id="pcTable"></table></div></div></details>
+    </div>
+    <div class="panel" id="csPanel">
+      <div class="row" style="justify-content:space-between"><span class="label">Case stats</span><select id="csGroup" aria-label="Which set to show"></select></div>
+      <p class="rec" id="csHint">Tap a column to sort, or a case to drill just that one.</p>
+      <p class="stats" id="csTps" hidden></p>
+      <div class="tblwrap"><table class="cst" id="csTable"></table></div>
+      <label class="stats row" style="gap:6px"><input type="checkbox" id="csAll"> Show cases with no data yet</label>
+    </div>
+  </section>
+
+  <section class="view" id="v-solve" hidden>
+    <div class="vhead"><div class="ttl"><h2>Solve</h2><button class="qbtn" data-help="solve" aria-label="How this tab works">?</button></div><div class="row" style="gap:8px"><button class="chip echip" id="sEntryChip" type="button"></button><select id="sSess" aria-label="Session"></select></div></div>
+    <details class="drawer" id="sSettings"><summary><span class="dlabel">Session</span><span class="dsum" id="sSummary"></span></summary>
+      <div class="dbody">
+        <div class="dgroup"><span class="label">Type</span><div class="seg" id="sType" role="group" aria-label="Session type" style="align-self:flex-start"></div><span class="stats" id="sTypeNote"></span></div>
+        <div class="dgroup"><span class="label">Name</span><div class="row"><span id="sNameNow" class="sname"></span><button class="btn alt sm" id="sRenameBtn">Rename</button></div>
+          <div class="row" id="sRenameRow" hidden><input id="sRenameIn3" class="textin" maxlength="40" aria-label="Session name"><button class="btn sm" id="sRenameSave">Save</button><button class="btn alt sm" id="sRenameCancel">Cancel</button></div></div>
+        <div class="dgroup"><span class="label">Target time</span><div class="row"><input id="sGoalIn3" class="textin mono sgoal" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="15.00" aria-label="Target time for this session"><button class="btn alt sm" id="sGoalSave">Set</button><button class="btn alt sm" id="sGoalClear" hidden>Clear</button></div><span class="stats" id="sGoalNote"></span></div>
+        <div class="dgroup"><span class="label">New session</span><div class="row"><button class="btn alt sm" id="sNew">Practice</button><button class="btn alt sm" id="sNewComp">Competition</button></div></div>
+        <div class="dgroup" id="sDelGroup"><div class="row"><button class="btn alt sm" id="sDelSess">Delete this session</button></div><span class="stats" id="sDelNote"></span></div>
+      </div>
+    </details>
+    <div class="stage">
+      <div class="scrbox">
+        <div class="scrhead"><span class="label">Scramble</span><div class="row" style="gap:6px"><button class="linkbtn" id="sAuto">Auto solve</button><button class="linkbtn" id="sNext">New scramble</button></div></div>
+        <div class="scramble" id="sScr"><span class="loading sk" role="status">Preparing scrambles…</span></div>
+        <p class="stats" id="sBuilt" style="text-align:center;max-width:none" hidden></p>
+        <p class="stats" id="sRound" style="text-align:center;max-width:none;font-weight:600;color:var(--ink)" hidden></p>
+        <details id="sPrevWrap"><summary class="rec" style="cursor:pointer">Show the scrambled cube</summary><div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px"><div class="seg sm" id="sPrevView" role="group" aria-label="Show the cube as"></div><div class="netwrap" id="sPrev" style="width:100%"></div></div></details>
+      </div>
+      <div class="cubehost" id="sCube" hidden></div>
+      <div class="timer" id="sBox" role="button" tabindex="0" aria-label="Solve timer"><div class="t" id="sTime">0.00</div><div class="ssteps" id="sSteps" aria-hidden="true" hidden></div><div class="hint" id="sHint"></div><button class="tcancel" type="button" aria-label="Cancel, don't start the timer">Cancel</button></div>
+      <div class="typebox" id="sTypeBox" hidden><label class="label" for="sTypeIn3">Type your time</label><div class="row"><input id="sTypeIn3" class="textin mono" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="1234 = 12.34"><button class="btn sm" id="sTypeGo">Add</button></div><p class="stats" id="sTypeMsg" aria-live="polite">Digits only: 1234 is 12.34, 10523 is 1:05.23. Add + for a +2, or type DNF.</p></div>
+      <div class="stagefoot" id="sCancelRow" hidden><button class="linkbtn" id="sCancel">Cancel inspection</button></div>
+    </div>
+    <div class="card" id="sLast" hidden></div>
+    <div class="panel"><div class="row" style="justify-content:space-between"><span class="label">Stats</span><div class="seg sm" id="sMFilt" role="group" aria-label="Which solves the stats count" hidden></div><button class="linkbtn" id="sShare">Share stats</button></div><div class="sgrid" id="sStats"></div></div>
+    <div class="panel" id="sSplitPanel" hidden><div class="row" style="justify-content:space-between"><span class="label">Where your time goes</span><span class="stats" id="sSplitNote"></span></div><div id="sSplitBars"></div></div>
+    <div class="card" id="shareBox" hidden style="gap:12px;display:flex;flex-direction:column">
+      <img id="shareImg" alt="Your Cube Lab 3x3 stats card" style="width:100%;max-width:420px;align-self:center;border-radius:12px;border:1px solid var(--line)">
+      <div class="row" style="justify-content:center"><button class="btn sm" id="shareSave">Save image</button><button class="btn alt sm" id="shareClose">Close</button></div>
+      <p class="msg" id="shareMsg" style="text-align:center" aria-live="polite"></p>
+    </div>
+    <div class="panel" id="sRounds" hidden><div class="row" style="justify-content:space-between"><span class="label">Rounds</span><span class="stats" id="sRoundsNote"></span></div><div class="hist" id="sRoundList"></div></div>
+    <div class="panel"><div class="row" style="justify-content:space-between"><span class="label">Times this session</span><span class="legend"><i class="dot"></i>Single <i class="ln"></i>ao5<span id="sDnfKey" class="lk" hidden><i class="dot dnf"></i>DNF</span><span id="sSkipKey" class="lk" hidden><i class="dot skip"></i>Skip</span></span></div><div class="chartwrap" id="sChart"></div></div>
+    <a class="linkbtn morestats" href="#stats">See your progress and consistency</a>
+    <div class="panel"><div class="row" style="justify-content:space-between"><span class="label">Solves</span><span class="stats" id="sCount"></span></div><div class="hist" id="sList"></div></div>
+  </section>
+
+  <section class="view" id="v-stats" hidden>
+    <div class="vhead"><div class="ttl"><h2>Stats</h2><button class="qbtn" data-help="stats" aria-label="How this tab works">?</button></div><div class="seg sm" id="stType" role="group" aria-label="Which sessions this page counts" hidden></div></div>
+    <div class="seg sm" id="stFilt" role="group" aria-label="Which solves the stats count" style="align-self:flex-start" hidden></div>
+    <p class="rec emptynote" id="stNone" hidden></p>
+    <div class="panel first" id="sTrend"><span class="label">Your times by day</span>
+      <p class="rec" id="sTrendNote"></p><div class="chartwrap" id="sTrendChart"></div><div class="pbhead" id="sPbHead" hidden><span class="label">Each time your best fell</span><div class="seg sm" id="sPbK" role="group" aria-label="Which best to show"></div></div><div class="hist" id="sPbList"></div>
+    </div>
+    <div class="tsecs">
+    <details class="tsec" id="sCons" hidden><summary><span class="tlabel">Consistency</span><span class="tsum" id="sConsSum"></span></summary><div class="tbody"><select id="stSess" aria-label="Session"></select><div class="tbody" id="sConsBody"></div></div></details>
+    <details class="tsec" id="sSlow" hidden><summary><span class="tlabel">Slowest cases</span><span class="tsum" id="sSlowSum"></span></summary><div class="tbody" id="sSlowBody"></div></details>
+    <details class="tsec" id="sBreak" hidden><summary><span class="tlabel">Steps over time</span><span class="tsum" id="sBreakSum"></span></summary><div class="tbody"><p class="rec" id="sBreakNote"></p><div class="chartwrap" id="sBreakChart"></div><div class="legend tkey" id="sBreakKey"></div></div></details>
+    <details class="tsec" id="sDrill" hidden><summary><span class="tlabel">Drills</span><span class="tsum" id="sDrillSum"></span></summary><div class="tbody"><div class="chips" id="sDrillPick" role="group" aria-label="Which drill"></div><div class="chartwrap" id="sDrillChart"></div><p class="rec" id="sDrillNote"></p></div></details>
+    <details class="tsec" id="sLearn" hidden><summary><span class="tlabel">Algs learned</span><span class="tsum" id="sLearnSum"></span></summary><div class="tbody"><div class="chartwrap" id="sLearnChart"></div><div class="legend tkey"><span><i class="ln"></i>Learned</span><span><i class="ln mst"></i>Mastered</span></div><p class="rec" id="sLearnNote"></p></div></details>
+    </div>
+  </section>
+
+  <section class="view" id="v-onelook" hidden>
+    <div class="vhead"><div class="ttl"><h2>One-look drill</h2><button class="qbtn" data-help="onelook" aria-label="How this tab works">?</button></div></div>
+    <details class="drawer" id="o3Settings"><summary><span class="dlabel">Options</span><span class="dsum" id="o3Summary"></span></summary>
+      <div class="dbody">
+        <div class="dgroup"><span class="label">Round</span><div class="seg" id="o3Mode" role="group" aria-label="What each round trains" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="o3ModeNote"></span></div>
+        <div class="dgroup" id="o3AlgsBox"><span class="label">Last layer</span><div class="seg" id="o3Algs" role="group" aria-label="Full or 2-look last layer" style="align-self:flex-start"></div></div>
+        <div class="dgroup" id="o3DiffBox"><span class="label" id="o3DiffLabel">Difficulty</span><div class="seg" id="o3Diff" role="group" aria-label="One-look difficulty" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="o3DiffNote"></span></div>
+        <div class="dgroup" id="o3StartBox"><span class="label">Start from</span><div class="seg" id="o3Start" role="group" aria-label="Where each solve starts" style="align-self:flex-start"></div></div>
+        <div class="dgroup" id="o3StBox"><span class="label" id="o3StLabel">Cases to include</span><div class="chips" id="o3St" role="group" aria-label="Which cases to include by status"></div></div>
+      </div>
+    </details>
+    <div class="card" id="o3Stage"></div>
+    <p class="stats" id="o3Stats"></p>
+    <div class="panel" id="o3Missed" hidden></div>
+  </section>
+
+  <section class="view" id="v-case" hidden>
+    <div class="vhead"><button class="backbtn" id="caseBack"><span aria-hidden="true">‹</span> Learn</button></div>
+    <div id="caseBody" class="cpage"></div>
+  </section>
+  <section class="view" id="v-prefs" hidden>
+    <div class="vhead"><h2>Settings</h2><button class="btn alt sm" id="setDone">Done</button></div>
+    <div class="setgroup">
+      <span class="glabel">Practice</span><span class="stats">These settings apply to every puzzle.</span>
+      <div class="srow"><span class="slabel">How to record times</span><div class="seg" id="gEntry" role="group" aria-label="How to record times" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="gEntryNote" aria-live="polite"></span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gCN"> Color neutral</label><span class="stats" id="gCNNote"></span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="sInsp"> 15-second inspection</label><span class="stats" id="sInspNote">For practice solves. Competition sessions always use it.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gAlerts"> Inspection calls at 8 and 12 seconds</label><span class="stats">A beep and a vibration, like a judge calling the time. Needs inspection on; competition sessions always call.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gHideT"> Hide the time while solving</label><span class="stats">The timer shows Solving until you stop it, so the clock can't rush you. Inspection still counts down.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gWake"> Keep the screen on while practicing</label></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gMulti"> More than one alg per case</label><span class="stats">Keep more than one alg for a case, for different angles. Tap Also on a case page to add one; the case timer then shuffles through them.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gHints"> Alg hints</label><span class="stats">Points out when an alg uses one you already know, like the T perm inside F perm. Show parts on a case page works either way.</span></div>
+      <div class="srow" id="gSCRow" hidden><label class="check"><input type="checkbox" id="gSC"> Show the smart cube panel</label><span class="stats">The Connect smart cube panel under the Case timer. Hide it there anytime, or pick Smart cube above to always have it.</span></div>
+    </div>
+    <div class="setgroup">
+      <span class="glabel">3x3 method</span>
+      <div class="srow"><div class="seg" id="gMethod" role="group" aria-label="3x3 method" style="align-self:flex-start"></div><span class="stats" id="gMethodNote"></span></div>
+      <div class="srow" id="gEOLRRow"><label class="check"><input type="checkbox" id="gEOLR"> EOLR and EOLRb drills</label><span class="stats">Adds EOLR and EOLRb to the Drill tab: a random last six edges from the EO cases you pick, then the shortest solution. Most Roux solvers learn these by feel, so they're drills rather than case lists.</span></div>
+    </div>
+    <div class="setgroup" id="gXSets">
+      <span class="glabel">Extra sets</span>
+      <div class="srow"><label class="check"><input type="checkbox" id="gZB"> ZBLL</label><span class="stats">472 algs for the whole last layer when the edges are already oriented.</span></div>
+      <div class="srow cfopX"><label class="check"><input type="checkbox" id="gCOLL"> COLL</label><span class="stats">40 algs that solve the top corners when the edges are already oriented, leaving an edges-only PLL.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gWV"> Winter Variation</label><span class="stats">27 last-slot algs that orient the top corners as the pair goes in, when the edges are already oriented.</span></div>
+      <div class="srow zzX"><label class="check"><input type="checkbox" id="gZC"> ZZ-C</label><span class="stats">OCLS: 502 last-slot algs that put the pair in and orient the top corners, then a PLL.</span></div>
+      <div class="srow zzX"><label class="check"><input type="checkbox" id="gZD"> ZZ-D</label><span class="stats">CPLS: 114 last-slot algs that put the pair in and get the top corners in order, then 2GLL (80 algs with only R and U turns).</span></div>
+      <div class="srow zzX"><label class="check"><input type="checkbox" id="gZT"> ZZ-CT</label><span class="stats">TSLE: 98 algs that put the last edge in and orient the corners, then TTLL (72) for the last corner and the top.</span></div>
+      <div class="srow cfopX"><label class="check"><input type="checkbox" id="gAF"> Advanced F2L</label><span class="stats">Keyhole, pseudoslotting, multislotting, edge control and back-slot inserts, shown on real positions.</span></div>
+    </div>
+    <div class="setgroup">
+      <span class="glabel">Appearance</span>
+      <div class="srow"><span class="slabel">Theme</span><div class="seg" id="gTheme" role="group" aria-label="Theme" style="align-self:flex-start"></div></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gAnim"> Animations</label><span class="stats">Page transitions, the card flip, progress bars and the bursts for a new best. Off if your device is set to reduce motion.</span></div>
+    </div>
+    <div class="setgroup">
+      <span class="glabel">Your data</span>
+    <details class="sdrop" id="backup"><summary>Backup and restore</summary>
+      <p class="lede" style="font-size:13.5px">Moves all of your progress (every puzzle) to another device or browser.</p>
+      <h3>Send from this device</h3>
+      <div class="row"><button class="btn bkShort">Get a short code</button><button class="btn alt bkFile">Save backup file</button></div>
+      <div class="bkCodeBox" hidden><span class="bkCode"></span><span class="stats bkCodeNote"></span></div>
+      <p class="msg bkSendMsg" aria-live="polite"></p>
+      <details class="bkFull"><summary class="rec" style="cursor:pointer">Or copy the full code (works offline)</summary><div style="display:flex;flex-direction:column;gap:8px;padding-top:8px">
+      <textarea id="bkOut" readonly rows="3" aria-label="Your backup code"></textarea>
+      <div class="row"><button class="btn alt sm" id="bkCopy">Copy code</button><span class="msg" id="bkCopyMsg" aria-live="polite"></span></div></div></details>
+      <h3 style="padding-top:6px">Restore on this device</h3>
+      <label class="label" for="bkIn3">Enter a short code, or paste a full code</label>
+      <textarea id="bkIn3" autocapitalize="characters" autocorrect="off" rows="2" placeholder="K7Q-M2X" autocomplete="off" spellcheck="false"></textarea>
+      <div class="row"><button class="btn" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
+      <p class="msg" id="bkMsg" aria-live="polite"></p>
+    </details>
+    <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary>
+      <h3>Bring your csTimer times here</h3>
+      <p class="lede" style="font-size:13.5px">In csTimer, open Export, choose Export to file, then pick that file here. Each csTimer session you choose comes in as a new session. Nothing already here changes.</p>
+      <div class="row"><label class="btn alt sm" for="ctFile3" style="cursor:pointer">Choose csTimer file</label><input type="file" id="ctFile3" accept=".txt,.json,text/plain,application/json" hidden></div>
+      <details><summary class="rec" style="cursor:pointer">Or paste the file's text</summary><div style="display:flex;flex-direction:column;gap:6px;padding-top:6px"><textarea id="ctPaste" rows="3" placeholder='{"session1":[...' spellcheck="false" autocomplete="off"></textarea><div class="row"><button class="btn alt sm" id="ctPasteGo">Read it</button></div></div></details>
+      <div id="ctPick" class="pickbox"></div>
+      <p class="msg" id="ctMsg" aria-live="polite"></p>
+      <h3 style="padding-top:6px">Take your times to csTimer</h3>
+      <p class="lede" style="font-size:13.5px">Saves every session here, for every puzzle, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
+      <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
+      <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>
+    </details>
+    </div>
+    <div class="setgroup">
+      <span class="glabel">Tools</span>
+    <details class="sdrop" id="pasteBox"><summary>Auto solve any scramble</summary>
+      <p class="lede" style="font-size:13.5px" id="pasteNote"></p>
+      <div class="row"><input id="pasteIn3" class="textin" placeholder="R U2 F' R2 U' F R' U2 B L2" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Scramble to solve"><button class="btn sm" id="pasteGo">Solve</button></div>
+      <p class="msg" id="pasteMsg" aria-live="polite"></p>
+    </details>
+    </div>
+    <div class="setgroup">
+      <span class="glabel">About</span>
+      <div class="srow"><span class="slabel appVer">Version</span><span class="stats">Cube Lab checks for a new version each time you open it or come back to it. When one is ready, a bar at the bottom lets you switch to it. You can also pull down from the top of any page to check and reload.</span>
+        <div class="row updRow"><button class="btn alt sm updCheck">Check for updates</button><span class="msg updMsg" aria-live="polite"></span></div></div>
+    </div>
+  </section>
+</div>
+
+<div class="sheet" id="helpSheet" hidden>
+  <div class="inner" role="dialog" aria-modal="true" aria-labelledby="hTitle3">
+    <div class="head"><h2 id="hTitle3">How it works</h2><button class="x" id="hClose" aria-label="Close">×</button></div>
+    <div class="hguide" id="hBody"></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="inner" role="dialog" aria-modal="true" aria-labelledby="vTitle3">
+    <div class="head"><div><span class="gbadge" id="vGroup"></span><h2 id="vTitle3">Case</h2><p class="spot" id="vSpot" hidden></p></div><div class="row vhr"><a class="btn alt sm" id="vDetails" hidden>Details</a><button class="x" id="vClose" aria-label="Close">×</button></div></div>
+    <div class="vcol vleft">
+    <div class="stage3d" id="vStage"></div>
+    <p class="stats" style="text-align:center" id="vHint">Yellow on top, green in front. Drag to look around.</p>
+    </div>
+    <div class="vcol vright">
+    <div class="ctrl">
+      <button class="btn alt" id="vReset">Reset</button>
+      <button class="btn alt" id="vBack" aria-label="Step back"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M9.5 1.5 2.5 6l7 4.5z" fill="currentColor"/></svg></button>
+      <button class="btn" id="vPlay">Play</button>
+      <button class="btn alt" id="vStep" hidden>Play step</button>
+      <button class="btn alt" id="vFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
+      <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro (~12 turns/sec)</option></select>
+    </div>
+    <div class="toks" id="vToks"></div>
+    <div class="vnow" id="vNow" hidden></div>
+    <p class="stats" id="vNote"></p>
+    <div class="vsteps" id="vSteps" hidden></div>
+    <div class="setuprow"><span class="rec setup">Setup from solved: <code id="vSetup"></code></span><button class="btn alt sm" id="vSetupBtn">Set up from solved</button></div>
+    <div class="seg vtabs" id="vTabs" role="group" aria-label="What to show">
+      <button data-vt="algs">Algs</button><button data-vt="ft">Fingertricks</button><button data-vt="turn">Turn it</button>
+    </div>
+    <div class="vpanels">
+    <div class="vpanel" data-vp="algs">
+    <div class="algopts" id="vAlgSel" role="group" aria-label="Choose an algorithm"></div>
+    <div class="row" id="vMineRow" hidden><button class="btn alt sm" id="vMine">This is my alg</button><span class="stats" id="vMineMsg" aria-live="polite"></span></div>
+    <div id="vNotes"></div>
+    </div>
+    <div class="vpanel" data-vp="ft" id="vFt" hidden></div>
+    <div class="vpanel" data-vp="turn" hidden>
+    <div class="row" style="justify-content:space-between"><span class="label">Which way</span>
+      <div class="mods seg" id="vMods"><button aria-pressed="true" data-mod="">CW</button><button aria-pressed="false" data-mod="'">Prime</button><button aria-pressed="false" data-mod="2">Double</button></div></div>
+    <div class="pad" id="vPad"><button>R</button><button>U</button><button>F</button><button>L</button><button>D</button><button>B</button><button>M</button><button>r</button><button>u</button><button class="rot">x</button><button class="rot">y</button><button class="rot">z</button></div>
+    <p class="stats kbhint">On a keyboard, R U F L D B M turn the cube and x y z rotate it. Hold Shift for prime.</p>
+    </div>
+    </div>
+    </div>
+  </div>
+</div>
+</div>

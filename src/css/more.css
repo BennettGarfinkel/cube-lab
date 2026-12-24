@@ -1,0 +1,18 @@
+.lpic{display:block;width:100%;max-width:150px;height:auto;margin:0 auto}
+#appM .dbtn{cursor:pointer}#appM .case .dbtn{width:100%}#appM .nxrow .dbtn{width:104px}#appM .chero .dbtn{width:auto;min-width:130px}
+#appM .chero .lpic{max-width:170px}#appM .card-stage .lpic{max-width:230px}
+#appM .mevents{padding:2px 0 6px}
+#appM .lgrp{font-weight:700;font-size:15px;margin:0}
+#appM .pickopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:440px}
+#appM .pickopts .btn{white-space:normal;min-height:46px;overflow-wrap:anywhere}
+#appM .pickopts .btn.good{background:var(--good);color:var(--bg);opacity:1}#appM .pickopts .btn.bad{background:var(--bad);color:var(--bg);opacity:1}
+#appM .drbig{display:flex;flex-direction:column;gap:8px}
+#appM .toks span{cursor:pointer}
+#appM .ltools{display:flex;gap:8px;flex-wrap:wrap}
+#appM .gfigs figure{width:130px}
+/* small pictures have no 3D badge, the same as on the 2x2 and 3x3 */
+#appM .nxrow .tag3d,#appM .oitem .tag3d{display:none}
+#lpSets .case,.lkcase{content-visibility:auto;contain-intrinsic-size:auto 290px}
+#appM .scramble.mscr.xlong{word-spacing:3px}
+#appM .groups{grid-template-columns:repeat(auto-fit,minmax(118px,1fr))}
+#appM #ldHold,#appM #mvHint{max-width:none}

@@ -1,0 +1,1 @@
+CubeLab.lab = (() => { let c, s, i, w; return { get core(){ return c || (c = LabCore(MoreEngine)); }, get solve(){ return s || (s = LabSolve(MoreEngine, this.core, MORE_SETS)); }, get info(){ return i || (i = LabInfo(MoreEngine, this.core, this.solve, MORE_SETS)); }, get walk(){ return w || (w = LabWalk(MoreEngine, this.core, this.solve, MORE_SETS, this.info)); } }; })();
