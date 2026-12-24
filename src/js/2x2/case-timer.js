@@ -7,6 +7,7 @@ let tStatus = tStatusOf();
 function renderTStatus(){ $('#tStatus').innerHTML = stChipsHTML(tStatus,'ts'); }
 renderTStatus();
 let tCase=null, tState='idle', tStart=0, tRaf=0, tHoldT=0; const tSess=[];
+const tReady = true;   // a 2x2 scramble is made on the spot; the 3x3 waits for its worker
 function loadSess(){ tSess.length=0; (D.recent||[]).forEach(r=>{ const c=BYID[r.id]; if(c) tSess.push({c, base:r.base, pen:r.pen||'', cur:r.cur, k:r.k||'', ak:r.ak||'', mv:r.mv||0}); }); }
 function keepSess(){ D.recent = tSess.slice(0,40).map(x=>({id:x.c.id, base:x.base, pen:x.pen, cur:x.cur, k:x.k||'', ak:x.ak||'', mv:x.mv||0})); }
 loadSess();

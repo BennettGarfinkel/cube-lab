@@ -8,6 +8,9 @@ src/index.html is the outline of the page. Each line in it like one of these is 
   /* @include js/2x2/engine.js */        in a <script> or <style>
   <!-- @include html/2x2.html -->        in the page
 
+Files in js/trainer are written once and included in more than one puzzle's code, because each puzzle runs them on its
+own data and page. Every other file is included exactly once.
+
 Nothing else changes: no minifying and no reordering. Everything stays inside the one page on purpose. The
 Content-Security-Policy allows its inline scripts by hash, sw.js saves the page as a single file for offline use, and
 the background workers cut their code out of it between /*<name*/ and /*name>*/ markers."""
@@ -32,7 +35,7 @@ def build():
                 raise SystemExit(f'src/index.html line {n}: an @include has to be on a line of its own')
             out.append(line); continue
         name = m.group(1) or m.group(2)
-        if name in used:
+        if name in used and not name.startswith('js/trainer/'):
             raise SystemExit(f'src/index.html line {n}: {name} is included twice')
         if not os.path.isfile(os.path.join(SRC, name)):
             raise SystemExit(f'src/index.html line {n}: src/{name} does not exist')

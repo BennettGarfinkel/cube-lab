@@ -1,3 +1,4 @@
+// per-case stats table
 const fillCsGroup = () => { const v = $('#csGroup').value; $('#csGroup').innerHTML = [['all','All sets'],...GROUPS.map(g=>[g,gLab(g)])].map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); $('#csGroup').value = v; if (!$('#csGroup').value) $('#csGroup').value = 'all'; };
 fillCsGroup();
 if (D.prefs.csGroup){ $('#csGroup').value=D.prefs.csGroup; if(!$('#csGroup').value) $('#csGroup').selectedIndex=0; }

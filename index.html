@@ -3725,6 +3725,8 @@ const ENGINE_SRC = () => CubeLab.src('moves') + '\n' + CubeLab.src('engine2');  
 (function(){
 const $ = (s, r=document) => r.querySelector(s);
 const S0 = Cube.solved();
+// the code shared with the 3x3 asks for these; on the 2x2 a group is called what it is
+const gLab = g => g;
 const GROUPS = ['CLL','EG-1','EG-2','Ortega','TCLL+','TCLL-','LEG-1'];
 const SETS = ['Sune','Anti-Sune','Pi','H','U','T','L','O','OLL','PBL','T0','T1','T2','T3'];
 const SET_NAME = {O:'Oriented', T0:'None up', T1:'One up', T2:'Two up', T3:'Three up'};
@@ -3937,12 +3939,12 @@ function suggest(c){ const s = status(c.id), cs = D.cstat[c.id]; if (!cs || !cs.
   if (s==='learning'){ if (cs.rn >= 5 && !dnfsIn(cs, 5) && meanLast(c.id, 5)!==null) return {to:'learned', why:'5 clean solves in a row.'}; return null; }
   if (s==='learned'){ if (cs.rn < 10 || dnfsIn(cs, 10)) return null; const m = meanLast(c.id, 10), b = groupBase(c.g);
     if (m===null || b===null || m > b) return null;
-    return {to:'mastered', why:`10 clean solves in a row, averaging ${m.toFixed(2)}s vs your ${c.g} usual of ${b.toFixed(2)}s.`}; }
+    return {to:'mastered', why:`10 clean solves in a row, averaging ${m.toFixed(2)}s vs your ${gLab(c.g)} usual of ${b.toFixed(2)}s.`}; }
   // moving back down only looks at solves since it was marked Mastered, and uses a median so one fumble can't trigger it
   if (s==='mastered'){ const since = cs.n - (cs.sc||0); if (since < 5) return null;
     const w = Math.min(10, cs.rn, since), d = dnfsIn(cs, w); if (d >= 2) return {to:'learned', why:`${d} DNFs in your last ${w} solves.`};
     const m = medLast(c.id, 5), b = groupBase(c.g);
-    if (m!==null && b!==null && m > b*1.25) return {to:'learned', why:`Median of your last 5 solves is ${m.toFixed(2)}s, vs your ${c.g} usual of ${b.toFixed(2)}s.`, last:(D.times[c.id]||[]).slice(-5).reverse(), slow:b*1.25}; }
+    if (m!==null && b!==null && m > b*1.25) return {to:'learned', why:`Median of your last 5 solves is ${m.toFixed(2)}s, vs your ${gLab(c.g)} usual of ${b.toFixed(2)}s.`, last:(D.times[c.id]||[]).slice(-5).reverse(), slow:b*1.25}; }
   return null; }
 const ST_CAP = s => s[0].toUpperCase() + s.slice(1);
 const stChip = st => `<span class="status ${st}">${st}</span>`;
@@ -4580,6 +4582,7 @@ let tStatus = tStatusOf();
 function renderTStatus(){ $('#tStatus').innerHTML = stChipsHTML(tStatus,'ts'); }
 renderTStatus();
 let tCase=null, tState='idle', tStart=0, tRaf=0, tHoldT=0; const tSess=[];
+const tReady = true;   // a 2x2 scramble is made on the spot; the 3x3 waits for its worker
 function loadSess(){ tSess.length=0; (D.recent||[]).forEach(r=>{ const c=BYID[r.id]; if(c) tSess.push({c, base:r.base, pen:r.pen||'', cur:r.cur, k:r.k||'', ak:r.ak||'', mv:r.mv||0}); }); }
 function keepSess(){ D.recent = tSess.slice(0,40).map(x=>({id:x.c.id, base:x.base, pen:x.pen, cur:x.cur, k:x.k||'', ak:x.ak||'', mv:x.mv||0})); }
 loadSess();
@@ -4680,12 +4683,12 @@ function atkSetup(){ const l=atkPool(), box=$('#tScr').closest('.scrbox'), th=$(
   if(!l.length){ tCase=null; atkList=[]; box.classList.remove('keep'); th.hidden=true; $('#tScr').innerHTML='<span class="loading">No cases match. Pick more sets, or change Cases to include in Options.</span>'; if(tState==='idle') $('#tHint').textContent='Nothing to time yet. Check Options.'; renderAtk(); return; }
   atkList=l.slice(); if(atkShuf) for(let i=atkList.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [atkList[i],atkList[j]]=[atkList[j],atkList[i]]; }
   tCase=atkList[0]; box.classList.add('keep'); if(tState==='idle') $('#tHint').textContent=HINTS.idle;
-  $('#tScr').textContent=`${atkGroups(l).join(', ')} · ${l.length} alg${l.length===1?'':'s'}`;
+  $('#tScr').textContent=`${atkGroups(l).map(gLab).join(', ')} · ${l.length} alg${l.length===1?'':'s'}`;
   th.hidden=false; th.innerHTML=`<span class="atknote">Start the timer, do every alg below in order, then stop.</span><span class="atklist${atkList.length<=24?' short':''}" style="--rows:${Math.ceil(atkList.length/2)}">${atkList.map(c=>`<span><b>${esc(atkGroups(l).length>1 ? c.full : (c.name||c.full))}</b><code>${esc(pickMy(c))}</code></span>`).join('')}</span>`; renderAtk(); }
 function atkStop(ms){ const l=atkPool(), key=atkKey(l), a=D.atk[key]||(D.atk[key]=[]); a.push([+(ms/1000).toFixed(2), l.length, Math.round(Date.now()/1000)]); if(a.length>50) a.shift(); { const now = Date.now(); for (const c of l) (D.rev = D.rev || {})[c.id] = now; } touchDay(); save(); renderAtk(true); $('#tResult').scrollIntoView({block:'nearest'}); }
 function renderAtk(fresh){ const box=$('#tResult'), l=atkPool(), a=l.length ? (D.atk[atkKey(l)]||[]) : []; if(!a.length){ box.hidden=true; return; } box.hidden=false;
   const last=a[a.length-1], before=a.slice(0,-1).map(x=>x[0]), best=Math.min(...a.map(x=>x[0])), pb=fresh && before.length && last[0]<Math.min(...before);
-  box.innerHTML=`<div class="rhead"><h3>${esc(atkGroups(l).join(', '))} attack</h3>${pb?'<span class="tag pb">New best</span>':''}</div>
+  box.innerHTML=`<div class="rhead"><h3>${esc(atkGroups(l).map(gLab).join(', '))} attack</h3>${pb?'<span class="tag pb">New best</span>':''}</div>
     <div class="rtime"><span class="rbig">${fmtA(last[0])}</span><span class="stats">${last[1]} algs · ${(last[0]/last[1]).toFixed(2)}s each · best ${fmtA(best)}</span></div>
     <div class="hist">${a.slice(-5).reverse().map(x=>`<div><span>${new Date(x[2]*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span class="mono">${fmtA(x[0])}</span></div>`).join('')}</div>
     <div class="ractions"><span class="stats">${a.length} attack${a.length===1?'':'s'} on this selection</span><button class="linkbtn ghost" data-atkdel="1">Delete the last one</button></div>`; }
@@ -4844,7 +4847,8 @@ function renderTRes(){
   if(tKind==='atk') renderAtk();
 }
 // per-case stats table
-$('#csGroup').innerHTML = [['all','All sets'],...GROUPS.map(g=>[g,g])].map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+const fillCsGroup = () => { const v = $('#csGroup').value; $('#csGroup').innerHTML = [['all','All sets'],...GROUPS.map(g=>[g,gLab(g)])].map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); $('#csGroup').value = v; if (!$('#csGroup').value) $('#csGroup').value = 'all'; };
+fillCsGroup();
 if (D.prefs.csGroup){ $('#csGroup').value=D.prefs.csGroup; if(!$('#csGroup').value) $('#csGroup').selectedIndex=0; }
 $('#csAll').checked = !!D.prefs.csAll;
 let csSort = {k:'avg', dir:-1};
@@ -4884,7 +4888,7 @@ tBox.addEventListener('pointercancel', ()=>{ clearTimeout(tHoldT); if(tState!=='
 // Type (Settings → How to record times): a box takes the place of the timer
 function tTyping(){ return D.prefs.entry==='type'; }
 function tEntryShow(){ const ty = tTyping(); $('#tTypeBox').hidden = !ty; tBox.hidden = ty; }
-const tTypeIn = $('#tTypeIn'), tTypeGo = () => caseTyped({input:tTypeIn, msg:$('#tTypeMsg'), ready:()=>!!tCase && (tState==='idle' || tState==='stopped'), pens:()=>tPrac==='algs' && tKind!=='atk',
+const tTypeIn = $('#tTypeIn,#tTypeIn3'), tTypeGo = () => caseTyped({input:tTypeIn, msg:$('#tTypeMsg'), ready:()=>!!tCase && tReady && (tState==='idle' || tState==='stopped'), pens:()=>tPrac==='algs' && tKind!=='atk',
   add:(ms, pen)=>{ tState = 'running'; $('#tResult').hidden = true; stopTimer(ms); setTState('idle'); if (pen && tSess[0]) setPen(tSess[0], pen); }});
 $('#tTypeGo').addEventListener('click', tTypeGo);
 tTypeIn.addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); tTypeGo(); } });
@@ -4908,7 +4912,7 @@ document.addEventListener('keydown', e=>{
   else if((k==='backspace'||k==='delete') && tSess[0]){ e.preventDefault(); delSolve(tSess[0]); }
 });
 // flashcard keys: space shows the answer, then 1 = missed, 2 = got it
-document.addEventListener('keydown', e=>{ if($('#v-cards').hidden || !$('#sheet').hidden || e.target.matches('input, select, textarea') || !cardCur || e.ctrlKey || e.metaKey || e.altKey) return;
+document.addEventListener('keydown', e=>{ if($('#v-cards').hidden || cardMode==='pick' || !$('#sheet').hidden || e.target.matches('input, select, textarea') || !cardCur || e.ctrlKey || e.metaKey || e.altKey) return;
   if(e.code==='Space' && !cardShown){ e.preventDefault(); if(!e.repeat) revealCard(); return; }
   if(cardShown && !e.repeat && (e.key==='1' || e.key==='2')){ const b=$('#cardStage [data-g="'+(e.key==='1'?'m':'h')+'"]'); if(b){ e.preventDefault(); b.click(); } } });
 document.addEventListener('keyup', e=>{ if(!timerKeys(e)) return; if(e.code==='Space') e.preventDefault(); if(tState==='stopped') setTState('idle'); else if(e.code==='Space') holdEnd(); });
@@ -5222,7 +5226,6 @@ const AutoSolve = (() => {
       Viewer.openSolve(title, p.summary, st, p.steps); }); }
   return { ready, plan, run };
 })();
-// ---------- undo toast ----------
 // ---------- keep the screen on while practicing (if the browser allows it here) ----------
 const Wake = (() => { let lock = null, want = false;
   async function get(){ if (!want || lock || document.visibilityState!=='visible' || !navigator.wakeLock) return;
@@ -5230,7 +5233,7 @@ const Wake = (() => { let lock = null, want = false;
   function set(on){ want = on; if (on) get(); else if (lock){ lock.release().catch(()=>{}); lock = null; } }
   document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') get(); });
   document.addEventListener('pointerdown', ()=>{ if (want && !lock) get(); }, {passive:true});
-  return { set, get active(){ return !!lock; } };
+  return { set };
 })();
 // ---------- 3D viewer ----------
 const Viewer = (() => {
@@ -8361,6 +8364,7 @@ function renderTRes(){
   $('#tAvg').textContent = tSess.length ? `${tSess.length} solve${tSess.length>1?'s':''} · mean of last ${ok.length} (DNFs left out): ${ok.length?fmtT(ok.reduce((s,x)=>s+x.cur*1000,0)/ok.length):'–'}` : '';
   if(tKind==='atk') renderAtk();
 }
+// per-case stats table
 const fillCsGroup = () => { const v = $('#csGroup').value; $('#csGroup').innerHTML = [['all','All sets'],...GROUPS.map(g=>[g,gLab(g)])].map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); $('#csGroup').value = v; if (!$('#csGroup').value) $('#csGroup').value = 'all'; };
 fillCsGroup();
 if (D.prefs.csGroup){ $('#csGroup').value=D.prefs.csGroup; if(!$('#csGroup').value) $('#csGroup').selectedIndex=0; }
@@ -8402,7 +8406,7 @@ tBox.addEventListener('pointercancel', ()=>{ clearTimeout(tHoldT); if(tState!=='
 // Type (Settings → How to record times): a box takes the place of the timer
 function tTyping(){ return D.prefs.entry==='type'; }
 function tEntryShow(){ const ty = tTyping(); $('#tTypeBox').hidden = !ty; tBox.hidden = ty; }
-const tTypeIn = $('#tTypeIn3'), tTypeGo = () => caseTyped({input:tTypeIn, msg:$('#tTypeMsg'), ready:()=>!!tCase && tReady && (tState==='idle' || tState==='stopped'), pens:()=>tPrac==='algs' && tKind!=='atk',
+const tTypeIn = $('#tTypeIn,#tTypeIn3'), tTypeGo = () => caseTyped({input:tTypeIn, msg:$('#tTypeMsg'), ready:()=>!!tCase && tReady && (tState==='idle' || tState==='stopped'), pens:()=>tPrac==='algs' && tKind!=='atk',
   add:(ms, pen)=>{ tState = 'running'; $('#tResult').hidden = true; stopTimer(ms); setTState('idle'); if (pen && tSess[0]) setPen(tSess[0], pen); }});
 $('#tTypeGo').addEventListener('click', tTypeGo);
 tTypeIn.addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); tTypeGo(); } });
@@ -8416,6 +8420,7 @@ document.addEventListener('keydown', e=>{
   if(e.key==='Escape' && cancelHold()){ e.preventDefault(); return; }
   if(tState==='running'){ e.preventDefault(); stopTimer(); return; }
   if(e.code==='Space'){ e.preventDefault(); const a=document.activeElement; if(a && a!==document.body && a.blur) a.blur(); if(!e.repeat) holdStart(); return; }
+  // shortcuts: N new scramble, 1/2/3 OK/+2/DNF on the last solve, Backspace deletes it
   if(tState!=='idle' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   const k=e.key.toLowerCase();
   // N works in every mode (Algs, First side, Cross, F2L); penalties and delete are for Algs solves only
@@ -8424,11 +8429,11 @@ document.addEventListener('keydown', e=>{
   if(['1','2','3'].includes(k) && tSess[0]){ e.preventDefault(); setPen(tSess[0], ['','+2','DNF'][+k-1]); }
   else if((k==='backspace'||k==='delete') && tSess[0]){ e.preventDefault(); delSolve(tSess[0]); }
 });
+// flashcard keys: space shows the answer, then 1 = missed, 2 = got it
 document.addEventListener('keydown', e=>{ if($('#v-cards').hidden || cardMode==='pick' || !$('#sheet').hidden || e.target.matches('input, select, textarea') || !cardCur || e.ctrlKey || e.metaKey || e.altKey) return;
   if(e.code==='Space' && !cardShown){ e.preventDefault(); if(!e.repeat) revealCard(); return; }
   if(cardShown && !e.repeat && (e.key==='1' || e.key==='2')){ const b=$('#cardStage [data-g="'+(e.key==='1'?'m':'h')+'"]'); if(b){ e.preventDefault(); b.click(); } } });
 document.addEventListener('keyup', e=>{ if(!timerKeys(e)) return; if(e.code==='Space') e.preventDefault(); if(tState==='stopped') setTState('idle'); else if(e.code==='Space') holdEnd(); });
-
 // ---- Pick the case (Cards): name the case from what you'd see mid-solve; uses the Cards options ----
 let rd = null, rdRaf = 0; const rdSess = {n:0, c:0, t:[]};
 // recent answers this session; ✕ deletes the time and takes back the right / wrong
@@ -8807,7 +8812,7 @@ const O3 = (() => {
   function reload(){ load(); stop(); ol = null; if (!$('#v-onelook').hidden) show(); }
   return { show, leave, reload };
 })();
-// ---------- undo toast ----------
+// ---------- keep the screen on while practicing (if the browser allows it here) ----------
 const Wake = (() => { let lock = null, want = false;
   async function get(){ if (!want || lock || document.visibilityState!=='visible' || !navigator.wakeLock) return;
     try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', ()=>{ lock = null; }); } catch(e){ lock = null; } }
@@ -13173,13 +13178,15 @@ $('#mDel').addEventListener('click', ()=>{ const e = evData(D.ev), ss = e.sessio
   Toast.show(`Deleted ${s.name}`, ()=>{ if (ss.includes(s)) return; ss.splice(Math.min(i, ss.length), 0, s); e.cur = s.id; save(); render(false); }); });
 // ---- settings: the practice and appearance settings are shared with the 2x2 and 3x3 ----
 const shareSet = k => { (D.prefs.sharedT = D.prefs.sharedT || {})[k] = Date.now(); save(); CubeLab.syncShared(); };
+// ---------- keep the screen on while practicing (if the browser allows it here) ----------
 const Wake = (() => { let lock = null, want = false;
   async function get(){ if (!want || lock || document.visibilityState!=='visible' || !navigator.wakeLock) return;
     try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', ()=>{ lock = null; }); } catch(e){ lock = null; } }
   function set(on){ want = on; if (on) get(); else if (lock){ lock.release().catch(()=>{}); lock = null; } }
   document.addEventListener('visibilitychange', ()=>{ if (document.visibilityState==='visible') get(); });
   document.addEventListener('pointerdown', ()=>{ if (want && !lock) get(); }, {passive:true});
-  return { set }; })();
+  return { set };
+})();
 let view = 'more';
 // each tab's address is the same as on the 2x2 and 3x3, so switching puzzles keeps the tab. Settings is one place for every puzzle
 const SEC = {more:'more', prefs:'mprefs', learn:'mlearn', cards:'mcards', timer:'mdrill', one:'mone', stats:'mstats', case:'mcase'}, TAB = {more:'solve', learn:'learn', cards:'cards', timer:'timer', one:'onelook', stats:'stats', case:'learn'};

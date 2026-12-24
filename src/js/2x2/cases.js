@@ -1,5 +1,7 @@
 const $ = (s, r=document) => r.querySelector(s);
 const S0 = Cube.solved();
+// the code shared with the 3x3 asks for these; on the 2x2 a group is called what it is
+const gLab = g => g;
 const GROUPS = ['CLL','EG-1','EG-2','Ortega','TCLL+','TCLL-','LEG-1'];
 const SETS = ['Sune','Anti-Sune','Pi','H','U','T','L','O','OLL','PBL','T0','T1','T2','T3'];
 const SET_NAME = {O:'Oriented', T0:'None up', T1:'One up', T2:'Two up', T3:'Three up'};

@@ -1,4 +1,3 @@
-const algOf = c => D.custom[c.id] || c.alg;
 // drawing
 const COL = k => `var(--s-${k})`;
 const rect = (x,y,w,h,f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${f}" stroke="var(--s-edge)" stroke-width="1.2"/>`;
