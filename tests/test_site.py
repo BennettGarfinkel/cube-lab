@@ -731,6 +731,30 @@ def main():
             check('WV' in got and 'PLL' in got and not set(got) & {'ZZ F2L', 'OCLS', 'CPLS', 'TSLE', 'TTLL', '2GLL', 'EPLL'}, f'CFOP should not show ZZ sets: {got}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_guides():
+            out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_guides.js')], capture_output=True, text=True, check=True).stdout)
+            check(not out['bad'], f"guide examples: {out['bad']}"); check(out['n'] == 9, f"expected 9 examples, found {out['n']}")
+            ctx = r.context(); pg = r.page(ctx, site.url)
+            body = "(() => { const e = [...document.querySelectorAll('#hBody')].find(x => x.offsetParent || x.getClientRects().length); return e ? e.innerText : ''; })()"
+            for pz, n in (('2', 9), ('3', 11)):
+                open_puzzle(pg, pz); pg.goto(site.url + '#learn'); time.sleep(0.5); visible(pg, '[data-help="moves"]').click(); time.sleep(0.4)
+                check('quarter turn' in pg.evaluate(body), f'the letters page should open on the {pz}x{pz}')
+                check(pg.locator('#hBody svg.gpic:visible').count() == n, f'letters page pictures on the {pz}x{pz}'); pg.keyboard.press('Escape'); time.sleep(0.4)
+            for m, link, tabs in (('cfop', 'How to do the cross', ['cross']), ('roux', 'How to build the blocks', ['fb', 'sb']), ('zz', 'How to do the EOCross', ['eoc'])):
+                pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, f'[data-gm="{m}"]').click(); time.sleep(0.4)
+                pg.goto(site.url + '#timer'); time.sleep(0.5)
+                for t in tabs: visible(pg, f'[data-tp="{t}"]').click(); time.sleep(0.4); check(visible(pg, '#pracGuide').text_content() == link, f'{t} drill should link to its guide')
+                visible(pg, '[data-tp="algs"]').click(); time.sleep(0.3); check(pg.locator('#pracGuide:visible').count() == 0, 'no guide link while drilling algs')
+                pg.goto(site.url + '#learn'); time.sleep(0.6); check(visible(pg, '#learnGuide').text_content() == link, f'{m} Learn link'); visible(pg, '#learnGuide').click(); time.sleep(0.4)
+                check(pg.locator('[data-gex]:visible').count() == 3, f'{m} guide should have 3 examples')
+                for i in range(3):
+                    visible(pg, f'[data-gex="{i}"]').click(); time.sleep(0.6); check(pg.locator('#vSteps .why:visible').count() >= 3, f'{m} example {i+1} should say why')
+                    pg.locator('#vSteps .vstep:visible').last.click(); time.sleep(0.2); pg.keyboard.press('Escape'); time.sleep(0.5)
+                    check(pg.locator('[data-gex]:visible').count() == 3, 'closing an example should go back to the guide')
+                visible(pg, '#hBody [data-help="moves"]').click(); time.sleep(0.3); visible(pg, '#hBody [data-help="step"]').click(); time.sleep(0.3); check(pg.locator('[data-gex]:visible').count() == 3, 'Back to the guide should work')
+                pg.keyboard.press('Escape'); time.sleep(0.4); check(pg.locator('#hBody:visible').count() == 0, 'Escape should close the guide')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_drill_catalog():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
             pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prac = {'cross-any': [[3.21, 1795000000]]}; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
@@ -2067,6 +2091,7 @@ def main():
                          ('Roux: CMLL algs, method switch, labels, splits, filter, backup, csTimer', t_roux),
                          ('ZZ: ZZ F2L algs, method switch, labels, splits, filter, backup, csTimer', t_zz),
                          ('ZZ extra sets, EOCross and F2L drills, solvers', t_zz_sets),
+                         ('Guides: move letters, first steps, examples', t_guides),
                          ('drill catalog: list, replay, 3D, delete and undo, every drill table', t_drill_catalog),
                          ('More: every event scrambles and draws, timer, backup', t_more),
                          ('One-look: Mixed tiers, OLL → PLL time, Skip and End show the answer', t_onelook),
