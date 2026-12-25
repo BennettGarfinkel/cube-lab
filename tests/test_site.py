@@ -1064,6 +1064,12 @@ def main():
                 visible(pg, f'#mRelPrev [data-rp="{i}"]').click(); check(J("!!document.querySelector('#mPrev svg path, #mPrev svg circle, #mPrev svg polygon, #mPrev svg rect')"), f'relay picture {i}')
             # without Clock it's a separate relay
             visible(pg, '#mRelClock').click(); ready(9); check('Clock' not in names() and data()['ev'] == 'rminin', 'Clock comes out'); visible(pg, '#mRelClock').click(); ready(10)
+            # the full Guildford adds 6x6 and 7x7, with its own times and the same Clock switch
+            visible(pg, '#mRel [data-mev="rfull"]').click(); ready(12); check(names() == ['2x2', '3x3', '4x4', '5x5', '6x6', '7x7', '3x3 OH', 'Pyraminx', 'Megaminx', 'Skewb', 'Square-1', 'Clock'], f'Guildford: {names()}')
+            check(pg.locator('#mTitle').inner_text() == 'Guildford' and pg.locator('#mRel [aria-pressed="true"]').count() == 1, 'one button is on'); pg.keyboard.down('Space'); time.sleep(0.4); pg.keyboard.up('Space'); time.sleep(0.6); pg.keyboard.press('Space'); time.sleep(0.6)
+            s = data()['events']['rfull']['sessions'][0]['solves']; check(len(s) == 1 and sum(') ' in l[:12] for l in s[0][3].split('\n')) == 12, 'timed, with all 12 scrambles'); ready(12)
+            visible(pg, '#mRelClock').click(); ready(11); check(data()['ev'] == 'rfulln' and 'Clock' not in names() and pg.locator('#mTitle').inner_text() == 'Guildford', 'without Clock'); visible(pg, '#mRel [data-mev="rminin"]').click(); ready(9); visible(pg, '#mRelClock').click(); ready(10)
+            pg.reload(); time.sleep(1.2); check(len(data()['events']['rfull']['sessions'][0]['solves']) == 1, 'kept after a reload'); ready(10)
             # one time, then splits
             visible(pg, '#mRel [data-mev="r24"]').click(); ready(3); box = '#mBox'
             hold = lambda: (pg.keyboard.down('Space'), time.sleep(0.4), pg.keyboard.up('Space'))

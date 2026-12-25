@@ -9,10 +9,10 @@ const EVENTS = [
   // blindfolded: shown once Blindfolded events is on in Settings
   ['333bf','3x3 Blind','333ni', () => E.cube(3, true)], ['444bf','4x4 Blind','444bld', () => E.cube(4, true)],
   // relays: several puzzles, one time. Each has its own sessions and stats
-  ['rmini','Mini Guildford','rmngf',null], ['rminin','Mini Guildford, no Clock','input',null], ['r24','2x2 to 4x4','r234w',null], ['r25','2x2 to 5x5','r2345w',null], ['r27','2x2 to 7x7','r234567w',null], ['rmine','Build your own','input',null]];
+  ['rmini','Mini Guildford','rmngf',null], ['rminin','Mini Guildford, no Clock','input',null], ['rfull','Guildford','input',null], ['rfulln','Guildford, no Clock','input',null], ['r24','2x2 to 4x4','r234w',null], ['r25','2x2 to 5x5','r2345w',null], ['r27','2x2 to 7x7','r234567w',null], ['rmine','Build your own','input',null]];
 // the steps a solve is split into, for each puzzle that has them
 const STEPS = {'333oh':['Cross','F2L','OLL','PLL'], '444':['Centers','Edges','3x3'], '555':['Centers','Edges','3x3'], '666':['Centers','Edges','3x3'], '777':['Centers','Edges','3x3'], pyram:['V','Last 4 edges'], skewb:['First layer','The rest'], minx:['First two layers','Sides','Last layer'], sq1:['Cubeshape','Both layers','Order'], fto:['First center','First triples','Last triples'], clock:['Front','Back']};
-const RELAY = {rmini:['222','333','444','555','333oh','pyram','minx','skewb','sq1','clock'], rminin:['222','333','444','555','333oh','pyram','minx','skewb','sq1'], r24:['222','333','444'], r25:['222','333','444','555'], r27:['222','333','444','555','666','777'], rmine:null};
+const RELAY = {rmini:['222','333','444','555','333oh','pyram','minx','skewb','sq1','clock'], rminin:['222','333','444','555','333oh','pyram','minx','skewb','sq1'], rfull:['222','333','444','555','666','777','333oh','pyram','minx','skewb','sq1','clock'], rfulln:['222','333','444','555','666','777','333oh','pyram','minx','skewb','sq1'], r24:['222','333','444'], r25:['222','333','444','555'], r27:['222','333','444','555','666','777'], rmine:null};
 // the puzzles a relay can have, and their names in its scramble. 2x2 and 3x3 have their own pages, so only relays use them here
 const PART = {'222':'2x2','333':'3x3','444':'4x4','555':'5x5','666':'6x6','777':'7x7','333oh':'3x3 OH',pyram:'Pyraminx',skewb:'Skewb',minx:'Megaminx',sq1:'Square-1',clock:'Clock',fto:'FTO'}, PART_ID = Object.fromEntries(Object.entries(PART).map(([k, v]) => [v, k])), REL_MAX = 15;
 const BLIND = {'333bf':1, '444bf':1};
