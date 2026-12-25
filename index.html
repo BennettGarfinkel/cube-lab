@@ -1157,7 +1157,7 @@ window.CubeLabHost = {
 <body>
 <script>
 // The little picture next to Cube Lab: one for each puzzle, drawn in a 30 by 30 box. The opening animation builds the same one.
-// Each piece is [color, svg shape, middle x, middle y]
+// Each piece is [color, svg shape, middle x, middle y]; with no color, the shape is already finished
 const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3, '444':4, '444bf':4, '555':5, '666':6, '777':7}, r2 = v => Math.round(v*100)/100;
   // a shape with its corners rounded off and a gap around it: pulled in, then given a stroke of its own color
   const poly = (c, pts, w = 1.3, gap = .55) => { const n = pts.length, area = pts.reduce((a, p, i) => { const q = pts[(i+1)%n]; return a + p[0]*q[1] - q[0]*p[1]; }, 0), k = area > 0 ? 1 : -1, d = gap + w/2, mx = pts.reduce((a, p) => a + p[0], 0)/n, my = pts.reduce((a, p) => a + p[1], 0)/n;
@@ -1176,10 +1176,13 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
     minx:() => { const V = five(15, 15.9, 15.6), I = five(15, 15.9, 6.6), P = V.map((v, i) => [mid(v, V[(i+1)%5], .33), mid(v, V[(i+1)%5], .67)]); return [poly('U', I, 1.2, .4), ...V.map((v, i) => poly('LFBRF'[i], [v, P[i][0], I[i], P[(i+4)%5][1]], 1.2, .4)), ...V.map((v, i) => poly('RUUBU'[i], [P[i][0], P[i][1], I[(i+1)%5], I[i]], 1.2, .4))]; },
     sq1:() => { const o = [], a = 10.9, b = 19.1, Z = [15,15], Q = [[a,.5],[b,.5],[29.5,.5],[29.5,a],[29.5,b],[29.5,29.5],[b,29.5],[a,29.5],[.5,29.5],[.5,b],[.5,a],[.5,.5]], c = 'UFULUBUR'; for (let i=0;i<4;i++){ const q = k => Q[(3*i + k)%12]; o.push(poly(c[2*i+1], [Z, q(0), q(1)], 1.1, .4), poly(c[2*i], [Z, q(1), q(2), q(3)], 1.1, .4)); } return o; },
     fto:() => { const Z = [15,15], V = [[15,-.4],[30.4,15],[15,30.4],[-.4,15]]; return V.flatMap((v, i) => tri(Z, v, V[(i+1)%4], 2, ['ULUU','FFRF','BUBB','LLFL'][i], 1, .35)); },
-    clock:() => [['B', '<circle cx="15" cy="15" r="14.2"', 15, 15], ...[7.6,15,22.4].flatMap(y => [7.6,15,22.4].map(x => ['D', `<circle cx="${x}" cy="${y}" r="2.7"`, x, y]))],
+    // a round body with a wheel at each corner, nine dials with a hand each, and four pins
+    clock:() => { const F = (c, x, y, r) => `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r}" fill="var(--s-${c})"/>`, W = [5,25], H = [0,60,-60,120,0,-30,-150,90,30];
+      return [['', `<g>${W.flatMap(y => W.map(x => F('B', x, y, 4.6))).join('')}${F('B', 15, 15, 14.4)}</g>`, 15, 15], ...[0,1,2].flatMap(r => [0,1,2].map(k => { const x = 6.9 + 8.1*k, y = 6.9 + 8.1*r, a = H[3*r+k]*Math.PI/180; return ['', `<g>${F('D', x, y, 3.35)}<path d="M${r2(x - .7*Math.sin(a))} ${r2(y + .7*Math.cos(a))}L${r2(x + 2*Math.sin(a))} ${r2(y - 2*Math.cos(a))}" stroke="#1A1D24" stroke-width="1.35" stroke-linecap="round" fill="none"/></g>`, x, y]; })),
+        ...[10.95,19.05].flatMap(y => [10.95,19.05].map(x => ['', F('U', x, y, 1.25), x, y]))]; },
     relay:() => [...grid(2, .8, .8, 12.8, 'ULFU').map(p => (p[1] = p[1].replace(/rx="[^"]*"/, 'rx="1.3"'), p)), poly('F', [[22.8,.2],[15.4,13.9],[30.2,13.9]], 1.6, .3), poly('L', five(7.2, 23.2, 7.4), 1.6, .2), ...grid(3, 16.2, 16.2, 13, 'ULUFURUBU')]};
   const get = id => { const k = /^r/.test(id) ? 'relay' : N[id] ? String(N[id]) : id; return S[k] || (S[k] = MAKE[k] ? MAKE[k]() : grid(N[id] || 4, 1, 1, 28)); };
-  const one = p => `${p[1]} fill="var(--s-${p[0]})"${p[1].startsWith('<path') ? ` stroke="var(--s-${p[0]})"` : ''}/>`;
+  const one = p => !p[0] ? p[1] : `${p[1]} fill="var(--s-${p[0]})"${p[1].startsWith('<path') ? ` stroke="var(--s-${p[0]})"` : ''}/>`;
   return {get, one, html:id => get(id).map(one).join('')}; })();
 // The opening animation starts here, before the rest of the page has loaded. Once each time the app is opened, not on reloads,
 // and never with Animations off or reduced motion. It also notes a first visit, when the puzzle picker opens.
