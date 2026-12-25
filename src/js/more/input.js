@@ -36,7 +36,7 @@ document.addEventListener('keydown', e=>{ if (!keysOn(e)) return;
   else if ((k==='backspace' || k==='delete') && n){ e.preventDefault(); del(n-1); } });
 document.addEventListener('keyup', e=>{ if (!keysOn(e)) return; if (e.code==='Space'){ e.preventDefault(); release(); } else if (state==='stopped') setS('idle'); });
 const idle = () => state==='idle' || state==='stopped';
-function pickEv(ev){ if (!idle() || !Lab.idle() || ev===D.ev) return false; D.ev = ev; if (rel()) D.prefs.relay = ev; open = null; all = false; pbNote = ''; $('#mShareBox').hidden = true; Lab.reset(); save(); render(false); newScramble(); if (/^#case-/.test(location.hash)) history.replaceState(null, '', '#learn'); if (view!=='prefs') showView(fromHash(), true); return true; }
+function pickEv(ev){ if (!idle() || !Lab.idle() || ev===D.ev) return false; D.ev = ev; if (rel()) D.prefs.relay = ev; open = null; all = false; pbNote = ''; $('#mShareBox').hidden = true; Lab.reset(); save(); render(false); newScramble(); if (/^#case-/.test(location.hash)) history.replaceState(null, '', '#learn'); if (view!=='prefs') showView(fromHash(), true); else renderSettings(); return true; }
 for (const id of ['#mRel']) $(id).addEventListener('click', e=>{ const b = e.target.closest('[data-mev]'); if (!b || !pickEv(b.dataset.mev)) return; const c = $(id + ' [aria-pressed="true"]'); if (c) c.scrollIntoView({block:'nearest', inline:'nearest'}); });
 $('#mNext').addEventListener('click', ()=>{ if (state==='idle') newScramble(); });
 $('#mAuto').addEventListener('click', ()=>{ if (state==='idle' && scr) Lab.autoSolve(D.ev, scr, 'Auto solve', $('#mAuto')); });

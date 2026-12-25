@@ -19,7 +19,7 @@ function renderCardOpts(){ cardFix(); cardSummary();
 function poolCases(){ let l = cardG==='all' ? CASES.filter(c=>!isBig(c.g) && !cardOff.has(c.g+':'+c.set)) : CASES.filter(c=>c.g===cardG && cardSel.has(c.set));
   if (cardSt!=='all') return l.filter(c=>stPass(c.id,cardSt));
   return l; }
-const saveCardPrefs = () => { D.prefs.cardGroup = cardG; D.prefs.cardSets = [...cardSel]; if (cardOff.size) D.prefs.cardOff = [...cardOff]; else delete D.prefs.cardOff; D.prefs.cardStatus = cardSt; delete D.prefs.cardPool; save(); renderCardOpts(); nextCard(); };
+const saveCardPrefs = () => { D.prefs.cardGroup = cardG; D.prefs.cardSets = [...cardSel]; if (cardOff.size) D.prefs.cardOff = [...cardOff]; else delete D.prefs.cardOff; D.prefs.cardStatus = cardSt; delete D.prefs.cardPool; save(); renderCardOpts(); if (cardMode==='pick') rdNew(); else nextCard(); };
 $('#cardG').addEventListener('click', e=>{ const b=e.target.closest('[data-cgp]'); if(!b) return; cardG=b.dataset.cgp; saveCardPrefs(); });
 $('#cardSt').addEventListener('click', e=>{ const b=e.target.closest('[data-cst]'); if(!b) return; cardSt=stToggle(cardSt,b.dataset.cst); saveCardPrefs(); });
 let cardCur=null, cardShown=false, cardView=null, cardT0=0, cardRec=null, cardRaf=0, cardArmed=false; const sess={h:0,m:0};
@@ -33,12 +33,14 @@ $('#cardRecent').addEventListener('click', ev=>{ const b=ev.target.closest('[dat
 let cardUndo = null;
 $('#cardStats').addEventListener('click', ev=>{ if(!ev.target.closest('[data-cundo]') || !cardUndo) return; const e=cardUndo; cardUndo=null;
   revertCard(e, true); save(); cancelAnimationFrame(cardRaf); cardCur=BYID[e.id]; cardShown=true; cardArmed=false; cardRec=null; cardView=e.state; renderCard(); renderCardStats(); });
-let cardMode = D.prefs.cardMode==='timed' ? 'timed' : 'self', cardShow = D.prefs.cardShow==='3d' ? '3d' : 'diag', card3dFresh = true;
-function renderCardMode(){ $('#cardMode').innerHTML = [['self','Self-check'],['timed','Timed recognition']].map(([v,l])=>`<button aria-pressed="${cardMode===v}" data-cm="${v}">${l}</button>`).join('');
-  $('#cardShow').innerHTML = [['diag','Diagram'],['3d','3D']].map(([v,l])=>`<button aria-pressed="${cardShow===v}" data-csh="${v}">${l}</button>`).join('');
-  $('#cardModeNote').textContent = cardMode==='timed' ? 'Times how fast you know each case' : ''; if (typeof cardRecent!=='undefined') renderCardRecent(); }
-$('#cardMode').addEventListener('click', e=>{ const b=e.target.closest('[data-cm]'); if(!b) return; cardMode=b.dataset.cm; D.prefs.cardMode=cardMode; cardUndo=null; save(); renderCardMode(); renderCardStats(); nextCard(); });
-$('#cardShow').addEventListener('click', e=>{ const b=e.target.closest('[data-csh]'); if(!b) return; cardShow=b.dataset.csh; D.prefs.cardShow=cardShow; save(); renderCardMode(); if (typeof cardSummary==='function') cardSummary(); if (cardCur) renderCard(); });
+const cardModeOf = v => ['timed','pick'].includes(v) ? v : 'self', CARD_NOTE = {timed:'Times how fast you know each case.', pick:'Pick the case from a list. The clock runs until you answer.'};
+let cardMode = cardModeOf(D.prefs.cardMode), cardShow = D.prefs.cardShow==='3d' ? '3d' : 'diag', card3dFresh = true;
+function renderCardMode(){ $('#cardMode').innerHTML = [['self','Self-check'],['timed','Timed'],['pick','Pick the case']].map(([v,l])=>`<button aria-pressed="${cardMode===v}" data-cm="${v}">${l}</button>`).join('');
+  $('#cardShow').innerHTML = [['diag','Top'],['3d','3D']].map(([v,l])=>`<button aria-pressed="${cardShow===v}" data-csh="${v}">${l}</button>`).join('');
+  $('#cardModeNote').textContent = CARD_NOTE[cardMode]||''; $('#cardModeNote').hidden = !CARD_NOTE[cardMode]; $('#cardBox').hidden = cardMode==='pick'; $('#pickBox').hidden = cardMode!=='pick'; if (typeof cardRecent!=='undefined') renderCardRecent(); }
+$('#cardMode').addEventListener('click', e=>{ const b=e.target.closest('[data-cm]'); if(!b) return; cardMode=b.dataset.cm; D.prefs.cardMode=cardMode; cardUndo=null; save(); renderCardMode(); renderCardStats(); if (cardMode==='pick') showPick(); else nextCard(); });
+const showPick = () => { if (!rd) rdNew(); else renderRd(); rdStats(); renderRdRecent(); };
+$('#cardShow').addEventListener('click', e=>{ const b=e.target.closest('[data-csh]'); if(!b) return; cardShow=b.dataset.csh; D.prefs.cardShow=cardShow; save(); renderCardMode(); if (typeof cardSummary==='function') cardSummary(); if (cardMode==='pick'){ if (rd) renderRd(); } else if (cardCur) renderCard(); });
 renderCardMode(); renderCardOpts();
 const SR_DAYS = [.01, 1, 2, 4, 8, 16, 32];
 function nextCard(){

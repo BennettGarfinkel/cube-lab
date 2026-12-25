@@ -1817,6 +1817,37 @@ def main():
             open_puzzle(pg, '2'); go('#timer'); J("document.querySelector('#app2 #tSettings').open = true"); pg.locator('#app2 #tGroups [data-g="Ortega"]').click(); time.sleep(0.3); check(len(txt('#app2 #tSets .tdd')) == 2, '2x2 case timer: CLL and Ortega get their own dropdowns')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_level_with_3x3():
+            """What the 3x3 had and the others didn't: notes, Learn next, reviews, result cards, repeat scrambles, Steps over time, Pick the case, Lookahead."""
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate; go = lambda h: (J('h => { location.hash = h; }', h), time.sleep(0.5)); txt = lambda q: J("q => { const e = [...document.querySelectorAll(q)].find(x => x.offsetParent); return e ? e.textContent : ''; }", q)
+            solve = lambda s=0.4: (pg.keyboard.down('Space'), time.sleep(0.45), pg.keyboard.up('Space'), time.sleep(s), pg.keyboard.press('KeyA'), time.sleep(0.4)); ready = lambda: pg.wait_for_function("() => { const e = document.querySelector('#ldScr'); return e.textContent.trim() && !e.querySelector('.loading'); }", timeout=40000)
+            J("""() => { const now = Math.round(Date.now()/1000), old = Date.now() - 40*864e5, d = {v:1, ev:'444', prefs:{dSets_444:'opar,b4ll', dMode:'random'}, status:{'444-p4ll-1':'learned', '444-p4ll-2':'learning'}, lrn:{'444-p4ll-1':[old]}, notes:{'444-opar-1':'my note'},
+                events:{'444':{cur:'s1', sessions:[{id:'s1', name:'Session 1', solves:[[60000,0,now-3*86400,'R U',[20000,45000,60000]],[50000,0,now-86400,'R U',[12000,37000,50000]]]}]}}}; localStorage.setItem('cube-lab-more-v1', JSON.stringify(d)); }"""); pg.reload(); time.sleep(1.2)
+            go('#learn'); visible(pg, '[data-lg="p4ll"]').click(); time.sleep(0.3); check(pg.locator('#lpNext [data-lstart]').count() == 2 and 'Not practiced in 5 weeks' in txt('#lpNext'), f"2 to learn and a review: {txt('#lpNext')}"); pg.locator('#lpNext [data-lknow]').click(); time.sleep(0.3)
+            check(pg.locator('#lpNext [data-lstart]').count() == 3 and 'Quick review' not in txt('#lpNext'), 'still know it: 3 to learn'); pg.reload(); time.sleep(1); check('Quick review' not in txt('#lpNext'), 'and that is saved')
+            go('#stats'); check('Centers down 8.00' in txt('#lsSteps'), f"Steps over time: {txt('#lsSteps')}")
+            go('#cards'); check('may be turned' not in txt('#lcStage'), 'last centers are never turned'); J("document.querySelector('#lcOpts').open = true"); check([x.strip() for x in pg.locator('#lcView button').all_text_contents()] == ['Picture', '3D'], 'an angled picture is not called Top')
+            pg.locator('#lcSets [data-ls="p4ll"]').click(); time.sleep(0.3); check('The top may be turned' in txt('#lcStage') and pg.locator('#lcView button').first.text_content() == 'Top', 'PLL is')
+            go('#timer'); ready(); check('ends up solved' in txt('#ldHold'), f"the note says what is done: {txt('#ldHold')}"); pg.locator('#ldTk [data-ltk="alg"]').click(); par = 0
+            for _ in range(60): par += J("() => { const p = document.querySelector('#ldHold b').textContent === 'OLL parity'; document.querySelector('#ldNext').click(); return p; }")
+            check(10 <= par <= 31, f'1 parity case and 57 OLLs take equal turns: {par} of 60'); pg.locator('#ldSets [data-ls="b4ll"]').click(); time.sleep(0.3); solve(); check(pg.locator('#ldResult .dbtn svg').count() == 1 and 'TPS' in txt('#ldResult') and 'my note' in txt('#ldResult'), f"result card: {txt('#ldResult')}")
+            pg.locator('#ldKind [data-lk="cen"]').click(); ready(); time.sleep(0.2); scr = txt('#ldScr'); solve(); ready(); check(txt('#ldScr') != scr, 'a new scramble'); pg.locator('#ldHist [data-lagain]').first.click(); pg.wait_for_function("s => document.querySelector('#ldScr').textContent === s", arg=scr, timeout=40000)
+            for ev, on in (('444', True), ('minx', False)): J("e => CubeLab.go('m', e)", ev); go('#prefs'); check(pg.locator('#mBldBox').is_visible() == on, f'{ev}: the Blindfolded switch {"shows" if on else "is hidden"}')
+            go('#case-minx-mf2l-22'); check('white facing front' in txt('.spot'), f"Megaminx F2L has a Spot it line: {txt('.spot')}")
+            # 2x2: Pick the case, Lookahead, the status filter, every set on from the start, and the note without color neutral
+            open_puzzle(pg, '2'); go('#timer'); A = '#app2 '; pg.wait_for_function("() => /white layer ends up solved/.test(document.querySelector('#app2 #tHold').textContent)", timeout=20000); check(pg.locator(A + '#tSets [data-set]').count() == pg.locator(A + '#tSets [data-set][aria-pressed=true]').count() > 5, 'every CLL set is on')
+            go('#learn'); check(pg.locator(A + '#nextUp [data-nxstart]').count() == 3, '3 picks'); go('#cards'); pg.locator(A + '[data-cm="pick"]').click(); pg.locator(A + '[data-rd="arm"]').click(); check(pg.locator(A + '[data-ans]').count() == 6, 'six to choose from'); pg.locator(A + '[data-ans]').first.click(); time.sleep(0.2); check('of 1 right' in txt(A + '#rdStats'), txt(A + '#rdStats')); pg.reload(); time.sleep(1.2); check('of 1 right' in txt(A + '#rdStats'), 'kept after a reload')
+            go('#onelook'); J("document.querySelector('#app2 #olSettings').open = true"); [pg.locator(A + f'[data-olst="{x}"]').click() for x in ('new', 'learned', 'mastered')]; check('No cases match' in txt(A + '#olStage'), 'only Learning, and nothing is'); pg.locator(A + '[data-olst="all"]').click()
+            pg.locator(A + '[data-om="look"]').click(); pg.locator(A + '[data-lk="go"]').click(); pg.wait_for_function("() => { const b = document.querySelector('#app2 [data-lk=step]'); return b && !b.disabled; }", timeout=20000); [(pg.locator(A + '[data-lk="step"]').click(), time.sleep(0.2)) for _ in range(2)]
+            pg.locator(A + '[data-lkg="CLL"]').click(); pg.locator(A + '[data-lks]').first.click(); pg.locator(A + '#olStage .pick button').first.click(); check('Last 1 lookahead solve' in txt(A + '#olStats'), 'logged'); pg.reload(); time.sleep(1.2); check('Last 1 lookahead solve' in txt(A + '#olStats'), 'kept after a reload')
+            # tapping a move plays it, and W makes a 3x3 turn wide
+            for pz in ('2', '3'):
+                open_puzzle(pg, pz); go('#learn'); visible(pg, f'#app{pz} #nextUp [data-v3]').click(); pg.wait_for_function("p => document.querySelector(`#app${p} #stage canvas, #app${p} #sheet canvas`)", arg=pz, timeout=20000); pg.select_option(f'#app{pz} #vSpeed', index=pg.locator(f'#app{pz} #vSpeed option').count() - 1)
+                pg.locator(f'#app{pz} #vToks span').nth(2).click(); pg.wait_for_function("p => document.querySelectorAll(`#app${p} #vToks .done`).length === 3", arg=pz, timeout=8000)
+                if pz == '3': pg.keyboard.down('w'); pg.keyboard.press('KeyR'); pg.keyboard.up('w'); pg.wait_for_function("() => /made 1 move/.test(document.querySelector('#app3 #vNote').textContent)", timeout=8000)
+                pg.keyboard.press('Escape'); time.sleep(0.4)
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_onelook():
             # Mixed picks a tier at random every round; OLL → PLL picks a time; Skip and End show the answer
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#onelook'); time.sleep(0.6)
@@ -2555,7 +2586,7 @@ def main():
                          ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),
                          ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review_site),
                          ('reset data: counts, two taps, settings kept, linked cases, undo', t_reset),
-                         ('result card keeps the timed alg; scramble notes', t_result_card), ('More viewer: tap a move, a key for every turn', t_viewer_keys), ('set dropdowns everywhere, drills against the auto solver', t_set_dropdowns),
+                         ('result card keeps the timed alg; scramble notes', t_result_card), ('More viewer: tap a move, a key for every turn', t_viewer_keys), ('set dropdowns everywhere, drills against the auto solver', t_set_dropdowns), ('every puzzle keeps up with the 3x3', t_level_with_3x3),
                          ('typed times in the Case timer, both puzzles; entry in Settings', t_case_typed),
                          ('learn next: 3 picks by what you know and how common', t_learn_next3),
                          ('background workers run, no fallback to the page', t_workers),

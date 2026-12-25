@@ -1,8 +1,8 @@
 // storage (+ migrate v1 ids)
 const K='cll-lab-v1';
-const D = {v:2,status:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},ol:{n:0,c:0}};
+const D = {v:2,status:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},ol:{n:0,c:0},rd:{n:0,c:0}};
 // what differs in an empty save, for restoring a backup into
-const blankSave = () => ({v:2, ol:{n:0,c:0}});
+const blankSave = () => ({v:2, ol:{n:0,c:0}, rd:{n:0,c:0}});
 // repair anything malformed (a bad restore, an old version, a half-written save) instead of letting it break the page
 function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.isArray(x);
   for (const f of ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev']) if (!isObj(o[f])) o[f] = {};
@@ -18,7 +18,7 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   for (const f of ['cards','cstat','algt']) for (const [k,v] of Object.entries(o[f])) if (!isObj(v)) delete o[f][k];
   for (const [k,v] of Object.entries(o.algt)) for (const [a,t] of Object.entries(v)) if (!Array.isArray(t)) delete v[a];
   for (const f of ['status','custom','notes']) for (const [k,v] of Object.entries(o[f])) if (typeof v!=='string') delete o[f][k];
-  if (!isObj(o.prefs)) o.prefs = {}; if (!isObj(o.ol)) o.ol = {n:0, c:0}; if (!Array.isArray(o.recent)) o.recent = [];
+  if (!isObj(o.prefs)) o.prefs = {}; if (!isObj(o.ol)) o.ol = {n:0, c:0}; if (!isObj(o.rd)) o.rd = {n:0, c:0}; if (!Array.isArray(o.recent)) o.recent = [];
   o.recent = o.recent.filter(r=>isObj(r) && typeof r.id==='string' && typeof r.cur==='number');
   if (o.stamp!==undefined && !isObj(o.stamp)) delete o.stamp;
   if (o.daily!=null && !(isObj(o.daily) && Array.isArray(o.daily.ids))) o.daily = null;
@@ -49,6 +49,8 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   for (const k of Object.keys(o.atk)) o.atk[k] = o.atk[k].filter(x=>x.every(num));
   for (const f of ['ol','rd']){ const v = o[f]; if (!isObj(v)) continue; for (const a of ['n','c']) if (!num(v[a])) v[a] = 0;
     if (v.miss!==undefined){ if (!isObj(v.miss)) delete v.miss; else for (const a of Object.keys(v.miss)) if (!num(v.miss[a])) delete v.miss[a]; }
+    if (v.missN!==undefined){ if (!isObj(v.missN)) delete v.missN; else for (const a of Object.keys(v.missN)) if (!num(v.missN[a])) delete v.missN[a]; }
+    if (v.hon!==undefined){ if (!Array.isArray(v.hon)) delete v.hon; else v.hon = v.hon.filter(x=>Array.isArray(x) && x.length===4 && x.every(num)).slice(-100); }
     if (v.bot!==undefined){ if (!isObj(v.bot)) delete v.bot; else counts(v.bot, ['n','c']); }
     if (v.by!==undefined){ if (!isObj(v.by)) delete v.by; else for (const a of Object.keys(v.by)){ if (!isObj(v.by[a])) delete v.by[a]; else counts(v.by[a], ['n','c']); } } }
   o.recent = o.recent.map(r=>({id:r.id, base: num(r.base) ? r.base : r.cur, pen: ['+2','DNF'].includes(r.pen) ? r.pen : '', cur:r.cur, k: r.k==='a' ? 'a' : '', ak: typeof r.ak==='string' ? r.ak.slice(0, 300) : '', mv: num(r.mv) ? r.mv : 0})).filter(r=>num(r.cur));

@@ -8,12 +8,12 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 
 - Learn every CLL, EG-1, EG-2, and Ortega case. Each case has a diagram, a recognition tip, alternate algorithms, and a 3D cube that plays the algorithm.
 - Mark each case as new, learning, learned, or mastered, and pick the algorithm you use. After timed solves, Cube Lab suggests moving a case up (or back down) when your times support it.
-- Learn next suggests what to start. On the 3x3 it shows 3 cases, each with a short reason, ranked by algs you already know inside them, how common they are, and how much they help the algs you have. A learned case you haven't practiced in 3 weeks comes back as a quick review.
+- Learn next suggests what to start. It shows 3 cases, each with a short reason. Algs built from ones you already know come first; on the 3x3 it also counts how common a case is and how much it helps the algs you have. A learned case you haven't practiced in 3 weeks comes back as a quick review.
 - Backup reminder: a line on Learn when it's been 30 days since your last backup file and you've practiced since.
 - Flashcards for recognition, either self-graded or timed, as a diagram or a 3D cube you turn.
 - Case timer with three modes. Scramble times a real scramble into the case, Alg only times the algorithm from a short setup, and Attack times every algorithm in your chosen sets back to back. The list fills the screen while the clock runs, and you can scroll it without stopping the clock.
 - First side practice times a random scramble through the first face or layer and then shows the shortest one. Your times are listed with their scrambles and shortest solutions, so you can replay or delete any of them.
-- One-look drill for reading the case before you start.
+- One-look drill for reading the case before you start, or Lookahead: real solves that time your first side and how long you take to recognize the case.
 
 ### 3x3
 
@@ -91,7 +91,8 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - Learn: about 1,750 cases with pictures, statuses, search, notes and your own algs, which are checked before they're saved. Tap a picture to watch the alg in 3D.
 - Guides for each puzzle: what the letters mean, then each step (cubeshape, centers, edge pairing, parity, the V, the star and so on), most with an example you can watch.
 - Auto solve for every one of them, step by step in 3D. It solves the way a person would, not in the fewest moves.
-- Drill: time single cases, or one step of a solve (centers, edge pairing, cubeshape, last layer...) with a good answer shown after. Compare any time you've kept with the auto solver's answer to that scramble.
+- Drill: time single cases, or one step of a solve (centers, edge pairing, cubeshape, last layer...) with a good answer shown after. Compare any time you've kept with the auto solver's answer to that scramble, or do the scramble again.
+- Case scrambles reach the case another way when there is one, so they don't give the alg away, and a note says what ends up solved and what the case is.
 - Each set can be split into its own smaller sets in Drill, Cards and One-look, with a dropdown for each when more than one is picked.
 - The 3D viewer has a key for every turn on every puzzle (listed under Turn it), and tapping a move in the alg plays it.
 - The puzzle logic is in `src/js/more`: `LabCore` (moves, `lab-core.js`), `LabSolve` (solvers, `lab-solve.js`) and `LabInfo` (sets, goals and drills, `lab-info.js`). It also runs in a background worker. `tests/check_more.js` checks every alg, the solvers and the drills.

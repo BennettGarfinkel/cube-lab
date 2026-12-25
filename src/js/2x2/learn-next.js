@@ -1,27 +1,29 @@
 // ---- what to work on next ----
 // With 4+ cases in progress and one not solid yet, practice that one (least-timed, then weakest).
-// Otherwise learn a new case: finish sets you've started first; then the usual order (PLL, OLL) or the shortest alg.
+// Otherwise learn a new case: ones built from algs you know first, then sets you've started, then the usual order.
 let nxNew = false;
 function nextPick(){ const cs = CASES.filter(c=>c.g===learnGroup), st = c => status(c.id);
-  // a "set" for finishing what you started; ZBLL goes one corner group of 12 at a time
-  const unit = c => c.g==='ZBLL' ? c.set+'#'+c.sub : c.set, unitName = c => c.g==='ZBLL' ? `${SET_SHORT[c.set]||c.set} group ${c.sub+1}` : `${SET_NAME[c.set]||c.set} set`;
+  // a "set" for finishing what you started
+  const unit = c => c.set, unitName = c => `${SET_NAME[c.set]||c.set} set`;
   const learning = cs.filter(c=>st(c)==='learning');
-  // CLL and EG: sets in the order Learn lists them (Sune, Anti-Sune, Pi, H, U, T, L, Oriented), cases in number order; F2L: shortest first; the rest: their usual order
+  // CLL and EG: sets in the order Learn lists them (Sune, Anti-Sune, Pi, H, U, T, L, Oriented), cases in number order; the rest: their usual order
   const SO = ['Sune','Anti-Sune','Pi','H','U','T','L','O'], so = c => { const i = SO.indexOf(c.set); return i < 0 ? 99 : i; };
-  const byLen = learnGroup==='F2L', bySet = ['CLL','EG-1','EG-2'].includes(learnGroup);
-  const order = c => bySet ? [so(c), CASES.indexOf(c)] : byLen ? [moveCount(algOf(c)), learnRank(c)] : [learnRank(c), 0];
+  const bySet = ['CLL','EG-1','EG-2'].includes(learnGroup);
+  const order = c => bySet ? [so(c), CASES.indexOf(c)] : [learnRank(c), 0];
   // keep going in the set you touched last (the latest status change), not any set with one stray case marked
   const when = c => (D.stamp && D.stamp['status:'+c.id]) || 0;
   let cur = null, curT = 0; for (const c of cs) if (st(c)!=='new' && when(c) > curT){ curT = when(c); cur = unit(c); }
   const fresh = cs.filter(c=>st(c)==='new').map(c=>({c, k:[unit(c)===cur?0:1, ...order(c)]}))
     .sort((x,y)=>x.k[0]-y.k[0] || x.k[1]-y.k[1] || x.k[2]-y.k[2]);
-  const f0 = fresh[0];
-  const learn = f0 ? {c:f0.c, why: f0.k[0]===0 ? `Next in the ${unitName(f0.c)} you're working on` : byLen ? `Short alg, ${moveCount(algOf(f0.c))} moves` : 'Next in the suggested order'} : null;
+  // a case whose alg is mostly algs you know is quick to learn, so those come first, then the set you're in, then the usual order
+  const learns = fresh.map((x, r) => { const c = x.c, k = AlgParts.knownCov(algOf(c), AlgParts.known('2', c.id)), n = AlgParts.near(algOf(c), '2', c.id), nr = n && n.cov*.85 > k.cov ? n : null, sim = nr ? nr.cov*.85 : k.names.length ? k.cov : 0;
+      return {c, s:.6*sim + (x.k[0]===0 ? .12 : 0) - r*.0005, why: sim >= .3 ? (nr ? AlgParts.nearText(nr, true) : sim >= .99 && k.names.length===1 ? `Same as your ${k.names[0]}` : `Uses your ${k.names.slice(0,2).join(' and ')}`) : x.k[0]===0 ? `Next in the ${unitName(c)} you're working on` : 'Next in the suggested order'}; })
+    .sort((a,b)=>b.s-a.s).slice(0, 3), learn = learns[0] || null;
   const tries = c => (D.times[c.id]||[]).length + (D.recog[c.id]||[]).length;
   const prac = learning.map(c=>({c, nd:need(c), n:tries(c)})).sort((x,y)=>(x.n<5?0:1)-(y.n<5?0:1) || (y.nd.score||0)-(x.nd.score||0))[0];
   const practice = prac && learning.length >= 4 && (prac.n < 5 || prac.nd.tier !== 'strong')
     ? {c:prac.c, why: prac.n < 5 ? (prac.n ? `Only ${prac.n} timed so far` : 'Not timed yet') : prac.nd.tier==='weak' ? `Weak spot: ${prac.nd.why}` : 'Your slowest case in progress'} : null;
-  return {learn, practice, nLearning: learning.length}; }
+  return {learn, learns, practice, nLearning: learning.length}; }
 // a learned case you haven't practiced for a while comes back as a quick review. Timing it, flashcards, Attack and
 // marking it learned all count as practice, and so does saying you still know it
 const REVIEW_MS = 21*864e5;
@@ -46,7 +48,7 @@ function renderNext(){ const box=$('#nextUp'); if(!box) return; const p = nextPi
       : known===n ? `You've learned all ${n} ${esc(learnGroup)} cases, ${mst} mastered. Keep drilling them to master the rest.`
       : `You've started every ${esc(learnGroup)} case. ${known} of ${n} learned so far; mark each one Learned once it sticks.`;
     box.innerHTML=`${head(known===n ? esc(learnGroup)+' done' : 'Learn next')}<p class="rec">${msg}</p>${known===n ? go : ''}${review}`; return; }
-  box.innerHTML = head('Learn next in '+esc(learnGroup)) + row(p.learn.c, p.learn.why, `<button class="btn sm" data-nxstart="${p.learn.c.id}">Start learning</button>`) + review
+  box.innerHTML = head('Learn next in '+esc(learnGroup)) + `<div class="nxlist">${p.learns.slice(0, rv ? 2 : 3).map(x=>row(x.c, x.why, `<button class="btn sm" data-nxstart="${x.c.id}">Start learning</button>`)).join('')}</div>` + review
     + (p.practice ? `<button class="linkbtn" data-nxprac>Back to practicing</button>` : ''); }
 $('#nextUp').addEventListener('click', e=>{
   { const g = e.target.closest('[data-nxgroup]'); if (g){ const b = $('#groups [data-g="'+g.dataset.nxgroup+'"]'); if (b) b.click(); return; } }

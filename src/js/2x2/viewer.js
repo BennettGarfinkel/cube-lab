@@ -53,7 +53,7 @@ const Viewer = (() => {
     el.innerHTML = o.steps.map((st,si)=>{ const a=k, b=k+st.n; k=b; const cls = off ? '' : pos>=b ? 'done' : pos>=a ? 'cur' : '';
       return `<div class="vstep ${cls}" data-step="${si}" role="button" tabindex="0" aria-label="Go to ${esc(st.label)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(st.label)}</b><span class="stats">${st.cnt ? st.cnt+' move'+(st.cnt>1?'s':'') : 'rotation'}</span></div><code>${esc(st.moves)}</code>${st.why?`<span class="why">${esc(st.why)}</span>`:''}</div>`; }).join(''); { let e=0, w=o.steps.length-1; for (let i=0;i<o.steps.length;i++){ e+=o.steps[i].n; if (pos<e){ w=i; break; } } const h=CubeLab.stepNow(o.steps, w, off), n=$('#vNow'); n.hidden=!h; if (n.innerHTML!==h) n.innerHTML=h; } }
   function renderToks(){ renderSteps();
-    $('#vToks').innerHTML = toks.map((t,i)=>`<span class="${i<pos?'done':''} ${i===pos&&!off?'cur':''}">${t}</span>`).join('');
+    $('#vToks').innerHTML = toks.map((t,i)=>`<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''}">${t}</span>`).join('');
     $('#vPlay').textContent = playing ? 'Pause' : (pos>=toks.length&&!off ? 'Replay' : 'Play');
     $('#vBack').disabled = off>0 || pos===0; $('#vFwd').disabled = off>0 || pos>=toks.length;
     $('#vSetupBtn').disabled = settingUp; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
@@ -68,8 +68,11 @@ const Viewer = (() => {
     b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
     if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all';
     if (!playing && !off && pos > 0 && pos < toks.length){ const st = opts[curIdx].steps[ends.findIndex(e => e > pos)]; if (st && !st.why) $('#vNote').textContent = `Next: ${st.label}. Play step plays just that.`; } };
-  function jumpStep(i){ const ends = stepEnds(); if (!ends || !ok || settingUp) return; const a = i ? ends[i-1] : 0; playing = false; stopAt = null; queue = [];
-    const go = () => { if (busy) return setTimeout(go, 30); state = a ? Cube.apply(base, toks.slice(0, a).join(' ')) : base.slice(); pos = a; off = 0; if (inited) paint(); renderToks(); }; go(); }
+  // put the cube right before move a, then (for a tapped move) play that one
+  function jumpTo(a, then){ playing = false; stopAt = null; queue = []; const my = toks;
+    const go = () => { if (toks !== my) return; if (busy) return setTimeout(go, 30); if (pos !== a || off){ state = a ? Cube.apply(base, toks.slice(0, a).join(' ')) : base.slice(); pos = a; off = 0; if (inited) paint(); } renderToks(); if (then) then(); }; go(); }
+  function jumpStep(i){ const ends = stepEnds(); if (!ends || !ok || settingUp) return; jumpTo(i ? ends[i-1] : 0); }
+  function playMove(i){ if (settingUp || i >= toks.length) return; if (!ok){ pos = i+1; renderToks(); return; } jumpTo(i, () => { const t = toks[pos]; pos++; queue.push([t, speed()]); run(); }); }
   function load(i){ const o=opts[i]; base=o.state.slice(); state=base.slice(); toks=Cube.fmt(Cube.parse(o.alg)).split(' ').filter(Boolean); pos=0; off=0; playing=false; queue=[]; settingUp=false;
     const su=o.setup!=null?o.setup:setupFor(o.state,o.alg); setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=!ok||!setupToks.length; $('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=ftHTML(o.alg); renderTabs(); if(inited) paint(); renderToks(); }
   // Algs, Fingertricks and Turn it: only the ones that have something, on the tab you used last
@@ -123,18 +126,18 @@ const Viewer = (() => {
     if (playing){ playing = false; stopAt = null; renderToks(); return; }
     const go = () => { if (busy) return setTimeout(go, 30); if (pos >= toks.length){ state = base.slice(); pos = 0; if (inited) paint(); }
       const e = ends.find(x => x > pos); if (e === undefined) return; stopAt = e; playing = true; renderToks(); playNext(); }; go(); });
+  $('#vToks').addEventListener('click', e=>{ const t = e.target.closest('[data-vt]'); if (t) playMove(+t.dataset.vt); });
   $('#vSteps').addEventListener('click', e=>{ const c = e.target.closest('[data-step]'); if (c) jumpStep(+c.dataset.step); });
   $('#vSteps').addEventListener('keydown', e=>{ if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest('[data-step]'); if (!c) return; e.preventDefault(); jumpStep(+c.dataset.step); });
 
   $('#vMods').addEventListener('click', e=>{ const b=e.target.closest('[data-mod]'); if(!b) return; mod=b.dataset.mod; $('#vMods').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x===b)); });
   $('#vPad').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b||!ok||settingUp) return; playing=false; off++; queue.push([b.textContent+mod, speed()]); renderToks(); run(); });
 
-  // keyboard turns while the 3D cube is open: R U F L D B (and M on the 3x3) turn a face, x y z rotate the cube, and Shift makes the turn prime
-  const padHasM = [...$('#vPad').children].some(b=>b.textContent==='M');
+  // keyboard turns while the 3D cube is open: R U F L D B turn a face, x y z rotate the cube, and Shift makes the turn prime
   window.addEventListener('keydown', e=>{ if ($('#sheet').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target; if (t && t.closest && t.closest('input,textarea,select,[contenteditable]')) return;
     const k = e.key && e.key.length===1 ? e.key.toLowerCase() : '';
-    const face = !k ? null : 'rufldb'.includes(k) || (k==='m' && padHasM) ? k.toUpperCase() : 'xyz'.includes(k) ? k : null; if (!face) return;
+    const face = !k ? null : 'rufldb'.includes(k) ? k.toUpperCase() : 'xyz'.includes(k) ? k : null; if (!face) return;
     e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat || !ok || settingUp) return;
     playing=false; off++; queue.push([face + (e.shiftKey ? "'" : mod), speed()]); renderToks(); run(); }, true);
   $('#vSolveHere').addEventListener('click', e=>{ const btn=e.currentTarget; if(settingUp) return; playing=false; queue=[]; const go=()=>{ if(busy) return setTimeout(go,30); AutoSolve.run(state.slice(), 'Auto solve', btn); }; go(); });

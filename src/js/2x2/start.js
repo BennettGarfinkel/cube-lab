@@ -3,12 +3,12 @@ NAV.addEventListener('scroll', navFade, {passive:true}); window.addEventListener
 function refreshAll(){ AlgParts.fresh(); apply2();
   learnGroup=GROUPS.includes(D.prefs.learnGroup)?D.prefs.learnGroup:'CLL'; learnFilter=D.prefs.learnFilter||'All';
   tG.clear(); (D.prefs.tG||['CLL']).forEach(g=>{ if(GROUPS.includes(g)) tG.add(g); }); if(!tG.size) tG.add('CLL'); fixSets();
-  tSel.clear(); (D.prefs.tSel||['Sune','Anti-Sune']).forEach(s=>{ if(SETS.includes(s)) tSel.add(s); }); if(!tSel.size) tSel.add('Sune'); fixSets();
+  tSel.clear(); (D.prefs.tSel||LL_SETS).forEach(s=>{ if(SETS.includes(s)) tSel.add(s); }); if(!tSel.size) LL_SETS.forEach(s=>tSel.add(s)); fixSets();
   tStatus=tStatusOf(); renderTStatus();
   olG.clear(); (D.prefs.olG||['CLL']).forEach(g=>{ if(LL_GROUPS.includes(g)) olG.add(g); }); if(!olG.size) olG.add('CLL');
   cardLoad();
-  if(['easy','medium','hard','mixed','full'].includes(D.prefs.olDiff)) olDiff=D.prefs.olDiff;
-  if(['weak','deck','random','daily'].includes(D.prefs.tMode)) tMode=D.prefs.tMode; tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr'; renderTKind(); tPrac = D.prefs.tPrac==='first' ? 'first' : 'algs'; fsGoal = D.prefs.fsGoal==='face' ? 'face' : 'layer'; renderPrac(); cardMode = D.prefs.cardMode==='timed' ? 'timed' : 'self'; cardShow = D.prefs.cardShow==='3d' ? '3d' : 'diag'; renderCardMode(); renderCardOpts();
+  if(['easy','medium','hard','mixed','full'].includes(D.prefs.olDiff)) olDiff=D.prefs.olDiff; olSt = stParse(D.prefs.olSt||''); olMode = D.prefs.olMode==='look' ? 'look' : 'predict'; LK.reset(); renderOlMode();
+  if(['weak','deck','random','daily'].includes(D.prefs.tMode)) tMode=D.prefs.tMode; tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr'; renderTKind(); tPrac = D.prefs.tPrac==='first' ? 'first' : 'algs'; fsGoal = D.prefs.fsGoal==='face' ? 'face' : 'layer'; renderPrac(); cardMode = cardModeOf(D.prefs.cardMode); rd = null; cardShow = D.prefs.cardShow==='3d' ? '3d' : 'diag'; renderCardMode(); renderCardOpts(); if(!$('#v-cards').hidden && cardMode==='pick') showPick();
   applyTheme(); if(!$('#v-prefs').hidden) renderSettings(); if(!$('#v-case').hidden) renderCasePage();
   loadSess(); renderTSets(); renderTMode(); renderTKind(); renderOlGroups(); renderOlDiff(); syncCN(); renderTRes(); $('#tResult').hidden=true;
   if(!$('#v-onelook').hidden) olStats(); if(!$('#v-learn').hidden) renderLearn(); else renderProgress(); if(!$('#v-timer').hidden && !tCase) newScramble(); if(!$('#v-solve').hidden) SV.render(); if(!$('#v-stats').hidden) SV.stats();

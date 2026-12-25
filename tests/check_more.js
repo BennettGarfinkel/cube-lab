@@ -23,4 +23,8 @@ for (const ev of Object.keys(I.PZ)){ let tot = 0; const n = I.PZ[ev].n, k = n > 
     for (const x of steps) for (const t of x.w){ s = z.apply(s, t); if (!s){ bad.push(`${ev}: can't read ${t}`); break; } if (!/^[xyz]/.test(t)) tot++; } if (!s || !uniform(z, s)) bad.push(`${ev} not solved: ${scr}`); }
   if (k) moves[ev] = Math.round(tot/k); }
 for (const ev of Object.keys(I.PZ)) for (const k of I.PZ[ev].drills) for (let g=0;g<(I.PZ[ev].n > 5 ? 1 : 2);g++){ try { const r = I.drill(ev, k); if (!r || !r.scr || !r.steps.length || !r.steps.some(s => s.w.length)) bad.push(`${ev} ${k} drill: nothing to do`); } catch(e){ bad.push(`${ev} ${k} drill: ${e.message}`); } }
+// a case scramble made another way leaves the same case: every one of its algs still solves it, and it isn't just the alg backwards
+let same = 0, tried = 0; for (const ev of Object.keys(I.PZ)){ if (['333oh','pyram','sq1'].includes(ev)) continue; const z = I.q(ev); for (const [id] of I.PZ[ev].sets) SETS[id].forEach((c, i) => { if (i % Math.ceil(SETS[id].length/8)) return; tried++; const w = I.mix(ev, id, c[2], i); if (!w){ same++; return; }
+  if (w.endsWith(z.inv(c[2]))) bad.push(`${ev} ${id} ${c[0]}: the scramble ends with the alg backwards`); const st = z.apply(z.id, w), sl = I.slot(id, i); for (const a of c.slice(2)) if (sl ? !I.reached(ev, id, z.run(st, z.alg(a)), sl) : I.solves(ev, id, st, a) === null) bad.push(`${ev} ${id} ${c[0]}: ${a} does not solve ${w}`); }); }
+if (same > tried*.12) bad.push(`only ${tried - same} of ${tried} cases got a scramble of their own`);
 console.log(JSON.stringify({bad, counts, moves}));

@@ -147,6 +147,7 @@
     <div class="tsecs">
       <details class="tsec" id="mCons" hidden><summary><span class="tlabel">Consistency</span><span class="tsum" id="mConsSum"></span></summary><div class="tbody"><select id="lsSess" aria-label="Session"></select><div class="tbody" id="mConsBody"></div></div></details>
       <details class="tsec" id="lsSlow"><summary><span class="tlabel">Slowest cases</span><span class="tsum" id="lsSlowSum"></span></summary><div class="tbody" id="lsSlowBody"></div></details>
+      <details class="tsec" id="lsSteps" hidden><summary><span class="tlabel">Steps over time</span><span class="tsum" id="lsStepsSum"></span></summary><div class="tbody"><p class="rec" id="lsStepsNote"></p><div class="chartwrap" id="lsStepsChart"></div><div class="legend tkey" id="lsStepsKey"></div></div></details>
       <details class="tsec" id="lsDrill"><summary><span class="tlabel">Drills</span><span class="tsum" id="lsDrillSum"></span></summary><div class="tbody" id="lsDrillBody"></div></details>
       <details class="tsec" id="lsLearn"><summary><span class="tlabel">Algs learned</span><span class="tsum" id="lsLearnSum"></span></summary><div class="tbody" id="lsLearnBody"><div class="chartwrap" id="lsLearnChart"></div><div class="legend tkey"><span><i class="ln"></i>Learned</span><span><i class="ln mst"></i>Mastered</span></div><p class="rec" id="lsLearnNote"></p></div></details>
     </div>
@@ -168,7 +169,7 @@
       <div class="srow"><label class="check"><input type="checkbox" id="mHints"> Alg hints</label><span class="stats">Points out when an alg uses one you already know, like the T perm inside F perm. Show parts on a case page works either way.</span></div>
     </div>
     <div class="setgroup" id="mXSets" hidden></div>
-    <div class="setgroup">
+    <div class="setgroup" id="mBldBox">
       <span class="glabel">Blindfolded</span>
       <div class="srow"><label class="check"><input type="checkbox" id="mBld"> Blindfolded events</label><span class="stats">Adds 3x3 Blind and 4x4 Blind to the puzzle picker, each with its own sessions and stats. Turning it off hides them and keeps your solves.</span></div>
       <div class="srow" id="mMemoRow"><label class="check"><input type="checkbox" id="mMemo"> Time memo separately</label><span class="stats">Tap once when your blindfold is on and again when you're done. Off, one tap stops the timer.</span></div>

@@ -35,10 +35,19 @@
         <div class="dgroup"><span class="label">View</span><div class="seg sm" id="cardShow" role="group" aria-label="How the case is shown" style="align-self:flex-start"></div><span class="stats">3D starts at a random angle. Drag to turn it and find the case.</span></div>
       </div>
     </details>
-    <div class="row" style="justify-content:space-between"><div class="seg" id="cardMode" role="group" aria-label="Flashcard mode"></div><span class="stats" id="cardModeNote"></span></div>
+    <div class="row" style="justify-content:space-between"><div class="seg" id="cardMode" role="group" aria-label="Flashcard mode"></div></div>
+    <span class="stats" id="cardModeNote"></span>
+    <div id="cardBox" style="display:contents">
     <div class="card card-stage" id="cardStage"></div>
     <p class="stats" id="cardStats"></p>
     <div class="panel crecent" id="cardRecent" hidden></div>
+    </div>
+    <div id="pickBox" style="display:contents" hidden>
+      <div class="card card-stage" id="rdStage"></div>
+      <p class="stats" id="rdStats"></p>
+      <div class="panel crecent" id="rdRecent" hidden></div>
+      <div class="panel" id="rdMissed" hidden></div>
+    </div>
   </section>
 
   <section class="view" id="v-timer" hidden>
@@ -48,7 +57,7 @@
     <div class="chips tgroups" id="tGroups" role="group" aria-label="Algorithm sets to drill"></div>
     <details class="drawer" id="tSettings"><summary><span class="dlabel">Options</span><span class="dsum" id="tSummary"></span></summary>
       <div class="dbody">
-        <div class="dgroup"><span class="label">Orientation sets</span><div class="chips" id="tSets" role="group" aria-label="Orientation sets to train"></div></div>
+        <div class="dgroup"><span class="label">Sets</span><div class="chips" id="tSets" role="group" aria-label="Sets to train"></div></div>
         <div class="dgroup"><span class="label">How cases are picked</span><div class="seg" id="tMode" role="group" aria-label="How cases are picked" style="align-self:flex-start"></div><span class="stats" id="tModeNote" aria-live="polite"></span></div>
         <div class="dgroup"><span class="label">Cases to include</span><div class="chips" id="tStatus" role="group" aria-label="Which cases to include by status"></div></div>
       </div>
@@ -132,8 +141,10 @@
     <div class="vhead"><div class="ttl"><h2>One-look drill</h2><button class="qbtn" data-help="onelook" aria-label="How this tab works">?</button></div></div>
     <details class="drawer" id="olSettings"><summary><span class="dlabel">Options</span><span class="dsum" id="olSummary"></span></summary>
       <div class="dbody">
+        <div class="dgroup"><span class="label">Mode</span><div class="seg" id="olMode" role="group" aria-label="One-look mode" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="olModeNote"></span></div>
         <div class="dgroup" id="olGroupsBox"><span class="label">Cases from</span><div class="chips" id="olGroups" role="group" aria-label="Algorithm sets for one-look"></div></div>
-        <div class="dgroup"><span class="label">Difficulty</span><div class="seg" id="olDiff" role="group" aria-label="One-look difficulty" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="olFullNote"></span></div>
+        <div class="dgroup" id="olStBox"><span class="label">Cases to include</span><div class="chips" id="olSt" role="group" aria-label="Which cases to include by status"></div></div>
+        <div class="dgroup" id="olDiffBox"><span class="label">Difficulty</span><div class="seg" id="olDiff" role="group" aria-label="One-look difficulty" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="olFullNote"></span></div>
       </div>
     </details>
     <div class="card" id="olStage"></div>

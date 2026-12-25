@@ -189,10 +189,10 @@ const LabWalk = (E, C, S, SETS, I) => {
     // the last turn of the top, when the alg leaves it off by one
     const done = s => f.every((c, j) => f[s[j]] === f[s[f.indexOf(c)]]), u = done(e) ? '' : ['U', "U'", 'U2', "U2'"].find(t => z.move(t) && done(z.apply(e, t))); if (u === undefined) return null; const more = u ? [{k:'Line up the top', w:[u], why:'Every piece is in the right order. One turn of the top matches it with the sides, and it\'s solved.'}] : []; const pre = /^U[2']*$/; return {ev, scr:r.scr, hold:r.hold, parts:[{title:'The last layer', scr:r.scr, steps:r.steps.map(s => { const u0 = pre.test(s.w[0]) && !SETS[s.set].some(c => c[0] === s.c && C.toks(c[2])[0] === s.w[0]) ? s.w[0] : '', t = LLWHY[s.set] || ['', '']; return {...s, why:`${t[0]} This one is ${s.c}. ${u0 ? `${u0} turns the top until it looks like the picture, then do the alg.` : 'It already looks like the picture, so go straight into the alg.'} ${u && t[1] === 'Everything is solved.' ? '' : t[1]}`.trim()}; }).concat(more)}]}; }
   // the scramble is a fresh one each time; now and then a way isn't found, so take another
-  const tryIt = (n, f) => { for (let i=0;i<n;i++){ const r = f(); if (r) return r; } return null; };
+  const tryIt = (n, f) => { for (let i=0;i<n;i++){ let r = null; try { r = f(); } catch(e){} if (r) return r; } return null; };   // a scramble it can't explain is skipped
   function walk(ev, k){ const z = ev === 'sq1' ? null : I.q(ev);
     if (k === 'cen') return tryIt(60, () => centers(ev, z.P.scramble()));
-    if (k === 'v') return tryIt(20, vee); if (k === 'star') return tryIt(20, star); if (k === 'layer') return tryIt(80, layer);
+    if (k === 'v') return tryIt(20, () => { const r = vee(); return r && r.parts[0].steps.length > 1 ? r : null; }); if (k === 'star') return tryIt(20, star); if (k === 'layer') return tryIt(80, layer);
     if (k === 'edges') return tryIt(6, () => edges(ev)); if (['fcen','ftri','fc2','flbt'].includes(k)) return tryIt(12, () => octa(k)); if (ev === 'sq1') return tryIt(30, () => square(k)); if (k === 'll') return tryIt(6, () => lasts(ev));
     return null; }
   return {walk, centers};

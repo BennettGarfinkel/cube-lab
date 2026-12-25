@@ -67,6 +67,32 @@ const LabInfo = (E, C, S, SETS) => {
   function setup(ev, set, a){ const d = def(ev, set); if (PZ[ev].sq) return C.sq.inv(a); const z = q(ev), u = pick(d[5]), v = pick(d[5]);
     if (ev === 'pyram'){ let st = start(ev, set, a); if (u) st = z.apply(st, u); const w = S.pyShort(z, st); if (w) return C.back(w).join(' '); }
     return C.tidy(z, [...C.toks(z.inv(a)), v].filter(Boolean)).join(' '); }
+  // ---- a scramble for a case that isn't its alg backwards ----
+  // the fewest moves that take the stickers in home to the places in to, searched from both ends. deep: how far from each end
+  let wayC = null;
+  function way(z, home, to, gens, deep, name){ const enc = l => String.fromCharCode(...l);
+    const go = (from, hit) => { const seen = new Map([[enc(from), null]]); let lev = [from]; if (hit && hit(enc(from))) return [seen, enc(from)];
+      for (let d=0;d<deep;d++){ const nx = []; for (const s of lev){ const k0 = enc(s), e = seen.get(k0); for (const g of gens){ if (e && g.f === e[2]) continue; const t = s.map(v => g.p[v]), k = enc(t); if (seen.has(k)) continue; seen.set(k, [k0, g.t, g.f]); if (hit && hit(k)) return [seen, k]; nx.push(t); } } lev = nx; } return [seen, null]; };
+    const path = (seen, k) => { const o = []; for (let e; e = seen.get(k); k = e[0]) o.unshift(e[1]); return o; };
+    if (!wayC || wayC[0] !== name) wayC = [name, go(home)[0]]; const A = wayC[1], [B, k] = go(to, x => A.has(x)); return k === null || k === undefined ? null : [...path(A, k), ...C.back(path(B, k))]; }
+  const gensOf = (z, fs, am) => fs.flatMap(f => am.map(a => ({t:f + a, f, p:z.move(f + a)})));
+  // a few extra turns first, so the search can't just find the alg again
+  function wayTo(z, st, reps, fs, am, deep, name, plain){ const at = new Map(); st.forEach((v, k) => at.set(v, k)); const G = gensOf(z, fs, am), rots = PZ[z.ev] && z.ev === 'skewb' ? ['', '', '', ...['x','y','z'].flatMap(r => [r, r + "'", r + '2'])] : ['', '', '', ''];
+    for (const r of rots){ const Y = C.tidy(z, [pick(fs) + pick(am), ...(deep < 6 ? [pick(fs) + pick(am), pick(fs) + pick(am)] : []), ...(r ? [r] : [])]), p = z.alg(Y.join(' ')), w = way(z, reps, reps.map(h => p[at.get(h)]), G, deep, name); if (!w) continue; const o = C.tidy(z, [...w, ...C.back(Y)]).join(' '); if (o && !o.endsWith(plain) && !o.startsWith(plain)) return o; }
+    return null; }
+  // two other algs of the set, one after the other, that leave the same case. Parity sets also use the ones without parity
+  const MATE = {ppar:'p4ll', ppar6:'p6ll', opa4:'b4ll'};
+  function pairTo(ev, set, a){ const z = q(ev), d = def(ev, set), k = d[3], M = mask(ev, k === 'pairs' ? 'cen' : k), f = z.face, A = z.alg(a), lib = id => once('lib' + ev + id, () => SETS[id].map(c => ({a:c[2], i:C.invP(z.alg(c[2]))})));
+    const own = lib(set), ex = MATE[set] ? lib(MATE[set]) : own, mid = k === 'cen' ? ['', 'U', "U'", 'U2'].flatMap(u => ['', 'F', "F'", 'F2'].map(x => (u + ' ' + x).trim())) : d[5], mp = mid.map(m => m ? z.alg(m) : z.id), good = p => { for (const i of M) if (f[p[i]] !== f[i]) return false; return true; };
+    const t0 = Date.now(); for (let t=0;t<40 && Date.now() - t0 < 700;t++){ const x = pick(ex); if (x.a === a) continue; const l = own.map(v => [Math.random(), v]).sort((u, v) => u[0] - v[0]).map(v => v[1]);
+      for (const y of l) for (let m=0;m<mid.length;m++) for (let n=0;n<mid.length;n++){ const p = C.compose(C.compose(C.compose(C.compose(y.i, mp[m]), x.i), mp[n]), A), s = z.run(z.id, p); if (!good(s) || (k === 'pairs' && !paired(ev, s))) continue;
+          const w = C.tidy(z, [...C.toks(z.inv(y.a)), ...C.toks(mid[m]), ...C.toks(z.inv(x.a)), ...C.toks(mid[n])]).join(' '); if (!w.endsWith(z.inv(a))) return w; } }
+    return null; }
+  function mix(ev, set, a, i){ const z = q(ev); if (PZ[ev].sq) return null; const sl = slot(set, i);
+    if (sl){ const st = z.apply(z.id, sl.setup), w = FN.indexOf(sl.white || 'D'), keep = z.pcs.filter(p => p.length < 4 && !sl.pcs.includes(p) && p.some(k => z.face[k] === w) && p.every(k => st[k] === k));
+      return wayTo(z, st, [...sl.pcs, ...keep].map(p => p[0]), ['U','R','F', sl.white === 'DBR' || !sl.white ? 'BR' : 'L'], ['', "'", '2', "2'"], 4, set + i, sl.setup); }
+    if (ev === 'skewb'){ if (!z.gens) z.gens = ['R','F','L','B','x','y']; const plain = z.inv(a); return wayTo(z, z.apply(z.id, plain), C.pieces(z).map(p => p[0]), ['R','F','L','B'], ['', "'"], 6, 'skewb', plain); }
+    return pairTo(ev, set, a); }
 
   // ---- step drills: a scramble for one step, and a good answer to it ----
   const ST = {ll:['Last layer','A scramble with everything done but the last layer.'], cen:['First two centers','A full scramble. Stop when white and yellow are done.'], cen2:['Last four centers','White and yellow are done. Build the other four.'], edges:['Edge pairing','All the centers are done. Pair up every edge.'],
@@ -80,10 +106,10 @@ const LabInfo = (E, C, S, SETS) => {
       const r = S.sq1(C.sq.inv([...Array(3)].map(() => pick(algs('sep'))).concat(pick(algs('scp')), pick(algs('obl'))).slice(0, 5).reverse().slice(0, 2).join(' '))); const scr = [pick(algs('sep')), pick(algs('scp')), pick(algs('obl'))]; let st = C.sq.solved(), out = []; for (const a of scr){ const w = C.sq.parse(C.sq.inv(a)); const z = C.sq.run(st, w); if (z){ st = z; out.push(...w); } } out = C.sq.tidy(out); const s2 = S.sq1(C.sq.str(out)); return {scr:C.sq.str(out), hold, steps:s2 ? s2.steps : []}; }
     const z = q(ev);
     if (k === 'v'){ const st = z.apply(z.id, z.P.scramble().replace(/ [ulrb]'?/g, '')), w = S.pyShort(z, st), scr = C.back(w).join(' '), r = S.pyram(z, z.apply(z.id, scr)); return {scr, hold, r, steps:r.steps.slice(0, 1)}; }
-    if (k === 'layer'){ const scr = rnd(ev, 9), r = S.skewb(z, z.apply(z.id, scr)); return {scr, hold:'White on top, green in front. These are alg letters: R, F, L and B are the top corners.', r, steps:r.steps.slice(0, 1)}; }
-    if (k === 'star'){ const scr = rnd(ev, 30), r = S.minx(z, z.apply(z.id, scr), 1); return {scr, hold:'White on top, green in front.', r, steps:r.steps.slice(0, 1)}; }
-    if (k === 'fcen'){ const scr = rnd(ev, 25), r = S.fto(z, z.apply(z.id, scr), 1); return {scr, hold:'White on top and green below it, with a corner facing you.', r, steps:r.steps}; }
-    if (k === 'ftri' || k === 'fc2' || k === 'flbt'){ const W = S.ftoPlan(z).W, l = k === 'ftri' ? W.d : k === 'fc2' ? W.c1 : W.lb, o = []; let n = 0; while (o.length < (k === 'flbt' ? 16 : 26)) o.push(...pick(l)); const w = C.tidy(z, o), st = z.apply(z.id, w.join(' ')), r = S.ftoFrom(z, st, k === 'ftri' ? 1 : k === 'fc2' ? 3 : 6, k === 'ftri' ? 3 : k === 'fc2' ? 6 : 7); return r && {scr:w.join(' '), hold:'White on top and green below it, with a corner facing you. Scramble it from solved.', r, steps:r.steps}; }
+    if (k === 'layer'){ const scr = rnd(ev, 9), r = S.skewb(z, z.apply(z.id, scr)); return {scr, hold:HOLDK.layer, r, steps:r.steps.slice(0, 1)}; }
+    if (k === 'star'){ const scr = rnd(ev, 30), r = S.minx(z, z.apply(z.id, scr), 1); return {scr, hold:HOLDK.star, r, steps:r.steps.slice(0, 1)}; }
+    if (k === 'fcen'){ const scr = rnd(ev, 25), r = S.fto(z, z.apply(z.id, scr), 1); return {scr, hold:HOLDK.fcen, r, steps:r.steps}; }
+    if (k === 'ftri' || k === 'fc2' || k === 'flbt'){ const W = S.ftoPlan(z).W, l = k === 'ftri' ? W.d : k === 'fc2' ? W.c1 : W.lb, o = []; let n = 0; while (o.length < (k === 'flbt' ? 16 : 26)) o.push(...pick(l)); const w = C.tidy(z, o), st = z.apply(z.id, w.join(' ')), r = S.ftoFrom(z, st, k === 'ftri' ? 1 : k === 'fc2' ? 3 : 6, k === 'ftri' ? 3 : k === 'fc2' ? 6 : 7); return r && {scr:w.join(' '), hold:HOLDF, r, steps:r.steps}; }
     if (k === 'll'){ const u = () => pick(ev === 'minx' ? U5 : ev === 'fto' ? U3 : U4), L = LLS(ev), a = L.map(id => pick(algs(id))), w = C.tidy(z, [u(), ...a.slice().reverse().flatMap(x => [...C.toks(z.inv(x)), u()])].filter(Boolean));
       return {scr:w.join(' '), hold, ll:1, steps:llSteps(ev, L, w)}; }
     if (k === 'cen'){ const scr = z.P.scramble(), r = S.big(z, z.apply(z.id, scr), P.n, null, 1); return {scr, r, hold:'White on top, green in front.', steps:r.steps.filter(s => s.k === 'First two centers')}; }
@@ -92,7 +118,8 @@ const LabInfo = (E, C, S, SETS) => {
     while (out.length < (k === 'cen2' ? 22 + 5*P.n : 20 + 6*P.n) && g++ < 400) out.push(...pick(ok).w); const w = C.tidy(z, out), scr = w.join(' '), r = S.big(z, z.apply(z.id, scr), P.n, null, 1);
     return {scr, r, hold:'White on top, green in front.', steps:r.steps.filter(s => s.k === (k === 'cen2' ? 'Last four centers' : 'Edge pairing'))}; }
   // the auto solver's answer to a drill scramble you've already done, the same one drill() gives with a new scramble
-  function answer(ev, k, scr){ const P = PZ[ev], hold = P.hold; if (ev === 'sq1'){ const r = S.sq1(scr); return r && {scr, hold, steps:k === 'shape' ? r.steps.slice(0, 1) : r.steps}; }
+  const HOLDK = {layer:'White on top, green in front. These are alg letters: R, F, L and B are the top corners.', star:'White on top, green in front.', fcen:'White on top and green below it, with a corner facing you.'}, HOLDF = 'White on top and green below it, with a corner facing you. Scramble it from solved.';
+  function answer(ev, k, scr){ const P = PZ[ev], hold = HOLDK[k] || (['ftri','fc2','flbt'].includes(k) ? HOLDF : ['cen','cen2','edges'].includes(k) ? 'White on top, green in front.' : P.hold); if (ev === 'sq1'){ const r = S.sq1(scr); return r && {scr, hold, steps:k === 'shape' ? r.steps.slice(0, 1) : r.steps}; }
     const z = q(ev), st = z.apply(z.id, scr), one = r => r && {scr, hold, r, steps:r.steps.slice(0, 1)};
     if (k === 'v') return one(S.pyram(z, st)); if (k === 'layer') return one(S.skewb(z, st)); if (k === 'star') return one(S.minx(z, st, 1)); if (k === 'fcen') return one(S.fto(z, st, 1));
     if (k === 'ftri' || k === 'fc2' || k === 'flbt'){ const r = S.ftoFrom(z, st, k === 'ftri' ? 1 : k === 'fc2' ? 3 : 6, k === 'ftri' ? 3 : k === 'fc2' ? 6 : 7); return r && {scr, hold, r, steps:r.steps}; }
@@ -108,5 +135,5 @@ const LabInfo = (E, C, S, SETS) => {
     return ev === 'pyram' ? S.pyram(z, st) : ev === 'skewb' ? S.skewb(z, st) : ev === 'fto' ? S.fto(z, st) : P.n > 3 ? S.big(z, st, P.n) : null; }
   // the colors before the first move of a solve, in the hold it's written for
   const colorsAt = (ev, scr, hold) => { const z = q(ev); return {z}; };
-  return {PZ, q, slot, centers, cols, mask, def, reached, start, solves, setup, drill, answer, solve, ST, paired}; };
+  return {PZ, q, mix, slot, centers, cols, mask, def, reached, start, solves, setup, drill, answer, solve, ST, paired}; };
 /*labcore>*/

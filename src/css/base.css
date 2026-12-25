@@ -248,6 +248,7 @@ details.panel>summary::after{content:" +"}details.panel[open]>summary::after{con
 .stage3d .err{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;color:var(--muted);padding:20px}
 .toks{display:flex;flex-wrap:wrap;gap:4px;font-family:var(--f-mono);font-size:14px}
 .toks span{padding:3px 6px;border-radius:6px;background:var(--chip);color:var(--muted)}
+.toks span{cursor:pointer}
 .toks span.done{color:var(--ink)}
 .toks span.cur{background:var(--accent);color:var(--accent-ink)}
 .ctrl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}

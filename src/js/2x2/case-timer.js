@@ -1,6 +1,7 @@
 // timer
+const LL_SETS = SETS.filter(s=>setKind(s)==='ll');
 const tG = new Set((D.prefs.tG||[]).filter(g=>GROUPS.includes(g))), tSel = new Set((D.prefs.tSel||[]).filter(s=>SETS.includes(s)));
-if(!tG.size) tG.add('CLL'); if(!tSel.size) ['Sune','Anti-Sune'].forEach(s=>tSel.add(s));
+if(!tG.size) tG.add('CLL'); if(!tSel.size) LL_SETS.forEach(s=>tSel.add(s));   // every set, until you pick some
 // which cases by status: all, learning, learned, or both (older saves had a Learning-only checkbox)
 const tStatusOf = () => D.prefs.tStatus ? stParse(D.prefs.tStatus) : (D.prefs.tOnly ? 'learning' : 'all');
 let tStatus = tStatusOf();
@@ -21,7 +22,7 @@ function renderTSets(){ setTimeout(tSummary);
   $('#tSets').innerHTML = !many ? chips(kinds[0]) : `<div class="tsets"><div class="chips">${kinds.map(k=>{ const n = setsOf(k).filter(s=>tSel.has(s)).length, a = setsOf(k).length;
     return `<button class="tdd${n===a ? '' : ' some'}" data-tdd="${k}" aria-expanded="${tOpenK===k}"><b>${GROUPS.filter(g=>tG.has(g) && kindOf(g)===k).join(', ')}</b> ${n===a ? 'All' : `${n} of ${a}`}<i aria-hidden="true"></i></button>`; }).join('')}</div>${tOpenK ? `<div class="chips" role="group" aria-label="Sets">${chips(tOpenK)}</div>` : ''}</div>`;
 }
-function fixSets(){ for (const k of ['ll','ort','tc']){ const on=[...tG].some(g=>(g==='Ortega'?'ort':g==='TCLL+'||g==='TCLL-'?'tc':'ll')===k); if (on && ![...tSel].some(s=>setKind(s)===k)) (k==='ort'?ORT_SETS:k==='tc'?TC_SETS:['Sune','Anti-Sune']).forEach(s=>tSel.add(s)); } }
+function fixSets(){ for (const k of ['ll','ort','tc']){ const on=[...tG].some(g=>(g==='Ortega'?'ort':g==='TCLL+'||g==='TCLL-'?'tc':'ll')===k); if (on && ![...tSel].some(s=>setKind(s)===k)) (k==='ort'?ORT_SETS:k==='tc'?TC_SETS:LL_SETS).forEach(s=>tSel.add(s)); } }
 fixSets();
 $('#tGroups').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return; const g=b.dataset.g; if(tG.has(g)&&tG.size>1) tG.delete(g); else tG.add(g); fixSets(); tFocus=null; renderTMode(); renderTSets(); saveTPrefs(); newScramble(); });
 $('#tSets').addEventListener('click', e=>{ const dd=e.target.closest('[data-tdd]'), al=e.target.closest('[data-allsets]'); if(dd){ tOpenK = tOpenK===dd.dataset.tdd ? null : dd.dataset.tdd; renderTSets(); return; }
@@ -53,8 +54,8 @@ function pickCase(l){ const prev=tCase; if(l.length===1) return l[0];
   const av=l.map(c=>avg(c.id)).filter(x=>x!==null), pa=av.length ? av.reduce((a,b)=>a+b,0)/av.length : null;
   const w=l.map(c=>c===prev?0:caseWeight(c)); let r=Math.random()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<l.length;i++){ r-=w[i]; if(r<=0 && w[i]>0) return l[i]; } return l.find(c=>c!==prev)||l[0]; }
-// what the scramble leaves done, for each set
-const doneNote = (c, top, bot) => c.g==='CLL' ? `The ${bot} layer ends up solved on the bottom.` : c.g==='TCLL+' || c.g==='TCLL-' ? `The ${bot} layer ends up on the bottom, solved except for one twisted corner at the front-right.` : c.set==='PBL' ? `The top ends up all ${top} and the bottom all ${bot}. Only the order of the corners is left.` : `The bottom ends up all ${bot}, but its sides may not match yet.`;
+// what the scramble leaves done, for each set, and which part is the case
+const doneNote = (c, top, bot) => c.g==='CLL' ? `The ${bot} layer ends up solved on the bottom, and the top corners are the case.` : c.g==='TCLL+' || c.g==='TCLL-' ? `The ${bot} layer ends up on the bottom, solved except for one twisted corner at the front-right. That corner and the top are the case.` : c.set==='PBL' ? `The top ends up all ${top} and the bottom all ${bot}. The case is the order of the corners in both layers.` : c.set==='OLL' ? `The bottom ends up all ${bot}, but its sides may not match yet. The case is which way the top corners face.` : `The bottom ends up all ${bot}, with two ${c.g==='EG-2' ? 'diagonal' : 'side by side'} corners swapped. The top corners are the case.`;
 function newScramble(){
   if(tPrac!=='algs') return fsSetup();
   if(tKind==='atk') return atkSetup();
@@ -64,5 +65,5 @@ function newScramble(){
     th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
   if(!prunReady) $('#tScr').innerHTML='<span class="loading sk" role="status">Preparing scrambles…</span>';
   whenReady(()=>{ const l2=tPool(); if(!l2.length) return; tCase=pickCase(l2); tModeNote(); $('#tScr').textContent=caseScramble(variant(tCase));
-    const cm=cnPick(), th=$('#tHold'); th.hidden=!cnOn(); th.textContent = cnOn() ? `${holdTxt(cm)}. ${doneNote(tCase, CNAME[cm.U], CNAME[cm.D])}` : ''; });
+    const cm=cnPick(), th=$('#tHold'); th.hidden=false; th.textContent = `${holdTxt(cm)}. ${doneNote(tCase, CNAME[cm.U], CNAME[cm.D])}`; });
 }

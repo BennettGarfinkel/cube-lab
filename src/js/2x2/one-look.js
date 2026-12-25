@@ -14,7 +14,14 @@ const OL_TIERS = {easy:{name:'Easy',k:[1,2],sec:10}, medium:{name:'Medium',k:[3]
 let olDiff = ['easy','medium','hard','mixed','full'].includes(D.prefs.olDiff) ? D.prefs.olDiff : 'medium';
 function renderOlDiff(){ setTimeout(olSummary); $('#olDiff').innerHTML = [['easy','Easy'],['medium','Medium'],['hard','Hard'],['mixed','Mixed'],['full','Full']].map(([v,l])=>`<button aria-pressed="${olDiff===v}" data-od="${v}">${l}</button>`).join('');
   $('#olFullNote').textContent = olDiff==='full' ? 'Full starts from a real random scramble, so any CLL or EG case can come up.' : '';
-  $('#olGroupsBox').hidden = olDiff==='full'; }
+  $('#olGroupsBox').hidden = $('#olStBox').hidden = olMode==='look' || olDiff==='full'; $('#olDiffBox').hidden = olMode==='look'; $('#olSt').innerHTML = stChipsHTML(olSt, 'olst'); }
+// Predict: name the case before you start. Lookahead: real solves on your own cube (lookahead.js)
+let olSt = stParse(D.prefs.olSt||''), olMode = D.prefs.olMode==='look' ? 'look' : 'predict';
+function renderOlMode(){ $('#olMode').innerHTML = [['predict','Predict'],['look','Lookahead']].map(([v,l])=>`<button aria-pressed="${olMode===v}" data-om="${v}">${l}</button>`).join('');
+  $('#olModeNote').textContent = olMode==='look' ? 'Real solves on your own cube. It times your first side and how long you take to recognize the case.' : 'Plan the first side and predict the case it leaves.'; renderOlDiff(); }
+$('#olMode').addEventListener('click', e=>{ const b=e.target.closest('[data-om]'); if(!b) return; olMode=b.dataset.om; D.prefs.olMode=olMode; save(); cancelAnimationFrame(olRaf); ol=null; LK.reset(); renderOlMode(); renderOl(); olStats(); });
+$('#olSt').addEventListener('click', e=>{ const b=e.target.closest('[data-olst]'); if(!b) return; olSt=stToggle(olSt,b.dataset.olst); D.prefs.olSt=olSt; save(); renderOlDiff(); ol=null; renderOl(); });
+const olPool = () => CASES.filter(c=>olG.has(c.g) && stPass(c.id, olSt));
 $('#olDiff').addEventListener('click', e=>{ const b=e.target.closest('[data-od]'); if(!b) return; olDiff=b.dataset.od; D.prefs.olDiff=olDiff; save(); renderOlDiff(); ol=null; renderOl(); });
 // shortest distance to the target, up to max (early exit)
 function olDist(st, max, ok){ if(ok(st)) return 0; for(let d=1; d<=max; d++){ let hit=false;
@@ -33,7 +40,8 @@ const cnShow = (st, cm) => st.map(c=>cm[c]);
 const holdTxt = cm => `Hold ${CNAME[cm.U]} on top, ${CNAME[cm.F]} in front`;
 function syncCN(){ document.querySelectorAll('.cnBox').forEach(b=>b.checked=cnOn()); tSummary(); olSummary(); }
 function olSummary(){ const el=$('#olSummary'); if(!el) return; const dl={easy:'Easy',medium:'Medium',hard:'Hard',mixed:'Mixed',full:'Full'}[olDiff];
-  el.textContent=[olDiff==='full'?'All sets':[...olG].join(', '), dl, cnOn()?'Color neutral':''].filter(Boolean).join(' · '); }
+  if(olMode==='look'){ el.textContent=['Lookahead', cnOn()?'Color neutral':''].filter(Boolean).join(' · '); return; }
+  el.textContent=[olDiff==='full'?'All sets':[...olG].join(', '), dl, olDiff==='full'||olSt==='all'?'':stLabel(olSt), cnOn()?'Color neutral':''].filter(Boolean).join(' · '); }
 document.querySelectorAll('.cnBox').forEach(b=>b.addEventListener('change', ()=>{ D.prefs.cn=b.checked; shareSet('cn'); syncCN(); newScramble(); ol=null; renderOl(); }));
 // full inspection helpers: any uniform face, rotated to the bottom
 const FACE_ROT = {D:'',U:'x2',F:"x'",B:'x',R:'z',L:"z'"};
@@ -98,7 +106,7 @@ function olNewFull(){
   return {st, sols, ids, face:true, full:true, cm, tier:'full'};
 }
 function olNewNear(){
-  const pool=CASES.filter(c=>olG.has(c.g)); const c=olPickCase(pool); const base=variant(c);
+  const c=olPickCase(olPool()); const base=variant(c);
   const ok = (olG.has('EG-1')||olG.has('EG-2')) ? faceOK : layerOK;
   const tier = olDiff==='mixed' ? pickOne(['easy','medium','hard']) : olDiff, T=OL_TIERS[tier];
   const k = T.k[rnd(T.k.length)];
@@ -113,7 +121,7 @@ function olNewNear(){
   const ids=[...new Set(sols.map(x=>x.id).filter(Boolean))];
   return {st, sols, ids, face: ok===faceOK, full:false, cm:cnPick(), tier};
 }
-function olNew(){
+function olNew(){ if(olDiff!=='full' && !olPool().length){ ol=null; renderOl(); return; }
   // prefer rounds with one clear answer: retry while several different cases are equally short
   const gen = () => olDiff==='full' ? olNewFull() : olNewNear(); let r=gen(), t0=performance.now();
   for(let i=0; i<30 && (r.ids.length>1 || !r.ids.length) && performance.now()-t0<600; i++){ const n=gen(); if(n.ids.length && (!r.ids.length || n.ids.length<r.ids.length)) r=n; }
@@ -136,7 +144,8 @@ function olReveal(how){ if(!ol||ol.done) return false; ol.done=true; ol.answer=n
 function olHome(){ cancelAnimationFrame(olRaf); ol=null; renderOl(); }
 function olEnd(){ if(!olReveal('end')) olHome(); }
 function olSkip(){ if(!ol) return; if(ol.done) return olNew(); olReveal('skip'); }
-function renderOl(){
+function renderOl(){ if(olMode==='look') return LK.render();
+  if(!ol && olDiff!=='full' && !olPool().length){ $('#olStage').innerHTML='<p class="lede" style="text-align:center">No cases match. Mark some as Learning in the Learn tab, or change Options.</p>'; return; }
   if(!ol){ $('#olStage').innerHTML=`${sessHTML(olSess)}<div class="o3intro"><div class="o3pic" aria-hidden="true">${caseSVG(BYID['CLL-Sune-1'] ? BYID['CLL-Sune-1'].state : CASES[0].state)}</div>
     <h2>${olDiff==='full'?'Full scramble':olG.size===1?`First side → ${[...olG][0]}`:'First side → last layer'}</h2><p class="lede">${olDiff==='full'?`Find the shortest first face (${cnOn()?'any color':'white'}), then predict the bottom and the case.`:`Find the ${cnOn()?'bottom':'white'} ${olG.has('EG-1')||olG.has('EG-2')?'face':'layer'} solution, then track where the top corners go during it.`}</p><span class="stats">${olDiff==='mixed'?'10 to 20':OL_TIERS[olDiff].sec} seconds a round · set by Difficulty in Options</span>
     <button class="btn" id="olGo">Start a round</button><span class="stats o3key">or press space</span></div>`; return; }
@@ -175,7 +184,7 @@ function renderOl(){
   }
   $('#olStage').innerHTML=olWrap(L,h); const b3=$('#ol3d'); if(b3){ OL3D.mount(b3, cnShow(ol.st,ol.cm), ol.fresh3d, false, true); ol.fresh3d=false; } if(!ol.done) olCount(); else { const b=$('#olBar'); b.firstChild.style.transform='scaleX(0)'; $('#olSec').textContent=ol.armed?'Took '+((ol.tEnd-ol.t0)/1000).toFixed(1)+'s':''; }
 }
-$('#olStage').addEventListener('click', e=>{
+$('#olStage').addEventListener('click', e=>{ if(olMode==='look') return LK.click(e);
   if(e.target.closest('#olGo')){ if(!ol) olSess={n:0,c:0,s:0}; olNew(); return; }
   const x=e.target.closest('[data-olx]'); if(x){ const a=x.dataset.olx; if(a==='skip') olSkip(); else if(a==='home') olHome(); else olEnd(); return; }
   if(e.target.closest('#olArm')){ olArm(); return; }
@@ -190,10 +199,11 @@ $('#olStage').addEventListener('click', e=>{
     save(); olStats(); renderOl(); }
 });
 document.addEventListener('keydown', e=>{ if($('#v-onelook').hidden || !$('#sheet').hidden || e.target.matches('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if(olMode==='look') return LK.key(e);
   if(e.key==='Escape'){ if(ol){ e.preventDefault(); olEnd(); } return; }
   if(e.code!=='Space') return; e.preventDefault(); const a=document.activeElement; if(a && a!==document.body && a.blur) a.blur();
   if(!ol){ olSess={n:0,c:0,s:0}; olNew(); } else if(!ol.armed && !ol.done) olArm(); else if(ol.done) olNew(); });
-function olStats(){ const by=D.ol.by||{}, pc=(x)=>`${x.c}/${x.n} (${Math.round(x.c/x.n*100)}%)`;
+function olStats(){ if(olMode==='look') return LK.stats(); const by=D.ol.by||{}, pc=(x)=>`${x.c}/${x.n} (${Math.round(x.c/x.n*100)}%)`;
   const parts=Object.keys(OL_TIERS).filter(t=>by[t]&&by[t].n).map(t=>`${OL_TIERS[t].name} ${pc(by[t])}`);
   if(D.ol.bot&&D.ol.bot.n) parts.push(`Bottom calls ${pc(D.ol.bot)}`);
   $('#olStats').textContent = D.ol.n ? (parts.length?parts.join(' · ')+' · ':'') + `All rounds ${pc(D.ol)}` : '';
