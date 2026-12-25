@@ -1251,6 +1251,8 @@ def main():
             for t in ['2210', '2290', '2400', '2150']:
                 visible(pg, '[id^="sTypeIn"]').fill(t); visible(pg, '#sTypeGo').click(); time.sleep(0.25)
             pg.goto(site.url + '#stats'); time.sleep(0.6)
+            try: pg.wait_for_function("() => document.querySelectorAll('#app3 #sConsBody svg rect').length >= 2 && document.querySelector('#app3 #sConsSum').innerText.includes('σ')", timeout=10000)
+            except Exception: pass   # the check below says what's missing
             check(pg.locator('#app3 #sConsBody svg rect').count() >= 2 and 'σ' in pg.locator('#app3 #sConsSum').inner_text(), 'consistency histogram and spread show')
             set_entry(pg, site.url, 'timer')   # how times are recorded is shared, so More times with the clock again
             # csTimer: a 3x3 session and a 4x4 one; importing twice adds nothing the second time
