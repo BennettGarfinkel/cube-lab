@@ -1827,6 +1827,31 @@ def main():
             open_puzzle(pg, '2'); go('#timer'); J("document.querySelector('#app2 #tSettings').open = true"); pg.locator('#app2 #tGroups [data-g="Ortega"]').click(); time.sleep(0.3); check(len(txt('#app2 #tSets .tdd')) == 2, '2x2 case timer: CLL and Ortega get their own dropdowns')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_extra_sets():
+            """A finished set points to the next one, and offers an extra set once you know what comes before it."""
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); open_puzzle(pg, '3'); open_puzzle(pg, '2'); J = pg.evaluate; go = lambda h: (J('h => { location.hash = h; }', h), time.sleep(0.6)); MO = 'cube-lab-more-v1'
+            def more(ev, sets, at, prefs={}):
+                go('#prefs'); J("""([k, ev, sets, at, prefs]) => { const d = JSON.parse(localStorage.getItem(k)); d.ev = ev; d.status = {}; for (const s of sets) MORE_SETS[s].forEach((c, i) => { d.status[`${ev}-${s}-${i+1}`] = 'learned'; }); for (const p of Object.keys(d.prefs)) if (/^(noX_|x_)/.test(p)) delete d.prefs[p]; Object.assign(d.prefs, prefs); d.prefs['set_' + ev] = at; addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); }""", [MO, ev, sets, at, prefs])
+                pg.reload(); time.sleep(1); J("e => CubeLab.go('m', e)", ev); go('#learn'); return pg.locator('#lpNext').inner_text()
+            t = more('skewb', ['sint'], 'sint'); check("You've learned all 10" in t and "Turn on Sarah's Advanced" in t and 'You know Intermediate' in t, f'Skewb: {t}')
+            pg.locator('[data-lxno]').click(); time.sleep(0.3); check('Turn on' not in pg.locator('#lpNext').inner_text(), 'No thanks puts it away'); pg.locator('.toast button', has_text='Undo').click(); time.sleep(0.3)
+            pg.locator('[data-lxon="sadv"]').click(); time.sleep(0.5); check(pg.locator('#lpGroups [data-lg="sadv"][aria-pressed="true"]').count() == 1 and "Learn next in Sarah's Advanced".lower() in pg.locator('#lpNext').inner_text().lower(), 'on, and open'); pg.locator('.toast button', has_text='Undo').click(); time.sleep(0.5); check(pg.locator('#lpGroups [data-lg="sadv"]').count() == 0 and pg.locator('#lpGroups [data-lg="sint"][aria-pressed="true"]').count() == 1, 'Undo turns it off again')
+            pg.locator('[data-lxon="sadv"]').click(); time.sleep(0.4); pg.reload(); time.sleep(1.2); check(pg.locator('#lpGroups [data-lg="sadv"]').count() == 1, 'kept after a reload')
+            t = more('skewb', ['sint', 'sadv'], 'sadv', {'x_sadv': True}); check('Turn on EG2' in t, f'then EG2: {t}')
+            t = more('minx', ['meo'], 'meo'); check('Start Corner twist' in t and 'Turn on' not in t, f'Megaminx, one of two: {t}'); pg.locator('[data-lgo]').click(); time.sleep(0.3); check('corner twist' in pg.locator('#lpNext').inner_text().lower(), 'goes there')
+            t = more('minx', ['meo', 'mco'], 'mco'); check('Start Edge order' in t and 'Turn on Full OLL' in t, f'Megaminx, both: {t}')
+            t = more('444', ['c4'], 'c4'); check('Start Last edges' in t and 'Turn on' not in t, f'4x4: {t}'); t = more('pyram', ['l3e', 'l4e', 'l3c'], 'l3c'); check("every set you have on" in t, f'Pyraminx: {t}')
+            def half(pz, key, gs, at, prefs):
+                open_puzzle(pg, pz); go('#prefs'); ids = []
+                J("""([k, gs, at, prefs]) => { const d = JSON.parse(localStorage.getItem(k)); d.status = {}; d.prefs = {...prefs}; d.prefs.learnGroup = at; addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); }""", [key, gs, at, prefs]); pg.reload(); time.sleep(1.2); go('#learn'); A = f'#app{pz} '
+                for g in gs:
+                    pg.locator(A + f'#groups [data-g="{g}"]').click(); time.sleep(0.4); got = J("a => { const f = [...document.querySelectorAll(a + '#filters button, ' + a + '.chip')].find(b => b.offsetParent && b.textContent.trim() === 'All'); if (f) f.click(); return [...document.querySelectorAll(a + '#learnSets article.case')].map(x => x.dataset.id); }", A); ids += got
+                go('#prefs'); time.sleep(0.6); J("""([k, ids]) => { const d = JSON.parse(localStorage.getItem(k)); for (const i of ids) d.status[i] = 'learned'; addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); }""", [key, ids]); pg.reload(); time.sleep(1.2); go('#learn'); pg.locator(A + f'#groups [data-g="{at}"]').click(); time.sleep(0.5); return pg.locator(A + '#nextUp').inner_text()
+            t = half('2', ST2, ['CLL'], 'CLL', {}); check('Start EG-1' in t and 'Turn on' not in t, f'2x2 CLL: {t}'); t = half('2', ST2, ['CLL', 'EG-1'], 'EG-1', {}); check('Start EG-2' in t and 'Turn on LEG-1' in t, f'2x2 EG-1: {t}')
+            pg.locator('#app2 [data-xon]').click(); time.sleep(0.8); check(pg.locator('#app2 #groups [data-g="LEG-1"][aria-pressed="true"]').count() == 1, 'LEG-1 is on and open'); pg.locator('.toast button', has_text='Undo').click(); time.sleep(0.8); check(pg.locator('#app2 #groups [data-g="LEG-1"]').count() == 0, 'Undo')
+            t = half('3', ST3, ['PLL', 'OLL'], 'OLL', {}); check('Turn on COLL' in t and 'You know OLL and PLL' in t, f'3x3: {t}'); pg.locator('#app3 [data-xno]').click(); time.sleep(0.4); check('COLL' not in pg.locator('#app3 #nextUp').inner_text(), 'No thanks'); t = half('3', ST3, ['PLL'], 'PLL', {}); check('Turn on' not in t, f'not before OLL: {t}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_undo_deletes():
             """Everything you can delete can be undone, and Undo puts the saved data back exactly."""
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); open_puzzle(pg, '3'); open_puzzle(pg, '2'); J = pg.evaluate; go = lambda h: (J('h => { location.hash = h; }', h), time.sleep(0.5))
@@ -2618,7 +2643,7 @@ def main():
                          ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),
                          ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review_site),
                          ('reset data: counts, two taps, settings kept, linked cases, undo', t_reset),
-                         ('result card keeps the timed alg; scramble notes', t_result_card), ('More viewer: tap a move, a key for every turn', t_viewer_keys), ('set dropdowns everywhere, drills against the auto solver', t_set_dropdowns), ('every puzzle keeps up with the 3x3', t_level_with_3x3), ('every delete can be undone', t_undo_deletes),
+                         ('result card keeps the timed alg; scramble notes', t_result_card), ('More viewer: tap a move, a key for every turn', t_viewer_keys), ('set dropdowns everywhere, drills against the auto solver', t_set_dropdowns), ('every puzzle keeps up with the 3x3', t_level_with_3x3), ('every delete can be undone', t_undo_deletes), ('extra sets are offered when you are ready', t_extra_sets),
                          ('typed times in the Case timer, both puzzles; entry in Settings', t_case_typed),
                          ('learn next: 3 picks by what you know and how common', t_learn_next3),
                          ('background workers run, no fallback to the page', t_workers),

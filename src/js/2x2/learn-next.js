@@ -2,6 +2,9 @@
 // With 4+ cases in progress and one not solid yet, practice that one (least-timed, then weakest).
 // Otherwise learn a new case: ones built from algs you know first, then sets you've started, then the usual order.
 let nxNew = false;
+const XSETS = () => [
+  {box:'#gLEG', pref:'leg', g:'LEG-1', name:'LEG-1', need:['EG-1'], why:'You know EG-1', what:'43 algs: the EG-1 cases held with the bottom bar on the left, so you never turn the bottom first.'},
+  {box:'#gTCLL', pref:'tcll', g:'TCLL+', name:'TCLL+ and TCLL-', need:['CLL','EG-1','EG-2'], why:'You know CLL, EG-1 and EG-2', what:'86 algs for when the bottom layer is done but one corner is twisted in place.'}];
 function nextPick(){ const cs = CASES.filter(c=>c.g===learnGroup), st = c => status(c.id);
   // a "set" for finishing what you started
   const unit = c => c.set, unitName = c => `${SET_NAME[c.set]||c.set} set`;
@@ -47,7 +50,7 @@ function renderNext(){ const box=$('#nextUp'); if(!box) return; const p = nextPi
     const msg = mst===n ? `Every ${esc(learnGroup)} case is mastered.`
       : known===n ? `You've learned all ${n} ${esc(learnGroup)} cases, ${mst} mastered. Keep drilling them to master the rest.`
       : `You've started every ${esc(learnGroup)} case. ${known} of ${n} learned so far; mark each one Learned once it sticks.`;
-    box.innerHTML=`${head(known===n ? esc(learnGroup)+' done' : 'Learn next')}<p class="rec">${msg}</p>${known===n ? go : ''}${review}`; return; }
+    box.innerHTML=`${head(known===n ? esc(learnGroup)+' done' : 'Learn next')}<p class="rec">${msg}</p>${known===n ? go + extraHTML(extraNext()) : ''}${review}`; return; }
   box.innerHTML = head('Learn next in '+esc(learnGroup)) + `<div class="nxlist">${p.learns.slice(0, rv ? 2 : 3).map(x=>row(x.c, x.why, `<button class="btn sm" data-nxstart="${x.c.id}">Start learning</button>`)).join('')}</div>` + review
     + (p.practice ? `<button class="linkbtn" data-nxprac>Back to practicing</button>` : ''); }
 $('#nextUp').addEventListener('click', e=>{

@@ -3,6 +3,18 @@
 // Otherwise suggest 3 new cases to learn: ones built from algs you know come first, then the common ones
 // and the ones that help your other algs most, with the set you're working on and the usual order (PLL, OLL) or the shortest alg breaking ties.
 let nxNew = false;
+const XSETS = () => { const ZB = {box:'#gZB', pref:'zbll', g:'ZBLL', name:'ZBLL', what:'472 algs for the whole last layer when the edges are already oriented. Go one set at a time.'},
+    WV = {box:'#gWV', pref:'wv', g:'WV', name:'Winter Variation', what:'27 last-slot algs that orient the top corners as the pair goes in, when the edges are already oriented.'};
+  if (isRoux()) return [{box:'#gEOLR', pref:'eolr', name:'EOLR and EOLRb drills', need:['LSE'], why:'You know every LSE case', what:'Drills for the last six edges: a random case, then the shortest solution.'}];
+  if (isZZ()) return [{...ZB, need:['COLL','PLL'], why:'You know COLL and EPLL'}, {...WV, need:['ZZ F2L','COLL'], why:'You know ZZ F2L and COLL'},
+    // three ways to do the last slot: once one is on, the other two aren't offered
+    ...(['zzC','zzD','zzCT'].some(k=>D.prefs[k]) ? [] : [
+    {box:'#gZD', pref:'zzD', g:'CPLS', name:'ZZ-D', need:['ZZ F2L','COLL'], why:'You know ZZ F2L and COLL', what:'CPLS: 114 last-slot algs that put the pair in and get the top corners in order, then 2GLL, 80 algs with only R and U turns.'},
+    {box:'#gZT', pref:'zzCT', g:'TSLE', name:'ZZ-CT', need:['ZZ F2L','COLL'], why:'You know ZZ F2L and COLL', what:'TSLE: 98 algs that put the last edge in and orient the corners, then TTLL, 72 algs for the last corner and the top.'},
+    {box:'#gZC', pref:'zzC', g:'OCLS', name:'ZZ-C', need:['ZZ F2L','COLL'], why:'You know ZZ F2L and COLL', what:'OCLS: 502 last-slot algs that put the pair in and orient the top corners, then a PLL.'}])];
+  return [{box:'#gCOLL', pref:'coll', g:'COLL', name:'COLL', need:['OLL','PLL'], why:'You know OLL and PLL', what:'40 algs that solve the top corners when the edges are already oriented, leaving an edges-only PLL.'},
+    {...WV, need:['F2L','OLL','PLL'], why:'You know F2L, OLL and PLL'}, {box:'#gAF', pref:'af2l', g:'Adv F2L', name:'Advanced F2L', need:['F2L'], why:'You know every F2L case', what:'Keyhole, pseudoslotting, multislotting, edge control and back-slot inserts, shown on real positions.'},
+    {...ZB, need:['OLL','PLL','COLL'], why:'You know OLL, PLL and COLL'}]; };
 // how often a last-layer case comes up: count the distinct ways it can look with a U turn before and after,
 // against the same count for every case in its group plus the skip. Groups that aren't last-layer cases get none.
 // ZBLL and COLL leave out the states where the corners are already oriented (those are PLLs), so their odds are out of
@@ -104,7 +116,7 @@ function renderNext(){ const box=$('#nextUp'); if(!box) return; const p = nextPi
     const msg = mst===n ? `Every ${esc(gLab(learnGroup))} case is mastered.`
       : known===n ? `You've learned all ${n} ${esc(gLab(learnGroup))} cases, ${mst} mastered. Keep drilling them to master the rest.`
       : `You've started every ${esc(gLab(learnGroup))} case. ${known} of ${n} learned so far; mark each one Learned once it sticks.`;
-    box.innerHTML=`${head(known===n ? esc(gLab(learnGroup))+' done' : 'Learn next')}<p class="rec">${msg}</p>${known===n ? go : ''}${review}`; return; }
+    box.innerHTML=`${head(known===n ? esc(gLab(learnGroup))+' done' : 'Learn next')}<p class="rec">${msg}</p>${known===n ? go + extraHTML(extraNext()) : ''}${review}`; return; }
   box.innerHTML = head('Learn next in '+esc(gLab(learnGroup))) + `<div class="nxlist">${p.learns.slice(0, rv ? 2 : 3).map(x=>row(x.c, x.why, `<button class="btn sm" data-nxstart="${x.c.id}">Start learning</button>`)).join('')}</div>${review}`
     + (p.practice ? `<button class="linkbtn" data-nxprac>Back to practicing</button>` : ''); }
 $('#nextUp').addEventListener('click', e=>{
