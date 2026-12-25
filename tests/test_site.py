@@ -959,7 +959,7 @@ def main():
             p.reload(); time.sleep(1.5); check(not up(p) and p.locator('#appM').is_visible() and p.locator('#appM [data-pzn]').text_content() == 'Megaminx', 'the next visit opens on the last puzzle')
             # the logo opens it from any puzzle, the current one is marked, and every tile goes to its puzzle
             for pid in ['2', '3', '333oh', '444', '555', '666', '777', 'pyram', 'minx', 'skewb', 'sq1', 'fto', 'clock', 'rmini']:
-                visible(p, '[data-home]').click(); time.sleep(0.15); p.locator(f'[data-wp="{pid}"]').click(); time.sleep(0.35); got = p.evaluate("CubeLab.where()"); check(got == pid and not up(p), f'{pid} opened {got}'); visible(p, '[data-home]').click(); time.sleep(0.1)
+                visible(p, '[data-home]').click(); time.sleep(0.15); p.locator(f'[data-wp="{pid}"]').click(); time.sleep(0.35); got = p.evaluate("CubeLab.where()"); check(got == {'rmini': 'rminic'}.get(pid, pid) and not up(p), f'{pid} opened {got}'); visible(p, '[data-home]').click(); time.sleep(0.1)
                 check(p.locator('#welcome [aria-current]').get_attribute('data-wp') == pid, f'{pid} is marked'); p.keyboard.press('Escape'); time.sleep(0.1); check(not up(p), 'Escape closes it')
             # from Settings or a case page, picking a puzzle leaves them
             for h, pid, on in (('#prefs', '444', '#appM #lpSets'), ('#case-444-ooll-1', '2', '#app2 #learnSets'), ('#prefs', '2', '#app2 #learnSets')): p.goto(site.url + h); time.sleep(0.5); visible(p, '[data-home]').click(); time.sleep(0.1); p.locator(f'[data-wp="{pid}"]').click(); time.sleep(0.6); check(p.locator(on).is_visible(), f'{pid} from {h}')
