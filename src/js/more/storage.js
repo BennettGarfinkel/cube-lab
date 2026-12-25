@@ -33,6 +33,8 @@ const fixData = () => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.pref
       if (s.comp) o.comp = true; if (id==='rmine' && Array.isArray(s.rl)) o.rl = s.rl.filter(p => typeof p==='string' && Object.hasOwn(PART, p)).slice(0, REL_MAX); return o; });
     if (ss.length) D.events[id] = {sessions:ss, cur: typeof e.cur==='string' ? e.cur : ss[0].id}; } };
 fixData();
+// Mini Guildford has FTO now: once, move anyone who had the one without it open to the new one
+if (!D.prefs.fto){ const to = {rmini:'rminic', rminin:'rminif'}; D.ev = to[D.ev] || D.ev; if (to[D.prefs.relay]) D.prefs.relay = to[D.prefs.relay]; D.prefs.fto = true; }
 let storeWarned = false;
 const Tabs = makeTabSync({K, D, busy:()=>!idle() || !Lab.idle(), refresh(){ if (started){ open = null; if (view==='prefs') renderSettings(); else render(false); paint(); } }, after:fixData});
 Tabs.start(raw0);

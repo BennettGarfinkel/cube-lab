@@ -1051,28 +1051,31 @@ def main():
 
         def t_relays():
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate; go = lambda h: (J("h => { location.hash = h; }", h), time.sleep(0.35))
-            go('#learn'); pick(pg, 'rmini'); time.sleep(0.5)
+            go('#learn'); pick(pg, J("CubeLab.relayNow()")); time.sleep(0.5)
             ready = lambda n: pg.wait_for_function("n => document.querySelectorAll('#mScr .rrow').length === n && !document.querySelector('#mScr .loading')", arg=n, timeout=30000)
             names = lambda: J("[...document.querySelectorAll('#mScr .rrow b')].map(b => b.textContent)")
             data = lambda: J("JSON.parse(localStorage.getItem('cube-lab-more-v1'))")
-            ready(10); check(names() == ['2x2', '3x3', '4x4', '5x5', '3x3 OH', 'Pyraminx', 'Megaminx', 'Skewb', 'Square-1', 'Clock'], f'Mini Guildford: {names()}')
+            ready(11); check(names() == ['2x2', '3x3', '4x4', '5x5', '3x3 OH', 'Pyraminx', 'Megaminx', 'Skewb', 'Square-1', 'FTO', 'Clock'], f'Mini Guildford: {names()}')
             check(J("[...document.querySelectorAll('#appM nav.tabs a')].filter(a => !a.hidden).map(a => a.textContent)") == ['Solve', 'Stats'], 'relays have Solve and Stats')
             check(J("[...document.querySelectorAll('#mScr .rrow .rs')].every(x => x.textContent.trim().length > 8)"), 'every puzzle has a scramble')
             # each puzzle draws
             visible(pg, '#mPrevWrap summary').click(); time.sleep(0.2)
-            for i in range(10):
+            for i in range(11):
                 visible(pg, f'#mRelPrev [data-rp="{i}"]').click(); check(J("!!document.querySelector('#mPrev svg path, #mPrev svg circle, #mPrev svg polygon, #mPrev svg rect')"), f'relay picture {i}')
-            # ending with FTO or neither, it's a separate relay
-            end = lambda k: visible(pg, f'#mRelBox [data-rend="{k}"]').click(); on = lambda: J("[...document.querySelectorAll('#mRelBox [data-rend][aria-pressed=true]')].map(b => b.dataset.rend).join()")
-            check(on() == 'clock', 'Clock to start with'); end('fto'); pg.wait_for_function("() => [...document.querySelectorAll('#mScr .rrow b')].pop()?.textContent === 'FTO'", timeout=30000); ready(10); check('Clock' not in names() and data()['ev'] == 'rminif' and on() == 'fto', 'FTO takes the place of Clock')
-            visible(pg, '#mRel [data-mev="rfullf"]').click(); ready(12); check(names()[-1] == 'FTO' and 'Clock' not in names() and on() == 'fto', 'the choice carries over to Guildford'); pg.reload(); time.sleep(1.2); ready(12); check(data()['ev'] == 'rfullf' and on() == 'fto', 'FTO kept after a reload'); visible(pg, '#mRel [data-mev="rminif"]').click(); ready(10)
-            end('none'); ready(9); check('Clock' not in names() and data()['ev'] == 'rminin', 'Clock comes out'); end('clock'); ready(10)
-            # the full Guildford adds 6x6 and 7x7, with its own times and the same choice of last puzzle
-            visible(pg, '#mRel [data-mev="rfull"]').click(); ready(12); check(names() == ['2x2', '3x3', '4x4', '5x5', '6x6', '7x7', '3x3 OH', 'Pyraminx', 'Megaminx', 'Skewb', 'Square-1', 'Clock'], f'Guildford: {names()}')
+            # without Clock it's a separate relay
+            clock = lambda: visible(pg, '#mRelClock').click(); clock(); ready(10); check(names()[-1] == 'FTO' and data()['ev'] == 'rminif', 'Clock comes out'); clock(); ready(11)
+            # the full Guildford adds 6x6 and 7x7, with its own times and the same Clock switch
+            visible(pg, '#mRel [data-mev="rfull"]').click(); ready(13); check(names() == ['2x2', '3x3', '4x4', '5x5', '6x6', '7x7', '3x3 OH', 'Pyraminx', 'Megaminx', 'Skewb', 'Square-1', 'FTO', 'Clock'], f'Guildford: {names()}')
             check(pg.locator('#mTitle').inner_text() == 'Guildford' and pg.locator('#mRel [aria-pressed="true"]').count() == 1, 'one button is on'); pg.keyboard.down('Space'); time.sleep(0.4); pg.keyboard.up('Space'); time.sleep(0.6); pg.keyboard.press('Space'); time.sleep(0.6)
-            s = data()['events']['rfull']['sessions'][0]['solves']; check(len(s) == 1 and sum(') ' in l[:12] for l in s[0][3].split('\n')) == 12, 'timed, with all 12 scrambles'); ready(12)
-            end('none'); ready(11); check(data()['ev'] == 'rfulln' and 'Clock' not in names() and pg.locator('#mTitle').inner_text() == 'Guildford', 'without Clock'); visible(pg, '#mRel [data-mev="rminin"]').click(); ready(9); end('clock'); ready(10)
-            pg.reload(); time.sleep(1.2); check(len(data()['events']['rfull']['sessions'][0]['solves']) == 1, 'kept after a reload'); ready(10)
+            s = data()['events']['rfull']['sessions'][0]['solves']; check(len(s) == 1 and sum(') ' in l[:12] for l in s[0][3].split('\n')) == 13, 'timed, with all 13 scrambles'); ready(13)
+            clock(); ready(12); check(data()['ev'] == 'rfulln' and names()[-1] == 'FTO' and pg.locator('#mTitle').inner_text() == 'Guildford', 'without Clock'); visible(pg, '#mRel [data-mev="rminif"]').click(); ready(10); clock(); ready(11)
+            pg.reload(); time.sleep(1.2); check(len(data()['events']['rfull']['sessions'][0]['solves']) == 1, 'kept after a reload'); ready(11)
+            # times from before FTO was in Mini Guildford keep a button of their own, and the new one opens
+            check(pg.locator('#mRel [data-mev="rmini"]').count() == 0, 'no old button without old times')
+            J("() => { const k = 'cube-lab-more-v1', d = JSON.parse(localStorage.getItem(k)); delete d.prefs.fto; d.ev = d.prefs.relay = 'rmini'; d.events.rmini = {sessions:[{id:'s1', name:'Session 1', solves:[[300000, 0, 1780000000, '']]}], cur:'s1'}; window.OLD = JSON.stringify(d); addEventListener('pagehide', () => localStorage.setItem(k, OLD)); }")
+            pg.reload(); time.sleep(1.2); ready(11); check(pg.locator('#mTitle').inner_text() == 'Mini Guildford' and names()[-2:] == ['FTO', 'Clock'], 'the new one opens')
+            visible(pg, '#mRel [data-mev="rmini"]').click(); ready(10); check('FTO' not in names() and pg.locator('#mTitle').inner_text() == 'Mini Guildford, no FTO' and len(data()['events']['rmini']['sessions'][0]['solves']) == 1, 'old times are still there')
+            pg.reload(); time.sleep(1.2); ready(10); check(data()['ev'] == 'rmini', 'and it stays open if you pick it')
             # one time, then splits
             visible(pg, '#mRel [data-mev="r24"]').click(); ready(3); box = '#mBox'
             hold = lambda: (pg.keyboard.down('Space'), time.sleep(0.4), pg.keyboard.up('Space'))
