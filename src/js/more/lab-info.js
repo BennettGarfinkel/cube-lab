@@ -77,7 +77,7 @@ const LabInfo = (E, C, S, SETS) => {
     if (!wayC || wayC[0] !== name) wayC = [name, go(home)[0]]; const A = wayC[1], [B, k] = go(to, x => A.has(x)); return k === null || k === undefined ? null : [...path(A, k), ...C.back(path(B, k))]; }
   const gensOf = (z, fs, am) => fs.flatMap(f => am.map(a => ({t:f + a, f, p:z.move(f + a)})));
   // a few extra turns first, so the search can't just find the alg again
-  function wayTo(z, st, reps, fs, am, deep, name, plain){ const at = new Map(); st.forEach((v, k) => at.set(v, k)); const G = gensOf(z, fs, am), rots = PZ[z.ev] && z.ev === 'skewb' ? ['', '', '', ...['x','y','z'].flatMap(r => [r, r + "'", r + '2'])] : ['', '', '', ''];
+  function wayTo(z, st, reps, fs, am, deep, name, plain){ const at = new Map(); st.forEach((v, k) => at.set(v, k)); const G = gensOf(z, fs, am), rots = PZ[z.ev] && z.ev === 'skewb' ? ['', '', '', ...['x','y','z'].flatMap(r => [r, r + "'", r + '2'])] : Array(12).fill('');
     for (const r of rots){ const Y = C.tidy(z, [pick(fs) + pick(am), ...(deep < 6 ? [pick(fs) + pick(am), pick(fs) + pick(am)] : []), ...(r ? [r] : [])]), p = z.alg(Y.join(' ')), w = way(z, reps, reps.map(h => p[at.get(h)]), G, deep, name); if (!w) continue; const o = C.tidy(z, [...w, ...C.back(Y)]).join(' '); if (o && !o.endsWith(plain) && !o.startsWith(plain)) return o; }
     return null; }
   // two other algs of the set, one after the other, that leave the same case. Parity sets also use the ones without parity
