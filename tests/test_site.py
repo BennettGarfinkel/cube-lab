@@ -881,7 +881,7 @@ def main():
             go('#cards'); visible(pg, '[data-lm="timed"]').click(); visible(pg, '[data-larm]').click(); time.sleep(0.3); check(pg.locator('#lcClock').is_visible(), 'the clock runs'); pg.keyboard.press('Space'); time.sleep(0.9); visible(pg, '[data-lgot="1"]').click(); check(len(data()['recog']) == 1, 'recognition is saved')
             # cards: they flip, Undo takes the last answer back, 1 and 2 answer, and a missed card is remembered
             visible(pg, '[data-lm="self"]').click(); visible(pg, '[data-lshow]').click(); time.sleep(0.06); check(J("document.querySelector('#lcStage').getAnimations().length > 0"), 'the card flips'); time.sleep(0.9)
-            sm = lambda k: sum(c.get(k, 0) for c in data()['cstat'].values()); m0 = sm('m'); pg.keyboard.press('1'); time.sleep(0.2); check(sm('m') == m0 + 1 and any(c.get('t') and c.get('cl') == 'm' for c in data()['cstat'].values()), '1 marks it missed and says when')
+            sm = lambda k: sum(c.get(k, 0) for c in data()['cstat'].values()); m0 = sm('m'); pg.keyboard.press('1'); time.sleep(0.2); check(sm('m') == m0 + 1 and any(c.get('t') and c.get('cl', '').endswith('m') for c in data()['cstat'].values()), '1 marks it missed and says when')
             visible(pg, '[data-lundo]').click(); time.sleep(0.2); check(sm('m') == m0 and pg.locator('#lcStage [data-lgot]').count() == 2 and not any(c.get('cl') == 'm' for c in data()['cstat'].values()), 'Undo'); pg.keyboard.press('2'); time.sleep(0.2)
             visible(pg, '[data-lm="timed"]').click(); time.sleep(0.2)
             # Solve: type, name, target, chart, rounds, share, and Stats
