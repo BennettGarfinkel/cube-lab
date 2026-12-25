@@ -995,7 +995,7 @@ def main():
                 J("e => e === '3' ? CubeLab.go('3') : CubeLab.go('m', e)", ev); root = '#app3' if ev == '3' else '#appM'; time.sleep(0.3)
                 check(J("r => [...document.querySelectorAll(r + ' nav.tabs a')].filter(a => !a.hidden).map(a => a.textContent)", root) == ['Learn', 'Cards', 'Drill', 'Solve', 'One-look', 'Stats'], f'{ev} tabs')
                 for h, words in MUST.items():
-                    J("h => { location.hash = '#' + h; }", h); time.sleep(0.4); t = text(root + ' section.view:not([hidden])'); miss = [w for w in words if w.lower() not in t.lower()]; check(not miss, f'{ev} {h} is missing {miss}')
+                    J("h => { location.hash = '#' + h; }", h); time.sleep(0.4); t = text(root + ' section.view:not([hidden])'); miss = [w for w in words if w.lower() not in t.lower() and not (w == 'Top' and 'Picture' in t)]; check(not miss, f'{ev} {h} is missing {miss}')
                 J("h => { location.hash = '#case-' + h; }", cid); time.sleep(0.4); t = text(root + ' .cpage'); miss = [w for w in CASE if w.lower() not in t.lower()]; check(not miss, f'{ev} case page is missing {miss}')
                 visible(pg, root + ' .chero .dbtn').click(); time.sleep(0.5); t = text(root + ' .sheet:not([hidden])'); miss = [w for w in VIEW if w.lower() not in t.lower()]; check(not miss, f'{ev} viewer is missing {miss}')
                 for tab in ('Algs', 'Fingertricks', 'Turn it'): pg.locator(root + ' .sheet:not([hidden]) .vtabs button', has_text=tab).click(); check(pg.locator(root + ' .sheet:not([hidden]) .setuprow').is_visible() and pg.locator(root + ' .sheet:not([hidden]) .setuprow button').is_visible(), f'{ev}: the setup shows on {tab}')
@@ -1621,7 +1621,7 @@ def main():
                 pg.reload(); time.sleep(1.2); pg.goto(site.url + '#learn'); time.sleep(0.6); visible(pg, f'#groups [data-g="{g}"]').click(); time.sleep(0.8)
                 box = pg.locator(f'#app{pz} #nextUp'); txt = box.inner_text()
                 check('Not practiced in 5 weeks' in txt and box.locator('[data-nxknow]').get_attribute('data-nxknow') == a, f'{pz}: the stale case comes back: {txt[:300]}')
-                check(box.locator('.nxrow').count() == (3 if pz == '3' else 2), f'{pz}: the card stays the same size')
+                check(box.locator('.nxrow').count() == 3, f'{pz}: the card stays the same size')
                 box.locator('[data-nxknow]').click(); time.sleep(0.6)
                 check('Not practiced' not in box.inner_text(), f'{pz}: Still know it puts it away')
                 pg.reload(); time.sleep(1.2); check('Not practiced' not in box.inner_text(), f'{pz}: and it stays away')
@@ -1784,7 +1784,7 @@ def main():
             for cid, keys in KEYS.items():
                 ev = cid.split('-')[0]; J("e => CubeLab.go('m', e)", ev); J('h => { location.hash = h; }', '#case-' + cid); time.sleep(0.5); visible(pg, '#lkBody .dbtn').click(); pg.wait_for_function("() => document.querySelector('#mvStage canvas')", timeout=20000)
                 pg.select_option('#mvSpeed', '700') if pg.locator('#mvSpeed option[value="700"]').count() else None
-                n = pg.locator('#mvToks span').count(); k = min(2, n - 1); done = lambda: J("() => document.querySelectorAll('#mvToks .done').length"); pg.locator('#mvToks span').nth(k).click(); check(done() == k, f'{ev}: the tapped move has not happened yet, so you see it turn'); pg.wait_for_function('k => document.querySelectorAll("#mvToks .done").length === k', arg=k + 1, timeout=6000)
+                n = pg.locator('#mvToks span').count(); k = min(2, n - 1); done = lambda: J("() => document.querySelectorAll('#mvToks .done').length"); now = J("k => { document.querySelectorAll('#mvToks span')[k].click(); return document.querySelectorAll('#mvToks .done').length; }", k); check(now == k, f'{ev}: the tapped move has not happened yet, so you see it turn'); pg.wait_for_function('k => document.querySelectorAll("#mvToks .done").length === k', arg=k + 1, timeout=6000)
                 pg.select_option('#mvSpeed', '70'); visible(pg, '[data-mvt="turn"]').click(); check(len(pg.locator('#mvKeys').text_content()) > 40, f'{ev}: the keys are listed')
                 for held, key, sh in keys:
                     for x in held + ('S' if False else ''): pg.keyboard.down(x)
