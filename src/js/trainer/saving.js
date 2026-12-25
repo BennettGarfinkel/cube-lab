@@ -6,7 +6,7 @@ const writeLocal = () => { try { if (Tabs.write()){ NEED = null; lastSeen = keys
   catch(e){ if (!storeWarned){ storeWarned = true; setTimeout(()=>{ try { Toast.show("This browser's storage is full, so progress isn't saving. Back up from Settings, or free up space."); } catch(e2){} }, 1500); } } };
 // Every piece of progress is a "key" with its own last-changed time (the Learn page uses these to date status changes).
 const KEYED = ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev'];
-const SINGLE = ['prefs','rd','ol','recent','cur','daily'];   // rd: Pick the case, only on the 3x3
+const SINGLE = ['prefs','rd','ol','recent','cur','daily'];   // rd: Pick the case
 function keysOf(o){ const m = {};
   for (const f of KEYED) for (const id of Object.keys(o[f]||{})) m[f+':'+id] = JSON.stringify(o[f][id]);
   for (const f of SINGLE) if (o[f] !== undefined) m[f] = JSON.stringify(o[f]);

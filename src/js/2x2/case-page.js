@@ -52,7 +52,7 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
   const al=e.target.closest('[data-alt]'); if(al){ Viewer.open(c, +al.dataset.alt); return; }
   const mn=e.target.closest('[data-mine]'); if(mn){ setMine(c, +mn.dataset.mine); renderCasePage(); return; }
   const ao=e.target.closest('[data-also]'); if(ao){ toggleAlso(c, algList(c)[+ao.dataset.also].alg); renderCasePage(); return; }
-  const ad=e.target.closest('[data-alsodel]'); if(ad){ dropAlso(c, ad.dataset.alsodel); save(); renderCasePage(); return; }
+  const ad=e.target.closest('[data-alsodel]'); if(ad){ const was=(D.also[c.id]||[]).slice(); dropAlso(c, ad.dataset.alsodel); save(); renderCasePage(); Toast.show('Removed that alg', ()=>{ D.also[c.id]=was; save(); if(!$('#v-case').hidden) renderCasePage(); }); return; }
   const rdl=e.target.closest('[data-rdel]'); if(rdl){ delRecog(c, +rdl.dataset.rdel); const nb=$(`#caseBody [data-rdel="${Math.max(0,+rdl.dataset.rdel-1)}"]`)||$('#caseBody .rtimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const td=e.target.closest('[data-tdel]'); if(td){ delCaseTime(c, +td.dataset.tdel); const nb=$(`#caseBody [data-tdel="${Math.max(0,+td.dataset.tdel-1)}"]`)||$('#caseBody .ctimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const b=e.target.closest('[data-act]'); if(!b) return;

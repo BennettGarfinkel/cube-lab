@@ -17,6 +17,13 @@ const cardSessText = () => sess.h+sess.m ? `This session: ${sess.h} right, ${ses
 function revertCard(e, restore){ const s=D.cards[e.id]; if(s){ s[e.g]=Math.max(0,(s[e.g]||0)-1); if(restore){ s.s=e.prev.s; s.t=e.prev.t; s.l=e.prev.l; for (const k of ['s','t','l']) if (s[k]===undefined) delete s[k]; } if(!s.h && !s.m && !s.t) delete D.cards[e.id]; }
   if(e.kept){ const r=D.recog[e.id]; if(r){ const j=r.lastIndexOf(e.t); if(j>=0) r.splice(j,1); if(!r.length) delete D.recog[e.id]; } }
   sess[e.g]=Math.max(0,sess[e.g]-1); }
+// ✕ on a recent timed card, with Undo. keepCase: a case's flashcard record and times as they are now, and a way to put them back
+const keepCase = id => { const was = JSON.stringify([D.cards[id], D.recog[id]].map(x=>x||null)); return ()=>{ const [c, r] = JSON.parse(was); if (c) D.cards[id] = c; if (r) D.recog[id] = r; }; };
+function delCard(i){ const e = cardRecent[i], back = keepCase(e.id);
+  revertCard(e, !e.stale && !cardRecent.slice(0,i).some(x=>x.id===e.id)); cardRecent.splice(i,1); save(); renderCardStats(); renderCardRecent();
+  Toast.show(`Deleted ${BYID[e.id] ? BYID[e.id].full : e.id} · ${e.t.toFixed(2)}s`, ()=>{ back(); sess[e.g]++; cardRecent.splice(Math.min(i, cardRecent.length), 0, e); save(); renderCardStats(); renderCardRecent(); }); }
+// the Clear buttons on the most missed lists: what comes back joins anything missed since
+const addBack = (now, was) => { for (const [k, n] of Object.entries(was || {})) now[k] = (now[k]||0) + n; return now; };
 function renderCardStats(){ const t = cardSessText(); $('#cardStats').innerHTML = t + (cardUndo && cardMode==='self' ? `${t?' · ':''}<button class="linkbtn" data-cundo>Undo</button>` : ''); }
 function cardTick(){ const el=$('#cardClock'); if(!el || cardShown) return; el.textContent=((performance.now()-cardT0)/1000).toFixed(2); cardRaf=requestAnimationFrame(cardTick); }
 function armCard(){ if(!cardCur || cardShown || cardArmed) return; cardArmed=true; renderCard(); }

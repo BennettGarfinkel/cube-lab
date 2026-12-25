@@ -1827,6 +1827,28 @@ def main():
             open_puzzle(pg, '2'); go('#timer'); J("document.querySelector('#app2 #tSettings').open = true"); pg.locator('#app2 #tGroups [data-g="Ortega"]').click(); time.sleep(0.3); check(len(txt('#app2 #tSets .tdd')) == 2, '2x2 case timer: CLL and Ortega get their own dropdowns')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_undo_deletes():
+            """Everything you can delete can be undone, and Undo puts the saved data back exactly."""
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); open_puzzle(pg, '3'); open_puzzle(pg, '2'); J = pg.evaluate; go = lambda h: (J('h => { location.hash = h; }', h), time.sleep(0.5))
+            solve = lambda: (pg.keyboard.down('Space'), time.sleep(0.45), pg.keyboard.up('Space'), time.sleep(0.4), pg.keyboard.press('KeyA'), time.sleep(0.4)); ready = lambda: pg.wait_for_function("() => { const e = document.querySelector('#ldScr'); return e.textContent.trim() && !e.querySelector('.loading'); }", timeout=40000)
+            def undo(key, parts, btn, what):
+                read = lambda: J("""([k, ps]) => { const sort = x => Array.isArray(x) ? x.map(sort) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map(k => [k, sort(x[k])])) : x, d = JSON.parse(localStorage.getItem(k)); return ps.map(p => JSON.stringify(sort(d[p] || null))); }""", [key, parts])
+                time.sleep(0.6); before = read(); visible(pg, btn).click(); time.sleep(0.7); check(read() != before, f'{what}: deleted'); b = pg.locator('.toast button', has_text='Undo'); check(b.is_visible(), f'{what}: offers Undo'); b.click(); time.sleep(0.7); after = read(); check(after == before, f'{what}: Undo puts it back: {before} -> {after}')
+            MO = 'cube-lab-more-v1'
+            for ev, kind in (('444', 'cen'), ('pyram', 'v'), ('sq1', 'shape')):
+                J("e => CubeLab.go('m', e)", ev); go('#timer'); pg.locator(f'#ldKind [data-lk="{kind}"]').click(); ready(); solve(); undo(MO, ['prac'], '#ldResult [data-lundo]', f'{ev} step drill result')
+            J("CubeLab.go('m', '444')"); go('#timer'); pg.locator('#ldKind [data-lk="algs"]').click(); pg.locator('#ldTk [data-ltk="alg"]').click(); time.sleep(0.3); solve(); undo(MO, ['times', 'cstat', 'algt'], '#ldResult [data-lundo]', 'case time')
+            pg.locator('#ldTk [data-ltk="atk"]').click(); time.sleep(0.3); solve(); undo(MO, ['prac'], '[data-latkdel]', 'More attack')
+            go('#cards'); pg.locator('[data-lm="timed"]').click(); visible(pg, '[data-larm]').click(); visible(pg, '[data-lshow]').click(); visible(pg, '[data-lgot="1"]').click(); time.sleep(0.3); undo(MO, ['cstat', 'recog'], '[data-lcdel]', 'More timed card'); check('1 right' in pg.locator('#lcStats').inner_text(), 'the count too')
+            pg.locator('[data-lm="pick"]').click(); visible(pg, '[data-larm]').click(); J("() => { const n = document.querySelector('#lcStage .cpic').innerHTML; document.querySelector('#lcStage [data-lo]').click(); }"); time.sleep(0.3); undo(MO, ['cstat', 'recog'], '[data-lcdel]', 'More pick')
+            J("([k]) => { const d = JSON.parse(localStorage.getItem(k)); d.cstat = {'444-c4-1':{x:2}}; d.ol = {'444':{n:3, c:1, miss:{'444-p4ll-1':2}}}; localStorage.setItem(k, JSON.stringify(d)); }", [MO]); pg.reload(); time.sleep(1.2); undo(MO, ['cstat'], '[data-lmclear]', 'More mixed up list'); go('#onelook'); undo(MO, ['ol'], '[data-lox="clear"]', 'More most missed')
+            for pz, key, a, ol in (('2', ST2, 'CLL-Sune-1', '#olMissClear'), ('3', ST3, 'PLL-T', '#o3MissClear')):
+                J("([k, a]) => { const d = JSON.parse(localStorage.getItem(k)); d.ol = {n:3, c:1, miss:{[a]:2}, missN:{[a]:3}}; d.rd = {n:2, c:1, miss:{[a]:1}}; d.prefs.o3Mode = 'pll'; d.prefs.tKind = 'atk'; localStorage.setItem(k, JSON.stringify(d)); }", [key, a]); pg.reload(); time.sleep(1.2); open_puzzle(pg, pz); A = f'#app{pz} '
+                go('#onelook'); undo(key, ['ol'], A + ol, f'{pz} most missed'); go('#timer'); solve(); undo(key, ['atk'], A + '[data-atkdel]', f'{pz} attack')
+                go('#cards'); pg.locator(A + '[data-cm="timed"]').click(); visible(pg, A + '[data-g="arm"]').click(); visible(pg, A + '[data-g="show"]').click(); visible(pg, A + '[data-g="h"]').click(); time.sleep(0.3); undo(key, ['cards', 'recog'], A + '[data-cdel]', f'{pz} timed card'); check('1 right' in pg.locator(A + '#cardStats').inner_text(), 'the count too')
+                pg.locator(A + '[data-cm="pick"]').click(); undo(key, ['rd'], A + '#rdMissClear', f'{pz} mixed up list'); visible(pg, A + '[data-rd="arm"]').click(); visible(pg, A + '[data-ans]').click(); time.sleep(0.3); undo(key, ['rd', 'cards', 'recog'], A + '[data-rddel]', f'{pz} pick')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_level_with_3x3():
             """What the 3x3 had and the others didn't: notes, Learn next, reviews, result cards, repeat scrambles, Steps over time, Pick the case, Lookahead."""
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate; go = lambda h: (J('h => { location.hash = h; }', h), time.sleep(0.5)); txt = lambda q: J("q => { const e = [...document.querySelectorAll(q)].find(x => x.offsetParent); return e ? e.textContent : ''; }", q)
@@ -2596,7 +2618,7 @@ def main():
                          ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),
                          ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review_site),
                          ('reset data: counts, two taps, settings kept, linked cases, undo', t_reset),
-                         ('result card keeps the timed alg; scramble notes', t_result_card), ('More viewer: tap a move, a key for every turn', t_viewer_keys), ('set dropdowns everywhere, drills against the auto solver', t_set_dropdowns), ('every puzzle keeps up with the 3x3', t_level_with_3x3),
+                         ('result card keeps the timed alg; scramble notes', t_result_card), ('More viewer: tap a move, a key for every turn', t_viewer_keys), ('set dropdowns everywhere, drills against the auto solver', t_set_dropdowns), ('every puzzle keeps up with the 3x3', t_level_with_3x3), ('every delete can be undone', t_undo_deletes),
                          ('typed times in the Case timer, both puzzles; entry in Settings', t_case_typed),
                          ('learn next: 3 picks by what you know and how common', t_learn_next3),
                          ('background workers run, no fallback to the page', t_workers),

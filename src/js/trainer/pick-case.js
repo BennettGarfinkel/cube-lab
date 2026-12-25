@@ -5,7 +5,7 @@ const rdRecent = [];
 function renderRdRecent(){ const box=$('#rdRecent'); box.hidden = !rdRecent.length; if (box.hidden) return;
   box.innerHTML = `<span class="label">Recent cases</span>` + rdRecent.map((e,i)=>{ const c=BYID[e.id]; return `<div class="crow"><span>${esc(c?c.full:e.id)}</span><span class="ct">${e.t.toFixed(2)}s</span><span class="cres" style="color:var(--${e.ok?'good':'bad'})">${e.ok?'Right':'Wrong'}</span><button class="cdel" data-rddel="${i}" aria-label="Delete this answer">✕</button></div>`; }).join(''); }
 $('#rdRecent').addEventListener('click', ev=>{ const b=ev.target.closest('[data-rddel]'); if(!b) return; const i=+b.dataset.rddel, e=rdRecent[i]; if(!e) return;
-  const newest = !rdRecent.slice(0,i).some(x=>x.id===e.id);
+  const newest = !rdRecent.slice(0,i).some(x=>x.id===e.id), back = keepCase(e.id), wasMiss = (D.rd.miss||{})[e.id];
   D.rd.n = Math.max(0,(D.rd.n||0)-1); if (e.ok) D.rd.c = Math.max(0,(D.rd.c||0)-1);
   rdSess.n = Math.max(0,rdSess.n-1); if (e.ok){ rdSess.c = Math.max(0,rdSess.c-1); const j = rdSess.t.lastIndexOf(e.t); if (j>=0) rdSess.t.splice(j,1); }
   const miss = D.rd.miss || (D.rd.miss = {});
@@ -13,7 +13,9 @@ $('#rdRecent').addEventListener('click', ev=>{ const b=ev.target.closest('[data-
   else if (e.ok) miss[e.id] = (miss[e.id]||0)+1; else { miss[e.id] = (miss[e.id]||0)-1; if (miss[e.id]<=0) delete miss[e.id]; }
   const s = D.cards[e.id]; if (s && newest){ if (e.prevL) s.l = e.prevL; else delete s.l; if (!s.h && !s.m && !s.t && !s.l) delete D.cards[e.id]; }
   if (e.kept){ const r = D.recog[e.id]; if (r){ const j = r.lastIndexOf(+e.t.toFixed(2)); if (j>=0) r.splice(j,1); if (!r.length) delete D.recog[e.id]; } }
-  rdRecent.splice(i,1); save(); rdStats(); renderRdRecent(); });
+  rdRecent.splice(i,1); save(); rdStats(); renderRdRecent();
+  Toast.show(`Deleted ${BYID[e.id] ? BYID[e.id].full : e.id} · ${e.t.toFixed(2)}s`, ()=>{ back(); const m = D.rd.miss || (D.rd.miss = {}); if (wasMiss) m[e.id] = wasMiss; else delete m[e.id];
+    D.rd.n = (D.rd.n||0)+1; rdSess.n++; if (e.ok){ D.rd.c = (D.rd.c||0)+1; rdSess.c++; rdSess.t.push(e.t); } rdRecent.splice(Math.min(i, rdRecent.length), 0, e); save(); rdStats(); renderRdRecent(); }); });
 const rdPool = () => poolCases();
 function rdPick(pool){ const miss = (D.rd.miss)||{}; const w = pool.map(c=>(rd && rd.c===c && pool.length>1) ? 0 : 1+2*(miss[c.id]||0)+(status(c.id)==='learning'?1:0)); let t = Math.random()*w.reduce((a,b)=>a+b,0); for (let i=0;i<pool.length;i++){ t-=w[i]; if (t<=0 && w[i]>0) return pool[i]; } return pool[0]; }
 function rdNew(){ cancelAnimationFrame(rdRaf); const pool = rdPool();
@@ -45,6 +47,6 @@ function rdStats(){ const m = rdSess.t.length ? rdSess.t.reduce((a,b)=>a+b,0)/rd
   $('#rdStats').textContent = rdSess.n ? `This session: ${rdSess.c} of ${rdSess.n} right${m!==null?` · average ${m.toFixed(2)}s when right`:''}` : (D.rd.n ? `All time: ${D.rd.c} of ${D.rd.n} right` : '');
   const miss = D.rd.miss || {}, ids = Object.keys(miss).filter(id=>BYID[id]).sort((a,b)=>miss[b]-miss[a]).slice(0,8), box = $('#rdMissed');
   box.hidden = !ids.length; if (ids.length) box.innerHTML = `<div class="row" style="justify-content:space-between"><span class="label">Mixed up most</span><button class="linkbtn" id="rdMissClear">Clear</button></div><div class="olist">${ids.map(id=>{ const c=BYID[id]; return `<div class="oitem">${diagBtn(c,{tag:false})}<div><b>${esc(c.full)}</b><span class="stats">${miss[id]} miss${miss[id]>1?'es':''}</span></div></div>`; }).join('')}</div>`; }
-$('#rdMissed').addEventListener('click', e=>{ if (e.target.closest('#rdMissClear')){ D.rd.miss = {}; save(); rdStats(); } });
+$('#rdMissed').addEventListener('click', e=>{ if (e.target.closest('#rdMissClear')){ const was = D.rd.miss; D.rd.miss = {}; save(); rdStats(); Toast.show('Cleared the list', ()=>{ D.rd.miss = addBack(D.rd.miss || {}, was); save(); rdStats(); }); } });
 document.addEventListener('keydown', e=>{ if ($('#v-cards').hidden || cardMode!=='pick' || !$('#sheet').hidden || e.target.matches('input, select, textarea') || !rd || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (e.code==='Space'){ e.preventDefault(); if (!rd.armed){ rd.armed = true; renderRd(); } else if (rd.done){ rdNew(); rd.armed = true; renderRd(); } } });

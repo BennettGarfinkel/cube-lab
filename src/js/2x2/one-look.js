@@ -212,4 +212,4 @@ function olStats(){ if(olMode==='look') return LK.stats(); const by=D.ol.by||{},
   box.innerHTML=`<div class="row" style="justify-content:space-between"><span class="label">Most missed</span><button class="linkbtn" id="olMissClear">Clear</button></div>
     <p class="stats">Missed cases come up more often until you get them right again.</p>
     <div class="olist">${top.map(i=>`<div class="oitem">${diagBtn(BYID[i],{tag:false})}<div><b>${BYID[i].full}</b><span class="stats">Missed ${mn[i]}×${miss[i]?' · in review':''}</span></div></div>`).join('')}</div>`; }
-$('#olMissed').addEventListener('click', e=>{ if(e.target.closest('#olMissClear')){ D.ol.miss={}; D.ol.missN={}; save(); olStats(); } });
+$('#olMissed').addEventListener('click', e=>{ if(e.target.closest('#olMissClear')){ const a=D.ol.miss, n=D.ol.missN; D.ol.miss={}; D.ol.missN={}; save(); olStats(); Toast.show('Cleared the list', ()=>{ D.ol.miss=addBack(D.ol.miss||{}, a); D.ol.missN=addBack(D.ol.missN||{}, n); save(); olStats(); }); } });

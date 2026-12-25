@@ -266,7 +266,7 @@ const O3 = (() => {
     box.innerHTML = `<div class="row" style="justify-content:space-between"><span class="label">Most missed</span><button class="linkbtn" id="o3MissClear">Clear</button></div>
       <p class="stats">Missed cases come up more often until you get them right again.</p>
       <div class="olist">${top.map(i=>`<div class="oitem">${diagBtn(BYID[i],{tag:false})}<div><b>${esc(BYID[i].full)}</b><span class="stats">Missed ${mn[i]}×${miss[i]?' · in review':''}</span></div></div>`).join('')}</div>`; }
-  $('#o3Missed').addEventListener('click', e=>{ if (e.target.closest('#o3MissClear')){ const S = store(); S.miss = {}; S.missN = {}; save(); stats(); } });
+  $('#o3Missed').addEventListener('click', e=>{ if (e.target.closest('#o3MissClear')){ const S = store(), a = S.miss, n = S.missN; S.miss = {}; S.missN = {}; save(); stats(); Toast.show('Cleared the list', ()=>{ const T = store(); T.miss = addBack(T.miss || {}, a); T.missN = addBack(T.missN || {}, n); save(); stats(); }); } });
 
   function show(){ renderOpts(); render(); stats(); }
   function leave(){ stop(); }

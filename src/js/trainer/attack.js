@@ -17,4 +17,5 @@ function renderAtk(fresh){ const box=$('#tResult'), l=atkPool(), a=l.length ? (D
     <div class="rtime"><span class="rbig">${fmtA(last[0])}</span><span class="stats">${last[1]} algs · ${(last[0]/last[1]).toFixed(2)}s each · best ${fmtA(best)}</span></div>
     <div class="hist">${a.slice(-5).reverse().map(x=>`<div><span>${new Date(x[2]*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span class="mono">${fmtA(x[0])}</span></div>`).join('')}</div>
     <div class="ractions"><span class="stats">${a.length} attack${a.length===1?'':'s'} on this selection</span><button class="linkbtn ghost" data-atkdel="1">Delete the last one</button></div>`; }
-$('#tResult').addEventListener('click', e=>{ if(!e.target.closest('[data-atkdel]') || tKind!=='atk') return; const l=atkPool(), key=atkKey(l), a=D.atk[key]; if(!a||!a.length) return; a.pop(); if(!a.length) delete D.atk[key]; save(); renderAtk(); });
+$('#tResult').addEventListener('click', e=>{ if(!e.target.closest('[data-atkdel]') || tKind!=='atk') return; const l=atkPool(), key=atkKey(l), a=D.atk[key]; if(!a||!a.length) return; const was=a.pop(); if(!a.length) delete D.atk[key]; save(); renderAtk();
+  Toast.show(`Deleted ${fmtA(was[0])}`, ()=>{ const b=D.atk[key]||(D.atk[key]=[]); b.push(was); b.sort((x,y)=>x[2]-y[2]); save(); if(tKind==='atk') renderAtk(); }); });

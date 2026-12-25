@@ -3924,7 +3924,7 @@ const writeLocal = () => { try { if (Tabs.write()){ NEED = null; lastSeen = keys
   catch(e){ if (!storeWarned){ storeWarned = true; setTimeout(()=>{ try { Toast.show("This browser's storage is full, so progress isn't saving. Back up from Settings, or free up space."); } catch(e2){} }, 1500); } } };
 // Every piece of progress is a "key" with its own last-changed time (the Learn page uses these to date status changes).
 const KEYED = ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev'];
-const SINGLE = ['prefs','rd','ol','recent','cur','daily'];   // rd: Pick the case, only on the 3x3
+const SINGLE = ['prefs','rd','ol','recent','cur','daily'];   // rd: Pick the case
 function keysOf(o){ const m = {};
   for (const f of KEYED) for (const id of Object.keys(o[f]||{})) m[f+':'+id] = JSON.stringify(o[f][id]);
   for (const f of SINGLE) if (o[f] !== undefined) m[f] = JSON.stringify(o[f]);
@@ -4383,7 +4383,7 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
   const al=e.target.closest('[data-alt]'); if(al){ Viewer.open(c, +al.dataset.alt); return; }
   const mn=e.target.closest('[data-mine]'); if(mn){ setMine(c, +mn.dataset.mine); renderCasePage(); return; }
   const ao=e.target.closest('[data-also]'); if(ao){ toggleAlso(c, algList(c)[+ao.dataset.also].alg); renderCasePage(); return; }
-  const ad=e.target.closest('[data-alsodel]'); if(ad){ dropAlso(c, ad.dataset.alsodel); save(); renderCasePage(); return; }
+  const ad=e.target.closest('[data-alsodel]'); if(ad){ const was=(D.also[c.id]||[]).slice(); dropAlso(c, ad.dataset.alsodel); save(); renderCasePage(); Toast.show('Removed that alg', ()=>{ D.also[c.id]=was; save(); if(!$('#v-case').hidden) renderCasePage(); }); return; }
   const rdl=e.target.closest('[data-rdel]'); if(rdl){ delRecog(c, +rdl.dataset.rdel); const nb=$(`#caseBody [data-rdel="${Math.max(0,+rdl.dataset.rdel-1)}"]`)||$('#caseBody .rtimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const td=e.target.closest('[data-tdel]'); if(td){ delCaseTime(c, +td.dataset.tdel); const nb=$(`#caseBody [data-tdel="${Math.max(0,+td.dataset.tdel-1)}"]`)||$('#caseBody .ctimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const b=e.target.closest('[data-act]'); if(!b) return;
@@ -4474,6 +4474,13 @@ const cardSessText = () => sess.h+sess.m ? `This session: ${sess.h} right, ${ses
 function revertCard(e, restore){ const s=D.cards[e.id]; if(s){ s[e.g]=Math.max(0,(s[e.g]||0)-1); if(restore){ s.s=e.prev.s; s.t=e.prev.t; s.l=e.prev.l; for (const k of ['s','t','l']) if (s[k]===undefined) delete s[k]; } if(!s.h && !s.m && !s.t) delete D.cards[e.id]; }
   if(e.kept){ const r=D.recog[e.id]; if(r){ const j=r.lastIndexOf(e.t); if(j>=0) r.splice(j,1); if(!r.length) delete D.recog[e.id]; } }
   sess[e.g]=Math.max(0,sess[e.g]-1); }
+// ✕ on a recent timed card, with Undo. keepCase: a case's flashcard record and times as they are now, and a way to put them back
+const keepCase = id => { const was = JSON.stringify([D.cards[id], D.recog[id]].map(x=>x||null)); return ()=>{ const [c, r] = JSON.parse(was); if (c) D.cards[id] = c; if (r) D.recog[id] = r; }; };
+function delCard(i){ const e = cardRecent[i], back = keepCase(e.id);
+  revertCard(e, !e.stale && !cardRecent.slice(0,i).some(x=>x.id===e.id)); cardRecent.splice(i,1); save(); renderCardStats(); renderCardRecent();
+  Toast.show(`Deleted ${BYID[e.id] ? BYID[e.id].full : e.id} · ${e.t.toFixed(2)}s`, ()=>{ back(); sess[e.g]++; cardRecent.splice(Math.min(i, cardRecent.length), 0, e); save(); renderCardStats(); renderCardRecent(); }); }
+// the Clear buttons on the most missed lists: what comes back joins anything missed since
+const addBack = (now, was) => { for (const [k, n] of Object.entries(was || {})) now[k] = (now[k]||0) + n; return now; };
 function renderCardStats(){ const t = cardSessText(); $('#cardStats').innerHTML = t + (cardUndo && cardMode==='self' ? `${t?' · ':''}<button class="linkbtn" data-cundo>Undo</button>` : ''); }
 function cardTick(){ const el=$('#cardClock'); if(!el || cardShown) return; el.textContent=((performance.now()-cardT0)/1000).toFixed(2); cardRaf=requestAnimationFrame(cardTick); }
 function armCard(){ if(!cardCur || cardShown || cardArmed) return; cardArmed=true; renderCard(); }
@@ -4517,7 +4524,7 @@ const cardRecent = [];
 function renderCardRecent(){ const box=$('#cardRecent'); box.hidden = cardMode!=='timed' || !cardRecent.length; if (box.hidden) return;
   box.innerHTML = `<span class="label">Recent cards</span>` + cardRecent.map((e,i)=>{ const c=BYID[e.id]; return `<div class="crow"><span>${esc(c?c.name:e.id)}</span><span class="ct">${e.t.toFixed(2)}s</span><span class="cres" style="color:var(--${e.g==='h'?'good':'bad'})">${e.g==='h'?'Got it':'Missed'}</span><button class="cdel" data-cdel="${i}" aria-label="Delete this card">✕</button></div>`; }).join(''); }
 $('#cardRecent').addEventListener('click', ev=>{ const b=ev.target.closest('[data-cdel]'); if(!b) return; const i=+b.dataset.cdel, e=cardRecent[i]; if(!e) return;
-  revertCard(e, !e.stale && !cardRecent.slice(0,i).some(x=>x.id===e.id)); cardRecent.splice(i,1); save(); renderCardStats(); renderCardRecent(); });
+  delCard(i); });
 // Self-check: Undo next to the session count takes back the last tap and shows that card again
 let cardUndo = null;
 $('#cardStats').addEventListener('click', ev=>{ if(!ev.target.closest('[data-cundo]') || !cardUndo) return; const e=cardUndo; cardUndo=null;
@@ -4728,7 +4735,8 @@ function renderAtk(fresh){ const box=$('#tResult'), l=atkPool(), a=l.length ? (D
     <div class="rtime"><span class="rbig">${fmtA(last[0])}</span><span class="stats">${last[1]} algs · ${(last[0]/last[1]).toFixed(2)}s each · best ${fmtA(best)}</span></div>
     <div class="hist">${a.slice(-5).reverse().map(x=>`<div><span>${new Date(x[2]*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span class="mono">${fmtA(x[0])}</span></div>`).join('')}</div>
     <div class="ractions"><span class="stats">${a.length} attack${a.length===1?'':'s'} on this selection</span><button class="linkbtn ghost" data-atkdel="1">Delete the last one</button></div>`; }
-$('#tResult').addEventListener('click', e=>{ if(!e.target.closest('[data-atkdel]') || tKind!=='atk') return; const l=atkPool(), key=atkKey(l), a=D.atk[key]; if(!a||!a.length) return; a.pop(); if(!a.length) delete D.atk[key]; save(); renderAtk(); });
+$('#tResult').addEventListener('click', e=>{ if(!e.target.closest('[data-atkdel]') || tKind!=='atk') return; const l=atkPool(), key=atkKey(l), a=D.atk[key]; if(!a||!a.length) return; const was=a.pop(); if(!a.length) delete D.atk[key]; save(); renderAtk();
+  Toast.show(`Deleted ${fmtA(was[0])}`, ()=>{ const b=D.atk[key]||(D.atk[key]=[]); b.push(was); b.sort((x,y)=>x[2]-y[2]); save(); if(tKind==='atk') renderAtk(); }); });
 // ---- first side practice: random scrambles, timed, then the shortest first face or layer ----
 // states here are as drawn (white on top, green in front)
 const fsCn = () => !!D.prefs.cn;   // cnOn is defined later in this script
@@ -4960,7 +4968,7 @@ const rdRecent = [];
 function renderRdRecent(){ const box=$('#rdRecent'); box.hidden = !rdRecent.length; if (box.hidden) return;
   box.innerHTML = `<span class="label">Recent cases</span>` + rdRecent.map((e,i)=>{ const c=BYID[e.id]; return `<div class="crow"><span>${esc(c?c.full:e.id)}</span><span class="ct">${e.t.toFixed(2)}s</span><span class="cres" style="color:var(--${e.ok?'good':'bad'})">${e.ok?'Right':'Wrong'}</span><button class="cdel" data-rddel="${i}" aria-label="Delete this answer">✕</button></div>`; }).join(''); }
 $('#rdRecent').addEventListener('click', ev=>{ const b=ev.target.closest('[data-rddel]'); if(!b) return; const i=+b.dataset.rddel, e=rdRecent[i]; if(!e) return;
-  const newest = !rdRecent.slice(0,i).some(x=>x.id===e.id);
+  const newest = !rdRecent.slice(0,i).some(x=>x.id===e.id), back = keepCase(e.id), wasMiss = (D.rd.miss||{})[e.id];
   D.rd.n = Math.max(0,(D.rd.n||0)-1); if (e.ok) D.rd.c = Math.max(0,(D.rd.c||0)-1);
   rdSess.n = Math.max(0,rdSess.n-1); if (e.ok){ rdSess.c = Math.max(0,rdSess.c-1); const j = rdSess.t.lastIndexOf(e.t); if (j>=0) rdSess.t.splice(j,1); }
   const miss = D.rd.miss || (D.rd.miss = {});
@@ -4968,7 +4976,9 @@ $('#rdRecent').addEventListener('click', ev=>{ const b=ev.target.closest('[data-
   else if (e.ok) miss[e.id] = (miss[e.id]||0)+1; else { miss[e.id] = (miss[e.id]||0)-1; if (miss[e.id]<=0) delete miss[e.id]; }
   const s = D.cards[e.id]; if (s && newest){ if (e.prevL) s.l = e.prevL; else delete s.l; if (!s.h && !s.m && !s.t && !s.l) delete D.cards[e.id]; }
   if (e.kept){ const r = D.recog[e.id]; if (r){ const j = r.lastIndexOf(+e.t.toFixed(2)); if (j>=0) r.splice(j,1); if (!r.length) delete D.recog[e.id]; } }
-  rdRecent.splice(i,1); save(); rdStats(); renderRdRecent(); });
+  rdRecent.splice(i,1); save(); rdStats(); renderRdRecent();
+  Toast.show(`Deleted ${BYID[e.id] ? BYID[e.id].full : e.id} · ${e.t.toFixed(2)}s`, ()=>{ back(); const m = D.rd.miss || (D.rd.miss = {}); if (wasMiss) m[e.id] = wasMiss; else delete m[e.id];
+    D.rd.n = (D.rd.n||0)+1; rdSess.n++; if (e.ok){ D.rd.c = (D.rd.c||0)+1; rdSess.c++; rdSess.t.push(e.t); } rdRecent.splice(Math.min(i, rdRecent.length), 0, e); save(); rdStats(); renderRdRecent(); }); });
 const rdPool = () => poolCases();
 function rdPick(pool){ const miss = (D.rd.miss)||{}; const w = pool.map(c=>(rd && rd.c===c && pool.length>1) ? 0 : 1+2*(miss[c.id]||0)+(status(c.id)==='learning'?1:0)); let t = Math.random()*w.reduce((a,b)=>a+b,0); for (let i=0;i<pool.length;i++){ t-=w[i]; if (t<=0 && w[i]>0) return pool[i]; } return pool[0]; }
 function rdNew(){ cancelAnimationFrame(rdRaf); const pool = rdPool();
@@ -5000,7 +5010,7 @@ function rdStats(){ const m = rdSess.t.length ? rdSess.t.reduce((a,b)=>a+b,0)/rd
   $('#rdStats').textContent = rdSess.n ? `This session: ${rdSess.c} of ${rdSess.n} right${m!==null?` · average ${m.toFixed(2)}s when right`:''}` : (D.rd.n ? `All time: ${D.rd.c} of ${D.rd.n} right` : '');
   const miss = D.rd.miss || {}, ids = Object.keys(miss).filter(id=>BYID[id]).sort((a,b)=>miss[b]-miss[a]).slice(0,8), box = $('#rdMissed');
   box.hidden = !ids.length; if (ids.length) box.innerHTML = `<div class="row" style="justify-content:space-between"><span class="label">Mixed up most</span><button class="linkbtn" id="rdMissClear">Clear</button></div><div class="olist">${ids.map(id=>{ const c=BYID[id]; return `<div class="oitem">${diagBtn(c,{tag:false})}<div><b>${esc(c.full)}</b><span class="stats">${miss[id]} miss${miss[id]>1?'es':''}</span></div></div>`; }).join('')}</div>`; }
-$('#rdMissed').addEventListener('click', e=>{ if (e.target.closest('#rdMissClear')){ D.rd.miss = {}; save(); rdStats(); } });
+$('#rdMissed').addEventListener('click', e=>{ if (e.target.closest('#rdMissClear')){ const was = D.rd.miss; D.rd.miss = {}; save(); rdStats(); Toast.show('Cleared the list', ()=>{ D.rd.miss = addBack(D.rd.miss || {}, was); save(); rdStats(); }); } });
 document.addEventListener('keydown', e=>{ if ($('#v-cards').hidden || cardMode!=='pick' || !$('#sheet').hidden || e.target.matches('input, select, textarea') || !rd || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (e.code==='Space'){ e.preventDefault(); if (!rd.armed){ rd.armed = true; renderRd(); } else if (rd.done){ rdNew(); rd.armed = true; renderRd(); } } });
 // ---- Pick the case: how a 2x2 case looks, and what to choose from ----
@@ -5228,7 +5238,7 @@ function olStats(){ if(olMode==='look') return LK.stats(); const by=D.ol.by||{},
   box.innerHTML=`<div class="row" style="justify-content:space-between"><span class="label">Most missed</span><button class="linkbtn" id="olMissClear">Clear</button></div>
     <p class="stats">Missed cases come up more often until you get them right again.</p>
     <div class="olist">${top.map(i=>`<div class="oitem">${diagBtn(BYID[i],{tag:false})}<div><b>${BYID[i].full}</b><span class="stats">Missed ${mn[i]}×${miss[i]?' · in review':''}</span></div></div>`).join('')}</div>`; }
-$('#olMissed').addEventListener('click', e=>{ if(e.target.closest('#olMissClear')){ D.ol.miss={}; D.ol.missN={}; save(); olStats(); } });
+$('#olMissed').addEventListener('click', e=>{ if(e.target.closest('#olMissClear')){ const a=D.ol.miss, n=D.ol.missN; D.ol.miss={}; D.ol.missN={}; save(); olStats(); Toast.show('Cleared the list', ()=>{ D.ol.miss=addBack(D.ol.miss||{}, a); D.ol.missN=addBack(D.ol.missN||{}, n); save(); olStats(); }); } });
 // ---- One-look's Lookahead: solves on your own cube. Tap when the first side is done, then pick the case you got. The app trusts your pick ----
 const LK = (() => {
   let s = null, raf = 0; const f2 = t => (t/1000).toFixed(2);
@@ -7090,7 +7100,7 @@ const writeLocal = () => { try { if (Tabs.write()){ NEED = null; lastSeen = keys
   catch(e){ if (!storeWarned){ storeWarned = true; setTimeout(()=>{ try { Toast.show("This browser's storage is full, so progress isn't saving. Back up from Settings, or free up space."); } catch(e2){} }, 1500); } } };
 // Every piece of progress is a "key" with its own last-changed time (the Learn page uses these to date status changes).
 const KEYED = ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev'];
-const SINGLE = ['prefs','rd','ol','recent','cur','daily'];   // rd: Pick the case, only on the 3x3
+const SINGLE = ['prefs','rd','ol','recent','cur','daily'];   // rd: Pick the case
 function keysOf(o){ const m = {};
   for (const f of KEYED) for (const id of Object.keys(o[f]||{})) m[f+':'+id] = JSON.stringify(o[f][id]);
   for (const f of SINGLE) if (o[f] !== undefined) m[f] = JSON.stringify(o[f]);
@@ -7665,7 +7675,7 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
   const al=e.target.closest('[data-alt]'); if(al){ Viewer.open(c, +al.dataset.alt); return; }
   const mn=e.target.closest('[data-mine]'); if(mn){ setMine(c, +mn.dataset.mine); renderCasePage(); return; }
   const ao=e.target.closest('[data-also]'); if(ao){ toggleAlso(c, algList(c)[+ao.dataset.also].alg); renderCasePage(); return; }
-  const ad=e.target.closest('[data-alsodel]'); if(ad){ dropAlso(c, ad.dataset.alsodel); save(); renderCasePage(); return; }
+  const ad=e.target.closest('[data-alsodel]'); if(ad){ const was=(D.also[c.id]||[]).slice(); dropAlso(c, ad.dataset.alsodel); save(); renderCasePage(); Toast.show('Removed that alg', ()=>{ D.also[c.id]=was; save(); if(!$('#v-case').hidden) renderCasePage(); }); return; }
   const rdl=e.target.closest('[data-rdel]'); if(rdl){ delRecog(c, +rdl.dataset.rdel); const nb=$(`#caseBody [data-rdel="${Math.max(0,+rdl.dataset.rdel-1)}"]`)||$('#caseBody .rtimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const td=e.target.closest('[data-tdel]'); if(td){ delCaseTime(c, +td.dataset.tdel); const nb=$(`#caseBody [data-tdel="${Math.max(0,+td.dataset.tdel-1)}"]`)||$('#caseBody .ctimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const b=e.target.closest('[data-act]'); if(!b) return;
@@ -7763,6 +7773,13 @@ const cardSessText = () => sess.h+sess.m ? `This session: ${sess.h} right, ${ses
 function revertCard(e, restore){ const s=D.cards[e.id]; if(s){ s[e.g]=Math.max(0,(s[e.g]||0)-1); if(restore){ s.s=e.prev.s; s.t=e.prev.t; s.l=e.prev.l; for (const k of ['s','t','l']) if (s[k]===undefined) delete s[k]; } if(!s.h && !s.m && !s.t) delete D.cards[e.id]; }
   if(e.kept){ const r=D.recog[e.id]; if(r){ const j=r.lastIndexOf(e.t); if(j>=0) r.splice(j,1); if(!r.length) delete D.recog[e.id]; } }
   sess[e.g]=Math.max(0,sess[e.g]-1); }
+// ✕ on a recent timed card, with Undo. keepCase: a case's flashcard record and times as they are now, and a way to put them back
+const keepCase = id => { const was = JSON.stringify([D.cards[id], D.recog[id]].map(x=>x||null)); return ()=>{ const [c, r] = JSON.parse(was); if (c) D.cards[id] = c; if (r) D.recog[id] = r; }; };
+function delCard(i){ const e = cardRecent[i], back = keepCase(e.id);
+  revertCard(e, !e.stale && !cardRecent.slice(0,i).some(x=>x.id===e.id)); cardRecent.splice(i,1); save(); renderCardStats(); renderCardRecent();
+  Toast.show(`Deleted ${BYID[e.id] ? BYID[e.id].full : e.id} · ${e.t.toFixed(2)}s`, ()=>{ back(); sess[e.g]++; cardRecent.splice(Math.min(i, cardRecent.length), 0, e); save(); renderCardStats(); renderCardRecent(); }); }
+// the Clear buttons on the most missed lists: what comes back joins anything missed since
+const addBack = (now, was) => { for (const [k, n] of Object.entries(was || {})) now[k] = (now[k]||0) + n; return now; };
 function renderCardStats(){ const t = cardSessText(); $('#cardStats').innerHTML = t + (cardUndo && cardMode==='self' ? `${t?' · ':''}<button class="linkbtn" data-cundo>Undo</button>` : ''); }
 function cardTick(){ const el=$('#cardClock'); if(!el || cardShown) return; el.textContent=((performance.now()-cardT0)/1000).toFixed(2); cardRaf=requestAnimationFrame(cardTick); }
 function armCard(){ if(!cardCur || cardShown || cardArmed) return; cardArmed=true; renderCard(); }
@@ -7807,7 +7824,7 @@ const cardRecent = [];
 function renderCardRecent(){ const box=$('#cardRecent'); box.hidden = cardMode!=='timed' || !cardRecent.length; if (box.hidden) return;
   box.innerHTML = `<span class="label">Recent cards</span>` + cardRecent.map((e,i)=>{ const c=BYID[e.id]; return `<div class="crow"><span>${esc(c?c.full:e.id)}</span><span class="ct">${e.t.toFixed(2)}s</span><span class="cres" style="color:var(--${e.g==='h'?'good':'bad'})">${e.g==='h'?'Got it':'Missed'}</span><button class="cdel" data-cdel="${i}" aria-label="Delete this card">✕</button></div>`; }).join(''); }
 $('#cardRecent').addEventListener('click', ev=>{ const b=ev.target.closest('[data-cdel]'); if(!b) return; const i=+b.dataset.cdel, e=cardRecent[i]; if(!e) return;
-  revertCard(e, !e.stale && !cardRecent.slice(0,i).some(x=>x.id===e.id)); cardRecent.splice(i,1); save(); renderCardStats(); renderCardRecent(); });
+  delCard(i); });
 // Self-check: Undo next to the session count takes back the last tap and shows that card again
 let cardUndo = null;
 $('#cardStats').addEventListener('click', ev=>{ if(!ev.target.closest('[data-cundo]') || !cardUndo) return; const e=cardUndo; cardUndo=null;
@@ -8065,7 +8082,8 @@ function renderAtk(fresh){ const box=$('#tResult'), l=atkPool(), a=l.length ? (D
     <div class="rtime"><span class="rbig">${fmtA(last[0])}</span><span class="stats">${last[1]} algs · ${(last[0]/last[1]).toFixed(2)}s each · best ${fmtA(best)}</span></div>
     <div class="hist">${a.slice(-5).reverse().map(x=>`<div><span>${new Date(x[2]*1000).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span class="mono">${fmtA(x[0])}</span></div>`).join('')}</div>
     <div class="ractions"><span class="stats">${a.length} attack${a.length===1?'':'s'} on this selection</span><button class="linkbtn ghost" data-atkdel="1">Delete the last one</button></div>`; }
-$('#tResult').addEventListener('click', e=>{ if(!e.target.closest('[data-atkdel]') || tKind!=='atk') return; const l=atkPool(), key=atkKey(l), a=D.atk[key]; if(!a||!a.length) return; a.pop(); if(!a.length) delete D.atk[key]; save(); renderAtk(); });
+$('#tResult').addEventListener('click', e=>{ if(!e.target.closest('[data-atkdel]') || tKind!=='atk') return; const l=atkPool(), key=atkKey(l), a=D.atk[key]; if(!a||!a.length) return; const was=a.pop(); if(!a.length) delete D.atk[key]; save(); renderAtk();
+  Toast.show(`Deleted ${fmtA(was[0])}`, ()=>{ const b=D.atk[key]||(D.atk[key]=[]); b.push(was); b.sort((x,y)=>x[2]-y[2]); save(); if(tKind==='atk') renderAtk(); }); });
 // ---- cross and F2L practice: scrambles built for one step, timed on the same clock ----
 // states are kept as drawn (white on top, green in front); after an x2 the white cross is on the bottom
 const PRAC_W2 = {U:'D',D:'U',R:'L',L:'R',F:'F',B:'B'}, CR_LEVELS = ['any',2,3,4,5,6,7];
@@ -8607,7 +8625,7 @@ const rdRecent = [];
 function renderRdRecent(){ const box=$('#rdRecent'); box.hidden = !rdRecent.length; if (box.hidden) return;
   box.innerHTML = `<span class="label">Recent cases</span>` + rdRecent.map((e,i)=>{ const c=BYID[e.id]; return `<div class="crow"><span>${esc(c?c.full:e.id)}</span><span class="ct">${e.t.toFixed(2)}s</span><span class="cres" style="color:var(--${e.ok?'good':'bad'})">${e.ok?'Right':'Wrong'}</span><button class="cdel" data-rddel="${i}" aria-label="Delete this answer">✕</button></div>`; }).join(''); }
 $('#rdRecent').addEventListener('click', ev=>{ const b=ev.target.closest('[data-rddel]'); if(!b) return; const i=+b.dataset.rddel, e=rdRecent[i]; if(!e) return;
-  const newest = !rdRecent.slice(0,i).some(x=>x.id===e.id);
+  const newest = !rdRecent.slice(0,i).some(x=>x.id===e.id), back = keepCase(e.id), wasMiss = (D.rd.miss||{})[e.id];
   D.rd.n = Math.max(0,(D.rd.n||0)-1); if (e.ok) D.rd.c = Math.max(0,(D.rd.c||0)-1);
   rdSess.n = Math.max(0,rdSess.n-1); if (e.ok){ rdSess.c = Math.max(0,rdSess.c-1); const j = rdSess.t.lastIndexOf(e.t); if (j>=0) rdSess.t.splice(j,1); }
   const miss = D.rd.miss || (D.rd.miss = {});
@@ -8615,7 +8633,9 @@ $('#rdRecent').addEventListener('click', ev=>{ const b=ev.target.closest('[data-
   else if (e.ok) miss[e.id] = (miss[e.id]||0)+1; else { miss[e.id] = (miss[e.id]||0)-1; if (miss[e.id]<=0) delete miss[e.id]; }
   const s = D.cards[e.id]; if (s && newest){ if (e.prevL) s.l = e.prevL; else delete s.l; if (!s.h && !s.m && !s.t && !s.l) delete D.cards[e.id]; }
   if (e.kept){ const r = D.recog[e.id]; if (r){ const j = r.lastIndexOf(+e.t.toFixed(2)); if (j>=0) r.splice(j,1); if (!r.length) delete D.recog[e.id]; } }
-  rdRecent.splice(i,1); save(); rdStats(); renderRdRecent(); });
+  rdRecent.splice(i,1); save(); rdStats(); renderRdRecent();
+  Toast.show(`Deleted ${BYID[e.id] ? BYID[e.id].full : e.id} · ${e.t.toFixed(2)}s`, ()=>{ back(); const m = D.rd.miss || (D.rd.miss = {}); if (wasMiss) m[e.id] = wasMiss; else delete m[e.id];
+    D.rd.n = (D.rd.n||0)+1; rdSess.n++; if (e.ok){ D.rd.c = (D.rd.c||0)+1; rdSess.c++; rdSess.t.push(e.t); } rdRecent.splice(Math.min(i, rdRecent.length), 0, e); save(); rdStats(); renderRdRecent(); }); });
 const rdPool = () => poolCases();
 function rdPick(pool){ const miss = (D.rd.miss)||{}; const w = pool.map(c=>(rd && rd.c===c && pool.length>1) ? 0 : 1+2*(miss[c.id]||0)+(status(c.id)==='learning'?1:0)); let t = Math.random()*w.reduce((a,b)=>a+b,0); for (let i=0;i<pool.length;i++){ t-=w[i]; if (t<=0 && w[i]>0) return pool[i]; } return pool[0]; }
 function rdNew(){ cancelAnimationFrame(rdRaf); const pool = rdPool();
@@ -8647,7 +8667,7 @@ function rdStats(){ const m = rdSess.t.length ? rdSess.t.reduce((a,b)=>a+b,0)/rd
   $('#rdStats').textContent = rdSess.n ? `This session: ${rdSess.c} of ${rdSess.n} right${m!==null?` · average ${m.toFixed(2)}s when right`:''}` : (D.rd.n ? `All time: ${D.rd.c} of ${D.rd.n} right` : '');
   const miss = D.rd.miss || {}, ids = Object.keys(miss).filter(id=>BYID[id]).sort((a,b)=>miss[b]-miss[a]).slice(0,8), box = $('#rdMissed');
   box.hidden = !ids.length; if (ids.length) box.innerHTML = `<div class="row" style="justify-content:space-between"><span class="label">Mixed up most</span><button class="linkbtn" id="rdMissClear">Clear</button></div><div class="olist">${ids.map(id=>{ const c=BYID[id]; return `<div class="oitem">${diagBtn(c,{tag:false})}<div><b>${esc(c.full)}</b><span class="stats">${miss[id]} miss${miss[id]>1?'es':''}</span></div></div>`; }).join('')}</div>`; }
-$('#rdMissed').addEventListener('click', e=>{ if (e.target.closest('#rdMissClear')){ D.rd.miss = {}; save(); rdStats(); } });
+$('#rdMissed').addEventListener('click', e=>{ if (e.target.closest('#rdMissClear')){ const was = D.rd.miss; D.rd.miss = {}; save(); rdStats(); Toast.show('Cleared the list', ()=>{ D.rd.miss = addBack(D.rd.miss || {}, was); save(); rdStats(); }); } });
 document.addEventListener('keydown', e=>{ if ($('#v-cards').hidden || cardMode!=='pick' || !$('#sheet').hidden || e.target.matches('input, select, textarea') || !rd || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   if (e.code==='Space'){ e.preventDefault(); if (!rd.armed){ rd.armed = true; renderRd(); } else if (rd.done){ rdNew(); rd.armed = true; renderRd(); } } });
 // ---- Pick the case: how a 3x3 case looks, and what to choose from ----
@@ -8974,7 +8994,7 @@ const O3 = (() => {
     box.innerHTML = `<div class="row" style="justify-content:space-between"><span class="label">Most missed</span><button class="linkbtn" id="o3MissClear">Clear</button></div>
       <p class="stats">Missed cases come up more often until you get them right again.</p>
       <div class="olist">${top.map(i=>`<div class="oitem">${diagBtn(BYID[i],{tag:false})}<div><b>${esc(BYID[i].full)}</b><span class="stats">Missed ${mn[i]}×${miss[i]?' · in review':''}</span></div></div>`).join('')}</div>`; }
-  $('#o3Missed').addEventListener('click', e=>{ if (e.target.closest('#o3MissClear')){ const S = store(); S.miss = {}; S.missN = {}; save(); stats(); } });
+  $('#o3Missed').addEventListener('click', e=>{ if (e.target.closest('#o3MissClear')){ const S = store(), a = S.miss, n = S.missN; S.miss = {}; S.missN = {}; save(); stats(); Toast.show('Cleared the list', ()=>{ const T = store(); T.miss = addBack(T.miss || {}, a); T.missN = addBack(T.missN || {}, n); save(); stats(); }); } });
 
   function show(){ renderOpts(); render(); stats(); }
   function leave(){ stop(); }
@@ -13881,8 +13901,9 @@ const Lab = (() => {
     if (e.kept){ const l = ((D.recog || {})[e.id] || []).slice(), j = l.lastIndexOf(e.t); if (j >= 0) l.splice(j, 1); if (l.length) D.recog[e.id] = l; else if (D.recog) delete D.recog[e.id]; } save(); }
   $('#v-mcards').addEventListener('click', e => { const b = k => e.target.closest(`[data-${k}]`); let x; if (pickChip('c', e)) renderCards(); else if (x = b('lcv')){ D.prefs.cView = x.dataset.lcv; save(); renderCards(); } else if (x = b('lm')){ setPref('cMode', x.dataset.lm); undo = null; nextCard(); } else if (b('lshow') || b('larm')) reveal(); else if (x = b('lcst')){ setSt(cc.id, x.dataset.lcst); renderCards(); } else if (x = b('lgot')){ if (!shown) return; score(x.dataset.lgot === '1'); nextCard(); } else if (b('lnext')) nextCard(true);
     else if (x = b('lo')){ if (shown || !armed) return; crec = +((performance.now() - ct0)/1000).toFixed(2); shown = x.dataset.lo; score(shown === cc.id); renderCards(); }
-    else if (x = b('lcdel')){ const l = cmode() === 'pick' ? ses().picks : ses().cards, i = +x.dataset.lcdel, q = l[i]; if (!q) return; takeBack(q, !q.stale && !l.slice(0, i).some(y => y.id === q.id)); l.splice(i, 1); cardStats(); }
-    else if (b('lmclear')){ for (const c of allCases(D.ev)) if (cs(c.id).x) delete csW(c.id).x; save(); cardStats(); }
+    else if (x = b('lcdel')){ const l = cmode() === 'pick' ? ses().picks : ses().cards, i = +x.dataset.lcdel, q = l[i]; if (!q) return; const s = ses(), was = [cs(q.id), (D.recog || {})[q.id]], had = JSON.stringify([s.h, s.m, s.n, s.c]); takeBack(q, !q.stale && !l.slice(0, i).some(y => y.id === q.id)); l.splice(i, 1); cardStats();
+      { const now = [s.h, s.m, s.n, s.c], d = JSON.parse(had).map((v, j) => v - now[j]); Toast.show(`Deleted ${nameOf(parseId(q.id))} · ${q.t.toFixed(2)}s`, () => { (D.cstat = D.cstat || {})[q.id] = was[0]; if (was[1]) (D.recog = D.recog || {})[q.id] = was[1]; ['h','m','n','c'].forEach((k, j) => { s[k] += d[j]; }); if (q.pk && q.ok) s.t.push(q.t); l.splice(Math.min(i, l.length), 0, q); save(); if (view === 'cards') cardStats(); }); } }
+    else if (b('lmclear')){ const was = []; for (const c of allCases(D.ev)) if (cs(c.id).x){ was.push([c.id, cs(c.id).x]); delete csW(c.id).x; } save(); cardStats(); Toast.show('Cleared the list', () => { for (const [id, n] of was){ const k = csW(id); k.x = (k.x || 0) + n; } save(); if (view === 'cards') cardStats(); }); }
     else if (b('lundo') && undo){ const u = undo; undo = null; takeBack(u, true); cc = {...parseId(u.id), opts:null, look:u.look}; shown = true; crec = null; renderCards(); } });
 
   document.addEventListener('keydown', e => { if (view !== 'cards' || $('#v-mcards').closest('#appM').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,select,textarea') || !$('#mvSheet').hidden || !$('#mhSheet').hidden) return;
@@ -13987,7 +14008,7 @@ const Lab = (() => {
   function result(x, s){ const el = $('#ldResult'); el.hidden = false; el._atk = 0; const c = x.c, t = c ? timesOf(c.id) : hist().map(v => v[0]), pb = s !== null && t.length > 1 && s <= Math.min(...t.slice(0, -1)), r = recent[recent.length-1]; el._x = x;
     el.innerHTML = `<div class="drbig"><div class="row" style="justify-content:space-between"><span class="big">${s === null ? 'DNF' : f2(s) + (c && r && r.pen === 1 ? '+' : '')}</span>${pb ? `<span class="pbmsg">New best${c ? ' for this case' : ''}!</span>` : ''}</div>${c ? `<div class="result">${picBtn(c)}<div><div class="rhead"><h3><a href="#case-${c.id}" style="color:inherit;text-decoration:none">${esc(nameOf(c))}</a></h3><button class="status ${st(c.id)}" data-mst="${c.id}">${st(c.id)}</button></div>${suggBoxM(c)}<span class="stats">Case avg ${f2(avgOf12(c.id))} over ${Math.min(12, t.length)}</span>${tpsLine(x, s)}<div class="alg">${esc(x.a || algOf(c))}</div>${x.a && alsoOf(c).includes(x.a) ? '<span class="stats">Also yours for this case</span>' : ''}${noteOf(c)}</div></div>` : `${x.r ? `<span class="rec">${esc(holdText(x.ev, x.r, x.scr))}</span>` : ''}${x.steps.map(p => `<div class="vstep"><b>${esc(p.k)}${p.c ? ' · ' + esc(p.c) : ''}</b><code>${esc(x.ev === 'sq1' ? sq.str(p.w) : p.w.join(' '))}</code></div>`).join('')}`}<div class="ractions"><div class="rgroup">${c && r ? penSeg([r.ms, r.pen], 'data-lrpen') : ''}<button class="btn alt sm" data-lsee="1">${c ? 'Turn in 3D' : 'Compare with the auto solver'}</button></div><button class="linkbtn ghost" data-lundo="1">Delete</button></div></div>`; if (pb) celebrate(el.querySelector('.big'), false); }
   function see(x){ if (x.c){ open3D(x.c); return; } const z = x.ev === 'sq1' ? null : INFO.q(x.ev); let o; if (x.ev === 'sq1') o = {scr:x.scr}; else { const s = z.apply(z.id, x.scr); o = x.r && x.r.hold ? {st:z.run(s, x.r.hold), map:[...Array(z.P.faces.length).keys()]} : {st:s, map:INFO.cols(x.ev)}; } V.open({ev:x.ev, title:INFO.ST[x.kind][0], group:EV[x.ev].name, hint:(x.r ? holdText(x.ev, x.r, x.scr) : PZ[x.ev].hold) + ' Drag to look around.', steps:x.steps, ...o}); }
-  $('#ldResult').addEventListener('click', e => { const x = $('#ldResult')._x, p = e.target.closest('[data-lrpen]'); if (e.target.closest('[data-latkdel]')){ const l = ((D.prac || {})[D.ev + '-atk'] || []).slice(), k = atkKey(); for (let i=l.length-1;i>=0;i--) if (l[i][2] === k){ l.splice(i, 1); break; } D.prac[D.ev + '-atk'] = l; save(); renderAtk(); return; } if (!x) return; if (p) setRPen(+p.dataset.lrpen); else if (e.target.closest('[data-lsee]')) see(x); else if (e.target.closest('[data-lundo]')){ if (x.c) delRecent(recent.length-1); else { const l = ((D.prac || {})[x.ev + '-' + x.kind] || []).slice(); l.pop(); if (D.prac) D.prac[x.ev + '-' + x.kind] = l; save(); $('#ldResult').hidden = true; renderHist(); Toast.show('Deleted that time'); } } });
+  $('#ldResult').addEventListener('click', e => { const x = $('#ldResult')._x, p = e.target.closest('[data-lrpen]'); if (e.target.closest('[data-latkdel]')){ const l = ((D.prac || {})[D.ev + '-atk'] || []).slice(), k = atkKey(); const pk = D.ev + '-atk'; for (let i=l.length-1;i>=0;i--) if (l[i][2] === k){ const was = l.splice(i, 1)[0]; Toast.show('Deleted that attack', () => { const m = (D.prac[pk] || []).slice(); m.splice(Math.min(i, m.length), 0, was); D.prac[pk] = m; save(); if (tk() === 'atk' && view === 'timer') renderAtk(); }); break; } D.prac[pk] = l; save(); renderAtk(); return; } if (!x) return; if (p) setRPen(+p.dataset.lrpen); else if (e.target.closest('[data-lsee]')) see(x); else if (e.target.closest('[data-lundo]')){ if (x.c) delRecent(recent.length-1); else delStep(hist().length-1); } });
   function renderHist(){ const a = kind === 'algs', l = hist().slice(-8).reverse(), n = hist().length; $('#ldRecTitle').textContent = a ? 'Recent solves' : INFO.ST[kind][0]; const v = hist().map(x => a ? realOf(x) : x[0]).filter(x => x !== null); $('#ldSum').textContent = v.length ? `Average ${f2(mean(v.slice(-12)))} · best ${f2(Math.min(...v))}` : '';
     $('#ldHist').innerHTML = l.length ? l.map((x, i) => { const r = a ? realOf(x) : x[0], c = a && parseId(x.id); return `<div><span><span class="num">${n-i}.</span><span class="mono">${r === null ? 'DNF' : f2(r) + (a && x.pen === 1 ? '+' : '')}</span></span><span class="row" style="gap:10px"><span class="stats">${a ? esc(c ? nameOf(c) : '') : new Date(x[1]*1000).toLocaleDateString(undefined, {month:'short', day:'numeric'})}</span>${a || !x[2] ? '' : `<button class="linkbtn" data-lcmp="${n-1-i}" aria-label="Compare solve ${n-i} with the auto solver">Compare</button><button class="linkbtn" data-lagain="${n-1-i}" aria-label="Do solve ${n-i}'s scramble again">Do it again</button>`}<button class="x sm" data-lrdel="${n-1-i}" aria-label="Delete solve ${n-i}">×</button></span></div>`; }).join('') : '<p class="rec">No solves yet. Your last 8 show here.</p>';
     if (a) renderCs(); }
@@ -14133,7 +14154,7 @@ const Lab = (() => {
     function sstep(w){ const now = performance.now(); if (w === 'start' && r.ph === 'ready'){ r.ph = 'first'; r.t0 = now; } else if (w === 'first' && r.ph === 'first'){ r.f = now - r.t0; r.ph = 'look'; r.tl = now; r.grp = ''; } else if (w === 'exec' && r.ph === 'exec'){ r.ph = 'look'; r.tl = now; r.grp = ''; } else return; render(); }
     function spick(id){ if (r.ph !== 'look') return; r.rec.push(performance.now() - r.tl); r.picks.push(id); r.li++; if (r.li < r.looks.length) r.ph = 'exec'; else { r.ph = 'done'; const S = store(); S.look = (S.look || []).concat([[+(r.f/1000).toFixed(2), +(r.rec.reduce((a, b) => a + b, 0)/r.rec.length/1000).toFixed(2), Math.round(Date.now()/1000)]]).slice(-100); const k = dayKey(Date.now()); D.act[k] = (D.act[k] || 0) + 1; save(); } render(); }
     $('#v-mone').addEventListener('click', e => { const b = k => e.target.closest(`[data-${k}]`); let x; if (x = b('lom')){ setPref('oMode', x.dataset.lom); home(); } else if (x = b('lod')){ D.prefs.oDiff = x.dataset.lod; save(); home(); } else if (b('lt') || b('lgr')){ pickChip('o', e); home(); } else if (x = b('lov')){ D.prefs.oView = x.dataset.lov; save(); render(); } else if (x = b('log')){ r.grp = x.dataset.log; render(); } else if (x = b('lop')) r && r.solve ? spick(x.dataset.lop) : answer(x.dataset.lop); else if (x = b('los')) sstep(x.dataset.los);
-      else if (x = b('lox')){ const a = x.dataset.lox; if (a === 'go') start(); else if (a === 'arm') arm(); else if (a === 'skip') over('skip'); else if (a === 'end') over('end') || home(); else if (a === 'home') home(); else if (a === 'clear'){ store().miss = {}; save(); render(); } } });
+      else if (x = b('lox')){ const a = x.dataset.lox; if (a === 'go') start(); else if (a === 'arm') arm(); else if (a === 'skip') over('skip'); else if (a === 'end') over('end') || home(); else if (a === 'home') home(); else if (a === 'clear'){ const was = store().miss, ev = D.ev; store().miss = {}; save(); render(); Toast.show('Cleared the list', () => { const o = (D.ol = D.ol || {})[ev]; if (!o) return; for (const [id, n] of Object.entries(was)) o.miss[id] = (o.miss[id] || 0) + n; save(); if (view === 'one') render(); }); } } });
     document.addEventListener('keydown', e => { if (view !== 'one' || $('#v-mone').closest('#appM').hidden || !$('#mvSheet').hidden || !$('#mhSheet').hidden || e.target.closest('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; if (e.key === 'Escape' && r){ e.preventDefault(); over('end') || home(); return; } if (e.code !== 'Space' || e.target.closest('button,summary,a')) return; e.preventDefault(); if (!r || r.done || r.ph === 'done') start(); else if (r.solve){ if (r.ph !== 'look') sstep({ready:'start', first:'first', exec:'exec'}[r.ph]); } else arm(); });
     return {render, stop(){ cancelAnimationFrame(raf); if (r && !r.done && !r.solve) r = null; }, PAIRS, build:n => build(modes()[n]), modes}; })();
   return { overall, one:LO, renderOne:LO.render, has, learned, parseId, renderLearn, renderCase, renderCards, renderDrill, renderStats:renderStats2, autoSolve, reset, idle:didle, stop(){ halt(); drop(); if (ds === 'stopped') setD('idle'); }, closeAll(){ V.close(); shut(); }, back:() => { const y = back; back = 0; return y; }, st, ids:() => Object.keys(PZ) }; })();
