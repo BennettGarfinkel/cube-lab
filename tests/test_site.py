@@ -1788,6 +1788,16 @@ def main():
             """More's 3D viewer: tapping a move plays it, and every turn on the pad has a key, typed as fast as you like."""
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); J = pg.evaluate
             KEYS = {'444-c4-1': [('w', 'r', 0), ('s', 'r', 0), ('s', 'u', 1), ('', 'x', 0)], '777-c7-1': [('w3', 'r', 0), ('s3', 'l', 1), ('s', 'f', 0)], 'minx-meo-1': [('', k, 0) for k in 'iejsowbd'], 'sq1-scs-3': [('', 'u', 0), ('3', 'd', 1), ('', 'd', 1)], 'pyram-l3e-1': [('s', 'r', 0), ('', 'b', 1)], 'fto-fpf-1': [('', 'i', 0), ('', 'e', 1)]}
+            # a guide's example whose first step is done already still opens on step 1 and says why. About 1 in 7 star examples start like that
+            J("e => CubeLab.go('m', e)", 'minx'); J("h => { location.hash = h; }", '#learn'); time.sleep(0.4); visible(pg, '#appM .gbtn').click(); time.sleep(0.2); visible(pg, '#mhBody [data-mhelp="g-star"]').click(); found = 0
+            for _ in range(45):
+                pg.wait_for_selector('#mhEx [data-lex]', timeout=60000); pg.locator('#mhEx [data-lex]').first.click(); time.sleep(0.1); t = visible(pg, '#mvNow').inner_text(); check('Step 1 of' in t, f'a star example opens on step 1: {t}'); found = pg.locator('#mvSteps .vstep').first.locator('.stats').inner_text() == 'skip'
+                if found:
+                    check(pg.locator('#mvToks span').count() > 0, 'with the next moves ready'); visible(pg, '#mvStep').click(); pg.wait_for_function("() => document.querySelector('#mvSteps .vstep:nth-child(2)').classList.contains('done')", timeout=20000)
+                pg.locator('#mvClose').click(); time.sleep(0.25)
+                if found: break
+                pg.locator('#mhEx [data-lexnew]').click(); time.sleep(0.05)
+            pg.keyboard.press('Escape'); time.sleep(0.3)
             # closing it in the middle of a turn, with a setup waiting for that turn, leaves nothing behind
             J("e => CubeLab.go('m', e)", '444'); J('h => { location.hash = h; }', '#case-444-c4-1'); time.sleep(0.5); visible(pg, '#lkBody .dbtn').click(); pg.wait_for_function("() => document.querySelector('#mvStage canvas')", timeout=20000); time.sleep(0.4)
             J("() => { for (const q of ['#mvFwd', '#mvSetupBtn', '#mvClose', '#mvMine', '#mvReset', '#mvPlay', '#mvStep']) document.querySelector(q).click(); }"); time.sleep(1.2); check(not ctx.errors, f'closing mid-turn: {ctx.errors}')
