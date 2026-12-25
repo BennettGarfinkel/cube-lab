@@ -5,7 +5,7 @@ const CubeLab = (() => {
   const show = pz => { for (const [k, r] of Object.entries(roots)) r.hidden = k !== pz;
     names(); };
   // the header says which puzzle you're on; tapping it opens the picker
-  function names(){ for (const [k, r] of Object.entries(roots)){ const n = k === 'm' ? (apps.m ? apps.m.eventName() : '') : k + 'x' + k, b = r.querySelector('[data-home]'); if (!b) continue; r.querySelector('[data-pzn]').textContent = n; r.querySelector('.pzn').hidden = !n; b.setAttribute('aria-label', `Cube Lab${n ? `, ${n}` : ''}. Switch puzzle`); } }
+  function names(){ for (const [k, r] of Object.entries(roots)){ const n = k === 'm' ? (apps.m ? apps.m.eventName() : '') : k + 'x' + k, b = r.querySelector('[data-home]'); if (!b) continue; r.querySelector('[data-pzn]').textContent = n; { const m = r.querySelector('.mark'), ev = k === 'm' ? apps.m ? apps.m.getEvent() : '444' : k; if (m.dataset.pz !== ev){ m.dataset.pz = ev; m.innerHTML = CubeMark.html(ev); } } r.querySelector('.pzn').hidden = !n; b.setAttribute('aria-label', `Cube Lab${n ? `, ${n}` : ''}. Switch puzzle`); } }
   show(cur);
   const POINTER = new Set(['click', 'pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'input', 'change', 'toggle', 'contextmenu', 'focusin', 'focusout']);
   const FREE = new Set(['visibilitychange', 'pagehide', 'resize']);

@@ -1156,20 +1156,44 @@ window.CubeLabHost = {
 </head>
 <body>
 <script>
+// The little picture next to Cube Lab: one for each puzzle, drawn in a 30 by 30 box. The opening animation builds the same one.
+// Each piece is [color, svg shape, middle x, middle y]
+const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3, '444':4, '444bf':4, '555':5, '666':6, '777':7}, r2 = v => Math.round(v*100)/100;
+  // a shape with its corners rounded off and a gap around it: pulled in, then given a stroke of its own color
+  const poly = (c, pts, w = 1.3, gap = .55) => { const n = pts.length, area = pts.reduce((a, p, i) => { const q = pts[(i+1)%n]; return a + p[0]*q[1] - q[0]*p[1]; }, 0), k = area > 0 ? 1 : -1, d = gap + w/2, mx = pts.reduce((a, p) => a + p[0], 0)/n, my = pts.reduce((a, p) => a + p[1], 0)/n;
+    const ln = pts.map((p, i) => { const q = pts[(i+1)%n], l = Math.hypot(q[0]-p[0], q[1]-p[1]), nx = -(q[1]-p[1])/l*k, ny = (q[0]-p[0])/l*k; return [p[0]+nx*d, p[1]+ny*d, q[0]-p[0], q[1]-p[1]]; });
+    const o = ln.map((b, i) => { const a = ln[(i+n-1)%n], x = a[2]*b[3] - a[3]*b[2], t = ((b[0]-a[0])*b[3] - (b[1]-a[1])*b[2])/x; return [a[0]+a[2]*t, a[1]+a[3]*t]; });
+    return [c, `<path d="M${o.map(p => p.map(r2).join(' ')).join('L')}Z" stroke-width="${w}" stroke-linejoin="round"`, mx, my]; };
+  const box = (c, x, y, s, r) => [c, `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(s)}" height="${r2(s)}" rx="${r}"`, x + s/2, y + s/2];
+  const grid = (n, x0, y0, size, cols) => { const gap = n < 3 ? 2 : n < 5 ? 1 : .8, s = (size - gap*(n-1))/n; return [...Array(n*n).keys()].map(i => { const x = i%n, y = Math.floor(i/n); return box(cols ? cols[i] : (x + y)%2 ? 'LFBR'[(x + 2*y + (y >> 1))%4] : 'U', x0 + x*(s+gap), y0 + y*(s+gap), s, r2(Math.min(3, s*.23))); }); };
+  const mid = (a, b, t = .5) => [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t];
+  // a triangle cut into rows of small ones
+  const tri = (A, B, C, n, cols, w, gap) => { const at = (r, k) => { const l = mid(A, B, r/n), m = mid(A, C, r/n); return r ? mid(l, m, k/r) : A; }, o = []; for (let r=0;r<n;r++) for (let k=0;k<=r;k++){ o.push([at(r, k), at(r+1, k), at(r+1, k+1)]); if (k < r) o.push([at(r, k), at(r+1, k+1), at(r, k+1)]); } return o.map((p, i) => poly(cols[i], p, w, gap)); };
+  const five = (cx, cy, r) => [...Array(5).keys()].map(i => [cx + r*Math.sin(i*2*Math.PI/5), cy - r*Math.cos(i*2*Math.PI/5)]);
+  const MAKE = {'2':() => grid(2, 1, 1, 28, 'ULFU'), '3':() => grid(3, 1, 1, 28, 'ULUFURUBU'), '4':() => grid(4, 1, 1, 28, 'ULUFFUBUURULLUFU'),
+    pyram:() => tri([15,1.5], [0,28], [30,28], 3, 'LFUBRULUF', 1.2, .4),
+    skewb:() => [poly('U', [[15,.6],[29.4,15],[15,29.4],[.6,15]]), poly('L', [[.4,.4],[14.6,.4],[.4,14.6]]), poly('F', [[15.4,.4],[29.6,.4],[29.6,14.6]]), poly('R', [[29.6,15.4],[29.6,29.6],[15.4,29.6]]), poly('B', [[14.6,29.6],[.4,29.6],[.4,15.4]])],
+    minx:() => { const V = five(15, 15.9, 15.6), I = five(15, 15.9, 6.6), P = V.map((v, i) => [mid(v, V[(i+1)%5], .33), mid(v, V[(i+1)%5], .67)]); return [poly('U', I, 1.2, .4), ...V.map((v, i) => poly('LFBRF'[i], [v, P[i][0], I[i], P[(i+4)%5][1]], 1.2, .4)), ...V.map((v, i) => poly('RUUBU'[i], [P[i][0], P[i][1], I[(i+1)%5], I[i]], 1.2, .4))]; },
+    sq1:() => { const o = [], a = 10.9, b = 19.1, Z = [15,15], Q = [[a,.5],[b,.5],[29.5,.5],[29.5,a],[29.5,b],[29.5,29.5],[b,29.5],[a,29.5],[.5,29.5],[.5,b],[.5,a],[.5,.5]], c = 'UFULUBUR'; for (let i=0;i<4;i++){ const q = k => Q[(3*i + k)%12]; o.push(poly(c[2*i+1], [Z, q(0), q(1)], 1.1, .4), poly(c[2*i], [Z, q(1), q(2), q(3)], 1.1, .4)); } return o; },
+    fto:() => { const Z = [15,15], V = [[15,-.4],[30.4,15],[15,30.4],[-.4,15]]; return V.flatMap((v, i) => tri(Z, v, V[(i+1)%4], 2, ['ULUU','FFRF','BUBB','LLFL'][i], 1, .35)); },
+    clock:() => [['B', '<circle cx="15" cy="15" r="14.2"', 15, 15], ...[7.6,15,22.4].flatMap(y => [7.6,15,22.4].map(x => ['D', `<circle cx="${x}" cy="${y}" r="2.7"`, x, y]))],
+    relay:() => [...grid(2, .8, .8, 12.8, 'ULFU').map(p => (p[1] = p[1].replace(/rx="[^"]*"/, 'rx="1.3"'), p)), poly('F', [[22.8,.2],[15.4,13.9],[30.2,13.9]], 1.6, .3), poly('L', five(7.2, 23.2, 7.4), 1.6, .2), ...grid(3, 16.2, 16.2, 13, 'ULUFURUBU')]};
+  const get = id => { const k = /^r/.test(id) ? 'relay' : N[id] ? String(N[id]) : id; return S[k] || (S[k] = MAKE[k] ? MAKE[k]() : grid(N[id] || 4, 1, 1, 28)); };
+  const one = p => `${p[1]} fill="var(--s-${p[0]})"${p[1].startsWith('<path') ? ` stroke="var(--s-${p[0]})"` : ''}/>`;
+  return {get, one, html:id => get(id).map(one).join('')}; })();
 // The opening animation starts here, before the rest of the page has loaded. Once each time the app is opened, not on reloads,
 // and never with Animations off or reduced motion. It also notes a first visit, when the puzzle picker opens.
 (() => { let get = k => null; try { get = k => localStorage.getItem(k); } catch(e){}
-  const de = document.documentElement; let first = false, off = false, seen = false, n = 2;
+  const de = document.documentElement; let first = false, off = false, seen = false, id = '2';
   try { const v = get('cube-lab-welcome'); first = v === '0' || (v === null && !localStorage.length); if (first && /^#(case|prefs)/.test(location.hash)) first = false; if (v === null) localStorage.setItem('cube-lab-welcome', first ? '0' : '1');
-    const st = ['cll-lab-v1','cube-lab-333-v1','cube-lab-more-v1'].map(k => get(k) || ''), pz = get('cube-lab-puzzle'), all = st[pz === 'm' ? 2 : pz === '3' ? 1 : 0]; n = pz === 'm' ? 4 : pz === '3' ? 3 : 2;
+    const st = ['cll-lab-v1','cube-lab-333-v1','cube-lab-more-v1'].map(k => get(k) || ''), pz = get('cube-lab-puzzle'), all = st[pz === 'm' ? 2 : pz === '3' ? 1 : 0]; ev = /"ev":"([a-z0-9]+)"/.exec(st[2]); id = pz === 'm' ? ev ? ev[1] : '444' : pz === '3' ? '3' : '2';
     const th = /"theme":"(dark|light)"/.exec(all); if (th) de.dataset.theme = th[1]; off = /"anim":false/.test(all);
     seen = !!sessionStorage.getItem('cube-lab-open'); sessionStorage.setItem('cube-lab-open', '1'); } catch(e){}
   de.dataset.first = first ? '1' : ''; if (seen || off || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const el = document.createElement('div'); el.className = 'splash'; el.id = 'splash'; el.setAttribute('aria-hidden', 'true'); const cube = document.createElement('div'); cube.className = 'spc';
-  // the same stickers as the logo of the puzzle you're on
-  const [cols, step, size] = {2:['ULFU', 15, 13], 3:['ULUFURUBU', 9.67, 8.6], 4:['ULUFFUBUURULLUFU', 7.25, 6.25]}[n];
-  [...cols].forEach((c, i) => { const x = i % n, y = Math.floor(i/n), t = document.createElement('i'), m = (n - 1)/2, a = Math.atan2(y - m, x - m) + .7, d = 120 + 40*((i*7) % 3);
-    t.style.cssText = `left:${(1 + x*step)/.3}%;top:${(1 + y*step)/.3}%;width:${size/.3}%;height:${size/.3}%;background:var(--s-${c});--x:${Math.round(Math.cos(a)*d)}px;--y:${Math.round(Math.sin(a)*d)}px;--r:${(i % 2 ? 1 : -1)*140}deg;animation-delay:${Math.round((i*5 % cols.length)*110/cols.length)}ms`; cube.appendChild(t); });
+  // the same pieces as the logo of the puzzle you're on
+  const ps = CubeMark.get(id); ps.forEach((p, i) => { const t = document.createElement('i'), a = Math.atan2(p[3] - 15, p[2] - 15) + .7, d = 120 + 40*((i*7) % 3);
+    t.innerHTML = `<svg viewBox="0 0 30 30" width="100%" height="100%">${CubeMark.one(p)}</svg>`; t.style.cssText = `inset:0;transform-origin:${p[2]/.3}% ${p[3]/.3}%;--x:${Math.round(Math.cos(a)*d)}px;--y:${Math.round(Math.sin(a)*d)}px;--r:${(i % 2 ? 1 : -1)*140}deg;animation-delay:${Math.round((i*5 % ps.length)*110/ps.length)}ms`; cube.appendChild(t); });
   const w = document.createElement('b'); w.textContent = 'Cube Lab'; el.append(cube, w); document.body.appendChild(el); window.splashAt = performance.now(); })();
 </script>
 <div id="app2">
@@ -2248,7 +2272,7 @@ const CubeLab = (() => {
   const show = pz => { for (const [k, r] of Object.entries(roots)) r.hidden = k !== pz;
     names(); };
   // the header says which puzzle you're on; tapping it opens the picker
-  function names(){ for (const [k, r] of Object.entries(roots)){ const n = k === 'm' ? (apps.m ? apps.m.eventName() : '') : k + 'x' + k, b = r.querySelector('[data-home]'); if (!b) continue; r.querySelector('[data-pzn]').textContent = n; r.querySelector('.pzn').hidden = !n; b.setAttribute('aria-label', `Cube Lab${n ? `, ${n}` : ''}. Switch puzzle`); } }
+  function names(){ for (const [k, r] of Object.entries(roots)){ const n = k === 'm' ? (apps.m ? apps.m.eventName() : '') : k + 'x' + k, b = r.querySelector('[data-home]'); if (!b) continue; r.querySelector('[data-pzn]').textContent = n; { const m = r.querySelector('.mark'), ev = k === 'm' ? apps.m ? apps.m.getEvent() : '444' : k; if (m.dataset.pz !== ev){ m.dataset.pz = ev; m.innerHTML = CubeMark.html(ev); } } r.querySelector('.pzn').hidden = !n; b.setAttribute('aria-label', `Cube Lab${n ? `, ${n}` : ''}. Switch puzzle`); } }
   show(cur);
   const POINTER = new Set(['click', 'pointerdown', 'pointerup', 'pointermove', 'pointercancel', 'input', 'change', 'toggle', 'contextmenu', 'focusin', 'focusout']);
   const FREE = new Set(['visibilitychange', 'pagehide', 'resize']);
