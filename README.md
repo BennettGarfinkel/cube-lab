@@ -85,7 +85,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 
 ### More
 
-- Relays, in More: Mini Guildford and the full Guildford (each with or without Clock), 2x2 to 4x4, 2x2 to 5x5, 2x2 to 7x7, or build your own. One time for all of them, with an optional tap after each puzzle for splits. Each relay has its own sessions and stats.
+- Relays, in More: Mini Guildford and the full Guildford (each ending with Clock, FTO or neither), 2x2 to 4x4, 2x2 to 5x5, 2x2 to 7x7, or build your own. One time for all of them, with an optional tap after each puzzle for splits. Each relay has its own sessions and stats.
 - 3x3 One-Handed, 4x4, 5x5, 6x6, 7x7, Pyraminx, Skewb, Megaminx, Square-1 and FTO, each with Learn, Cards, Drill, Solve and Stats tabs. (Clock shows up only if you already have Clock solves.) The FTO follows Bencisco, the method most fast FTO solvers use: Learn has the last three triples (in one or two steps), the last bottom triple and the last two centers, and Drill and Auto solve go step by step.
 - Megaminx has its own F2L (40 cases a 3x3 never has: free pairs, making a pair, corner and edge apart) and S2L star sets.
 - Learn: about 1,750 cases with pictures, statuses, search, notes and your own algs, which are checked before they're saved. Tap a picture to watch the alg in 3D.
