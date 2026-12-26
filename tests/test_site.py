@@ -2479,7 +2479,7 @@ def main():
                 pg.locator(A + arm).click(); time.sleep(0.4); plain('round'); pg.locator(f'{A}{st} [data-{x}="skip"]').click(); time.sleep(0.3); plain('answer')
                 check('Skipped' in pg.locator(f'{A}{st} .verdict').inner_text(), 'Skip shows the answer'); pg.locator(f'{A}{st} [data-{x}="home"]').click(); time.sleep(0.3); check(pg.locator(f'{A}{st} .o3intro').count() == 1, 'Home goes back')
                 if pz == '2':
-                    pg.locator('#app2 #olSettings > summary').click()
+                    pg.locator('#app2 #olSettings > summary').click(); time.sleep(0.4)   # it slides open, and a tap can miss while it moves
                     for d, w in [('hard', '20 seconds'), ('mixed', '10 to 20 seconds'), ('full', '15 seconds')]:
                         pg.locator(f'#app2 [data-od="{d}"]').click(); time.sleep(0.3); check(w in pg.locator('#app2 #olStage').inner_text(), f'{d}: {pg.locator("#app2 #olStage").inner_text()}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
