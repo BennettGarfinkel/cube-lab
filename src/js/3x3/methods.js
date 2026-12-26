@@ -14,7 +14,7 @@ const TWO_G = {'ZBLL T':3,'ZBLL U':1,'ZBLL L':5,'ZBLL H':3,'ZBLL Pi':3,'ZBLL S':
 const zzOn = g => ZZ_G.includes(g) && (g==='ZBLL' ? zbOn() || twoG() : g==='WV' ? !!D.prefs.wv : g==='OCLS' ? xOn('zzC') : g==='CPLS' ? xOn('zzD') : g==='TSLE' || g==='TTLL' ? xOn('zzCT') : true);
 const epllOnly = () => isZZ() && !D.prefs.wv && !xOn('zzC') && !xOn('zzCT');   // the rest of PLL shows once one of your sets can lead to it
 const groupOn = g => isRoux() ? ROUX_G.includes(g) : isZZ() ? zzOn(g) : !ROUX_G.includes(g) && g!=='ZZ F2L' && !isLS(g) && (g!=='ZBLL' || zbOn()) && (g!=='Adv F2L' || afOn()) && (g!=='COLL' || !!D.prefs.coll) && (g!=='WV' || !!D.prefs.wv);
-const isBig = g => g==='ZBLL' || g==='OCLS';   // hundreds of cases: left out of All, and drills stick to the ones you've started
+const isBig = g => g==='ZBLL' || g==='OCLS';   // hundreds of cases: left out of All in Cards, and drills stick to the ones you've started
 const caseOn = c => groupOn(c.g) && (c.g!=='PLL' || !epllOnly() || c.set==='Edges only') && (c.g!=='ZBLL' || !twoG() || c.sub===TWO_G[c.set]);
 const gLab = g => g==='PLL' && epllOnly() ? 'EPLL' : g==='ZBLL' && twoG() ? '2GLL' : g;   // what a group is called on screen
 function applyZB(){ GSETS.PLL = epllOnly() ? ['Edges only'] : PLL_SETS;

@@ -534,7 +534,7 @@ def main():
             check(groups == ['CMLL', 'LSE'], f'Roux Learn should show CMLL and LSE only: {groups}')
             pg.goto(site.url + '#timer'); time.sleep(3)
             kinds = pg.evaluate("[...document.querySelectorAll('#tPrac [data-tp]')].filter(x => x.closest('#app3')).map(x => x.dataset.tp)")
-            check(kinds == ['algs', 'fb', 'sb'], f'Roux Drill should offer Algs, FB and SB (not Cross and F2L): {kinds}')
+            check(kinds == ['algs', 'fb', 'sb', 'f2b'], f'Roux Drill should offer Algs, FB, SB and F2B (not Cross and F2L): {kinds}')
             # EOLR drill: its scramble leaves both blocks and the top corners solved
             pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gEOLR').check(); time.sleep(0.4)
             pg.goto(site.url + '#timer'); time.sleep(0.6); visible(pg, '[data-tp="eolr"]').click()
@@ -548,8 +548,8 @@ def main():
               const corners = xyz.map((p, i) => i).filter(i => xyz[i][1] === 1 && xyz[i][0] !== 0 && xyz[i][2] !== 0);
               return keep.every(i => s[i] === S0[i]) && ['', 'U', 'U2', "U'"].some(a => { const t = Cube.apply(s, a); return corners.every(i => t[i] === S0[i]); }); }""", scr)
             check(ok, f'EOLR scramble should leave the blocks and corners solved: {scr}')
-            # first- and second-block drills build a scramble, and a timed solve shows the shortest block
-            for kind in ['fb', 'sb']:
+            # block drills (first, second, both) build a scramble, and a timed solve shows the shortest block
+            for kind in ['fb', 'sb', 'f2b']:
                 visible(pg, f'[data-tp="{kind}"]').click(); scr = ''
                 for _ in range(60):
                     time.sleep(0.25); scr = pg.evaluate("(() => { const e = [...document.querySelectorAll('#tScr')].find(x => x.closest('#app3')); return e.querySelector('.loading') ? '' : e.textContent; })()")
@@ -558,11 +558,18 @@ def main():
                 pg.keyboard.down('Space'); time.sleep(0.6); pg.keyboard.up('Space'); time.sleep(0.5); pg.keyboard.press('KeyA'); time.sleep(0.8)
                 res = pg.evaluate("(() => { const e = [...document.querySelectorAll('#tResult')].find(x => x.closest('#app3')); return e.hidden ? '' : e.textContent; })()")
                 check('Shortest' in res, f'{kind} drill should show the shortest block: {res[:200]!r}')
+            # both blocks: the two parts shown solve the first block, then both, from the scramble it saved. In white and in any color
+            F2B = '''() => { const Cube = new Function(CubeLab.src('engine3') + '; return Cube;')(), S0 = Cube.solved(), box = [...document.querySelectorAll('#tResult')].find(x => x.closest('#app3')), a = [...box.querySelectorAll('.alg')].map(x => x.textContent.replace('Already built', '')), xyz = Cube.ST.map(t => t.p.map((v, i) => Math.round((v - t.n[i]) / 2)));
+              const p = JSON.parse(localStorage.getItem('cube-lab-333-v1')).prac, r = (p.f2bcn || p.f2b).slice(-1)[0], side = x => xyz.map((q, i) => i).filter(i => xyz[i][0] === x && xyz[i][1] !== 1), st = [r[2], r[5]].filter(Boolean).reduce((s, m) => Cube.apply(s, m), S0);
+              const one = (s, x) => { const f = {}; return side(x).every(i => { const k = S0[i], v = s[i]; if (f[k] === undefined) f[k] = v; return f[k] === v; }) && new Set(Object.values(f)).size === Object.keys(f).length; }, s1 = a[0] ? Cube.apply(st, a[0]) : st, s2 = a[1] ? Cube.apply(s1, a[1]) : s1;
+              return {n: a.length, joined: a.filter(Boolean).join(' ') === r[3], first: one(s1, -1), both: one(s2, -1) && one(s2, 1), text: box.textContent}; }'''
+            got = pg.evaluate(F2B); check(got['n'] == 2 and got['joined'] and got['first'] and got['both'] and 'Both blocks' in got['text'], f'both blocks: {got}')
+            visible(pg, '#tResult [data-pv3]').click(); time.sleep(1.2); check(all(x in visible(pg, '#sheet').inner_text() for x in ('First block', 'Second block')), 'both steps in 3D'); pg.keyboard.press('Escape'); time.sleep(0.4)
             visible(pg, '[data-tp="algs"]').click(); time.sleep(0.3)
             # drill times (with their scrambles) survive a reload
             pg.reload(); time.sleep(1.5); open_puzzle(pg, '3')
-            kept = pg.evaluate("k => { const p = JSON.parse(localStorage.getItem(k)).prac; return (p.fb||[]).length + (p.sb||[]).length; }", ST3)
-            check(kept >= 2, f'drill times should survive a reload (kept {kept})')
+            kept = pg.evaluate("k => { const p = JSON.parse(localStorage.getItem(k)).prac; return (p.fb||[]).length + (p.sb||[]).length + (p.f2b||[]).length; }", ST3)
+            check(kept >= 3, f'drill times should survive a reload (kept {kept})')
             # One-look in Roux: Pair → CMLL
             pg.goto(site.url + '#onelook'); time.sleep(0.6)
             check('CMLL' in pg.evaluate("[...document.querySelectorAll('#o3Summary')].find(x => x.closest('#app3')).textContent"), 'Roux One-look should be Pair → CMLL')
@@ -763,7 +770,7 @@ def main():
                 visible(pg, '.gbtn').click(); time.sleep(0.3); check(pg.locator('#hBody .grow:visible').count() == 3, 'the Guides menu'); visible(pg, '#hBody [data-help="moves"]').click(); time.sleep(0.4)
                 check('quarter turn' in pg.evaluate(body), f'the letters page should open on the {pz}x{pz}')
                 check(pg.locator('#hBody svg.gpic:visible').count() == n, f'letters page pictures on the {pz}x{pz}'); pg.keyboard.press('Escape'); time.sleep(0.4)
-            for m, link, tabs in (('cfop', 'How to do the cross', ['cross']), ('roux', 'How to build the blocks', ['fb', 'sb']), ('zz', 'How to do the EOCross', ['eoc'])):
+            for m, link, tabs in (('cfop', 'How to do the cross', ['cross']), ('roux', 'How to build the blocks', ['fb', 'sb', 'f2b']), ('zz', 'How to do the EOCross', ['eoc'])):
                 pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, f'[data-gm="{m}"]').click(); time.sleep(0.4)
                 pg.goto(site.url + '#timer'); time.sleep(0.5)
                 for t in tabs: visible(pg, f'[data-tp="{t}"]').click(); time.sleep(0.4); check(visible(pg, '#pracGuide').text_content() == link, f'{t} drill should link to its guide')
@@ -822,16 +829,27 @@ def main():
                 if pz == '3':
                     ids = [g['id'] for g in got]; check('PLL-F' in ids and 'PLL-Nb' in ids or 'PLL-Na' in ids, f'F perm (almost T) and an N perm (has J) should be there: {ids}')
                     check(not any(i.startswith('F2L') for i in ids), 'F2L cases are left out')
-                visible(pg, '#groups [data-g]').click(); time.sleep(0.4); check(pg.locator('.lkcase:visible').count() == 0 and pg.locator('#learnSets .case:visible').count() > 5, 'tapping a set goes back to it')
+                # only the set you're on, and a button for the rest. It closes again on another set
+                sets = pg.evaluate("[...document.querySelectorAll('#groups [data-g]')].filter(x => x.offsetParent).map(x => x.dataset.g)"); mine = lambda: pg.evaluate("[...document.querySelectorAll('.lkcase')].filter(x => x.offsetParent).map(c => c.dataset.id)")
+                home = lambda: pg.evaluate("p => [...document.querySelectorAll(`#app${p} .lkcase .rec`)].map(x => x.textContent)", pz)
+                for g in sets[1:] + sets[:1]:
+                    visible(pg, f'#groups [data-g="{g}"]').click(); time.sleep(0.2); ids = mine(); check(all(x.startswith(g) for x in home()), f'{g}: only its own cases {home()[:4]}'); check(visible(pg, chip).get_attribute('aria-pressed') == 'true' and (ids or visible(pg, '.lkmsg').count() == 1), f'{g}: stays on the list, and says so when it is empty')
+                    b = visible(pg, '[data-lkmore]'); more = int(re.search(r'\d+', b.text_content())[0]); check(b.get_attribute('aria-expanded') == 'false', 'closed to start with'); b.click(); time.sleep(0.2); full = mine(); check(len(full) == len(ids) + more and full[:len(ids)] == ids and len(set(full)) == len(full), f'{g}: the button shows the other {more}')
+                    check(not any(x.startswith(g + ' ') or x == g for x in home()[len(ids):]) and visible(pg, '[data-lkmore]').evaluate('e => e === document.activeElement'), f'{g}: the rest are from other sets')
+                visible(pg, '[data-lkmore]').click(); time.sleep(0.2); check(mine() == [g['id'] for g in got], 'and closes again')
+                visible(pg, '#learnFilter [data-set="All"]').click(); time.sleep(0.4); check(pg.locator('.lkcase:visible').count() == 0 and pg.locator('#learnSets .case:visible').count() > 5, 'All goes back to every case')
                 visible(pg, chip).click(); time.sleep(0.3); visible(pg, '#learnQ').fill('sune'); time.sleep(0.4); check(pg.locator('.lkcase:visible').count() == 0, 'searching shows normal results'); visible(pg, '#learnQ').fill(''); time.sleep(0.4); check(pg.locator('.lkcase:visible').count() == len(got), 'clearing the search brings the list back')
             # with every big set on it stays quick and shows them all
             open_puzzle(pg, '3'); pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '#gZB').check(); time.sleep(0.4); pg.goto(site.url + '#learn'); time.sleep(0.8); visible(pg, '#learnFilter [data-set="All"]').click() if pg.locator('#learnFilter [data-set="All"]:visible').count() else None
             ms = pg.evaluate("() => { const b = [...document.querySelectorAll('[data-set=known]')].find(x => x.offsetParent), t = performance.now(); b.click(); return performance.now() - t; }"); print(f'      {ms:.0f} ms with ZBLL on'); check(ms < 3000, f'the list took {ms:.0f} ms')
-            n = sum(int(re.search(r'\d+$', x.strip())[0]) for x in pg.locator('#learnSets h2:visible').all_text_contents()); check(n > 48 and pg.locator('.lkcase:visible').count() == n and not pg.locator('[data-lkmore]').count(), 'every match shows without a button')
+            visible(pg, '[data-lkmore]').click(); time.sleep(0.5); n = sum(int(re.search(r'\d+$', x.strip())[0]) for x in pg.locator('#learnSets h2:visible').all_text_contents()); check(n > 48 and pg.locator('.lkcase:visible').count() == n, 'every match shows')
+            # the big sets have All too, with every case in it
+            visible(pg, '#groups [data-g="ZBLL"]').click(); time.sleep(0.4); check(len(set(pg.evaluate("[...document.querySelectorAll('.lkcase')].filter(x => x.offsetParent).map(c => c.dataset.id.slice(0, 3))"))) == 1, 'ZBLL: only ZBLLs'); visible(pg, '#learnFilter [data-set="All"]').click(); time.sleep(0.6); check(pg.locator('#app3 #learnSets .case').count() == 472 and visible(pg, '#learnFilter [data-set="All"]').get_attribute('aria-pressed') == 'true', 'all 472 ZBLLs under All')
+            pg.locator('#app3 #learnFilter .chip', has_text='Pi').click(); time.sleep(0.3); check(0 < pg.locator('#app3 #learnSets .case').count() < 100, 'one ZBLL set'); visible(pg, '#groups [data-g="PLL"]').click()
             # an alternate made only of algs you know counts as containing them, even when your alg almost has one (COLL U 1: two Sunes)
             pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gCOLL').check(); visible(pg, '#gZB').uncheck(); time.sleep(0.6)
             pg.evaluate("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {...d.status, 'OLL-26': 'learned', 'OLL-27': 'learned'}; localStorage.setItem(k, JSON.stringify(d)); }", ST3); pg.reload(); time.sleep(1.5); open_puzzle(pg, '3')
-            pg.goto(site.url + '#learn'); time.sleep(0.6); visible(pg, chip).click(); time.sleep(0.4)
+            pg.goto(site.url + '#learn'); time.sleep(0.6); visible(pg, '#groups [data-g="COLL"]').click(); visible(pg, chip).click(); time.sleep(0.4)
             c = visible(pg, '.lkcase[data-id="COLL-U-1"]'); why = c.locator('.apin').text_content(); check(c.locator('.ap.near').count() == 0 and why.startswith('Alg ') and 'Uses your' in why, f'COLL U 1 should be in the first list: {why}')
             # an alg that is one of yours twice isn't the same moves as doing it once
             t = pg.evaluate('''() => { const s = "R U R' U R U2 R'", K = [{name:'S', id:'S', t:s.split(' ')}]; return [s, s + ' ' + s].map(a => AlgParts.knownCov(a, K).hits.length); }'''); check(t == [1, 2], f'repeats: {t}')
@@ -902,23 +920,29 @@ def main():
               const d = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({v:1, ev:'444', events:{}, act:{}, times:{}, prac:{}, ...d, prefs:{...(d.prefs || {})}, status:st})); const t = JSON.parse(localStorage.getItem(k3)); t.status = {...t.status, 'OLL-27':'learned', 'PLL-T':'learned'}; localStorage.setItem(k3, JSON.stringify(t)); }''', ['cube-lab-more-v1', ST3]); pg.reload(); time.sleep(1.2)
             for ev in ['333oh', '444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'fto']:
                 pick(pg, ev); time.sleep(0.2); ms = J("() => { const t = performance.now(); document.querySelector('[data-lf=\"~known\"]').click(); return performance.now() - t; }"); check(ms < 2500, f'{ev} took {ms:.0f} ms')
+                sets = J("[...document.querySelectorAll('#lpGroups [data-lg]')].map(b => b.dataset.lg)")
+                for g in sets:
+                    if len(sets) > 1: visible(pg, f'#lpGroups [data-lg="{g}"]').click()
+                    ids = J("[...document.querySelectorAll('#lpSets .lkcase')].map(c => c.dataset.id)"); check(J("document.querySelector('[data-lf=\"~known\"]').getAttribute('aria-pressed')") == 'true' and all(i.startswith(f'{ev}-{g}-') for i in ids), f'{ev} {g}: only its own cases {ids[:4]}'); check(ids or pg.locator('#lpSets .lkmsg').count() == 1, f'{ev} {g}: says so when there are none')
+                    b = pg.locator('#lpSets [data-lkmore]'); more = int(re.search(r'\d+', b.text_content())[0]) if b.count() else 0
+                    if more: b.click(); full = J("[...document.querySelectorAll('#lpSets .lkcase')].map(c => c.dataset.id)"); check(len(full) == len(ids) + more and full[:len(ids)] == ids and not any(i.startswith(f'{ev}-{g}-') for i in full[len(ids):]), f'{ev} {g}: the button shows the other {more}')
                 got = J('''() => { const D = JSON.parse(localStorage.getItem('cube-lab-more-v1')), on = id => /^(learned|mastered)$/.test(D.status[id] || ''), out = [];
                   const known = Object.keys(D.status).filter(on).map(id => { const m = id.match(/^(.+)-([^-]+)-(\\d+)$/); return ' ' + MORE_SETS[m[2]][m[3]-1][2].replace(/[()]/g, x => x) + ' '; });
                   document.querySelectorAll('#lpSets .lkcase').forEach(c => { const id = c.dataset.id, m = id.match(/^(.+)-([^-]+)-(\\d+)$/), all = MORE_SETS[m[2]][m[3]-1].slice(2), nm = s => s.replace(/2'/g, '2').replace(/\\s+/g, ' ').trim();
                     const txt = nm([...c.querySelectorAll('.aparts code, .apraw')].map(x => x.textContent.trim()).join(' ')), why = c.querySelector('.apin').textContent;
                     out.push({id, learned:on(id), whole:all.some(a => nm(a.replace(/\\//g, ' / ')) === txt || nm(a).replace(/([RLUDFB])w/g, (_, f) => f.toLowerCase()) === txt), near:!!c.querySelector('.ap.near'), why, other:/ 3x3 |[4-7]x[4-7] /.test(why), txt, box:[...c.querySelectorAll('.ap.known code')].map(x => nm(x.textContent)), inside:[...c.querySelectorAll('.ap.known:not(.near) code')].every(x => known.some(k => nm(k.replace(/\\//g, ' / ')).includes(nm(x.textContent))))}); }); return out; }''')
                 check(got, f'{ev}: nothing builds'); bad = [g for g in got if g['learned'] or not g['box'] or not g['whole'] or not g['why']]; check(not bad, f'{ev}: {bad[:3]}')
-                bad = [g for g in got if not g['near'] and not g['other'] and not g['inside']]; check(not bad, f'{ev}: boxes should be algs you know {bad[:3]}'); k = [g['near'] for g in got]; check(k == sorted(k), f'{ev}: whole algs first')
+                bad = [g for g in got if not g['near'] and not g['other'] and not g['inside']]; check(not bad, f'{ev}: boxes should be algs you know {bad[:3]}'); k = [g['near'] for g in got]; here = [g['near'] for g in got if g['id'].startswith(f'{ev}-{sets[-1]}-')]; check(here == sorted(here) and k[len(here):] == sorted(k[len(here):]), f'{ev}: whole algs first')
                 check(sum(int(re.search(r'\d+$', x.strip())[0]) for x in pg.locator('#lpSets h2').all_text_contents()) == len(got), f'{ev}: every match shows')
             # the 3x3's algs count on a bigger cube, the case page says so, and learning it takes it off the list
-            J("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {}; localStorage.setItem(k, JSON.stringify(d)); }", 'cube-lab-more-v1'); pg.reload(); time.sleep(1.2); pick(pg, '444'); visible(pg, '[data-lf="~known"]').click(); time.sleep(0.2)
+            J("k => { const d = JSON.parse(localStorage.getItem(k)); d.status = {}; localStorage.setItem(k, JSON.stringify(d)); }", 'cube-lab-more-v1'); pg.reload(); time.sleep(1.2); pick(pg, '444'); visible(pg, '#lpGroups [data-lg="b4ll"]').click(); visible(pg, '[data-lf="~known"]').click(); time.sleep(0.2)
             c = pg.locator('#lpSets .lkcase').filter(has_text='Same moves as your 3x3 Sune').first; cid = c.get_attribute('data-id'); c.locator('a.morelink').click(); time.sleep(0.5); check('3x3 Sune' in pg.locator('#lkBody .apin').first.text_content(), 'the case page points it out'); visible(pg, '#lkBack').click(); time.sleep(0.4)
-            check(pg.locator('#lpSets .lkcase').count() > 3, 'back to the list'); b = pg.locator(f'#lpSets .lkcase[data-id="{cid}"] [data-mst]')
+            check(pg.locator(f'#lpSets .lkcase[data-id="{cid}"]').count() == 1 and J("document.querySelector('[data-lf=\"~known\"]').getAttribute('aria-pressed')") == 'true', f'back to the list: {pg.locator("#lpSets .lkcase").count()}'); b = pg.locator(f'#lpSets .lkcase[data-id="{cid}"] [data-mst]')
             for _ in range(2): b.click(); time.sleep(0.2)
             visible(pg, '[data-lf="~known"]').click(); time.sleep(0.2)
             check(pg.locator(f'#lpSets .lkcase[data-id="{cid}"]').count() == 0, 'learned cases leave the list')
-            visible(pg, '#mGear').click(); time.sleep(0.3); check(pg.locator('#mHints').is_checked(), 'hints start on'); pg.locator('#mHints').uncheck(); pg.goto(site.url + '#learn'); time.sleep(0.4); visible(pg, '#lpGroups [data-lg="b4ll"]').click(); time.sleep(0.2); check(pg.locator('#lpSets .apin').count() == 0, 'hints off'); visible(pg, '#mGear').click(); time.sleep(0.2); pg.locator('#mHints').check(); pg.goto(site.url + '#learn'); time.sleep(0.4); check(pg.locator('#lpSets .apin').count() > 0, 'and back on')
-            pg.fill('#lpQ', 'oll 2'); time.sleep(0.3); check(pg.locator('.lkcase:visible').count() == 0, 'search shows normal results'); pg.fill('#lpQ', ''); time.sleep(0.3); visible(pg, '#lpGroups [data-lg]').click(); time.sleep(0.2); check(pg.locator('.lkcase:visible').count() == 0 and pg.locator('#lpSets .case').count() > 3, 'tapping a set goes back to it')
+            visible(pg, '#mGear').click(); time.sleep(0.3); check(pg.locator('#mHints').is_checked(), 'hints start on'); pg.locator('#mHints').uncheck(); pg.goto(site.url + '#learn'); time.sleep(0.4); visible(pg, '[data-lf="All"]').click(); time.sleep(0.2); check(pg.locator('#lpSets .case').count() > 3 and pg.locator('#lpSets .apin').count() == 0, 'hints off'); visible(pg, '#mGear').click(); time.sleep(0.2); pg.locator('#mHints').check(); pg.goto(site.url + '#learn'); time.sleep(0.4); check(pg.locator('#lpSets .apin').count() > 0, 'and back on')
+            pg.fill('#lpQ', 'oll 2'); time.sleep(0.3); check(pg.locator('.lkcase:visible').count() == 0, 'search shows normal results'); pg.fill('#lpQ', ''); time.sleep(0.3); visible(pg, '[data-lf="All"]').click(); time.sleep(0.2); check(pg.locator('.lkcase:visible').count() == 0 and pg.locator('#lpSets .case').count() > 3, 'All goes back to every case')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_views_match():

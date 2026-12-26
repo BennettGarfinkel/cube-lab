@@ -12,9 +12,9 @@ loadSess();
 let tMode = ['weak','deck','random','daily'].includes(D.prefs.tMode) ? D.prefs.tMode : 'weak', tDeck = [], tFocus = null;
 let tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr', tPair = null;
 // what the Drill tab can practice besides algs: CFOP's cross and F2L, or Roux's EOLR and EOLRb (when they're on)
-const pracOK = v => isZZ() ? ['eoc','zf2l'].includes(v) : isRoux() ? ['fb','sb'].includes(v) || (eolrOn() && ['eolr','eolrb'].includes(v)) : ['cross','f2l'].includes(v);
-const isB = k => k==='fb' || k==='sb';
-const B_NAME = {fb:'First block', sb:'Second block'};
+const pracOK = v => isZZ() ? ['eoc','zf2l'].includes(v) : isRoux() ? ['fb','sb','f2b'].includes(v) || (eolrOn() && ['eolr','eolrb'].includes(v)) : ['cross','f2l'].includes(v);
+const isB = k => k==='fb' || k==='sb' || k==='f2b', isFB = k => k==='fb' || k==='f2b';   // f2b: both blocks in one go. isFB: starts from a full scramble
+const B_NAME = {fb:'First block', sb:'Second block', f2b:'Both blocks'};
 const isL = k => k==='eolr' || k==='eolrb';
 let tPrac = pracOK(D.prefs.tPrac) ? D.prefs.tPrac : 'algs', pracLast = null;
 const saveTPrefs = () => { D.prefs.tG=[...tG, ...(D.prefs.tG||[]).filter(g=>!tG.has(g) && ALL_GROUPS.includes(g) && !GROUPS.includes(g))]; D.prefs.tSel=[...tSel]; D.prefs.tStatus=tStatus; save(); tSummary(); };

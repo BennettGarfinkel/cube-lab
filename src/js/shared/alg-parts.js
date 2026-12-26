@@ -144,17 +144,22 @@ const AlgParts = (() => {
     for (const [i, e] of x.k.hits){ if (i > at) ps.push({name:null, t:t.slice(at, i)}); ps.push({name:e.name, t:e.t, kind:'alg'}); at = i + e.t.length; } if (at < t.length) ps.push({name:null, t:t.slice(at)}); return row(ps, pz); }
   // the two lists. o: pz, res, lim (how many of each show), pic, name, group, status, note: ways to draw a case
   function buildsHTML(o){ const {res} = o; if (!res.any) return '<p class="rec lkmsg">Nothing to build on yet. Mark a few algs Learned, and the ones that use them show up here.</p>';
-    if (!res.has.length && !res.near.length) return `<p class="rec lkmsg">None of the cases left use the algs you know. ${o.none || 'Turning on another set in Settings may add some.'}</p>`;
     const card = x => { const c = x.c, st = o.status(c); return `<article class="case lkcase" data-id="${c.id}">${o.pic(c)}
       <div class="meta"><h3>${esc(c.full)}</h3><button class="status ${st}" ${o.attr ? `${o.attr}="${c.id}"` : 'data-act="status"'} aria-label="Status for ${esc(c.full)}: ${st}">${st}</button></div><span class="rec">${esc([o.group(c), o.note(c)].filter(Boolean).join(' · '))}</span>
       <span class="apin">${esc((x.n ? `Alg ${x.n}: ` : '') + buildsWhy(x))}</span>${buildsRow(x, o.pz)}<a class="morelink" href="#case-${c.id}">Details<span aria-hidden="true">›</span></a></article>`; };
-    return [['has','Contains one you know','The whole alg is in there. The box shows where.'],['near','Almost contains one','It has all but a few moves of one you know.']].map(([k, t, d])=>{ const l = res[k]; return !l.length ? '' :
-      `<div class="setblock"><div class="sethead"><div><h2>${t} · ${l.length}</h2><p>${d} The biggest overlap is first.</p></div></div><div class="grid">${l.map(card).join('')}</div></div>`; }).join(''); }
+    const all = [...res.has, ...res.near], rest = all.filter(x => !o.here(x.c)).length, open = moreOpen === o.key;
+    const lists = (here, pre) => [['has','Contains one you know','The whole alg is in there. The box shows where.'],['near','Almost contains one','It has all but a few moves of one you know.']].map(([k, t, d])=>{ const l = res[k].filter(x => o.here(x.c) === here); return !l.length ? '' :
+      `<div class="setblock"><div class="sethead"><div><h2>${pre}${t} · ${l.length}</h2><p>${d} The biggest overlap is first.</p></div></div><div class="grid">${l.map(card).join('')}</div></div>`; }).join('');
+    const none = o.left ? `None of the cases left in ${esc(o.set)} use the algs you know yet.` : `You've learned every case in ${esc(o.set)}.`;
+    return (all.length > rest ? lists(true, '') : `<p class="rec lkmsg">${none}</p>`)
+      + (rest ? `<div class="row lkmore"><button class="btn alt sm" data-lkmore="${esc(o.key)}" aria-expanded="${open}">${open ? 'Hide other sets' : `Show ${rest}${all.length > rest ? ' more' : ''} from other sets`}</button></div>${open ? lists(false, 'Other sets: ') : ''}` : ''); }
+  // the set whose list also shows the other sets. Going to another set closes it
+  let moreOpen = ''; const flipMore = key => { moreOpen = moreOpen === key ? '' : key; };
   // the listed alg that reuses the most of what you know: at least half its moves, clearly more than yours, at most 2 moves longer
   function suggest(algs, mine, moves, selfId, pz){ const K = knownBut(pz, selfId), base = knownCov(mine, K).cov, mm = moves(mine);
     let best = null; algs.forEach(x => { if (x.alg === mine) return; const k = knownCov(x.alg, K), m = moves(x.alg);
       if (k.cov >= .5 && k.cov >= base + .25 && m <= mm + 2 && (!best || k.cov > best.cov || (k.cov === best.cov && m < best.m))) best = {n:x.n, alg:x.alg, cov:k.cov, names:k.names, one:k.hits.length === 1, m}; });
     return best; }
   const sugText = s => { const nm = s.names.slice(0,2); return s.cov >= .99 && s.one ? `It's the same as ${nm[0]}, which you know` : `Built from ${nm.join(' and ')}${s.names.length>2?' and more':''}, which you know`; };
-  return { toks, add, hand, mk, fresh, near, nearText, nearIn, nearHTML, knownCov, builds, buildsHTML, known: knownBut, used, setUsed: (id, f) => { usedFor[id] = f; }, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; }, setToks };
+  return { toks, add, hand, mk, fresh, near, nearText, nearIn, nearHTML, knownCov, builds, buildsHTML, flipMore, known: knownBut, used, setUsed: (id, f) => { usedFor[id] = f; }, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; }, setToks };
 })();

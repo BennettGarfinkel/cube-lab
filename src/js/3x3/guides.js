@@ -1,4 +1,4 @@
-// ---- guides to the first step of each method (in Guides on Learn, and on the Cross, FB, SB and EOCross drills until you've read it) ----
+// ---- guides to the first step of each method (in Guides on Learn, and on the Cross, FB, SB, F2B and EOCross drills until you've read it) ----
 // Example solves are short and written the way a person would do them, not the shortest way: [what, moves, why].
 // Hold: yellow on top, green in front. Every step here is checked in tests/check_guides.js.
 const GUIDE_EX = {

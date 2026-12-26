@@ -4,17 +4,18 @@ function zbGrid(set){ const cs = CASES.filter(c=>c.set===set), subs = [...new Se
   return subs.map((sb,i)=>{ const g = cs.filter(c=>c.sub===sb), a = g.filter(c=>isOn(status(c.id))).length, b = g.filter(c=>status(c.id)==='learning').length;
     return `<div class="zbsub"><div class="zbhead">${topSVG(g[0], g[0].state, {mode:'coll'})}<div><h3>${esc(SET_SHORT[set]||set)} · group ${i+1}</h3><p>${esc(g[0].name)} to ${esc(g[g.length-1].name)} · ${a}/${g.length} learned${b?` · ${b} learning`:''}</p></div></div>
       <div class="grid">${g.map(caseCard).join('')}</div></div>`; }).join(''); }
-// Builds on what you know: every set you have on together, only cases you haven't learned yet
+// Builds on what you know: the set you're on, then a button for the others. Only cases you haven't learned yet. A case that's in
+// two sets counts for the one you're on
 function renderKnown(){ const seen = new Set(), list = [];
-  for (const c of CASES){ const id = canon(c); if (isOn(status(c.id)) || ['F2L','Adv F2L','ZZ F2L','LSE'].includes(c.g) || seen.has(id)) continue; seen.add(id); list.push({c, id, mine:algOf(c), algs:algList(c)}); }
-  $('#learnSets').innerHTML = AlgParts.buildsHTML({pz:'3', res:AlgParts.builds(list, '3', c=>{ const f = freqOf(c); return f ? f.n/f.t : 0; }), pic:c=>diagBtn(c), group:c=>gLab(c.g), note:c=>freqText(c), status:c=>status(c.id)}); }
+  const here = c => c.g === learnGroup;
+  for (const c of [...CASES.filter(here), ...CASES.filter(c=>!here(c))]){ const id = canon(c); if (isOn(status(c.id)) || seen.has(id)) continue; seen.add(id); list.push({c, id, mine:algOf(c), algs:algList(c)}); }
+  $('#learnSets').innerHTML = AlgParts.buildsHTML({pz:'3', here, set:gLab(learnGroup), key:'3 ' + learnGroup, left:list.some(x=>here(x.c)), res:AlgParts.builds(list, '3', c=>{ const f = freqOf(c); return f ? f.n/f.t : 0; }), pic:c=>diagBtn(c), group:c=>gLab(c.g), note:c=>freqText(c), status:c=>status(c.id)}); }
 function renderLearn(){
   $('#learnGroup').innerHTML = GROUPS.map(g=>`<button aria-pressed="${g===learnGroup}" data-g="${g}">${gLab(g)}</button>`).join('');
   const sets = GSETS[learnGroup];
-  const zb = isBig(learnGroup);
-  if (learnFilter!=='known' && !sets.includes(learnFilter)) learnFilter = zb ? sets[0] : 'All';
+  if (learnFilter!=='known' && !sets.includes(learnFilter)) learnFilter = 'All';
   const chip = s => `<button class="chip" aria-pressed="${s===learnFilter}" data-set="${s}">${SET_SHORT[s]||s}</button>`;
-  $('#learnFilter').innerHTML = (zb ? '' : chip('All')) + `<button class="chip" aria-pressed="${learnFilter==='known'}" data-set="known">Builds on what you know</button>` + sets.map(chip).join('');
+  $('#learnFilter').innerHTML = chip('All') + `<button class="chip" aria-pressed="${learnFilter==='known'}" data-set="known">Builds on what you know</button>` + sets.map(chip).join('');
   if (learnFilter==='known' && !learnQ.trim()){ renderKnown(); renderProgress(); return; }
   const show = learnFilter==='All' || learnQ.trim() ? sets : [learnFilter];
   const gi = GROUP_INFO[gLab(learnGroup)];
