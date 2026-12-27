@@ -1829,7 +1829,8 @@ def main():
             for _ in range(45):
                 pg.wait_for_selector('#mhEx [data-lex]', timeout=60000); pg.locator('#mhEx [data-lex]').first.click(); time.sleep(0.1); t = visible(pg, '#mvNow').inner_text(); check('Step 1 of' in t, f'a star example opens on step 1: {t}'); found = pg.locator('#mvSteps .vstep').first.locator('.stats').inner_text() == 'skip'
                 if found:
-                    check(pg.locator('#mvToks span').count() > 0, 'with the next moves ready'); visible(pg, '#mvStep').click(); pg.wait_for_function("() => document.querySelector('#mvSteps .vstep:nth-child(2)').classList.contains('done')", timeout=20000)
+                    check(pg.locator('#mvToks span').count() > 0, 'with the next moves ready'); visible(pg, '#mvStep').click()   # plays the first step with any moves: step 2, or a later one when that's done already too
+                    pg.wait_for_function("() => (() => { const l = [...document.querySelectorAll('#mvSteps .vstep')], i = l.findIndex(e => e.querySelector('.stats').textContent !== 'skip'); return i > 0 && l[i].classList.contains('done'); })()", timeout=20000)
                 pg.locator('#mvClose').click(); time.sleep(0.25)
                 if found: break
                 pg.locator('#mhEx [data-lexnew]').click(); time.sleep(0.05)
