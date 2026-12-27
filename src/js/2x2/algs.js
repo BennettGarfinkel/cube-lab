@@ -1,15 +1,3 @@
-const uniform = s => [0,4,8,12,16,20].every(b=>s[b]===s[b+1]&&s[b]===s[b+2]&&s[b]===s[b+3]);
-const oriented = s => [0,12].every(b=>s[b]===s[b+1]&&s[b]===s[b+2]&&s[b]===s[b+3]);
-function validAlg(state, alg, set){
-  try { Cube.parse(alg); } catch(e){ return false; }
-  if (set==='OLL'){ for (const pre of ['', 'U','U2',"U'",'y','y2',"y'"]) if (oriented(Cube.apply(state, (pre+' '+alg).trim()))) return true; return false; }
-  for (const pre of ['', 'U','U2',"U'",'y','y2',"y'"]) { const t = Cube.apply(state, (pre+' '+alg).trim());
-    for (const post of ['', 'U','U2',"U'",'D','D2',"D'"]) if (uniform(post?Cube.apply(t,post):t)) return true; }
-  return false;
-}
-const simp = a => { const out=[]; for (const [m,k] of Cube.parse(a)) { const l=out[out.length-1]; if(l&&l[0]===m){ l[1]=(l[1]+k)%4; if(!l[1]) out.pop(); } else out.push([m,k]); } return Cube.fmt(out); };
-function fitAlg(state, alg){ try { for (const pre of ['', 'U','U2',"U'",'y','y2',"y'"]) { const a=(pre+' '+alg).trim(); const t=Cube.apply(state,a);
-  for (const post of ['','U','U2',"U'",'D','D2',"D'"]) if (uniform(post?Cube.apply(t,post):t)) return pre?simp(a):alg; } } catch(e){} return alg; }
 // setup = the algorithm reversed, with any U/D turn first so a solved cube (yellow top, green front) lands on the case exactly as drawn
 function setupFor(state, alg){ try { const inv=Cube.invert(alg), want=state.join('');
   for (const u of ['','U','U2',"U'"]) for (const d of ['','D','D2',"D'"]) { const a=[u,d,inv].filter(Boolean).join(' '); if (Cube.apply(S0,a).join('')===want) return simp(a); } } catch(e){}
@@ -22,7 +10,7 @@ const mineIdx = c => { const m=D.custom[c.id]; if(!m) return 0; const i=algList(
 // exactly as written, with no U turn first. With one alg, the case stays at its usual angle as before.
 const pracPair = c => { if (myAlgs(c).length < 2) return algPair(c); const a = pickMy(c); try { return {setup:Cube.simplify ? Cube.simplify(Cube.invert(a)) : simp(Cube.invert(a)), alg:a, ak:a}; } catch(e){ return algPair(c); } };
 const tipOf = c => c.tip!==undefined ? c.tip : ((DATA.tips||{})[c.id]||[]).join(' · ');
-const setupOf = c => { const i=mineIdx(c), l=algList(c); if (i>=0 && l[i].setup) return l[i].setup; return setupFor(c.state, fitAlg(c.state, algOf(c))); };
+const setupOf = c => { const i=mineIdx(c), l=algList(c); if (i>=0 && l[i].setup) return l[i].setup; return setupFor(c.state, fitAlg(c.state, algOf(c), c.set)); };
 // fingertrick hints: simple rules for a home grip (thumbs on the front, right hand on R, left hand on L).
 // Tracks how far each wrist has turned; when a turn can't be reached from where the hand is, it marks a regrip first.
 function fingerHints(alg){

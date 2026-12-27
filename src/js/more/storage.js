@@ -6,6 +6,8 @@ let raw0 = null; try { const r = raw0 = localStorage.getItem(K); if (r){ try { O
 const isObj = x => !!x && typeof x==='object' && !Array.isArray(x), num = v => typeof v==='number' && isFinite(v);
 // sets that only show once you turn them on in that puzzle's Settings, like TCLL on the 2x2. Nothing in them is ever deleted
 const XTRA = {'333oh':['ocm'], '444':['opa4'], skewb:['sadv','seg2'], sq1:['obl','csp'], minx:['moll','mpll'], fto:['f3t']};
+// a saved alg with the top turn it needs to work from its picture, worked out once each
+const fitSeen = new Map(), fitSavedAlg = (id, a) => { const k = id + '|' + a; if (!fitSeen.has(k)){ let v = a; try { const [ev, set, n] = id.split('-'), I = CubeLab.lab.info, c = MORE_SETS[set][n - 1]; v = I.fit(ev, set, I.start(ev, set, c[2], n - 1), a) || a; } catch(e){} fitSeen.set(k, v); } return fitSeen.get(k); };
 const fixData = () => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.prefs = {}; if (!isObj(D.act)) D.act = {};
   for (const [k,v] of Object.entries(D.act)) if (!num(v)) delete D.act[k];
   for (const [k,v] of Object.entries(D.prefs)) if (k==='sharedT' || k==='goals' ? !isObj(v) : (v!==null && !(typeof v==='string' && v.length <= (/^[cdo]Gr_/.test(k) ? 6000 : /^(dly_|spotOpen$|[cdo]Sets_)/.test(k) ? 2000 : 100)) && typeof v!=='number' && typeof v!=='boolean')) delete D.prefs[k];
@@ -23,6 +25,7 @@ const fixData = () => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.pref
     for (const [k, v] of ent('custom')) if (typeof v==='string') D.custom[k] = up(v); for (const [k, v] of ent('also')) if (Array.isArray(v)) D.also[k] = v.map(a => typeof a==='string' ? up(a) : a);
     for (const [k, v] of ent('algt')) if (isObj(v)) D.algt[k] = Object.fromEntries(Object.entries(v).map(([a, l]) => [up(a), l])); D.prefs.innerR = true; }
   { const txt = a => typeof a==='string' && /^[A-Za-z0-9' ()\/,-]{1,300}$/.test(a); keep('also', v => { const l = Array.isArray(v) ? v.filter(txt).slice(0, 6) : []; return l.length ? l : undefined; }); keep('algt', v => { const o = {}; if (isObj(v)) for (const [a, l] of Object.entries(v)) if (txt(a) && Array.isArray(l)){ const t = l.filter(x => num(x) && x >= 0).slice(-50); if (t.length) o[a] = t; } return Object.keys(o).length ? o : undefined; }); }
+  AlgFix.saved(D, fitSavedAlg);
   { const o = isObj(D.ol) ? D.ol : {}, n = {}; for (const [ev, v] of Object.entries(o)) if (EV[ev] && isObj(v)) n[ev] = {n:num(v.n) ? v.n : 0, c:num(v.c) ? v.c : 0, miss:Object.fromEntries(Object.entries(isObj(v.miss) ? v.miss : {}).filter(([k, x]) => okId(k) && num(x) && x > 0)), ...(Array.isArray(v.look) ? {look:v.look.filter(x => Array.isArray(x) && x.every(num)).slice(-100)} : {})}; if (Object.keys(n).length) D.ol = n; else delete D.ol; } keep('recog', v => Array.isArray(v) ? v.filter(x => num(x) && x >= 0).slice(-20) : undefined);
   { const o = isObj(D.prac) ? D.prac : {}, n = {}; for (const [k, l] of Object.entries(o)) if (/^[a-z0-9]{2,8}-[a-z0-9]{1,8}$/.test(k) && Array.isArray(l)) n[k] = l.filter(x => Array.isArray(x) && num(x[0]) && x[0] >= 0 && num(x[1])).map(x => [x[0], x[1], typeof x[2]==='string' ? x[2].slice(0, 2000) : '']).slice(-500); D.prac = n; }
   const ev = isObj(D.events) ? D.events : {}; D.events = {};

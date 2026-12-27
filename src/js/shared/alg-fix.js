@@ -25,5 +25,14 @@ const AlgFix = (() => {
   // Use it: put the fix in the box and save it
   document.addEventListener('click', e => { const b = e.target.closest('[data-apfix]'); if (!b) return; const r = b.closest('.srow'), inp = r && r.querySelector('input.mono'), sv = r && r.querySelector('[data-act="savealg"],[data-lsave]');
     if (!inp || !sv) return; inp.value = b.dataset.apfix; sv.click(); });
-  return { find, html };
+  // algs saved before their first top turn was matched to the picture: your own, your others, and the times kept for each alg.
+  // fit(case id, alg) gives the alg as it's written now. Two that end up the same share their times
+  function saved(o, fit){ const obj = x => !!x && typeof x === 'object' && !Array.isArray(x), f = (id, a) => typeof a === 'string' ? fit(id, a) : a;
+    if (obj(o.custom)) for (const id of Object.keys(o.custom)) o.custom[id] = f(id, o.custom[id]);
+    if (obj(o.also)) for (const id of Object.keys(o.also)) if (Array.isArray(o.also[id])) o.also[id] = [...new Set(o.also[id].map(a => f(id, a)))];
+    if (obj(o.algt)) for (const id of Object.keys(o.algt)){ const m = o.algt[id]; if (!obj(m)) continue; for (const a of Object.keys(m)){ const b = f(id, a); if (b === a) continue; m[b] = [...(m[a] || []), ...(m[b] || [])]; delete m[a]; } }
+    if (Array.isArray(o.recent)) for (const r of o.recent) if (r && r.ak) r.ak = f(r.id, r.ak); }
+  // what to say after saving an alg
+  const said = (word, typed, kept) => `${word}. It solves this case.${kept === typed ? '' : ' Its first U turn was changed so it works from the picture.'}`;
+  return { find, html, saved, said };
 })();

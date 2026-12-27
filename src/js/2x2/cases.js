@@ -1,5 +1,20 @@
 const $ = (s, r=document) => r.querySelector(s);
 const S0 = Cube.solved();
+// ---- does an alg solve a case, and which top turn it needs first ----
+const uniform = s => [0,4,8,12,16,20].every(b=>s[b]===s[b+1]&&s[b]===s[b+2]&&s[b]===s[b+3]);
+const oriented = s => [0,12].every(b=>s[b]===s[b+1]&&s[b]===s[b+2]&&s[b]===s[b+3]);
+function validAlg(state, alg, set){
+  try { Cube.parse(alg); } catch(e){ return false; }
+  if (set==='OLL'){ for (const pre of ['', 'U','U2',"U'",'y','y2',"y'"]) if (oriented(Cube.apply(state, (pre+' '+alg).trim()))) return true; return false; }
+  for (const pre of ['', 'U','U2',"U'",'y','y2',"y'"]) { const t = Cube.apply(state, (pre+' '+alg).trim());
+    for (const post of ['', 'U','U2',"U'",'D','D2',"D'"]) if (uniform(post?Cube.apply(t,post):t)) return true; }
+  return false;
+}
+const simp = a => { const out=[]; for (const [m,k] of Cube.parse(a)) { const l=out[out.length-1]; if(l&&l[0]===m){ l[1]=(l[1]+k)%4; if(!l[1]) out.pop(); } else out.push([m,k]); } return Cube.fmt(out); };
+// the alg with the top turn it needs to work from the picture. Unchanged if it already does, or if it doesn't solve the case
+function fitAlg(state, alg, set){ try { for (const pre of ['', 'U','U2',"U'",'y','y2',"y'"]) { const a=(pre+' '+alg).trim(); const t=Cube.apply(state,a);
+  if (set==='OLL'){ if (oriented(t)) return pre?simp(a):alg; continue; }
+  for (const post of ['','U','U2',"U'",'D','D2',"D'"]) if (uniform(post?Cube.apply(t,post):t)) return pre?simp(a):alg; } } catch(e){} return alg; }
 // the code shared with the 3x3 asks for these; on the 2x2 a group is called what it is
 const isBig = () => false, gLab = g => g, setLabel = s => SET_NAME[s] || s, mKey = k => k, timedAlg = c => algPair(c).alg;
 const GROUPS = ['CLL','EG-1','EG-2','Ortega','TCLL+','TCLL-','LEG-1'];

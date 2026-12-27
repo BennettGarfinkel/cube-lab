@@ -64,6 +64,7 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
         const r = [v[0], v[1]===1 || v[1]===2 ? v[1] : 0, num(v[2]) ? v[2] : 0, typeof v[3]==='string' ? v[3].slice(0, 200) : ''];
         if (Array.isArray(v[4]) && v[4].length && v[4].length <= 6 && v[4].every(num)){ r.push(v[4]); if (Number.isInteger(v[5]) && v[5] > 0 && v[5] < 64) r.push(v[5]); } return r; })};
       if (x.comp) s.comp = true; return s; }); }
+  AlgFix.saved(o, (id, a) => BYID[id] ? fitAlg(BYID[id].state, a, BYID[id].set) : a);
   return o; }
 let raw0 = null; try { const r = raw0 = localStorage.getItem(K); if (r){ try { Object.assign(D, JSON.parse(r)); } catch(e){ try { localStorage.setItem(K+'-unreadable', r); } catch(e2){} } } } catch(e){}
 sanitize(D); trackLearned(D, true);

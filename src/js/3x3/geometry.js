@@ -31,7 +31,9 @@ GOAL.cpls = s => f2lSolved(s) && [1,3,5,7].every(i=>s[i]==='U') && cornersInOrde
 GOAL.tsle = s => CROSS_ST.every(i=>s[i]===S0[i]) && [1,2,3].every(k=>[...CF[4+k], ...EF[8+k]].every(i=>s[i]===S0[i])) && s[23]==='F' && s[12]==='R' && [0,1,2,3,5,6,7,8,29].every(i=>isUD(s[i]));
 for (const o of ['','1','2','3','12','13','23']) GOAL['zf'+o] = s => CROSS_ST.every(i=>s[i]===S0[i]) && [0,1,2,3].every(k=>o.includes(String(k)) || [...CF[4+k], ...EF[8+k]].every(i=>s[i]===S0[i])) && eoAll(s);
 // the top turn (if any) an alg needs first to reach its goal from this state; null if it doesn't
-function preFor(state, alg, goal){ try { Cube.parse(alg); } catch(e){ return null; } for (const a of AUF){ const t = goal[0]==='l' ? Cube.apply(Cube.apply(state,a),alg) : recolor(Cube.reorient(Cube.apply(Cube.apply(state,a),alg)).s); if (GOAL[goal](t)) return a; } return null; }
+function preFor(state, alg, goal){ try { Cube.parse(alg); } catch(e){ return null; } for (const a of AUF){ const s = Cube.apply(Cube.apply(state,a),alg); if (goal[0]==='l' || goal==='cmll'){ if (GOAL[goal](s)) return a; if (goal[0]==='l') continue; }
+  // CMLL first counts as the cube is held: an alg may leave the middle slice, and its centers, turned
+  if (GOAL[goal](recolor(Cube.reorient(s).s))) return a; } return null; }
 const validAlg = (c, alg) => preFor(c.state, alg, c.goal) !== null;
 const fitAlg = (c, alg) => { const p = preFor(c.state, alg, c.goal); return p ? Cube.simplify(p+' '+alg) : alg; };
 const rnd = n => Math.floor(Math.random()*n);

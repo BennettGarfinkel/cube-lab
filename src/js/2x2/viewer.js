@@ -99,7 +99,7 @@ const Viewer = (() => {
     $('#vClose').focus();
   }
   function caseOpts(c){ const l=algList(c).map((x,i)=>({src:`Alg ${x.n} · ${x.src}`, alg:x.alg, state:x.state, setup:x.setup, li:i}));
-    if (D.custom[c.id] && mineIdx(c)<0){ const a=fitAlg(c.state, D.custom[c.id]); l.unshift({src:'Your own', alg:a, state:c.state, setup:setupFor(c.state,a), li:-1}); }
+    if (D.custom[c.id] && mineIdx(c)<0){ const a=fitAlg(c.state, D.custom[c.id], c.set); l.unshift({src:'Your own', alg:a, state:c.state, setup:setupFor(c.state,a), li:-1}); }
     return l; }
   function renderOpts(){ const mi = curCase ? mineIdx(curCase) : null;
     $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && (o.li===mi && (o.li>=0 || D.custom[curCase.id])); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');

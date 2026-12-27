@@ -35,7 +35,7 @@ let tKind = ['alg','atk'].includes(D.prefs.tKind) ? D.prefs.tKind : 'scr', tPair
 let tPrac = D.prefs.tPrac==='first' ? 'first' : 'algs', fsGoal = D.prefs.fsGoal==='face' ? 'face' : 'layer', fsLast = null;
 const PRO_TPS = 13;
 // the setup and the alg it pairs with, so the alg solves exactly what the setup builds
-function algPair(c, alg){ alg = alg || algOf(c); const l=algList(c), i=l.findIndex(x=>x.alg===alg); if(i>=0 && l[i].setup) return {setup:l[i].setup, alg:l[i].alg, ak:alg}; const a=fitAlg(c.state, alg); return {setup:setupFor(c.state,a), alg:a, ak:alg}; }
+function algPair(c, alg){ alg = alg || algOf(c); const l=algList(c), i=l.findIndex(x=>x.alg===alg); if(i>=0 && l[i].setup) return {setup:l[i].setup, alg:l[i].alg, ak:alg}; const a=fitAlg(c.state, alg, c.set); return {setup:setupFor(c.state,a), alg:a, ak:alg}; }
 $('#tKind').addEventListener('click', e=>{ const b=e.target.closest('[data-tk]'); if(!b || (tState!=='idle' && tState!=='stopped')) return; tKind=b.dataset.tk; D.prefs.tKind=tKind; save(); renderTKind(); renderTRes(); newScramble(); });
 $('#tMode').addEventListener('click', e=>{ const b=e.target.closest('[data-tm]'); if(!b) return; tMode=b.dataset.tm; D.prefs.tMode=tMode; tDeck=[]; save(); renderTMode(); if(tState==='idle') newScramble(); });
 $('#tFocusOff').addEventListener('click', ()=>{ tFocus=null; renderTMode(); if(tState==='idle') newScramble(); });

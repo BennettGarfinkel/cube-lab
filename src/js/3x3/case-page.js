@@ -61,11 +61,11 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
   if (b.dataset.act==='status'){ const nx=NEXT_ST[status(c.id)]; D.status[c.id]=nx; stChanged(c.id); save(); b.className='status '+nx; b.textContent=nx; renderProgress(); }
   if (b.dataset.act==='savealso'){ const v=$('#cus3').value.trim(), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
-    if(validAlg(c,v)){ if (v!==algOf(c)) toggleAlso(c, v); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent='Added. It solves this case.'; }
+    if(validAlg(c,v)){ const w=fitAlg(c,v); if (w!==algOf(c) && !alsoOf(c).includes(w)) toggleAlso(c, w); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent=AlgFix.said('Added', v, w); }
     else { const fx = AlgFix.find(v, a=>validAlg(c,a), ['R','U','F','L','D','B','r','l','u','f','M','S']); m.className='msg err'; m.textContent="That doesn't solve this case."; fixBox(fx); } }
   if (b.dataset.act==='savealg'){ const v=$('#cus3').value.trim(), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
-    if(validAlg(c,v)){ D.custom[c.id]=v; save(); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent='Saved. It solves this case.'; }
+    if(validAlg(c,v)){ const w=fitAlg(c,v); D.custom[c.id]=w; save(); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent=AlgFix.said('Saved', v, w); }
     else { const fx = AlgFix.find(v, a=>validAlg(c,a), ['R','U','F','L','D','B','r','l','u','f','M','S']);
       m.className='msg err'; m.textContent = fx.length ? "That doesn't solve this case." : "That doesn't solve this case. Check the notation (R U R' U2, M, r, x…)."; fixBox(fx); } }
   if (b.dataset.act==='resetalg'){ delete D.custom[c.id]; save(); renderCasePage(); }

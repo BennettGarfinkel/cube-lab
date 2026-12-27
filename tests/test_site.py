@@ -2196,6 +2196,31 @@ def main():
             check(b.get('ORT-OLL-2') and a.get('OLL-26') == b['ORT-OLL-2'] and a.get('2LK-CO-antisune') == b['ORT-OLL-2'], f'Anti-Sune linked: {b.get("ORT-OLL-2")}, {a.get("OLL-26")}, {a.get("2LK-CO-antisune")}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_first_u():
+            """Every alg works from its picture as written: the listed ones, one you type, and ones saved before this was fixed."""
+            for f in ('check_start', 'check_blocks'):
+                out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', f + '.js')], capture_output=True, text=True, check=True).stdout); check(not out['bad'], f'{f}: {out}')
+            ctx = r.context(reduced_motion='reduce'); pg = r.page(ctx, site.url); T = "R U R' U' R' F R2 U' R' U' R U R' F'"
+            open_puzzle(pg, '3'); pg.goto(site.url + '#case-PLL-T'); time.sleep(0.6)
+            # typed with a U that doesn't fit the picture. It's fixed, and it says so
+            visible(pg, '#cus3').fill('U2 ' + T + ' U'); visible(pg, '#app3 [data-act="savealg"]').click(); time.sleep(0.7); m = visible(pg, '#cusMsg').inner_text(); check('first U turn was changed' in m, m)
+            check(visible(pg, '#caseBody .chero .alg').inner_text().split() == (T + ' U').split() and visible(pg, '#cus3').input_value() == T + ' U', 'the page shows the fixed alg')
+            visible(pg, '#cus3').fill(T + ' U2'); visible(pg, '#app3 [data-act="savealg"]').click(); time.sleep(0.7); m = visible(pg, '#cusMsg').inner_text(); check(m == 'Saved. It solves this case.', f'one that fits is left alone: {m}')
+            # saved before: the alg, your others and their times all move to the fixed text
+            pg.evaluate("t => { const k = 'cube-lab-333-v1', d = JSON.parse(localStorage.getItem(k)); d.prefs.multi = true; d.custom = {'PLL-T': \"U' \" + t + ' U'}; d.also = {'PLL-T': ['U ' + t + ' U2', t + ' U2']}; d.algt = {'PLL-T': {[\"U' \" + t + ' U']: [1.5, 1.6], [t + ' U']: [1.7]}}; window.OLD = JSON.stringify(d); addEventListener('pagehide', () => localStorage.setItem(k, OLD)); }", T)
+            pg.reload(); time.sleep(1.5); check(visible(pg, '#caseBody .chero .alg').inner_text().split() == (T + ' U').split(), 'an alg saved before is fixed too')
+            visible(pg, '#caseBody [data-act="status"]').click(); time.sleep(0.7); d = pg.evaluate("JSON.parse(localStorage.getItem('cube-lab-333-v1'))")
+            check(d['custom']['PLL-T'] == T + ' U' and d['also']['PLL-T'] == [T + ' U2'] and sorted(d['algt']['PLL-T'][T + ' U']) == [1.5, 1.6, 1.7] and len(d['algt']['PLL-T']) == 1, f"saved ones: {d['custom']} {d['also']} {d['algt']}")
+            # Roux: the page's alg, 3D and setup agree on a case that needs a U2
+            pg.evaluate("location.hash = 'case-CMLL-Sune-2'"); time.sleep(0.7); a = visible(pg, '#caseBody .chero .alg').inner_text().split(); check(a[:3] == ['U2', 'R', 'U'], f'CMLL Sune 2 starts with its U2: {a}')
+            visible(pg, '#app3 [data-alt="0"]').click(); time.sleep(0.8); check(visible(pg, '#vAlgSel code').inner_text().split() == a, 'the 3D viewer shows the same alg'); pg.keyboard.press('Escape'); time.sleep(0.4)
+            open_puzzle(pg, '2'); pg.goto(site.url + '#case-ORT-OLL-1'); time.sleep(0.7); visible(pg, '#cus').fill("U' R U R' U R U2 R'"); visible(pg, '#app2 [data-act="savealg"]').click(); time.sleep(0.7)
+            check(visible(pg, '#cus').input_value() == "R U R' U R U2 R'" and 'first U turn' in visible(pg, '#cusMsg').inner_text(), '2x2 fixes it too')
+            # and the other puzzles
+            pick(pg, 'minx'); pg.goto(site.url + '#case-minx-mco-2'); time.sleep(0.7); a = pg.locator('#lkBody .altitem').nth(1).locator('code').first.inner_text().split(); check(a[0][0] == 'U', f'a Megaminx alternate has its U: {a}')
+            visible(pg, '#lkNew').fill(' '.join(a[1:]) + ' U'); visible(pg, '[data-lsave]').click(); time.sleep(0.5); check(visible(pg, '#lkNew').input_value() == ' '.join(a) + ' U' and 'first U turn' in visible(pg, '#lkMsg').text_content(), f"Megaminx: {visible(pg, '#lkMsg').text_content()}")
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_backup_new():
             # everything added for alg parts survives a backup code: Also algs, the multi-alg and parts switches, linked statuses, custom algs
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
@@ -2215,7 +2240,7 @@ def main():
             check(d3['prefs'].get('multi') is True, 'multi-alg switch restored')
             check(d3.get('also', {}).get('OLL-37') == ["F R U' R' U' R U R' F'"], f"Also alg restored: {d3.get('also')}")
             check(d3['prefs'].get('parts') is True and pg2.evaluate("localStorage.getItem('cube-lab-parts')") == '1', 'Show parts switch restored')
-            check(d3['custom'].get('OLL-27') == "U R U R' U R U2 R'", f"custom alg restored: {d3['custom'].get('OLL-27')}")
+            check(d3['custom'].get('OLL-27') == "R U R' U R U2 R'", f"custom alg restored: {d3['custom'].get('OLL-27')}")
             s27 = d3['status'].get('OLL-27')
             check(s27 and d3['status'].get('2LK-CO-sune') == s27 and d2['status'].get('ORT-OLL-1') == s27, f"linked statuses restored: {s27}, {d3['status'].get('2LK-CO-sune')}, {d2['status'].get('ORT-OLL-1')}")
             check(not ctx2.errors, f'page errors: {ctx2.errors}'); ctx2.close()
@@ -2684,6 +2709,7 @@ def main():
                          ('alg parts: one Sexy is enough, ties, and every way of typing U moves', t_trig_moves),
                          ('practice drills show the scrambled cube like Solve', t_drill_preview),
                          ('linked statuses: OCLL, 2-look and Ortega move together', t_linked),
+                         ('algs work from the picture: first U turns, typed and saved algs', t_first_u),
                          ('backup keeps Also algs, switches, custom algs and linked statuses', t_backup_new),
                          ('sweep: full sessions carry on, csTimer imports skip repeats, More import, consistency, held timer, small phones', t_sweep),
                          ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),
