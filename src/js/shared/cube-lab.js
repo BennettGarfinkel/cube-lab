@@ -303,14 +303,12 @@ const CubeLab = (() => {
     if (b.later > now) return ''; const days = [...allDays()].map(at).filter(isFinite); if (!days.length) return '';
     const from = b.at || Math.min(...days); if (now - from < 30 * DAY || !days.some(d => d > from)) return '';
     return b.at ? `Last backup file was ${Math.floor((now - b.at) / (7 * DAY))} weeks ago.` : 'Your progress is only on this device.'; }
-  // Reset data: what each puzzle has saved, and starting the picked ones over. Settings stay. Returns a function that puts it all back.
-  const dataOf = pz => apps[pz].exportData();
-  function resetData(list){ const was = {}; for (const pz of list) was[pz] = dataOf(pz);
-    StatusLink.hush(() => { for (const pz of list){ const prefs = Object.assign({}, was[pz].prefs, {resetAt: Date.now()}); delete prefs.goals;
-      apps[pz].importData(pz === 'm' ? {ev: was.m.ev, events: {}, prefs} : {prefs}); } });
-    // anything since the reset (a setting, a solve, here or in another tab) stays when it's undone
-    const blank = {}; for (const pz of list) blank[pz] = dataOf(pz);
-    return () => StatusLink.hush(() => { for (const pz of list) apps[pz].importData(clean(apps[pz].merge(blank[pz], was[pz], dataOf(pz)))); }); }
+  // Reset data (js/page/reset.js) reads a whole save, changes it and puts it back. Linked cases on the other puzzle don't follow along
+  const dataOf = pz => apps[pz].exportData(), events = () => apps.m.events(), extras = () => apps.m.extras();
+  function setData(parts){ StatusLink.hush(() => { for (const [pz, d] of Object.entries(parts)) apps[pz].importData(clean(d)); }); }
+  // any saved data as a short text (the way backup codes do it), and back
+  async function pack(o){ try { return 'Z' + b64u(await squeeze(toBin(pack3(o)), new CompressionStream('deflate-raw'))); } catch (e) { return 'J' + JSON.stringify(o); } }
+  async function unpack(t){ return clean(t[0] === 'J' ? JSON.parse(t.slice(1)) : unpack3(fromBin(await squeeze(unb64u(t.slice(1)), new DecompressionStream('deflate-raw'))))); }
   function cstFile(){ const o = {}, meta = {}; let k = 0;
     for (const pz of ['2', '3', 'm']){ const a = apps[pz]; if (!a) continue; for (const x of a.cstSessions()){ k++; o['session' + k] = x.solves; meta[k] = {name: (pz === 'm' ? '' : pz + 'x' + pz + ' ') + x.name, opt: {scrType: x.type}, rank: k}; } }
     o.properties = {sessionN: k, sessionData: JSON.stringify(meta)}; return JSON.stringify(o); }
@@ -332,6 +330,6 @@ const CubeLab = (() => {
   function showScr(el, scr){ el.hidden = !scr; if (!scr) return; const t = scr.replace(/\s+/g, ' ').trim(); el.innerHTML = `<span class="label">Scramble</span><code>${escN(t)}</code><button class="linkbtn" hidden>Show all</button>`; const c = el.querySelector('code'), b = el.querySelector('button');
     requestAnimationFrame(() => { b.hidden = c.scrollHeight <= c.clientHeight + 2; }); b.addEventListener('click', () => { b.textContent = el.classList.toggle('open') ? 'Show less' : 'Show all'; }); el.classList.remove('open'); }
   const stepNow = (steps, k, off) => { const s = steps && steps[k]; return !s || steps.length < 2 && !s.why || off ? '' : `<span class="stats">Step ${k+1} of ${steps.length}</span><b>${escN(s.label || s.k)}</b>${s.why ? `<span>${escN(s.why)}</span>` : ''}`; };
-  return { stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
+  return { stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
 })();
 

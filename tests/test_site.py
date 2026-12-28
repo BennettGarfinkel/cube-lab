@@ -2355,40 +2355,58 @@ def main():
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_reset():
-            ctx = r.context(); pg = r.page(ctx, site.url)
-            # pagehide makes the page save right away
-            get = lambda: pg.evaluate("() => { window.dispatchEvent(new Event('pagehide')); }") or {k: json.loads(pg.evaluate("k => localStorage.getItem(k)", k)) for k in ['cll-lab-v1', 'cube-lab-333-v1', 'cube-lab-more-v1']}
+            ctx = r.context(viewport={'width': 390, 'height': 844}); pg = r.page(ctx, site.url); J = pg.evaluate; KEYS = {'2': 'cll-lab-v1', '3': 'cube-lab-333-v1', 'm': 'cube-lab-more-v1'}
+            # pagehide makes the page save right away. stamp and the like are bookkeeping that changes with every save
+            get = lambda: J("() => { window.dispatchEvent(new Event('pagehide')); }") or {p: json.loads(J("k => localStorage.getItem(k)", k)) for p, k in KEYS.items()}
+            bare = lambda d: {k: v for k, v in d.items() if k not in ('stamp', 'updatedAt', 'prefs')}; solves = lambda d: sum(len(x['solves']) for x in d.get('sessions') or []); more = lambda d, e: sum(len(x['solves']) for x in (d['events'].get(e) or {'sessions': []})['sessions'])
             now = int(time.time()) - 500
-            pg.evaluate("""now => { const ss = n => [{id:'s1', name:'Mine', solves:Array.from({length:n}, (_, i) => [5000 + i, 0, now, "R U R'"])}];
-              const two = {'2': {status:{'CLL-Sune-1':'learned', 'ORT-OLL-1':'learned'}, notes:{'CLL-Sune-1':'hi'}, sessions:ss(3), cur:'s1', prefs:{theme:'dark', insp:true, tcll:true}}};
-              CubeLab.restoreBackup({'3': {status:{'PLL-T':'mastered'}, times:{'PLL-T':[1.5, 1.6]}, sessions:ss(4), cur:'s1', prefs:{theme:'dark', insp:true, zbll:true, goals:{s1:9000}}},
-                'm': {ev:'555', events:{'555':{sessions:ss(5), cur:'s1'}}, prefs:{theme:'dark', insp:true}}}); CubeLab.restoreBackup(two); }""", now); time.sleep(0.8)
-            open_puzzle(pg, '3'); pg.evaluate("location.hash = 'prefs'"); time.sleep(0.5); before = get()
-            check(before['cube-lab-333-v1']['status'].get('OLL-27') == 'learned' and before['cll-lab-v1']['status'].get('ORT-OLL-1') == 'learned', 'linked cases start learned in both')
-            visible(pg, '#app3 .rsBox > summary').click(); time.sleep(0.3)
-            what = pg.locator('#app3 .rsWhat').inner_text()
-            check('4 solves' in what and 'learned case' in what and '2 drill times' in what, f'says what goes: {what}')
-            go = pg.locator('#app3 .rsGo'); go.click(); time.sleep(0.2)
-            check(get()['cube-lab-333-v1']['status'] == before['cube-lab-333-v1']['status'] and 'again' in go.inner_text(), 'one tap erases nothing')
-            pg.locator('#app3 [data-rs="all"]').click(); check('again' not in go.inner_text(), 'picking something else starts over'); pg.locator('#app3 [data-rs="3"]').click()
-            go.click(); go.click(); time.sleep(0.7); a = get()
-            check(not a['cube-lab-333-v1']['status'] and not a['cube-lab-333-v1']['times'] and sum(len(x['solves']) for x in a['cube-lab-333-v1']['sessions']) == 0, '3x3 is empty')
-            p3 = a['cube-lab-333-v1']['prefs']; check(p3['theme'] == 'dark' and p3['insp'] and p3['zbll'] and 'goals' not in p3, f'settings stay: {p3}')
-            check(a['cll-lab-v1']['status'] == before['cll-lab-v1']['status'] and a['cube-lab-more-v1']['events'] == before['cube-lab-more-v1']['events'], 'the 2x2 and More are untouched')
-            check(go.is_disabled(), 'nothing left to reset')
-            pg.locator('.toast button').first.click(); time.sleep(0.7); a = get()
-            check(a['cube-lab-333-v1']['status'] == before['cube-lab-333-v1']['status'] and a['cube-lab-333-v1']['sessions'] == before['cube-lab-333-v1']['sessions'] and a['cube-lab-333-v1']['lrn'] == before['cube-lab-333-v1']['lrn'], 'Undo puts the 3x3 back')
-            check(a['cll-lab-v1']['status'] == before['cll-lab-v1']['status'], 'Undo leaves the 2x2 alone')
-            # after reloading, the 2x2's linked cases don't bring 3x3 statuses back, and stay learned themselves
-            go.click(); go.click(); time.sleep(0.7); pg.reload(); time.sleep(1.2); a = get()
-            check(not a['cube-lab-333-v1']['status'], f"still empty after a reload: {a['cube-lab-333-v1']['status']}"); check(a['cll-lab-v1']['status'].get('ORT-OLL-1') == 'learned', 'the 2x2 keeps its linked case')
-            # everything, from More
-            open_puzzle(pg, 'm'); visible(pg, '#appM .rsBox > summary').click(); time.sleep(0.3); check('5 solves' in pg.locator('#appM .rsWhat').inner_text(), 'More counts its solves')
-            pg.locator('#appM [data-rs="all"]').click(); g = pg.locator('#appM .rsGo'); g.click(); g.click(); time.sleep(0.7); a = get()
-            check(not a['cll-lab-v1']['status'] and not a['cll-lab-v1']['notes'] and not any(x['solves'] for e in a['cube-lab-more-v1']['events'].values() for x in e['sessions']), 'everything is empty')
-            pg.locator('.toast button').first.click(); time.sleep(0.7); a = get()
-            check(a['cll-lab-v1']['notes'] == {'CLL-Sune-1': 'hi'} and len(a['cube-lab-more-v1']['events']['555']['sessions'][0]['solves']) == 5, 'Undo puts everything back')
-            check(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'fits a phone'); check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+            FILL = """now => { const ss = (n, id = 's1') => [{id, name:'Mine', solves:Array.from({length:n}, (_, i) => [5000 + i, 0, now + i, "R U R'"])}];
+              const two = {'2': {status:{'CLL-Sune-1':'learned', 'ORT-OLL-1':'learned'}, notes:{'CLL-Sune-1':'hi'}, sessions:ss(3), cur:'s1', prefs:{theme:'dark', insp:true, tcll:true, cn:true}}};
+              CubeLab.restoreBackup({'3': {status:{'PLL-T':'mastered', 'PLL-H':'learning'}, times:{'PLL-T':[1.5, 1.6]}, cstat:{'PLL-T':{n:2, d:0, l:'oo'}}, prac:{f2l:[[9.1, now]]}, cards:{'PLL-T':{h:3, m:1}}, recog:{'PLL-T':[1.1]}, ol:{n:4, c:2}, notes:{'PLL-T':'mine'}, act:{'2026-12-01':3}, sessions:ss(4), cur:'s1', prefs:{theme:'dark', insp:true, zbll:true, cn:true, method:'roux', goals:{s1:9000}}},
+                'm': {ev:'555', events:{'444':{sessions:ss(6), cur:'s1'}, '555':{sessions:ss(5), cur:'s1'}, r24:{sessions:ss(2), cur:'s1'}}, status:{'444-b4ll-1':'learned', '555-c5-1':'learned'}, times:{'444-b4ll-1':[2, 3], '555-c5-1':[4]}, cstat:{'444-b4ll-1':{g:2, m:1, cl:'hhm', n:2, d:0, l:'oo'}}, notes:{'444-b4ll-1':'four'},
+                  prefs:{theme:'dark', insp:true, x_opa4:true, cView_444:'x', cSets_555:'c5', blind:false, goals:{'444:s1':50000, '555:s1':90000}}}}); CubeLab.restoreBackup(two); }"""
+            J(FILL, now); time.sleep(0.8); before = get(); root = lambda: '#app' + J("CubeLab.current === 'm' ? 'M' : CubeLab.current"); q = lambda s: pg.locator(f'{root()} .rsBox {s}'); what = lambda: q('.rsWhat').inner_text()
+            def openbox(ev):
+                J("e => e === '2' || e === '3' ? CubeLab.go(e) : CubeLab.go('m', e)", ev); J("location.hash = 'prefs'"); time.sleep(0.5); J(f"document.querySelector('{root()} .rsBox').open = false"); time.sleep(0.15); J(f"document.querySelector('{root()} .rsBox').open = true"); time.sleep(0.3)
+            cats = lambda *on: [q(f'[data-rc="{k}"]').click() for k in ('solves', 'learned', 'drills', 'cards', 'algs', 'settings') if q(f'[data-rc="{k}"]').is_enabled() and q(f'[data-rc="{k}"]').is_checked() != (k in on)]
+            def puz(*on): [q(f'[data-rs="{b}"]').click() for b in q('.rsPick [data-rs]').evaluate_all("(l, on) => l.filter(x => x.dataset.rs !== '*' && (x.getAttribute('aria-pressed') === 'true') !== on.includes(x.dataset.rs)).map(x => x.dataset.rs)", list(on))]
+            def erase(): q('.rsGo').click(); q('.rsGo').click(); pg.wait_for_function("r => /^(Erased|Couldn|There)/.test(document.querySelector(r + ' .rsMsg').textContent)", arg=root() + ' .rsBox', timeout=8000); time.sleep(0.5); return get()
+            check(before['3']['status'].get('OLL-27') == 'learned' and before['2']['status'].get('ORT-OLL-1') == 'learned', 'linked cases start learned in both')
+            # it opens on the puzzle you're on, with settings off, and one tap erases nothing
+            openbox('3'); check(q('[aria-pressed="true"]').all_inner_texts() == ['3x3'] and not q('[data-rc="settings"]').is_checked() and q('[data-rc="solves"]').is_checked(), 'opens on the 3x3')
+            check('4 solves' in what() and '3 drill times' in what() and '4 flashcard answers' in what() and '1 note' in what() and 'settings' not in what(), f'says what goes: {what()}')
+            q('.rsGo').click(); time.sleep(0.2); check(bare(get()['3']) == bare(before['3']) and 'again' in q('.rsGo').inner_text(), 'one tap erases nothing'); q('[data-rs="444"]').click(); check('again' not in q('.rsGo').inner_text() and '10 solves' in what(), 'another pick starts over'); q('[data-rs="444"]').click()
+            # each choice takes only its own things, and putting it back gives the same save again
+            FIELD = {'solves': ['sessions', 'cur'], 'learned': ['status', 'lrn', 'rev'], 'drills': ['times', 'cstat', 'prac'], 'cards': ['cards', 'recog', 'ol', 'rd'], 'algs': ['notes']}
+            for c, fs in FIELD.items():
+                cats(c); a = erase(); same = [k for k in bare(before['3']) if k not in fs and a['3'].get(k) != before['3'][k]]; check(not same, f'erasing {c} changed {same}'); gone = a['3'].get(fs[0]) or {}; check(solves(a['3']) == 0 if c == 'solves' else not gone, f'{c} is gone: {gone}')
+                check(('goals' not in a['3']['prefs']) == (c == 'solves') and a['3']['prefs']['zbll'] and all(bare(a[p]) == bare(before[p]) for p in '2m'), f'{c}: settings and other puzzles stay'); q('[data-rb]').first.click(); time.sleep(0.6); b = get()
+                diff = [k for k in bare(before['3']) if b['3'].get(k) != before['3'][k]]; check(not diff and b['3']['prefs'].get('goals') == {'s1': 9000} and q('[data-rb]').count() == 0, f'{c} put back: {[(k, before["3"][k], b["3"].get(k)) for k in diff]}')
+            # everything on the 3x3 but settings. The linked 2x2 case doesn't bring a status back after a reload, and the copy lasts through it
+            cats('solves', 'learned', 'drills', 'cards', 'algs'); a = erase(); check(not a['3']['status'] and not a['3']['act'] and a['3']['prefs']['method'] == 'roux' and a['2']['status'] == before['2']['status'], 'the 3x3 is empty, settings and the 2x2 stay')
+            pg.reload(); time.sleep(1.3); a = get(); check(not a['3']['status'] and a['2']['status'].get('ORT-OLL-1') == 'learned', 'still empty after a reload')
+            # new things since then stay when it's put back
+            J("now => { const k = 'cube-lab-333-v1', d = JSON.parse(localStorage.getItem(k)); d.status = {'PLL-T':'learning', 'PLL-Z':'learned'}; d.times = {'PLL-T':[9]}; d.notes = {'PLL-T':'new note'}; d.sessions = [{id:'s9', name:'Session 1', solves:[[7000, 0, now + 90, 'R']]}]; d.cur = 's9'; localStorage.setItem(k, JSON.stringify(d)); }", now); pg.reload(); time.sleep(1.3); openbox('3')
+            check('3x3' in q('.rsItem').inner_text() and '7 days left' in q('.rsItem').inner_text(), 'listed under Recently erased'); q('[data-rb]').first.click(); time.sleep(0.7); a = get()['3']
+            check(a['status']['PLL-T'] == 'mastered' and a['status'].get('PLL-Z') == 'learned' and a['times']['PLL-T'] == [1.5, 1.6, 9] and 'mine' in a['notes']['PLL-T'] and 'new note' in a['notes']['PLL-T'] and solves(a) == 5 and a['cur'] == 's9' and a['cards'] == before['3']['cards'], f'old and new are both there: {a["status"]} {a["times"]} {a["notes"]} {solves(a)}')
+            # one of the other puzzles: the 5x5 and relays keep theirs. Flashcard and drill counts of a case come apart
+            J(FILL, now); time.sleep(0.7); before = get(); openbox('444'); check(q('[aria-pressed="true"]').all_inner_texts() == ['4x4'] and '6 solves' in what() and '3 flashcard answers' in what(), f'the 4x4 counts its own: {what()}')
+            cats('cards'); a = erase()['m']; check(a['cstat']['444-b4ll-1'] == {'n': 2, 'd': 0, 'l': 'oo'} and a['times'] == before['m']['times'], f"only flashcards: {a['cstat']}"); q('[data-rb]').first.click(); time.sleep(0.6); check(get()['m']['cstat'] == before['m']['cstat'], 'flashcards are back')
+            cats('solves', 'learned', 'drills', 'cards', 'algs'); a = erase()['m']; check(more(a, '444') == 0 and more(a, '555') == 5 and more(a, 'r24') == 2 and a['status'] == {'555-c5-1': 'learned'} and a['times'] == {'555-c5-1': [4]} and not a.get('cstat') and not a.get('notes') and a['prefs']['goals'] == {'555:s1': 90000}, f"only the 4x4: {a['status']} {a['times']}")
+            pg.locator('.toast button').first.click(); time.sleep(0.7); a = get()['m']; diff = [(k, before['m'].get(k), a.get(k)) for k in bare({**a, **before['m']}) if k != 'ev' and a.get(k) != before['m'].get(k)]; check(not diff and a['prefs']['goals'] == before['m']['prefs']['goals'], f'Undo puts the 4x4 back: {diff}')
+            openbox('r24'); check(q('[aria-pressed="true"]').all_inner_texts() == ['Relays'] and not q('[data-rc="learned"]').is_enabled() and not q('[data-rc="settings"]').is_enabled(), 'relays only have solves'); a = erase()['m']; check(more(a, 'r24') == 0 and more(a, '444') == 6, 'only relays'); q('[data-rb]').first.click(); time.sleep(0.6)
+            # settings: just that puzzle's own; the shared ones only with every puzzle picked
+            openbox('3'); puz('3', '444'); cats('settings'); a = erase(); p3, pm = a['3']['prefs'], a['m']['prefs']; check('zbll' not in p3 and 'method' not in p3 and 'cn' not in p3 and p3['theme'] == 'dark' and p3['insp'] and p3['goals'] and pm.get('x_opa4') is False and 'cView_444' not in pm and pm.get('cSets_555') == 'c5' and pm['theme'] == 'dark' and a['2']['prefs']['cn'], f'own settings only: {p3} {pm}')
+            check(all(bare(a[p]) == bare(before[p]) for p in '23') and a['m']['status'] == before['m']['status'], 'no progress went with them'); q('[data-rb]').first.click(); time.sleep(0.7); a = get(); check(a['3']['prefs'].get('method') == 'roux' and a['3']['prefs']['zbll'] and a['m']['prefs']['x_opa4'] is True and a['m']['prefs']['cView_444'] == 'x', 'settings are back')
+            openbox('2'); q('[data-rs="*"]').click(); cats('solves', 'learned', 'drills', 'cards', 'algs', 'settings'); check('every puzzle' in what() and '20 solves' in what(), what()); pg.screenshot(path='/tmp/reset.png', full_page=True); a = erase()
+            check(not any(a[p]['status'] for p in '23m') and solves(a['2']) + solves(a['3']) + sum(more(a['m'], e) for e in a['m']['events']) == 0 and not any('theme' in a[p]['prefs'] or 'insp' in a[p]['prefs'] for p in '23m') and J("document.documentElement.dataset.theme") is None, 'everything is empty and the theme is back to System')
+            check(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'fits a phone'); q('[data-rb]').first.click(); time.sleep(0.9); a = get()
+            check(a['2']['notes'] == {'CLL-Sune-1': 'hi'} and solves(a['3']) == 4 and more(a['m'], '555') == 5 and all(a[p]['prefs'].get('theme') == 'dark' and a[p]['prefs'].get('insp') for p in '23m') and J("document.documentElement.dataset.theme") == 'dark', 'everything is back, settings too')
+            # two taps delete a copy for good; old ones go by themselves; no room for a copy means nothing is erased until you say so
+            openbox('2'); erase(); q('[data-rf]').first.click(); check(q('[data-rf]').count() == 1, 'one tap keeps it'); q('[data-rf]').first.click(); check(q('[data-rf]').count() == 0, 'two delete it')
+            J(FILL, now); time.sleep(0.6); openbox('2'); erase(); J("() => { const k = 'cube-lab-erased-v1', l = JSON.parse(localStorage.getItem(k)); l[0].at -= 8*864e5; localStorage.setItem(k, JSON.stringify(l)); }"); pg.reload(); time.sleep(1.2); check(J("localStorage.getItem('cube-lab-erased-v1')") is None, 'gone after 7 days')
+            J(FILL, now); time.sleep(0.6); openbox('2'); J("() => { const f = Storage.prototype.setItem; window.unblock = () => { Storage.prototype.setItem = f; }; Storage.prototype.setItem = function(k, v){ if (k === 'cube-lab-erased-v1') throw new Error('full'); return f.call(this, k, v); }; }"); a = erase(); check(solves(a['2']) == 3 and 'without a copy' in q('.rsGo').inner_text(), 'nothing is erased without room for a copy'); q('.rsGo').click(); time.sleep(0.8); check(solves(get()['2']) == 0, 'until you say so')
+            J("unblock()"); pg.locator('.toast button').first.click(); time.sleep(0.7); check(solves(get()['2']) == 3, 'and Undo still works'); check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_two_tabs():
             K3, KM = 'cube-lab-333-v1', 'cube-lab-more-v1'
@@ -2407,7 +2425,7 @@ def main():
             check(times() == [11110, 22220, 33330], f'solves from both tabs, none twice: {get()["sessions"]}')
             check(len(get()['sessions']) == 1, f"one session, not an extra empty one: {[z['name'] for z in get()['sessions']]}")
             # reset in one tab: the other must not bring the old progress back
-            a.goto(site.url + '#prefs'); time.sleep(0.5); a.locator('#app3 .rsBox > summary').click(); time.sleep(0.2); a.locator('#app3 [data-rs="3"]').click()
+            a.goto(site.url + '#prefs'); time.sleep(0.5); a.locator('#app3 .rsBox > summary').click(); time.sleep(0.2)
             go = a.locator('#app3 .rsGo'); go.click(); go.click(); time.sleep(0.7)
             check(not get()['status'] and times() == [], 'reset clears it')
             typ(b, '4444'); time.sleep(0.8); check(not get()['status'] and times() == [44440], f"only the new solve after a reset: {get()['status']} {times()}")
@@ -2781,7 +2799,7 @@ def main():
                          ('sweep: full sessions carry on, csTimer imports skip repeats, More import, consistency, held timer, small phones', t_sweep),
                          ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),
                          ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review_site),
-                         ('reset data: counts, two taps, settings kept, linked cases, undo', t_reset),
+                         ('reset data: puzzles, choices, two taps, linked cases, put back, settings, no room', t_reset),
                          ('result card keeps the timed alg; scramble notes', t_result_card), ('More viewer: tap a move, a key for every turn', t_viewer_keys), ('set dropdowns everywhere, drills against the auto solver', t_set_dropdowns), ('every puzzle keeps up with the 3x3', t_level_with_3x3), ('every delete can be undone', t_undo_deletes), ('extra sets are offered when you are ready', t_extra_sets),
                          ('typed times in the Case timer, both puzzles; entry in Settings', t_case_typed),
                          ('learn next: 3 picks by what you know and how common', t_learn_next3),

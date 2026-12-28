@@ -156,3 +156,7 @@ body.noanim .sk3d svg{animation:none;-webkit-mask:none;mask:none}
 /* the 3D controls stay on one line on a phone: the speed menu takes what's left */
 @media (max-width:480px) and (min-width:350px){.ctrl{flex-wrap:nowrap;gap:5px}.ctrl>.btn{padding:9px;flex:none}.ctrl>select{flex:0 1 132px;min-width:0;padding-left:9px;padding-right:24px;background-position:right 8px center;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}}
 .sheet .head:has(.vscr:not([hidden])){align-items:flex-start}
+/* Reset data */
+.rsBox h3{padding-top:6px}
+.rsCats{display:flex;flex-direction:column}.rsCats .srow{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--line)}.rsCats .srow:first-child{border-top:0;padding-top:0}.rsItem .row{align-items:center}.rsBin{display:flex;flex-direction:column;gap:8px}.rsBin:empty{display:none}
+.rsItem{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}.rsItem>span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 200px}.rsItem b{font-size:14px;font-weight:600}
