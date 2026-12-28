@@ -1,12 +1,14 @@
 // a case's algorithms, numbered: Alg 1 is the default, Alg 2-4 the alternates
-const algList = c => [{n:1, alg:c.alg, src:c.src}, ...c.alts.map((a,i)=>({n:i+2, alg:a.alg, src:a.src}))];
+const algList = c => [{n:1, alg:c.alg, src:c.src}, ...c.alts.filter(a=>!refsOf(c).includes(a)).map((a,i)=>({n:i+2, alg:a.alg, src:a.src}))];
 const mineIdx = c => { const m=D.custom[c.id]; if(!m) return 0; return algList(c).findIndex(x=>x.alg===m); };
 // Alg only with more than one of your algs: each is set up from its own angle (setup = the alg undone), so you start it
 // exactly as written, with no U turn first. With one alg, the case stays at its usual angle as before.
-const pracPair = c => { if (myAlgs(c).length < 2) return algPair(c); const a = pickMy(c); try { return {setup:Cube.simplify((c.pre ? c.pre+' ' : '') + Cube.invert(a)), alg:a, ak:a}; } catch(e){ return algPair(c); } };
+const pracPair = c => { if (myAlgs(c).length < 2) return algPair(c); const a = pickMy(c); try { return {setup:setupFor(c, a), alg:a, ak:a}; } catch(e){ return algPair(c); } };
 const tipOf = c => c.tip || '';
 // setup from solved = the alg run backwards (after any top turn it needs)
-const setupOf = c => { try { return Cube.simplify(Cube.invert(fitAlg(c, algOf(c)))); } catch(e){ return ''; } };
+// (Advanced F2L shows one position, so it's always the trick run backwards; keyhole first opens the spare slot, c.pre)
+const setupFor = (c, a) => Cube.simplify((c.pre ? c.pre+' ' : '') + Cube.invert(isAF(c) ? c.alg : a));
+const setupOf = c => { try { return setupFor(c, fitAlg(c, algOf(c))); } catch(e){ return ''; } };
 const timedAlg = c => fitAlg(c, algOf(c));   // the alg you time, with any top turn it needs first
 // fingertrick hints: simple rules for a home grip (thumbs on the front, right hand on R, left hand on L).
 function fingerHints(alg){

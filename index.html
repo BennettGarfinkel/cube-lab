@@ -212,7 +212,6 @@ button.gsum[aria-pressed="false"] strong{color:var(--muted)}
 .card-stage .big{width:min(240px,70vw);display:flex;flex-direction:column;gap:6px}
 .card-stage .alg{font-size:16px;text-align:center;padding:10px 14px}
 .sep{display:inline-block;width:1px;height:.8em;background:currentColor;opacity:.32;margin:0 .55em;vertical-align:-.06em}
-.hidden-alg{display:block;width:min(260px,70%);height:30px;margin:2px auto;border-radius:9px;background:var(--chip);color:transparent;font-size:0;overflow:hidden;user-select:none}
 select{font:inherit;font-size:14px;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
 .stats{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .scramble{font-family:var(--f-mono);font-size:19px;font-weight:600;text-align:center;line-height:1.5;word-spacing:4px;overflow-wrap:anywhere}
@@ -399,6 +398,7 @@ h2{font-size:22px;letter-spacing:-.015em}
 .panel.card,.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
 .o3intro{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:10px 4px 6px}
 .o3intro .o3pic{width:132px;margin-bottom:4px}.o3intro .o3pic svg{width:100%;display:block}
+.o3intro .o3pic.wide{width:min(260px,100%)}.o3intro .o3pic.wide .lpic{max-width:none}
 .o3intro h2{margin:0}.o3intro .lede{margin:0;max-width:32em}
 /* One-look round: cube on the left and answers on the right on a wide screen, stacked on a phone */
 .olgrid{display:flex;flex-direction:column;gap:12px}
@@ -836,8 +836,8 @@ body.focus{overscroll-behavior:none}
 .stage3d canvas{outline:none;-webkit-tap-highlight-color:transparent}
 
 /* the keyboard hint only shows where there is a keyboard and mouse or trackpad */
-.kbhint{display:none}
-@media (hover:hover) and (pointer:fine){.kbhint{display:block}}
+.kbhint,.kb{display:none}
+@media (hover:hover) and (pointer:fine){.kbhint{display:block}.kb{display:inline}}
 @media (min-width:1100px){
   .wrap{max-width:1000px}
   body{font-size:16px}
@@ -994,6 +994,18 @@ button.gear:not([aria-current="page"]):not(:hover){background:transparent}
 /* the smallest phones (320px, or Display Zoom): the header still fits on one line, so the page never scrolls sideways */
 @media (max-width:350px){header.top{gap:8px}header.top .brand h1{font-size:16.5px}header.top .brand .mark{width:20px;height:20px}header.top .brand{gap:6px}.hdr-r{gap:4px}.gear{width:32px}}
 
+/* a 3D view that's still loading: the puzzle in gray with the same shimmer as a scramble being built */
+.sk3d{padding:0}.stage3d .err.sk3d{padding:0}
+.sk3d svg{display:block;width:100%;height:100%;-webkit-mask:linear-gradient(100deg,#000 38%,rgba(0,0,0,.4) 50%,#000 62%) 0 0/300% 100%;mask:linear-gradient(100deg,#000 38%,rgba(0,0,0,.4) 50%,#000 62%) 0 0/300% 100%;animation:sk3 1.6s linear infinite}
+.sk3d polygon{fill:var(--chip);stroke:var(--chip);stroke-width:1.5;stroke-linejoin:round}
+@keyframes sk3{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+body.noanim .sk3d svg{animation:none;-webkit-mask:none;mask:none}
+@media (prefers-reduced-motion:reduce){.sk3d svg{animation:none;-webkit-mask:none;mask:none}}
+/* a long step picker stays on one line and scrolls sideways, like the set chips under it */
+.segrow{align-self:flex-start;max-width:100%;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.segrow::-webkit-scrollbar{display:none}.segrow>button{flex:none;white-space:nowrap}
+/* Megaminx: 11 turns to a line, sized to the screen so a line never breaks */
+#appM .scramble.mscr.lines,#appM .mrel .rs.lines{font-size:clamp(10.5px,calc((100vw - 64px)/23.4),15px);line-height:1.7;word-spacing:-.24em;white-space:nowrap}
+@media (min-width:700px){#appM .scramble.mscr.lines{font-size:18px;word-spacing:-.1em}}
 /* ---- premium layer: sliding choices, staggered entrances ---- */
 /* segmented controls: the selected background slides to the new choice (a ghost carries it, see CubeLab.segSlide) */
 .seg{position:relative;isolation:isolate}
@@ -1255,7 +1267,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
 
   <section class="view" id="v-timer" hidden>
     <div class="vhead"><div class="ttl"><h2>Case timer</h2><button class="qbtn" data-help="timer" aria-label="How this tab works">?</button></div><div class="seg" id="tKind" role="group" aria-label="What to time"></div></div>
-    <div class="seg" id="tPrac" role="group" aria-label="What to practice" style="align-self:flex-start"></div>
+    <div class="seg segrow" id="tPrac" role="group" aria-label="What to practice"></div>
     <div class="dgroup" id="pracOpts" hidden><div class="seg" id="fsGoal" role="group" aria-label="Face or layer" style="align-self:flex-start"></div><span class="stats" id="pracNote" aria-live="polite"></span></div>
     <div class="chips tgroups" id="tGroups" role="group" aria-label="Algorithm sets to drill"></div>
     <details class="drawer" id="tSettings"><summary><span class="dlabel">Options</span><span class="dsum" id="tSummary"></span></summary>
@@ -1534,7 +1546,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
 
   <section class="view" id="v-timer" hidden>
     <div class="vhead"><div class="ttl"><h2>Case timer</h2><button class="qbtn" data-help="timer" aria-label="How this tab works">?</button></div><div class="seg" id="tKind" role="group" aria-label="What to time"></div></div>
-    <div class="seg" id="tPrac" role="group" aria-label="What to practice" style="align-self:flex-start"></div>
+    <div class="seg segrow" id="tPrac" role="group" aria-label="What to practice"></div>
     <div class="dgroup" id="pracOpts" hidden><div class="seg" id="crKind" role="group" aria-label="Cross or X-cross" style="align-self:flex-start"></div><span class="label" id="pracOptLabel">Moves in the best cross</span><div class="seg" id="crLevel" role="group" aria-label="Moves in the best cross" style="align-self:flex-start;flex-wrap:wrap"></div><div class="chips" id="lseEO" role="group" aria-label="EO cases" hidden></div><span class="stats" id="pracNote" aria-live="polite"></span><button class="linkbtn" data-help="step" id="pracGuide" style="align-self:flex-start" hidden></button></div>
     <div class="chips tgroups" id="tGroups" role="group" aria-label="Algorithm sets to drill"></div>
     <details class="drawer" id="tSettings"><summary><span class="dlabel">Options</span><span class="dsum" id="tSummary"></span></summary>
@@ -1880,7 +1892,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
   </section>
   <section class="view" id="v-mdrill" hidden>
     <div class="vhead"><div class="ttl"><h2>Case timer</h2><button class="qbtn" data-mhelp="how" aria-label="How this tab works">?</button></div><div class="seg" id="ldTk" role="group" aria-label="What to time"></div></div>
-    <div class="seg" id="ldKind" role="group" aria-label="What to practice" style="align-self:flex-start;flex-wrap:wrap"></div>
+    <div class="seg segrow" id="ldKind" role="group" aria-label="What to practice"></div>
     <span class="stats" id="ldNote"></span>
     <div class="chips tgroups" id="ldSets" role="group" aria-label="Algorithm sets to drill"></div>
     <details class="drawer" id="ldOpts"><summary><span class="dlabel">Options</span><span class="dsum" id="ldOptSum"></span></summary><div class="dbody">
@@ -1997,6 +2009,13 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
 const barsOf = el => el ? [...el.querySelectorAll('.bar i,.bar b,.bar em')].map(x=>x.style.width) : [];
 function growBars(el, old){ if (!el || !old.length) return; const now = [...el.querySelectorAll('.bar i,.bar b,.bar em')]; if (now.length !== old.length) return;
   const tgt = now.map(x=>x.style.width); if (tgt.every((w,i)=>w===old[i])) return; now.forEach((x,i)=>{ x.style.width = old[i]; }); void el.offsetWidth; now.forEach((x,i)=>{ x.style.width = tgt[i]; }); }
+// a mouse or trackpad means there's a keyboard to mention; on a touch screen those hints are left out (.kb in the styles)
+const KEYS = () => matchMedia('(hover:hover) and (pointer:fine)').matches;
+// a one-line picker that scrolls sideways when it's too long: redrawing it keeps your place, and the picked one stays in view
+function rowKeep(el, html){ const x = el.scrollLeft; el.innerHTML = html; el.scrollLeft = x; const b = el.querySelector('[aria-pressed="true"]'); if (!b || !el.clientWidth) return;
+  if (b.offsetLeft < el.scrollLeft + 8) el.scrollLeft = b.offsetLeft - 40; else if (b.offsetLeft + b.offsetWidth > el.scrollLeft + el.clientWidth - 8) el.scrollLeft = b.offsetLeft + b.offsetWidth - el.clientWidth + 40; }
+// a case's stats: one line until there's something to show
+const statGrid = h => (h.match(/class="cstat"/g) || []).length === (h.match(/class="mut"/g) || []).length ? '<p class="stats">Nothing yet. Drill it or use flashcards and your times show here.</p>' : `<div class="cstats">${h}</div>`;
 function spotPic(n, top, front, right){
   const c = Math.cos(Math.PI/6), s = 112/(2*n*c), ox = 60, oy = 4;
   const P = (i,j,z) => [(ox + (i-j)*c*s).toFixed(1), (oy + (i+j)*.5*s - (z-n)*s).toFixed(1)].join(',');
@@ -2016,7 +2035,7 @@ function spotToggle(D, save){ return e => { const d = e.target; if (!d.matches |
   const g = d.dataset.spot, l = (D.prefs.spotOpen||'').split(',').filter(x=>x && x!==g); if (d.open) l.push(g);
   const v = l.join(','); if (v !== (D.prefs.spotOpen||'')){ D.prefs.spotOpen = v; save(); } }; }
 ;(() => {   // shows any · in page text as a styled separator
-  const SKIP = '.hidden-alg, option, select, textarea, input, script, style, title, code, .alg, [contenteditable]';
+  const SKIP = 'option, select, textarea, input, script, style, title, code, .alg, [contenteditable]';
   function fix(node){ const p = node.parentElement; if (!p || p.closest(SKIP)) return;
     const parts = node.nodeValue.split(/\s*·\s*/); if (parts.length < 2) return;
     const frag = document.createDocumentFragment();
@@ -2317,6 +2336,19 @@ const CubeLab = (() => {
     threeP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = '/vendor/three-r128.min.js';
       sc.onload = () => window.THREE ? res() : rej(new Error('three.js did not load')); sc.onerror = () => { threeP = null; sc.remove(); rej(new Error('three.js did not load')); }; document.head.appendChild(sc); });
     return threeP; }
+  // fetched quietly once the page has settled, so the first 3D view opens right away. Never in the middle of a timed solve
+  const warm3D = () => { if (window.THREE) return; if (document.body.classList.contains('focus')) return void setTimeout(warm3D, 4000); (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { loadThree().catch(() => {}); }); };
+  if (document.readyState === 'complete') setTimeout(warm3D, 1500); else window.addEventListener('load', () => setTimeout(warm3D, 1500), {once:true});
+  // what a 3D view shows until the library is here: the same puzzle in gray, drawn at the size and angle the real one opens at.
+  // polys: [{pts, n}] in 3D, d: how far away the camera is
+  function skel3D(polys, d, view){ const th = view ? view.theta : .62, ph = view ? view.phi : .5, st = Math.sin(th), ct = Math.cos(th), sp = Math.sin(ph), cp = Math.cos(ph), cam = [d*cp*st, d*sp, d*cp*ct], f = 1/Math.tan(Math.PI/12);
+    const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2], x = [ct, 0, -st], y = [-sp*st, cp, -sp*ct], z = [cp*st, sp, cp*ct], at = p => { const k = f/(d - dot(p, z)); return (dot(p, x)*k*100).toFixed(1) + ',' + (-dot(p, y)*k*100).toFixed(1); };
+    const mid = p => p.reduce((a, q) => [a[0] + q[0]/p.length, a[1] + q[1]/p.length, a[2] + q[2]/p.length], [0, 0, 0]);
+    const l = polys.map(p => ({...p, m:mid(p.pts)})).filter(p => dot(p.n, [cam[0]-p.m[0], cam[1]-p.m[1], cam[2]-p.m[2]]) > 0).sort((a, b) => dot(a.m, z) - dot(b.m, z));
+    return `<div class="err sk3d" role="status" aria-label="Loading 3D"><svg viewBox="-100 -100 200 200" aria-hidden="true">${l.map(p => `<polygon points="${p.pts.map(at).join(' ')}"/>`).join('')}</svg></div>`; }
+  function skelCube(n, d){ const h = n/2, w = .42, out = []; for (const [N, U, V] of [[[0,1,0],[1,0,0],[0,0,1]], [[0,0,1],[1,0,0],[0,1,0]], [[1,0,0],[0,0,1],[0,1,0]]])
+      for (let i=0;i<n;i++) for (let k=0;k<n;k++){ const a = i - h + .5, b = k - h + .5, at = (u, v) => [0,1,2].map(j => N[j]*h + U[j]*(a+u) + V[j]*(b+v)); out.push({n:N, pts:[at(-w,-w), at(w,-w), at(w,w), at(-w,w)]}); }
+    return skel3D(out, d); }
   // worker code is the same code the page runs, cut out of the page between /*<name*/ and /*name>*/ markers
   const srcs = {};
   function src(name){ if (srcs[name]) return srcs[name]; const a = '/*<' + name + '*/', b = '/*' + name + '>*/';
@@ -2601,7 +2633,7 @@ const CubeLab = (() => {
   // the step an example or solve is on, and why it's done that way
   const escN = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
   const stepNow = (steps, k, off) => { const s = steps && steps[k]; return !s || !s.why || off ? '' : `<span class="stats">Step ${k+1} of ${steps.length}</span><b>${escN(s.label || s.k)}</b><span>${escN(s.why)}</span>`; };
-  return { stepNow, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
+  return { stepNow, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
 })();
 
 // ---------- full solves: one timer, stats and sessions for both puzzles; each puzzle hands in what differs ----------
@@ -3085,7 +3117,7 @@ function makeSV(X){
     ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k || (k==='ready' && s==='cubeReady')));
     box.classList.toggle('insp', inInsp && s!=='running');
     if (s!=='running') $('#sTime').classList.remove('hidet');
-    $('#sHint').textContent = s==='idle' ? (!scr ? 'Waiting for a scramble' : inspOn() ? 'Tap or press space to start inspection' : 'Hold, then let go to start') : (HINT[s]||'');
+    $('#sHint').textContent = s==='idle' ? (!scr ? 'Waiting for a scramble' : inspOn() ? (KEYS() ? 'Tap or press space to start inspection' : 'Tap to start inspection') : 'Hold, then let go to start') : (HINT[s]||'');
     if (s==='running' && entry==='split' && HAS_SPLITS) $('#sHint').textContent = splitHint();
     if (entry==='cube') $('#sHint').textContent = s==='running' ? 'Solving. It stops when the cube is solved (or tap to stop)' : s==='inspecting' || s==='cubeReady' ? 'Your first turn starts the clock' : s==='idle' ? (!SM.connected ? 'Connect your cube above' : !SM.known ? "Tap It's solved once the cube is solved" : 'Do the scramble on your cube') : $('#sHint').textContent;
     $('#sSteps').hidden = !(s==='running' && entry==='split' && HAS_SPLITS);
@@ -4386,7 +4418,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
     ${spot(c)}
     <div class="setgroup"><span class="glabel">Your stats</span>
       ${nd.tier?`<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER_NAME[nd.tier]}</b>${nd.why?' · '+esc(nd.why):''}${esc(shortHint(c, nd))}</span>`:''}
-      <div class="cstats">${stat('Case avg', a?a.toFixed(2)+'s':'–')}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}</div>${ctimesHTML(c)}${rtimesHTML(c)}</div>
+      ${statGrid(`${stat('Case avg', a?a.toFixed(2)+'s':'–')}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}`)}${ctimesHTML(c)}${rtimesHTML(c)}</div>
     <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">Tap Mine on the alg you use. It replaces the default everywhere.</span>${!mainP ? togB : ''}
       <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-also="${i}" class="${alsoOf(c).includes(x.alg)?'also':''}" aria-pressed="${alsoOf(c).includes(x.alg)}">${alsoOf(c).includes(x.alg)?'✓ Also':'Also'}</button>` : ''}</div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}</div>
       ${otherMine(c)}
@@ -4591,8 +4623,8 @@ function renderCard(){
     ${cardShown ? `${cardRec!==null?`<p class="stats" style="text-align:center">Recognized in <b style="color:var(--ink)">${cardRec.toFixed(2)}s</b>${ra?` · your average ${ra.toFixed(2)}s`:''}. Tap Got it only if you named it right.</p>`:''}<h2>${c.name}</h2><div class="alg">${esc(algOf(c))}</div>${alsoOf(c).map(a=>`<div class="alg">${esc(a)}</div>`).join('')}${spot(c,true)}${noteHTML(c)}<p class="rec setup" style="text-align:center">Setup from solved: <code>${esc(setupOf(c))}</code></p><p class="rec" style="text-align:center">Shown in this set's standard hold.</p>
       <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn bad" data-g="m">Missed it</button><button class="btn good" data-g="h">Got it</button></div>${statusSeg(c)}`
     : cardMode==='timed'
-      ? `<div class="recog" id="cardClock" aria-live="off">0.00</div><p class="lede" style="text-align:center">Tap as soon as you know which case it is (or press space). The top may be turned.</p><button class="btn" data-g="show">I know it</button>`
-      : `<span class="hidden-alg">· · · · · · ·</span><p class="lede" style="text-align:center">Name the case and say the algorithm in your head. The top may be turned; find the angle you'd start from.</p><button class="btn" data-g="show">Show answer</button>`}</div>`;
+      ? `<div class="recog" id="cardClock" aria-live="off">0.00</div><p class="lede" style="text-align:center">Tap as soon as you know which case it is<span class="kb"> (or press space)</span>. The top may be turned.</p><button class="btn" data-g="show">I know it</button>`
+      : `<p class="lede" style="text-align:center">Name the case and say the algorithm in your head. The top may be turned; find the angle you'd start from.</p><button class="btn" data-g="show">Show answer</button>`}</div>`;
   if (in3d){ OL3D.mount($('#card3d'), s, card3dFresh, true); card3dFresh=false; }
   if (!cardShown && cardMode==='timed'){ cardT0=performance.now(); cancelAnimationFrame(cardRaf); cardRaf=requestAnimationFrame(cardTick); }
 }
@@ -5024,7 +5056,7 @@ function rdNew(){ cancelAnimationFrame(rdRaf); const pool = rdPool();
   rd = {c, ...pickLook(c), opts:pickOpts(c), t0:0, armed:false, done:null, fresh3d:true}; renderRd(); }
 function rdTick(){ const el=$('#rdClock'); if (!el || !rd || rd.done) return; el.textContent = ((performance.now()-rd.t0)/1000).toFixed(2); rdRaf = requestAnimationFrame(rdTick); }
 function renderRd(){ if (!rd) return; const c = rd.c;
-  if (!rd.armed){ $('#rdStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${pickBlank(c)}</div></div><div class="ctxt"><p class="lede" style="text-align:center">Tap Start (or press space). The case appears and the clock runs until you pick an answer.</p><button class="btn" data-rd="arm">Start</button></div>`; return; }
+  if (!rd.armed){ $('#rdStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${pickBlank(c)}</div></div><div class="ctxt"><p class="lede" style="text-align:center">Tap Start<span class="kb"> (or press space)</span>. The case appears and the clock runs until you pick an answer.</p><button class="btn" data-rd="arm">Start</button></div>`; return; }
   if (rd.done){ const ok = rd.done.ok, pk = rd.done.pick;
     $('#rdStage').innerHTML = `<p class="verdict ${ok?'ok':'no'}">${ok?'Right':'Not quite'} · ${rd.done.t.toFixed(2)}s</p><div class="cpic">${pickPic(rd)}</div><div class="ctxt">
       ${ok?'':`<p class="stats" style="text-align:center">You picked <b style="color:var(--ink)">${esc(pk.full)}</b>.</p>`}
@@ -5143,7 +5175,7 @@ const OL3D = (() => {
   // rand: start from a random angle (flashcards), so you turn it to find the case
   // sprung: after you let go it eases back to the front-right view, so you can peek at the back and come straight back
   function mount(box, st, fresh, rand, sprung){
-    if(!ok()){ box.innerHTML = threeFailed ? '<div class="err">The 3D view could not load on this device. Try the scramble or net view.</div>' : '<div class="err">Loading 3D…</div>';
+    if(!ok()){ box.innerHTML = threeFailed ? '<div class="err">The 3D view could not load on this device. Try the scramble or net view.</div>' : CubeLab.skelCube(2, 7.1);
       if(!threeFailed) loadThree().then(()=>{ if(box.isConnected) mount(box, st, fresh, rand, sprung); }, ()=>{ if(box.isConnected) box.innerHTML='<div class="err">The 3D view could not load on this device. Try the scramble or net view.</div>'; });
       return; }
     box.querySelectorAll('.err').forEach(x=>x.remove());
@@ -5288,7 +5320,7 @@ const LK = (() => {
     D.ol.hon = (D.ol.hon || []).concat([[+(s.side/1000).toFixed(2), +(s.rec/1000).toFixed(2), 1, Math.round(Date.now()/1000)]]).slice(-100); save(); stats(); render(); }
   function render(){ const box = $('#olStage'), end = '<div class="olctl"><button class="linkbtn" data-lk="end">End, don\'t save</button></div>', big = '<div class="recog" id="lkClock" style="text-align:center">0.00</div>';
     if (!s) box.innerHTML = `<div class="o3intro"><div class="o3pic" aria-hidden="true">${caseSVG(CASES[0].state)}</div><h2>Lookahead</h2><p class="lede">Solve your first side while watching where the top corners go. Then name the case as fast as you can.</p><button class="btn" data-lk="go">Start a solve</button><span class="stats o3key">or press space</span></div>`;
-    else if (s.phase === 'ready') box.innerHTML = `<div class="olscrbox"><span class="label">${holdTxt(s.cm)}</span><div class="scramble">${s.scr ? esc(s.scr) : 'Building a scramble…'}</div></div><p class="lede" style="text-align:center">Scramble your cube and look it over. Tap Start (or press space) when you start turning.</p><div class="olgo"><button class="btn alt" data-lk="go">New scramble</button><button class="btn" data-lk="step"${s.scr ? '' : ' disabled'}>Start</button></div>`;
+    else if (s.phase === 'ready') box.innerHTML = `<div class="olscrbox"><span class="label">${holdTxt(s.cm)}</span><div class="scramble">${s.scr ? esc(s.scr) : 'Building a scramble…'}</div></div><p class="lede" style="text-align:center">Scramble your cube and look it over. Tap Start<span class="kb"> (or press space)</span> when you start turning.</p><div class="olgo"><button class="btn alt" data-lk="go">New scramble</button><button class="btn" data-lk="step"${s.scr ? '' : ' disabled'}>Start</button></div>`;
     else if (s.phase === 'side') box.innerHTML = `${end}${big}<p class="lede" style="text-align:center">Solving the first side. Tap the moment it's done.</p><div class="olgo"><button class="btn" data-lk="step">First side done</button></div>`;
     else if (s.phase === 'look'){ const sets = s.g ? SETS.filter(x => CASES.some(c => c.g === s.g && c.set === x)) : [];
       box.innerHTML = `${end}<div class="row" style="justify-content:space-between"><span class="stats">First side ${f2(s.side)}s</span><span class="stats">Recognizing the case</span></div>${big}<span class="label">Bottom layer?</span><div class="chips">${LL_GROUPS.map(g => `<button class="chip" aria-pressed="${g === s.g}" data-lkg="${g}">${{'CLL':'Solved (CLL)','EG-1':'Adjacent swap (EG-1)','EG-2':'Diagonal swap (EG-2)'}[g]}</button>`).join('')}<button class="chip" data-lkc="">Already solved</button></div>
@@ -5468,7 +5500,7 @@ const Viewer = (() => {
     $('#vToks').innerHTML = toks.map((t,i)=>`<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''}">${t}</span>`).join('');
     $('#vPlay').textContent = playing ? 'Pause' : (pos>=toks.length&&!off ? 'Replay' : 'Play');
     $('#vBack').disabled = off>0 || pos===0; $('#vFwd').disabled = off>0 || pos>=toks.length;
-    $('#vSetupBtn').disabled = settingUp; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
+    $('#vPlay').disabled = !ok; $('#vSetupBtn').disabled = settingUp || !ok; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
     $('#vNote').textContent = off ? `You've made ${off} move${off>1?'s':''} of your own. Reset to go back to the algorithm.` : (pos>=toks.length ? (opts[curIdx] && opts[curIdx].steps ? opts[curIdx].end || 'Solved.' : 'Solved (up to a final U or D turn).') : '');
   }
 
@@ -5486,7 +5518,7 @@ const Viewer = (() => {
   function jumpStep(i){ const ends = stepEnds(); if (!ends || !ok || settingUp) return; jumpTo(i ? ends[i-1] : 0); }
   function playMove(i){ if (settingUp || i >= toks.length) return; if (!ok){ pos = i+1; renderToks(); return; } jumpTo(i, () => { const t = toks[pos]; pos++; queue.push([t, speed()]); run(); }); }
   function load(i){ const o=opts[i]; base=o.state.slice(); state=base.slice(); toks=Cube.fmt(Cube.parse(o.alg)).split(' ').filter(Boolean); pos=0; off=0; playing=false; queue=[]; settingUp=false;
-    const su=o.setup!=null?o.setup:setupFor(o.state,o.alg); setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=!ok||!setupToks.length; $('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=ftHTML(o.alg); renderTabs(); if(inited) paint(); renderToks(); }
+    const su=o.setup!=null?o.setup:setupFor(o.state,o.alg); setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=(!ok&&threeFailed)||!setupToks.length; $('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=ftHTML(o.alg); renderTabs(); if(inited) paint(); renderToks(); }
   // Algs, Fingertricks and Turn it: only the ones that have something, on the tab you used last
   let vTab = 'algs';
   function renderTabs(){ const on = {algs: !!curCase, ft: !!$('#vFt').innerHTML, turn: true}, list = Object.keys(on).filter(k=>on[k]), now = on[vTab] ? vTab : list[0];
@@ -5504,7 +5536,7 @@ const Viewer = (() => {
     $('#sheet').hidden=false; $('#sheet').classList.remove('closing'); open=true; document.body.style.overflow='hidden';
     if(!ok && window.THREE) ok = true;
     if(!ok){ const failMsg = '<div class="err">The 3D view could not load on this device. The algorithm player below still lists each move.</div>';
-      $('#vStage').innerHTML = threeFailed ? failMsg : '<div class="err">Loading 3D…</div>';
+      $('#vStage').innerHTML = threeFailed ? failMsg : CubeLab.skelCube(2, 7.6);
       if(!threeFailed) loadThree().then(()=>{ ok = true; if(!open) return; $('#vStage').querySelectorAll('.err').forEach(x=>x.remove()); if(!inited) init(); else $('#vStage').appendChild(renderer.domElement); load(curIdx); cancelAnimationFrame(raf); loop(); }, ()=>{ if(open) $('#vStage').innerHTML = failMsg; }); }
     else if(!inited) init();
     theta=0.62; phi=0.5; load(idx||0); if(ok){ cancelAnimationFrame(raf); loop(); }
@@ -6193,7 +6225,7 @@ const GSETS = {
   'ZBLL':ZB_SETS,
   'COLL':['COLL Sune','COLL Anti-Sune','COLL L','COLL U','COLL T','COLL Pi','COLL H'],
   'WV':['WV 3','WV 2','WV 1','WV 0'],
-  'Adv F2L':['Keyhole','Pseudoslotting','Multislotting','Edge control','Back slots'],
+  'Adv F2L':['Keyhole','Back slots','Pseudoslotting','Multislotting','Edge control'],
   'CMLL':CM_SETS,
   'LSE':LSE_SETS,
   'ZZ F2L':ZZ_SETS,
@@ -6298,7 +6330,7 @@ const GROUP_INFO = {
     pic:[3, ['U','U','X','U','U','U','X','U','U'], ['U','F','L','X','X','X','X','X','X'], ['L','R','U','X','X','X','X','X','X']], vs:[['OLL:','some top edges aren\'t yellow yet.'],['PLL:','every top corner is already yellow on top.']]},
   'COLL':{spot:'F2L is done and all four top edges already show yellow. Look only at the corners: the yellow pattern gives the set (same as OLL corners: Sune, Anti-Sune, L, U, T, Pi, H), then the side colors give the case.', then:'After COLL the corners are solved, so only an edges PLL is left (U, H or Z perm, or a skip). Knowing COLL also makes ZBLL easier later.'},
   'WV':{spot:'Last slot, top edges already oriented, and the last pair is built and ready to insert. Look at the three other top corners (the fourth is hidden in the slot).', then:'Each alg inserts the pair and orients every top corner, so OLL is skipped and only PLL is left. Get there with edge control (in Advanced F2L) or ZZ.'},
-  'Adv F2L':{spot:'Not new cases to memorize: ways to see shortcuts when two slots are open, or in the last slot. Each example is a real position with the trick line first and the usual way (one table F2L alg per pair) as the other alg, with how many turns it saves.', then:'Start with keyhole and back-slot inserts, then pseudoslotting (keyhole for two pieces at once). Multislotting and edge control come last. Spotting these mid-solve matters more than the exact turns, so drill them from Scramble.'},
+  'Adv F2L':{spot:'Not new cases to memorize: ways to see shortcuts when two slots are open, or in the last slot. Each example is a real position with the trick line first and the usual way (one table F2L alg per pair) to compare, with how many turns it saves.', then:'Start with keyhole and back-slot inserts, then pseudoslotting (keyhole for two pieces at once). Multislotting and edge control come last. Spotting these mid-solve matters more than the exact turns, so drill them from Scramble.'},
   '2-look':{spot:'Beginner last layer in four short steps: yellow edges, yellow corners, then corners and edges into place.', then:'Ten algs total. Learn these first, then move on to the full OLL and PLL.',
     pic:[3, ['X','U','X','U','U','U','X','U','X'], ['X','X','X','X','X','X','X','X','X'], ['X','X','X','X','X','X','X','X','X']], vs:[['OLL and PLL:','the same job in two algs instead of four, with many more to learn.']]},
   'ZZ F2L':{spot:'ZZ: the cross is done and every edge is oriented (EOCross). Find the white-green-orange corner and the green-orange edge for the front-right slot.', then:'Every alg here keeps the edges oriented, so you never turn the whole cube and the last layer always starts with a yellow cross on top. For the front-left slot, mirror the alg with L turns.', vs:[['F2L:','CFOP cases can have the edge flipped. In ZZ it never is, so there are fewer cases to know.']]},
@@ -6987,6 +7019,12 @@ function preFor(state, alg, goal){ try { Cube.parse(alg); } catch(e){ return nul
   if (GOAL[goal](recolor(Cube.reorient(s).s))) return a; } return null; }
 const validAlg = (c, alg) => preFor(c.state, alg, c.goal) !== null;
 const fitAlg = (c, alg) => { const p = preFor(c.state, alg, c.goal); return p ? Cube.simplify(p+' '+alg) : alg; };
+// Advanced F2L is about the trick, so the usual way is there to compare, not to pick, and your own alg has to beat it:
+// fewer turns, or as few without turning the cube. (Edge control algs also orient the edges, which the usual way doesn't)
+const isAF = c => c.g==='Adv F2L', refsOf = c => isAF(c) ? c.alts.filter(a=>a.src.startsWith('Usual way')) : [];
+const trickSays = c => 'The trick ' + c.nick.replace(/^Saves/, 'saves').replace(/^No cube turn$/, 'needs no cube turn').replace(/^No cube turn, /, 'needs no cube turn and ').replace(/^Same turns, /, 'takes the same number of turns and leaves ').replace(/^(\d+ more turns?), /, 'takes $1 and leaves ') + '.';
+const beatsUsual = (c, alg) => { const r = refsOf(c)[0]; if (!r) return true; try { const p = a => Cube.parse(a).map(m=>m[0]), n = l => l.filter(m=>!'xyz'.includes(m)).length, turns = l => l.length > n(l), a = p(alg), u = p(r.alg);
+  return validAlg(c, alg) && (c.goal==='eo' || n(a) < n(u) || (n(a)===n(u) && turns(u) && !turns(a))); } catch(e){ return false; } };
 const rnd = n => Math.floor(Math.random()*n);
 const shuffle = a => { for (let i=a.length-1; i>0; i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const pickOne = a => a[rnd(a.length)];
@@ -7102,6 +7140,9 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
         if (Array.isArray(v[4]) && v[4].length && v[4].length <= 6 && v[4].every(num)){ r.push(v[4]); if (Number.isInteger(v[5]) && v[5] > 0 && v[5] < 64) r.push(v[5]); }
         if (v[6]==='r' || v[6]==='z'){ while (r.length < 6) r.push(0); r.push(v[6]); } return r; })};
       if (x.comp) s.comp = true; return s; }); }
+  // the usual way could once be picked as your Advanced F2L alg: those cases go back to the trick
+  for (const id of Object.keys(o.custom)) if (BYID[id] && isAF(BYID[id]) && !beatsUsual(BYID[id], o.custom[id])) delete o.custom[id];
+  for (const id of Object.keys(o.also)) if (BYID[id] && isAF(BYID[id])){ o.also[id] = o.also[id].filter(a=>beatsUsual(BYID[id], a)); if (!o.also[id].length) delete o.also[id]; }
   AlgFix.saved(o, (id, a) => BYID[id] ? fitAlg(BYID[id], a) : a);
   return o; }
 // ZBLL only shows when it's turned on in Settings
@@ -7408,7 +7449,8 @@ function nextPick(){ const cs = CASES.filter(c=>c.g===learnGroup), st = c => sta
   const learning = cs.filter(c=>st(c)==='learning');
   // CLL and EG: sets in the order Learn lists them (Sune, Anti-Sune, Pi, H, U, T, L, Oriented), cases in number order; F2L: shortest first; the rest: their usual order
   const SO = ['Sune','Anti-Sune','Pi','H','U','T','L','O'], so = c => { const i = SO.indexOf(c.set); return i < 0 ? 99 : i; };
-  const zzF = learnGroup==='ZZ F2L', byLen = learnGroup==='F2L' || zzF, bySet = ['CLL','EG-1','EG-2'].includes(learnGroup);
+  // ZZ F2L and Advanced F2L go in their own order: how alike two algs look says nothing there
+  const zzF = learnGroup==='ZZ F2L' || learnGroup==='Adv F2L', byLen = learnGroup==='F2L' || zzF, bySet = ['CLL','EG-1','EG-2'].includes(learnGroup);
   const order = c => bySet ? [so(c), CASES.indexOf(c)] : byLen && !zzF ? [moveCount(algOf(c)), learnRank(c)] : [learnRank(c), 0];
   // keep going in the set you touched last (the latest status change), not any set with one stray case marked
   const when = c => (D.stamp && D.stamp['status:'+c.id]) || 0;
@@ -7472,7 +7514,7 @@ $('#nextUp').addEventListener('click', e=>{
   NextFx.done(b, 'Learning ✓', ()=>{ if ($('#v-learn').hidden) return; startOn(id); }); });
 let nxWas = null;   // what Learn next showed before Start learning opened a case: on the way back, whatever's new comes in
 const PLL_ORDER=['Ua','Ub','H','Z','Aa','Ab','T','Jb','Ja','Y','F','Ra','Rb','V','E','Na','Nb','Ga','Gb','Gc','Gd'], OLL_SETS=['OCLL','T','Square','C','W','Corners oriented','P','I-shape','Fish','Knight move','L-shape','Lightning','Awkward','Dot'];
-const learnRank=c=>c.g==='PLL' ? PLL_ORDER.indexOf(c.name) : c.g==='OLL' ? OLL_SETS.indexOf(c.set)*1000+CASES.indexOf(c) : CASES.indexOf(c);
+const learnRank=c=>c.g==='PLL' ? PLL_ORDER.indexOf(c.name) : c.g==='OLL' ? OLL_SETS.indexOf(c.set)*1000+CASES.indexOf(c) : c.g==='Adv F2L' ? GSETS['Adv F2L'].indexOf(c.set)*1000+CASES.indexOf(c) : CASES.indexOf(c);
 let learnGroup = GROUPS.includes(D.prefs[mKey('learnGroup')]) ? D.prefs[mKey('learnGroup')] : GROUPS[0], learnFilter = D.prefs.learnFilter||'All';
 function renderProgress(){ renderStart();
   const learned = CASES.filter(c=>isOn(status(c.id))).length;
@@ -7488,14 +7530,16 @@ function renderProgress(){ renderStart();
 }
 
 // a case's algorithms, numbered: Alg 1 is the default, Alg 2-4 the alternates
-const algList = c => [{n:1, alg:c.alg, src:c.src}, ...c.alts.map((a,i)=>({n:i+2, alg:a.alg, src:a.src}))];
+const algList = c => [{n:1, alg:c.alg, src:c.src}, ...c.alts.filter(a=>!refsOf(c).includes(a)).map((a,i)=>({n:i+2, alg:a.alg, src:a.src}))];
 const mineIdx = c => { const m=D.custom[c.id]; if(!m) return 0; return algList(c).findIndex(x=>x.alg===m); };
 // Alg only with more than one of your algs: each is set up from its own angle (setup = the alg undone), so you start it
 // exactly as written, with no U turn first. With one alg, the case stays at its usual angle as before.
-const pracPair = c => { if (myAlgs(c).length < 2) return algPair(c); const a = pickMy(c); try { return {setup:Cube.simplify((c.pre ? c.pre+' ' : '') + Cube.invert(a)), alg:a, ak:a}; } catch(e){ return algPair(c); } };
+const pracPair = c => { if (myAlgs(c).length < 2) return algPair(c); const a = pickMy(c); try { return {setup:setupFor(c, a), alg:a, ak:a}; } catch(e){ return algPair(c); } };
 const tipOf = c => c.tip || '';
 // setup from solved = the alg run backwards (after any top turn it needs)
-const setupOf = c => { try { return Cube.simplify(Cube.invert(fitAlg(c, algOf(c)))); } catch(e){ return ''; } };
+// (Advanced F2L shows one position, so it's always the trick run backwards; keyhole first opens the spare slot, c.pre)
+const setupFor = (c, a) => Cube.simplify((c.pre ? c.pre+' ' : '') + Cube.invert(isAF(c) ? c.alg : a));
+const setupOf = c => { try { return setupFor(c, fitAlg(c, algOf(c))); } catch(e){ return ''; } };
 const timedAlg = c => fitAlg(c, algOf(c));   // the alg you time, with any top turn it needs first
 // fingertrick hints: simple rules for a home grip (thumbs on the front, right hand on R, left hand on L).
 function fingerHints(alg){
@@ -7708,9 +7752,9 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
     ${second}
     <div class="setgroup cs-stats"><span class="glabel">Your stats</span>
       ${nd.tier?`<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER_NAME[nd.tier]}</b>${nd.why?' · '+esc(nd.why):''}${esc(shortHint(c, nd))}</span>`:''}
-      <div class="cstats">${stat('Case avg', a?a.toFixed(2)+'s':'–')}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}</div>${ctimesHTML(c)}${rtimesHTML(c)}</div>
-    <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">Tap Mine on the alg you use. It replaces the default everywhere.</span>${!mainP ? togB : ''}
-      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-also="${i}" class="${alsoOf(c).includes(x.alg)?'also':''}" aria-pressed="${alsoOf(c).includes(x.alg)}">${alsoOf(c).includes(x.alg)?'✓ Also':'Also'}</button>` : ''}</div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}</div>
+      ${statGrid(`${stat('Case avg', a?a.toFixed(2)+'s':'–')}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}`)}${ctimesHTML(c)}${rtimesHTML(c)}</div>
+    <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">${isAF(c) ? 'The usual way is here to compare. If you have your own trick, it has to beat it.' : 'Tap Mine on the alg you use. It replaces the default everywhere.'}</span>${!mainP ? togB : ''}
+      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-also="${i}" class="${alsoOf(c).includes(x.alg)?'also':''}" aria-pressed="${alsoOf(c).includes(x.alg)}">${alsoOf(c).includes(x.alg)?'✓ Also':'Also'}</button>` : ''}</div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}${refsOf(c).map(r=>`<div class="altitem"><div class="althead"><b>Compare</b><span class="altsrc">${esc(r.src)}</span><button data-ref aria-label="The usual way in 3D">3D</button></div><code>${esc(r.alg)}</code><span class="altt">${esc(trickSays(c))}</span></div>`).join('')}</div>
       ${otherMine(c)}
       <div class="srow"><label class="slabel" for="cus3">Your own algorithm</label>
         <input id="cus3" class="textin mono" value="${esc(D.custom[c.id] && mineIdx(c)<0 ? D.custom[c.id] : '')}" placeholder="${esc(c.alg)}" autocomplete="off" autocapitalize="off" spellcheck="false">
@@ -7721,7 +7765,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
     <div class="setgroup"><label class="glabel" for="cnote3">Your notes</label>
       <textarea id="cnote3" class="textin" rows="3" maxlength="400" placeholder="Fingertricks, regrips, what to look for…">${esc(D.notes[c.id]||'')}</textarea>
       <div class="row"><button class="btn alt sm" data-act="savenote">Save notes</button><span class="msg" id="noteMsg" aria-live="polite"></span></div></div>
-    ${(()=>{ const l = CASES.filter(x=>x.g===c.g), i = l.indexOf(c), a = l[i-1], b = i < 0 ? null : l[i+1]; return `<div class="row" style="justify-content:space-between">${a ? `<a class="linkbtn" href="#case-${a.id}">‹ ${esc(a.full)}</a>` : '<span></span>'}${b ? `<a class="linkbtn" href="#case-${b.id}">${esc(b.full)} ›</a>` : ''}</div>`; })()}`;
+    ${(()=>{ const l = CASES.filter(x=>x.g===c.g); if (isAF(c)) l.sort((x,y)=>learnRank(x)-learnRank(y)); const i = l.indexOf(c), a = l[i-1], b = i < 0 ? null : l[i+1]; return `<div class="row" style="justify-content:space-between">${a ? `<a class="linkbtn" href="#case-${a.id}">‹ ${esc(a.full)}</a>` : '<span></span>'}${b ? `<a class="linkbtn" href="#case-${b.id}">${esc(b.full)} ›</a>` : ''}</div>`; })()}`;
   const ci = $('#cus3'); if (ci && ci.value) AlgParts.preview(ci); }
 let ctOpen = false, rtOpen = false;
 function rtimesHTML(c){ const r = D.recog[c.id]||[]; if (!r.length) return '';
@@ -7737,6 +7781,7 @@ $('#caseBody').addEventListener('change', e=>{ if (e.target.id==='cnote3'){ cons
 $('#caseBody').addEventListener('toggle', e=>{ if (e.target.classList && e.target.classList.contains('ctimes')){ if (e.target.classList.contains('rtimes')) rtOpen = e.target.open; else ctOpen = e.target.open; } }, true);
 $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) return;
   const al=e.target.closest('[data-alt]'); if(al){ Viewer.open(c, +al.dataset.alt); return; }
+  if (e.target.closest('[data-ref]')){ Viewer.open(c, 'ref'); return; }
   const mn=e.target.closest('[data-mine]'); if(mn){ setMine(c, +mn.dataset.mine); renderCasePage(); return; }
   const ao=e.target.closest('[data-also]'); if(ao){ toggleAlso(c, algList(c)[+ao.dataset.also].alg); renderCasePage(); return; }
   const ad=e.target.closest('[data-alsodel]'); if(ad){ const was=(D.also[c.id]||[]).slice(); dropAlso(c, ad.dataset.alsodel); save(); renderCasePage(); Toast.show('Removed that alg', ()=>{ D.also[c.id]=was; save(); if(!$('#v-case').hidden) renderCasePage(); }); return; }
@@ -7746,10 +7791,12 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
   if (b.dataset.act==='status'){ const nx=NEXT_ST[status(c.id)]; D.status[c.id]=nx; stChanged(c.id); save(); b.className='status '+nx; b.textContent=nx; renderProgress(); }
   if (b.dataset.act==='savealso'){ const v=$('#cus3').value.trim(), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
+    if(validAlg(c,v) && !beatsUsual(c, fitAlg(c,v))){ m.className='msg err'; m.textContent=`That works, but it doesn't beat the usual way.`; return; }
     if(validAlg(c,v)){ const w=fitAlg(c,v); if (w!==algOf(c) && !alsoOf(c).includes(w)) toggleAlso(c, w); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent=AlgFix.said('Added', v, w); }
     else { const fx = AlgFix.find(v, a=>validAlg(c,a), ['R','U','F','L','D','B','r','l','u','f','M','S']); m.className='msg err'; m.textContent="That doesn't solve this case."; fixBox(fx); } }
   if (b.dataset.act==='savealg'){ const v=$('#cus3').value.trim(), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
+    if(validAlg(c,v) && !beatsUsual(c, fitAlg(c,v))){ m.className='msg err'; m.textContent=`That works, but it doesn't beat the usual way.`; return; }
     if(validAlg(c,v)){ const w=fitAlg(c,v); D.custom[c.id]=w; save(); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent=AlgFix.said('Saved', v, w); }
     else { const fx = AlgFix.find(v, a=>validAlg(c,a), ['R','U','F','L','D','B','r','l','u','f','M','S']);
       m.className='msg err'; m.textContent = fx.length ? "That doesn't solve this case." : "That doesn't solve this case. Check the notation (R U R' U2, M, r, x…)."; fixBox(fx); } }
@@ -7931,8 +7978,8 @@ function renderCard(){
     ${cardShown ? `${cardRec!==null?`<p class="stats" style="text-align:center">Recognized in <b style="color:var(--ink)">${cardRec.toFixed(2)}s</b>${ra?` · your average ${ra.toFixed(2)}s`:''}. Tap Got it only if you named it right.</p>`:''}<h2>${esc(c.full)}</h2><div class="alg">${esc(algOf(c))}</div>${alsoOf(c).map(a=>`<div class="alg">${esc(a)}</div>`).join('')}${spot(c,true)}${noteHTML(c)}<p class="rec setup" style="text-align:center">Setup from solved: <code>${esc(setupOf(c))}</code></p>
       <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn bad" data-g="m">Missed it</button><button class="btn good" data-g="h">Got it</button></div>${statusSeg(c)}`
     : cardMode==='timed'
-      ? `<div class="recog" id="cardClock" aria-live="off">0.00</div><p class="lede" style="text-align:center">Tap as soon as you know which case it is (or press space). The top may be turned.</p><button class="btn" data-g="show">I know it</button>`
-      : `<span class="hidden-alg">· · · · · · ·</span><p class="lede" style="text-align:center">Name the case and say the algorithm in your head. The top may be turned; find the angle you'd start from.</p><button class="btn" data-g="show">Show answer</button>`}</div>`;
+      ? `<div class="recog" id="cardClock" aria-live="off">0.00</div><p class="lede" style="text-align:center">Tap as soon as you know which case it is<span class="kb"> (or press space)</span>. The top may be turned.</p><button class="btn" data-g="show">I know it</button>`
+      : `<p class="lede" style="text-align:center">Name the case and say the algorithm in your head. The top may be turned; find the angle you'd start from.</p><button class="btn" data-g="show">Show answer</button>`}</div>`;
   if (view==='3d'){ if (!card3d) card3d = variant(c).map(v=>cardMap ? cardMap[v] : v); Cube3D.mount($('#card3d'), card3d, card3dFresh); card3dFresh = false; }
   if (!cardShown && cardMode==='timed'){ cardT0=performance.now(); cancelAnimationFrame(cardRaf); cardRaf=requestAnimationFrame(cardTick); }
 }
@@ -8085,7 +8132,7 @@ $('#tZBAll').addEventListener('change', ()=>{ D.prefs.zbAll = $('#tZBAll').check
 $('#tStatus').addEventListener('click', e=>{ const b=e.target.closest('[data-ts]'); if(!b) return; tStatus=stToggle(tStatus,b.dataset.ts); renderTStatus(); renderTSets(); saveTPrefs(); if(tState==='idle'||tState==='stopped') newScramble(); });
 $('#tNext').addEventListener('click', e=>{ e.currentTarget.blur(); if(tState==='idle'){ atkShuf = tKind==='atk'; newScramble(); atkShuf=false; } });
 const PRO_TPS = 12;
-function algPair(c, alg){ alg = alg || algOf(c); const a = fitAlg(c, alg); return {setup:Cube.simplify((c.pre ? c.pre+' ' : '') + Cube.invert(a)), alg:a, ak:alg}; }
+function algPair(c, alg){ alg = alg || algOf(c); const a = fitAlg(c, alg); return {setup:setupFor(c, a), alg:a, ak:alg}; }
 $('#tKind').addEventListener('click', e=>{ const b=e.target.closest('[data-tk]'); if(!b || (tState!=='idle' && tState!=='stopped')) return; tKind=b.dataset.tk; D.prefs.tKind=tKind; save(); renderTKind(); renderTRes(); newScramble(); });
 $('#tMode').addEventListener('click', e=>{ const b=e.target.closest('[data-tm]'); if(!b) return; tMode=b.dataset.tm; D.prefs.tMode=tMode; tDeck=[]; save(); renderTMode(); if(tState==='idle') newScramble(); });
 $('#tFocusOff').addEventListener('click', ()=>{ tFocus=null; renderTMode(); if(tState==='idle') newScramble(); });
@@ -8331,7 +8378,7 @@ const PC = makePracCat({$, D, save, esc, fmt:fmtA, key:()=>pracKey(), toast:t=>T
     tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; if (tPrac==='zf2l') $('#tHold').textContent = zfHold(r); else if (!cross && cnOn()) $('#tHold').textContent = `White on top, green in front. The ${CNAME[r.col]} cross is solved: hold it on the bottom (${CR_HOLD[r.col] || 'no turn needed'}), then time all four pairs.`; if (tState==='idle') setTState('idle'); },
   changed:gone=>{ if (gone && pracLast && pracLast.ts===gone[1] && pracLast.t===gone[0]){ pracLast = null; renderPracRes(); } else pracNote(); } });
 function renderPrac(){ const kinds = isZZ() ? [['algs','Algs'],['eoc','EOCross'],['zf2l','F2L']] : isRoux() ? [['algs','Algs'],['fb','FB'],['sb','SB'],['f2b','F2B'], ...(eolrOn() ? [['eolr','EOLR'],['eolrb','EOLRb']] : [])] : [['algs','Algs'],['cross','Cross'],['f2l','F2L']];
-  $('#tPrac').hidden = kinds.length < 2; $('#tPrac').innerHTML = kinds.map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join('');
+  $('#tPrac').hidden = kinds.length < 2; rowKeep($('#tPrac'), kinds.map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join(''));
   const on = tPrac!=='algs'; $('#tKind').hidden = on; $('#tSettings').hidden = on; $('#tGroups').hidden = on; $('#tRecent').hidden = on; $('#csPanel').hidden = on; $('#tFocusRow').hidden = on || !tFocus;
   $('#pracGuide').hidden = !['cross','fb','sb','f2b','eoc'].includes(tPrac) || !!D.prefs['gStep_'+method()] || Object.keys(D.prac).reduce((n, k)=>n + (k.startsWith(tPrac) ? D.prac[k].length : 0), 0) >= 3; $('#pracGuide').textContent = stepLink();
   $('#pracCat').hidden = !on; if (on){ PC.reset(); PC.render(); }
@@ -8718,7 +8765,7 @@ function rdNew(){ cancelAnimationFrame(rdRaf); const pool = rdPool();
   rd = {c, ...pickLook(c), opts:pickOpts(c), t0:0, armed:false, done:null, fresh3d:true}; renderRd(); }
 function rdTick(){ const el=$('#rdClock'); if (!el || !rd || rd.done) return; el.textContent = ((performance.now()-rd.t0)/1000).toFixed(2); rdRaf = requestAnimationFrame(rdTick); }
 function renderRd(){ if (!rd) return; const c = rd.c;
-  if (!rd.armed){ $('#rdStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${pickBlank(c)}</div></div><div class="ctxt"><p class="lede" style="text-align:center">Tap Start (or press space). The case appears and the clock runs until you pick an answer.</p><button class="btn" data-rd="arm">Start</button></div>`; return; }
+  if (!rd.armed){ $('#rdStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${pickBlank(c)}</div></div><div class="ctxt"><p class="lede" style="text-align:center">Tap Start<span class="kb"> (or press space)</span>. The case appears and the clock runs until you pick an answer.</p><button class="btn" data-rd="arm">Start</button></div>`; return; }
   if (rd.done){ const ok = rd.done.ok, pk = rd.done.pick;
     $('#rdStage').innerHTML = `<p class="verdict ${ok?'ok':'no'}">${ok?'Right':'Not quite'} · ${rd.done.t.toFixed(2)}s</p><div class="cpic">${pickPic(rd)}</div><div class="ctxt">
       ${ok?'':`<p class="stats" style="text-align:center">You picked <b style="color:var(--ink)">${esc(pk.full)}</b>.</p>`}
@@ -8789,7 +8836,7 @@ const Cube3D = (() => {
   // fresh: a new position. Cards start at a random angle (find the case yourself); 'home' starts at the usual front-right view
   // sprung: eases back to the home view after you let go (One-look)
   function mount(box, st, fresh, home, sprung){ if (!box) return;
-    if (!ok()){ box.innerHTML = threeFailed ? FAIL : '<div class="err">Loading 3D…</div>';
+    if (!ok()){ box.innerHTML = threeFailed ? FAIL : CubeLab.skelCube(3, 10.6);
       if (!threeFailed) loadThree().then(()=>{ if (box.isConnected) mount(box, st, fresh, home, sprung); }, ()=>{ if (box.isConnected) box.innerHTML = FAIL; });
       return; }
     box.querySelectorAll('.err').forEach(x=>x.remove());
@@ -9018,11 +9065,11 @@ const O3 = (() => {
     const lookName = k => ({oll:'OLL', pll:'PLL', oll2:'edge shape', oc:'corner case', pll2:'corner swap', ep:'edge swap'})[k];
     let h = '';
     if (ph==='ready'){ h = `<div class="olscrbox"><span class="label">${hold}</span><div class="scramble">${esc(ol.scr===null ? 'Building a scramble…' : ol.scr || 'Couldn\'t build a scramble. Tap New scramble.')}</div></div>
-      <p class="lede" style="text-align:center">Solve F2L, looking ahead to the last layer as you go. Tap Start (or press space) when you start.</p>
+      <p class="lede" style="text-align:center">Solve F2L, looking ahead to the last layer as you go. Tap Start<span class="kb"> (or press space)</span> when you start.</p>
       <div class="olgo"><button class="btn alt" id="o3Go">New scramble</button><button class="btn" data-o3do="start" ${ol.scr ? '' : 'disabled'}>Start</button></div>`; }
     else if (ph==='f2l') h = `<div class="recog" id="o3Clock" style="text-align:center">0.00</div><p class="lede" style="text-align:center">Solving F2L. Tap the moment the last pair is in.</p><div class="olgo"><button class="btn" data-o3do="f2l">F2L done</button></div>`;
     else if (ph==='look'){ const k = ol.looks[ol.li]; h = `<div class="row" style="justify-content:space-between"><span class="stats">F2L ${fmt(ol.f2l)}s</span><span class="stats">Recognizing the ${lookName(k)}</span></div><div class="recog" id="o3Clock" style="text-align:center">0.00</div>${picker(k, ol, true)}`; }
-    else if (ph==='exec'){ const k = ol.looks[ol.li]; h = `<p class="lede" style="text-align:center">Do your ${lookName(ol.looks[ol.li-1])} alg, then tap Done (or press space). The clock for the ${lookName(k)} starts then.</p><div class="olgo"><button class="btn" data-o3do="exec">Done</button></div>`; }
+    else if (ph==='exec'){ const k = ol.looks[ol.li]; h = `<p class="lede" style="text-align:center">Do your ${lookName(ol.looks[ol.li-1])} alg, then tap Done<span class="kb"> (or press space)</span>. The clock for the ${lookName(k)} starts then.</p><div class="olgo"><button class="btn" data-o3do="exec">Done</button></div>`; }
     else { const tot = ol.rec.reduce((a,b)=>a+b,0);
       h = `<div class="verdict ok">Solve logged</div><div class="olist">${[['F2L', ol.f2l, '']].concat(ol.looks.map((k,i)=>[`See the ${lookName(k)}`, ol.rec[i], nameOf(ol.picks[i])])).map(([l,t,n])=>`<div class="oitem"><div><b>${l}: ${fmt(t)}s</b>${n ? `<span class="stats">${esc(n)}</span>` : ''}</div></div>`).join('')}</div>
         <p class="stats" style="text-align:center">Recognition total ${fmt(tot)}s. Under about 1 second per case means you saw it coming during F2L.</p><div class="olgo"><button class="btn" id="o3Go">Next solve</button></div>`; }
@@ -9143,7 +9190,7 @@ const Viewer = (() => {
     $('#vToks').innerHTML = toks.map((t,i)=>`<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''}">${t}</span>`).join('');
     $('#vPlay').textContent = playing ? 'Pause' : (pos>=toks.length&&!off&&toks.length ? 'Replay' : 'Play');
     $('#vPlay').disabled = !toks.length; $('#vBack').disabled = off>0 || pos===0; $('#vFwd').disabled = off>0 || pos>=toks.length;
-    $('#vSetupBtn').disabled = settingUp; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
+    $('#vPlay').disabled = !ok; $('#vSetupBtn').disabled = settingUp || !ok; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
     $('#vNote').textContent = off ? `You've made ${off} move${off>1?'s':''} of your own. Reset to go back${toks.length?' to the algorithm':''}.` : (toks.length && pos>=toks.length ? (opts[curIdx] && opts[curIdx].steps ? opts[curIdx].end || 'Solved.' : curCase && (curCase.g==='F2L' || curCase.g==='ZZ F2L') ? 'The pair is in.' : curCase && curCase.goal!=='full' ? 'Step done.' : 'Solved (up to a final U turn).') : '');
   }
 
@@ -9161,7 +9208,7 @@ const Viewer = (() => {
   function jumpStep(i){ const ends = stepEnds(); if (!ends || !ok || settingUp) return; jumpTo(i ? ends[i-1] : 0); }
   function playMove(i){ if (settingUp || i >= toks.length) return; if (!ok){ pos = i+1; renderToks(); return; } jumpTo(i, () => { const t = toks[pos]; pos++; queue.push([t, speed()]); run(); }); }
   function load(i){ const o=opts[i]; base=o.state.slice(); state=base.slice(); toks=o.alg ? Cube.fmt(Cube.parse(o.alg)).split(' ').filter(Boolean) : []; pos=0; off=0; playing=false; queue=[]; settingUp=false;
-    const su=o.setup||''; setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=!ok||!setupToks.length; $('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=o.alg?ftHTML(o.alg):''; renderTabs(); if(inited) paint(); renderToks(); }
+    const su=o.setup||''; setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=(!ok&&threeFailed)||!setupToks.length; $('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=o.alg?ftHTML(o.alg):''; renderTabs(); if(inited) paint(); renderToks(); }
   // Algs, Fingertricks and Turn it: only the ones that have something, on the tab you used last
   let vTab = 'algs';
   function renderTabs(){ const on = {algs: !!curCase, ft: !!$('#vFt').innerHTML, turn: true}, list = Object.keys(on).filter(k=>on[k]), now = on[vTab] ? vTab : list[0];
@@ -9179,22 +9226,23 @@ const Viewer = (() => {
     $('#sheet').hidden=false; $('#sheet').classList.remove('closing'); open=true; document.body.style.overflow='hidden';
     if(!ok && window.THREE) ok = true;
     if(!ok){ const failMsg = '<div class="err">The 3D view could not load on this device. The move list below still steps through each move.</div>';
-      $('#vStage').innerHTML = threeFailed ? failMsg : '<div class="err">Loading 3D…</div>';
+      $('#vStage').innerHTML = threeFailed ? failMsg : CubeLab.skelCube(3, 11.2);
       if(!threeFailed) loadThree().then(()=>{ ok = true; if(!open) return; $('#vStage').querySelectorAll('.err').forEach(x=>x.remove()); if(!inited) init(); else $('#vStage').appendChild(renderer.domElement); load(curIdx); cancelAnimationFrame(raf); loop(); }, ()=>{ if(open) $('#vStage').innerHTML = failMsg; }); }
     else if(!inited) init();
     theta=0.62; phi=0.5; load(idx||0); if(ok){ cancelAnimationFrame(raf); loop(); }
     $('#vClose').focus();
   }
-  function caseOpts(c){ const l=algList(c).map((x,i)=>{ const a = fitAlg(c, x.alg); return {src:`Alg ${x.n} · ${x.src}`, alg:a, state:c.state, setup:Cube.simplify(Cube.invert(a)), from: setupBase(c, a), li:i}; });
-    if (D.custom[c.id] && mineIdx(c)<0){ const a=fitAlg(c, D.custom[c.id]); l.unshift({src:'Your own', alg:a, state:c.state, setup:Cube.simplify(Cube.invert(a)), from: setupBase(c, a), li:-1}); }
+  function caseOpts(c){ const l=algList(c).map((x,i)=>{ const a = fitAlg(c, x.alg); return {src:`Alg ${x.n} · ${x.src}`, alg:a, state:c.state, setup:setupFor(c, a), from: setupBase(c, a), li:i}; });
+    if (D.custom[c.id] && mineIdx(c)<0){ const a=fitAlg(c, D.custom[c.id]); l.unshift({src:'Your own', alg:a, state:c.state, setup:setupFor(c, a), from: setupBase(c, a), li:-1}); }
+    refsOf(c).forEach(r=>l.push({src:r.src, alg:r.alg, state:c.state, setup:setupFor(c, r.alg), from: setupBase(c, r.alg), li:'ref'}));   // to compare
     return l; }
   // the cube a setup starts from: solved, or for steps that don't care about the rest, the rest as the case shows it
-  function setupBase(c, a){ const b = recolor(Cube.apply(c.state, a)); return b; }
+  function setupBase(c, a){ if (c.pre) return S0; const b = recolor(Cube.apply(c.state, isAF(c) ? c.alg : a)); return b; }
   function renderOpts(){ const mi = curCase ? mineIdx(curCase) : null;
     $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && (o.li===mi && (o.li>=0 || D.custom[curCase.id])); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
     $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
-    if (curCase){ const o=opts[curIdx], me = o.li===mi && (o.li>=0 || !!D.custom[curCase.id]); $('#vMine').hidden = me; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
+    if (curCase){ const o=opts[curIdx], me = o.li===mi && (o.li>=0 || !!D.custom[curCase.id]); $('#vMine').hidden = me || o.li==='ref'; $('#vMineMsg').textContent = o.li==='ref' ? `Here to compare. ${trickSays(curCase)}` : me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
   function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.li===mineIdx(c) && (o.li>=0 || D.custom[c.id]))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
   let after = null;   // where closing goes back to (a guide)
   function openSolve(title, group, st, steps, hint, more){ curCase=null; after = more && more.then || null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
@@ -10039,7 +10087,8 @@ const MoreDraw = (() => { const E = MoreEngine;
   // sprung: eases back to that angle after you let go (One-look)
   function mount3D(el, polys, view, dist, sprung){
     const fail = () => { if (el.isConnected) el.innerHTML = '<p class="rec">The 3D view could not load on this device. Use the net instead.</p>'; };
-    if (!window.THREE){ if (threeFailed) return fail(); el.innerHTML = '<p class="rec">Loading 3D…</p>'; loadThree().then(() => { if (el.isConnected) mount3D(el, polys, view, dist, sprung); }, fail); return; }
+    if (!window.THREE){ if (threeFailed) return fail(); { let rad = 0; for (const p of polys) for (const q of p.pts) rad = Math.max(rad, Math.hypot(q[0], q[1], q[2])); const top = polys.some(p => p.k > 0) ? polys.filter(p => p.k > 0) : polys;
+      el.innerHTML = CubeLab.skel3D(top.map(p => ({n:p.n, pts:p.pts.map(q => [q[0]/rad, q[1]/rad, q[2]/rad])})), dist || 4.1, view); } loadThree().then(() => { if (el.isConnected) mount3D(el, polys, view, dist, sprung); }, fail); return; }
     if (!R3) init(); far = dist || 4.1; spring = !!sprung; build(polys); if (view !== undefined){ theta = view ? view.theta : .62; phi = view ? view.phi : .5; }
     // left in place when it's already here, so a drag carries on through a turn
     if (R3.domElement.parentNode !== el || el.childNodes.length > 1){ el.innerHTML = ''; el.appendChild(R3.domElement); } cancelAnimationFrame(raf); loop(); }
@@ -13275,10 +13324,12 @@ function newScramble(){ const my = ++genId; scr = null; $('#mScr').innerHTML = '
   // building a puzzle's model takes a moment the first time, so it happens just after the page updates
   setTimeout(() => { if (my !== genId) return; try { showScramble(makeScramble(D.ev)); } catch(e){ $('#mScr').innerHTML = '<span class="loading">Couldn\'t build a scramble. Tap New scramble.</span>'; } }, 30); }
 // each move stays whole when a line wraps (so R-- or (3,-2) never splits at the minus sign)
-const scrHTML = s => s.split('\n').map(l => '<span class="ml">' + l.trim().split(/\s+/).map(t => `<span class="mv">${esc(t)}</span>`).join(' ') + '</span>').join('<br>');
+// a Square-1 slash stays with its turn. A scramble that comes in lines (Megaminx) is sized so each line fits on one
+const scrCls = s => s.includes('\n') ? ' lines' : s.length > 160 ? ' xlong' : s.length > 70 ? ' long' : '';
+const scrHTML = s => s.split('\n').map(l => '<span class="ml">' + l.trim().replace(/\) \/(?= |$)/g, ')\u00a0/').split(/[ \t]+/).map(t => `<span class="mv">${esc(t.replace('\u00a0', ' '))}</span>`).join(' ') + '</span>').join('<br>');
 function showScramble(s){ scr = s; const el = $('#mScr'), ps = rel() ? relParts(s) : []; relAt = 0;
-  if (ps.length){ el.className = 'scramble mscr mrel'; el.innerHTML = ps.map(p => `<label class="rrow"><input type="checkbox" aria-label="${p.name} is scrambled"><b>${p.name}</b><span class="rs">${scrHTML(p.scr)}</span></label>`).join(''); renderPrev(true); if (state==='idle') setS('idle'); return; }
-  el.innerHTML = scrHTML(s); el.className = 'scramble mscr' + (s.length > 160 ? ' xlong' : s.length > 70 ? ' long' : '') + (D.ev==='minx' ? ' lines' : '');
+  if (ps.length){ el.className = 'scramble mscr mrel'; el.innerHTML = ps.map(p => `<label class="rrow"><input type="checkbox" aria-label="${p.name} is scrambled"><b>${p.name}</b><span class="rs${scrCls(p.scr) === ' lines' ? ' lines' : ''}">${scrHTML(p.scr)}</span></label>`).join(''); renderPrev(true); if (state==='idle') setS('idle'); return; }
+  el.innerHTML = scrHTML(s); el.className = 'scramble mscr' + scrCls(s);
   renderPrev(true); if (state==='idle') setS('idle'); }
 let relAt = 0;   // which puzzle of a relay the picture shows
 // the scrambled puzzle: a flat net or a 3D model you can drag
@@ -13305,7 +13356,7 @@ let state = 'idle', inInsp = false, t0 = 0, raf = 0, holdT = 0, inspT0 = 0, insp
 const HINT = { armed:'Let go to start inspection', inspecting:'Hold until green, then let go', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go' };
 function setS(s){ state = s; CubeLab.focusMode(s==='running' || (inInsp && ['inspecting','holding','ready'].includes(s)), box);
   ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k)); box.classList.toggle('insp', inInsp && s!=='running'); if (s!=='running') $('#mTime').classList.remove('hidet');
-  $('#mHint').textContent = s==='idle' ? (!scr ? (rel() && relList().length < 2 ? 'Add puzzles to start' : 'Waiting for a scramble') : inspOn() ? 'Tap or press space to start inspection' : blind() ? 'Hold, then let go to start. Memo counts.' : 'Hold, then let go to start')
+  $('#mHint').textContent = s==='idle' ? (!scr ? (rel() && relList().length < 2 ? 'Add puzzles to start' : 'Waiting for a scramble') : inspOn() ? (KEYS() ? 'Tap or press space to start inspection' : 'Tap to start inspection') : blind() ? 'Hold, then let go to start. Memo counts.' : 'Hold, then let go to start')
     : s==='running' && relSplit() ? lapHint() : s==='running' && memoOn() ? 'Memo. Tap when your blindfold is on' : (HINT[s]||'');
   $('#mCancelRow').hidden = !(inInsp && s!=='running'); }
 let actx = null, call8 = false, call12 = false; const alertsOn = () => isComp() || (!!D.prefs.insp && D.prefs.alerts!==false);
@@ -13888,7 +13939,7 @@ const Lab = (() => {
     $('#lkBody').innerHTML = `<div class="chero">${picBtn(c)}<div class="chead"><div class="ctitle"><h2>${dotOf(c)}${esc(nameOf(c))}</h2><button class="status ${s}" data-mst="${id}" aria-label="Status for ${esc(nameOf(c))}: ${s}">${s}</button></div><span class="gbadge">${esc([c.d[1], gNm(c.set, c.grp)].filter(Boolean).join(' · ') || EV[c.ev].name)}</span>${oh && oh.freq ? `<span class="stats cfreq">${oh.freq}</span>` : ''}${mainP && nearM(c, cur) ? '' : hint(c)}${myTag(c)}${algBox(c, cur, 'alg')}<div class="row"><button class="btn sm" data-lone="${id}">Drill it</button>${mainP ? togB : ''}</div><p class="rec setup">Setup: <code>${esc(exact(c))}</code></p>${suggBoxM(c)}</div></div>
       ${spotLine(c)}
       ${mid ? `<div class="setgroup cs-iso"><span class="glabel">As you'll see it mid-solve</span><div class="row" style="justify-content:center"><div style="width:min(180px,48vw)">${mid}</div></div></div>` : ''}
-      <div class="setgroup cs-stats"><span class="glabel">Your stats</span>${nd.tier ? `<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER[nd.tier]}</b>${nd.why ? ' · ' + esc(nd.why) : ''}</span>` : ''}<div class="cstats">${stat('Case avg', sec(f2(mean(t.slice(-12)))))}${stat('Solves', cd.n || t.length || '–')}${stat('DNF', cd.n ? Math.round(100*(cd.d || 0)/cd.n) + '%' : '–')}${stat('Recognition', sec(f2(recOf(id))))}${stat('Alg TPS', tpsM(c) ? tpsM(c).toFixed(1) : '–')}${stat('Flashcards', cd.g || cd.m ? `${cd.g || 0} / ${(cd.g || 0) + (cd.m || 0)}` : '–')}</div>${listOf(t, 'ltd', ctOpen, '', 'Your times', "Newest first. DNFs aren't listed. Case avg uses your last 12.")}${listOf((D.recog || {})[id] || [], 'lrd', rtOpen, ' rtimes', 'Recognition times', 'Newest first. From timed flashcards.')}</div>
+      <div class="setgroup cs-stats"><span class="glabel">Your stats</span>${nd.tier ? `<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER[nd.tier]}</b>${nd.why ? ' · ' + esc(nd.why) : ''}</span>` : ''}${statGrid(`${stat('Case avg', sec(f2(mean(t.slice(-12)))))}${stat('Solves', cd.n || t.length || '–')}${stat('DNF', cd.n ? Math.round(100*(cd.d || 0)/cd.n) + '%' : '–')}${stat('Recognition', sec(f2(recOf(id))))}${stat('Alg TPS', tpsM(c) ? tpsM(c).toFixed(1) : '–')}${stat('Flashcards', cd.g || cd.m ? `${cd.g || 0} / ${(cd.g || 0) + (cd.m || 0)}` : '–')}`)}${listOf(t, 'ltd', ctOpen, '', 'Your times', "Newest first. DNFs aren't listed. Case avg uses your last 12.")}${listOf((D.recog || {})[id] || [], 'lrd', rtOpen, ' rtimes', 'Recognition times', 'Newest first. From timed flashcards.')}</div>
       <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">Tap Mine on the alg you use. It replaces the default everywhere.</span>${!mainP ? togB : ''}
         <div>${c.algs.map((a, i) => `<div class="altitem"><div class="althead"><b>Alg ${i + 1}</b><span class="altsrc">${i ? '' : 'Default'}</span><button data-lwatch="${i}" aria-label="Alg ${i + 1} in 3D">3D</button><button data-lpick="${i}" class="${a === cur ? 'mine' : ''}" aria-pressed="${a === cur}">${a === cur ? '✓ Mine' : 'Mine'}</button>${D.prefs.multi && a !== cur ? `<button data-lalso="${i}" class="${alsoOf(c).includes(a) ? 'also' : ''}" aria-pressed="${alsoOf(c).includes(a)}">${alsoOf(c).includes(a) ? '✓ Also' : 'Also'}</button>` : ''}</div>${algBox(c, a)}${sg && sg.n === i + 1 ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${aavg(a)}</div>`).join('')}</div>
         ${own ? `<div class="altitem"><div class="althead"><b>Your own</b><span class="altsrc"></span><button data-lwatch="${c.algs.length}" aria-label="Your alg in 3D">3D</button><button data-lpick="${c.algs.length}" class="${l[c.algs.length] === cur ? 'mine' : ''}" aria-pressed="${l[c.algs.length] === cur}">${l[c.algs.length] === cur ? '✓ Mine' : 'Mine'}</button></div>${algBox(c, l[c.algs.length])}${aavg(l[c.algs.length])}</div>` : ''}
@@ -13972,12 +14023,12 @@ const Lab = (() => {
     const l = pool('c'); if (fresh || !cc || cc.ev !== D.ev || !l.some(c => c.id === cc.id)) drawCard(); cardStats(); const el = $('#lcStage'); cancelAnimationFrame(craf); if (!cc){ el.innerHTML = '<p class="lede" style="text-align:center">No cases match. Mark some as Learning in the Learn tab, or change Options.</p>'; return; }
     const badge = `<span class="gbadge" style="align-self:center">${esc([cc.d[1], gNm(cc.set, cc.grp)].filter(Boolean).join(' · '))}</span>`, segS = `<div class="row" style="justify-content:space-between"><span class="label">Status</span><div class="seg" role="group" aria-label="Status for ${esc(nameOf(cc))}" style="flex-wrap:wrap;justify-content:flex-end">${STAT.map(([v, l]) => `<button aria-pressed="${st(cc.id) === v}" data-lcst="${v}">${v === 'new' ? 'New' : l}</button>`).join('')}</div></div>`, start = t => `<div class="cpic">${blankPic(cc)}</div><div class="ctxt"><p class="lede" style="text-align:center">${t}</p><button class="btn" data-larm="1">Start</button></div>`, clock = '<div class="recog" id="lcClock" aria-live="off">0.00</div>';
     const run = () => { ct0 = performance.now(); const f = () => { const k = $('#lcClock'); if (!k || shown) return; k.textContent = ((performance.now() - ct0)/1000).toFixed(2); craf = requestAnimationFrame(f); }; f(); };
-    if (pk){ if (!armed){ el.innerHTML = start('Tap Start (or press space). The case appears and the clock runs until you pick an answer.'); return; }
+    if (pk){ if (!armed){ el.innerHTML = start('Tap Start<span class="kb"> (or press space)</span>. The case appears and the clock runs until you pick an answer.'); return; }
       if (shown){ const ok = shown === cc.id; el.innerHTML = `<p class="verdict ${ok ? 'ok' : 'no'}">${ok ? 'Right' : 'Not quite'} · ${crec.toFixed(2)}s</p><div class="cpic">${cardPic(cc.look, true, true)}</div><div class="ctxt">${ok ? '' : `<p class="stats" style="text-align:center">You picked <b style="color:var(--ink)">${esc(nameOf(parseId(shown)))}</b>.</p>`}<h2>${esc(nameOf(cc))}</h2><div class="alg">${esc(algOf(cc))}</div>${spotLine(cc, true)}<div class="row" style="justify-content:center"><button class="btn alt" data-m3d="${cc.id}">Turn in 3D</button><button class="btn" data-lnext="1">Next</button></div>${segS}</div>`; return; }
       if (!cc.opts) cc.opts = options(); el.innerHTML = `${clock}<div class="cpic">${cardPic(cc.look, true)}</div><div class="ctxt"><p class="stats" style="text-align:center">Which case is it?${turns(cc) ? ' The top may be turned.' : ''}</p><div class="pick">${cc.opts.map(o => `<button data-lo="${o.id}">${picOf(o, true)}<span>${esc(o.name)}</span></button>`).join('')}</div></div>`; card3D(cc.look, true); run(); return; }
     if (shown){ const ra = rec10(cc.id); el.innerHTML = `<div class="cpic">${badge}${cardPic(cc, false, true)}</div><div class="ctxt">${crec !== null ? `<p class="stats" style="text-align:center">Recognized in <b style="color:var(--ink)">${crec.toFixed(2)}s</b>${ra ? ` · your average ${ra.toFixed(2)}s` : ''}. Tap Got it only if you named it right.</p>` : ''}<h2>${esc(nameOf(cc))}</h2><div class="alg">${esc(algOf(cc))}</div>${alsoOf(cc).map(a => `<div class="alg">${esc(a)}</div>`).join('')}${spotLine(cc, true)}${noteOf(cc)}<p class="rec setup" style="text-align:center">Setup from solved: <code>${esc(exact(cc))}</code></p><div class="row" style="justify-content:center"><button class="btn alt" data-m3d="${cc.id}">Turn in 3D</button><button class="btn bad" data-lgot="0">Missed it</button><button class="btn good" data-lgot="1">Got it</button></div>${segS}</div>`; return; }
     if (timed && !armed){ el.innerHTML = start('The case appears when you tap Start, and the clock starts with it.'); return; }
-    el.innerHTML = `<div class="cpic">${timed ? '' : badge}${cardPic(cc.look, true)}</div><div class="ctxt">${timed ? `${clock}<p class="lede" style="text-align:center">Tap as soon as you know which case it is (or press space).${turns(cc) ? ' The top may be turned.' : ''}</p><button class="btn" data-lshow="1">I know it</button>` : `<span class="hidden-alg">· · · · · · ·</span><p class="lede" style="text-align:center">Name the case and say the algorithm in your head.${turns(cc) ? " The top may be turned; find the angle you'd start from." : ''}</p><button class="btn" data-lshow="1">Show answer</button>`}</div>`;
+    el.innerHTML = `<div class="cpic">${timed ? '' : badge}${cardPic(cc.look, true)}</div><div class="ctxt">${timed ? `${clock}<p class="lede" style="text-align:center">Tap as soon as you know which case it is<span class="kb"> (or press space)</span>.${turns(cc) ? ' The top may be turned.' : ''}</p><button class="btn" data-lshow="1">I know it</button>` : `<p class="lede" style="text-align:center">Name the case and say the algorithm in your head.${turns(cc) ? " The top may be turned; find the angle you'd start from." : ''}</p><button class="btn" data-lshow="1">Show answer</button>`}</div>`;
     card3D(cc.look, !cc.seen); cc.seen = true; if (timed) run(); }
   // the count for this visit, Undo, recent answers, and (Pick the case) the ones you mix up most
   function cardStats(){ const s = ses(), pk = cmode() === 'pick', l = pk ? s.picks : cmode() === 'timed' ? s.cards : [], ids = allCases(D.ev).map(c => c.id), el = $('#lcStats');
@@ -14051,11 +14102,11 @@ const Lab = (() => {
     doneOf = c => DONE[c.set] || LASTN[/^(ooll|b\dll)$/.test(c.set) ? 'o' : 'p'];
   const exact = c => slotC(c) ? slotC(c).setup : c.ev === 'sq1' ? sq.inv(algOf(c)) : INFO.q(c.ev).inv(algOf(c));
   function renderDrill(fresh){ if (!has()) return; if (!kinds().includes(kind)) kind = 'algs'; if (focus && (!parseId(focus) || parseId(focus).ev !== D.ev)) focus = ''; const a = kind === 'algs', fc = focus && parseId(focus);
-    $('#ldKind').innerHTML = kinds().map(k => `<button data-lk="${k}" aria-pressed="${kind === k}">${k === 'algs' ? 'Algs' : INFO.ST[k][0]}</button>`).join(''); $('#ldTk').hidden = !a; $('#ldTk').innerHTML = TK.map(([v, l]) => `<button data-ltk="${v}" aria-pressed="${tk() === v}">${l}</button>`).join(''); $('#ldNote').hidden = a; $('#ldNote').textContent = a ? '' : INFO.ST[kind][1]; chipsFor('d', '#ldSets', '#ldSt');
+    rowKeep($('#ldKind'), kinds().map(k => `<button data-lk="${k}" aria-pressed="${kind === k}">${k === 'algs' ? 'Algs' : INFO.ST[k][0]}</button>`).join('')); $('#ldTk').hidden = !a; $('#ldTk').innerHTML = TK.map(([v, l]) => `<button data-ltk="${v}" aria-pressed="${tk() === v}">${l}</button>`).join(''); $('#ldNote').hidden = a; $('#ldNote').textContent = a ? '' : INFO.ST[kind][1]; chipsFor('d', '#ldSets', '#ldSt');
     $('#ldMode').innerHTML = TM.map(([v, l]) => `<button data-ltm="${v}" aria-pressed="${tm() === v}">${l}</button>`).join(''); $('#ldModeNote').textContent = tk() === 'atk' ? 'Attack uses the sets and statuses picked above.' : TMN[tm()] + (tm() !== 'daily' && picked('d').length > 1 ? `${/\.$/.test(TMN[tm()]) ? '' : '.'} Sets take equal turns.` : ''); { const d = tm() === 'daily' && a && tk() !== 'atk' ? daily() : null; $('#ldOptSum').textContent = d ? `Daily · ${d.n} of ${d.ids.length} done` : [optSum('d') || 'All cases', TM.find(([v]) => v === tm())[1]].join(' · '); } $('#ldSets').hidden = $('#ldOpts').hidden = !a || !!fc; $('#ldFocus').hidden = !a || !fc; if (fc) $('#ldFocusName').textContent = nameOf(fc); $('#ldTableBox').hidden = !a; $('#ldHist').closest('.panel').hidden = tk() === 'atk'; $('#ldPrevWrap').querySelector('summary').textContent = `Show the scrambled ${P().n ? 'cube' : 'puzzle'}`;
     const ty = typing(); $('#ldTypeBox').hidden = !ty; dbox.hidden = ty; renderHist(); if (fresh || !dr || dr.ev !== D.ev || dr.kind !== kind) next(); else if (ds === 'idle') setD('idle'); }
   // show a scramble, how to hold it and, for a step drill, keep the answer for after
-  const putDr = (my, ev, k, o) => { if (my !== gen) return; dr = {ev, ...o, kind:k}; $('#ldScr').innerHTML = scrHTML(o.scr); $('#ldScr').className = 'scramble mscr' + (o.scr.length > 160 ? ' xlong' : o.scr.length > 70 ? ' long' : ''); if (o.holdH) $('#ldHold').innerHTML = o.holdH; else $('#ldHold').textContent = o.hold || PZ[ev].hold; prev(); if (ds === 'idle') setD('idle'); };
+  const putDr = (my, ev, k, o) => { if (my !== gen) return; dr = {ev, ...o, kind:k}; $('#ldScr').innerHTML = scrHTML(o.scr); $('#ldScr').className = 'scramble mscr' + scrCls(o.scr); if (o.holdH) $('#ldHold').innerHTML = o.holdH; else $('#ldHold').textContent = o.hold || PZ[ev].hold; prev(); if (ds === 'idle') setD('idle'); };
   function next(){ if (!didle()) return; const my = ++gen, ev = D.ev, k = kind; dr = {ev, kind:k}; $('#ldPrev').innerHTML = ''; $('#ldHold').textContent = P().hold;
     const put = o => putDr(my, ev, k, o);
     const t = tk(); $('#ldLabel').textContent = t === 'alg' ? 'Setup' : t === 'atk' ? 'Attack' : 'Scramble'; $('#ldNext').textContent = t === 'alg' ? 'New case' : t === 'atk' ? 'Shuffle the order' : 'New scramble'; $('#ldPrevWrap').hidden = t === 'atk'; $('#ldScr').closest('.scrbox').classList.toggle('keep', t === 'atk'); if (t !== 'atk' && kind === 'algs' && $('#ldResult')._atk){ $('#ldResult').hidden = true; $('#ldResult')._atk = 0; }
@@ -14203,7 +14254,7 @@ const Lab = (() => {
     const SECS = {easy:10, medium:15, hard:20}, LBL = {easy:'10s', medium:'15s', hard:'20s', mixed:'Mixed'}, dif = () => LBL[D.prefs.oDiff] ? D.prefs.oDiff : 'mixed', pick = l => l[Math.floor(Math.random()*l.length)], isSq = () => D.ev === 'sq1', what = () => P().n ? 'cube' : 'puzzle';
     let r = null, raf = 0, sess = {n:0, c:0, s:0}, view1 = () => ['scramble','net','3d'].includes(D.prefs.oView) ? D.prefs.oView : 'scramble';
     const store = () => { const o = D.ol = D.ol || {}, k = D.ev; return o[k] = o[k] || {n:0, c:0, miss:{}}; }, startSt = () => stats2('o'), fromCases = m => cases(D.ev, m.from || m.to).filter(inGr('o', m.from || m.to)).filter(c => startSt().includes(st(c.id)));
-    const note = m => m.gens ? `A few moves from ${m.step}. Do them in your head and name the case that's left.` : `${setN(m.from)}, with the rest solved. Do your alg in your head and name the ${setN(m.to)} case it leaves.`;
+    const note = m => m.gens ? `A few moves from ${m.step}. Do them in your head and name the case that's left.` : `${setN(m.from)}, with the rest solved. Do your alg in your head and name the case it leaves.`;
     const sqRun = l => sq.run(sq.solved(), l.filter(Boolean).join(' '));
     // which case of the next step this is
     const classify = (set, s) => { const c = cases(D.ev, set).find(c => INFO.solves(D.ev, set, s, c.algs[0]) !== null); return c ? c.id : null; };
@@ -14221,12 +14272,12 @@ const Lab = (() => {
     function stats(){ const S = store(); $('#loStats').textContent = S.n ? `All time: ${S.c} of ${S.n} right (${Math.round(S.c/S.n*100)}%)` : ''; const l = Object.keys(S.miss).filter(by).sort((a, b) => S.miss[b] - S.miss[a]).slice(0, 8); $('#loMissed').hidden = !l.length; if (l.length) $('#loMissed').innerHTML = `<div class="row" style="justify-content:space-between"><span class="label">Missed most</span><button class="linkbtn" data-lox="clear">Clear</button></div><div class="olist">${l.map(id => `<div class="oitem">${picBtn(by(id))}<div><b>${esc(nm(id))}</b><span class="stats">${S.miss[id]} to go</span></div></div>`).join('')}</div>`; }
     const viewSeg = () => `<div class="row" style="justify-content:space-between"><span class="label">Show the ${what()} as</span><div class="seg" role="group" aria-label="How to show it">${[['scramble','Scramble'],['net','Net'],['3d','3D']].map(([v, l]) => `<button aria-pressed="${view1() === v}" data-lov="${v}">${l}</button>`).join('')}</div></div>`;
     const colNow = blank => { if (isSq()) return E.sq1Apply(blank ? '(0,0)' : r.scr); const z = INFO.q(D.ev), m = INFO.cols(D.ev), s = blank ? z.id : z.apply(z.id, r.scr); return Array.from(s, i => m[z.face[i]]); }, netNow = () => isSq() ? Dr.sq1Net(colNow()) : Dr.twistyNet(INFO.q(D.ev).P, colNow(), 'The puzzle');
-    function cube(){ const pre = !r.armed && !r.done, v = view1(), txt = r.m.gens ? `${cap(r.m.step)} is ${r.pre.length} moves away: ${r.pre.join(' ')}` : `Everything before the ${setN(r.m.from)} step is done.`; if (v === 'scramble') return `<div class="olscrbox"><span class="label">${esc(P().hold)}</span><div class="scramble mscr${r.scr.length > 70 ? ' long' : ''}">${scrHTML(r.scr)}</div><span class="stats">${esc(txt)}</span></div>${r.done ? `<div class="netwrap">${netNow()}</div>` : ''}`;
+    function cube(){ const pre = !r.armed && !r.done, v = view1(), txt = r.m.gens ? `${cap(r.m.step)} is ${r.pre.length} moves away: ${r.pre.join(' ')}` : `Everything before the ${setN(r.m.from)} step is done.`; if (v === 'scramble') return `<div class="olscrbox"><span class="label">${esc(P().hold)}</span><div class="scramble mscr${scrCls(r.scr)}">${scrHTML(r.scr)}</div><span class="stats">${esc(txt)}</span></div>${r.done ? `<div class="netwrap">${netNow()}</div>` : ''}`;
       if (pre) return `<div class="loblank" aria-hidden="true">?</div><p class="stats" style="text-align:center">${esc(P().hold)}</p>`; return v === 'net' ? `<div class="netwrap">${netNow()}</div><p class="stats" style="text-align:center">${esc(P().hold)} ${esc(txt)}</p>` : `<div class="stage3d" id="lo3d" aria-label="3D view, drag to turn it"></div><p class="stats" style="text-align:center">Drag to turn it. ${esc(txt)}</p>`; }
     function draw3(){ const el = $('#lo3d'); if (el) Dr.mount3D(el, isSq() ? Dr.sq1Polys(colNow()) : Dr.twisty3D(INFO.q(D.ev).P, colNow()), null, 4.1, true); }
     function picker(set, o){ const all = cases(D.ev, set), g = grpsOf(all), btn = c => `<button data-lop="${c.id}">${picOf(c, true)}<span>${esc(c.name)}</span></button>`; let h = `<span class="label">Which ${esc(setN(set))} case?</span>`; if (all.length <= 12 || g.length < 2) return h + `<div class="pick">${all.map(btn).join('')}</div>`; h += `<div class="chips">${g.map(x => `<button class="chip" aria-pressed="${o.grp === x}" data-log="${esc(x)}">${esc(gNm(set, x, 1))}</button>`).join('')}</div>`; return o.grp ? h + `<div class="pick">${all.filter(c => c.grp === o.grp).map(btn).join('')}</div>` : h; }
     const ctl = `<div class="olctl"><button class="linkbtn" data-lox="skip">Skip</button><button class="linkbtn" data-lox="end">End</button></div>`, sessH = () => !sess.n && !sess.s ? '' : `<div class="olsess"><span class="label">Session</span><b>${sess.c}/${sess.n} correct${sess.n ? ` (${Math.round(sess.c/sess.n*100)}%)` : ''}</b>${sess.s ? `<span class="stats">${sess.s} skipped</span>` : ''}</div>`;
-    function intro(){ const m = M(), sv = solveM(); return `<div class="o3intro"><div class="o3pic" aria-hidden="true">${picOf(cases(D.ev, m.from || m.to)[0], true)}</div><h2>${esc(sv ? 'Lookahead' : m.name)}</h2><p class="lede">${esc(sv ? look() : note(m))}</p><span class="stats">${sv ? 'Starts from a full scramble · change it in Options' : `${dif() === 'mixed' ? '10 to 20' : SECS[dif()]} seconds a round · set by Time in Options`}</span><button class="btn" data-lox="go">${sv ? 'Start a solve' : 'Start a round'}</button><span class="stats o3key">or press space</span></div>`; }
+    function intro(){ const m = M(), sv = solveM(); return `<div class="o3intro"><div class="o3pic${isSq() ? ' wide' : ''}" aria-hidden="true">${picOf(cases(D.ev, m.from || m.to)[0], true)}</div><h2>${esc(sv ? 'Lookahead' : m.name)}</h2><p class="lede">${esc(sv ? look() : note(m))}</p><span class="stats">${sv ? 'Starts from a full scramble · change it in Options' : `${dif() === 'mixed' ? '10 to 20' : SECS[dif()]} seconds a round · set by Time in Options`}</span><button class="btn" data-lox="go">${sv ? 'Start a solve' : 'Start a round'}</button><span class="stats o3key">or press space</span></div>`; }
     function render(){ if (view !== 'one' || !has()) return; opts(); stats(); const box = $('#loStage'); if (r && r.ev !== D.ev) r = null; if (!r){ box.innerHTML = sessH() + intro(); return; } if (r.solve) return drawSolve(box);
       const L = viewSeg() + `<div class="olcube">${cube()}</div>`, put = R => { box.innerHTML = `<div class="olgrid${r.gone && !r.done ? ' gone' : ''}" id="loGrid"><div class="olL">${L}</div><div class="olR">${R}</div></div>`; draw3(); }, scrV = view1() === 'scramble';
       if (!r.armed && !r.done){ put(`${scrV ? '' : `<p class="lede" style="text-align:center">The ${what()} appears when you tap Start, and the clock starts with it.</p>`}<div class="olgo"><button class="btn" data-lox="arm">${scrV ? 'Scrambled, start' : 'Start'} the ${r.sec}s</button></div><span class="stats kbhint" style="text-align:center">or press space</span>${ctl.replace('olctl', 'olctl mid')}`); return; }
@@ -14241,10 +14292,10 @@ const Lab = (() => {
     const over = how => { if (!r || r.done || r.solve) return false; r.done = true; r.how = how; r.t1 = performance.now(); sess.s++; render(); return true; }, home = () => { cancelAnimationFrame(raf); r = null; render(); };
     function answer(id){ if (!r || r.done || !r.armed) return; r.ans = id; r.done = true; r.t1 = performance.now(); const S = store(), ok = r.ids.includes(id); S.n++; sess.n++; if (ok){ S.c++; sess.c++; for (const i of r.ids) if (S.miss[i] && !--S.miss[i]) delete S.miss[i]; } else S.miss[r.right] = Math.min(5, (S.miss[r.right] || 0) + 2); const k = dayKey(Date.now()); D.act[k] = (D.act[k] || 0) + 1; save(); render(); }
     // ---- lookahead: real solves, timing how fast you see each case ----
-    function drawSolve(box){ const f = t => (t/1000).toFixed(2), n = i => setN(r.looks[i]); let h = ''; if (r.ph === 'ready') h = `<div class="olscrbox"><span class="label">Scramble in your usual hold, like the Solve tab.</span><div class="scramble mscr${r.scr.length > 160 ? ' xlong' : r.scr.length > 70 ? ' long' : ''}">${scrHTML(r.scr)}</div></div><p class="lede" style="text-align:center">Solve up to the ${esc(n(0))} step, looking ahead to it as you go. Tap Start (or press space) when you start.</p><div class="olgo"><button class="btn alt" data-lox="go">New scramble</button><button class="btn" data-los="start">Start</button></div>`;
+    function drawSolve(box){ const f = t => (t/1000).toFixed(2), n = i => setN(r.looks[i]); let h = ''; if (r.ph === 'ready') h = `<div class="olscrbox"><span class="label">Scramble in your usual hold, like the Solve tab.</span><div class="scramble mscr${scrCls(r.scr)}">${scrHTML(r.scr)}</div></div><p class="lede" style="text-align:center">Solve up to the ${esc(n(0))} step, looking ahead to it as you go. Tap Start<span class="kb"> (or press space)</span> when you start.</p><div class="olgo"><button class="btn alt" data-lox="go">New scramble</button><button class="btn" data-los="start">Start</button></div>`;
       else if (r.ph === 'first') h = `<div class="recog" id="loClock" style="text-align:center">0.00</div><p class="lede" style="text-align:center">Tap the moment you reach the ${esc(n(0))} step.</p><div class="olgo"><button class="btn" data-los="first">I'm there</button></div>`;
       else if (r.ph === 'look') h = `<div class="row" style="justify-content:space-between"><span class="stats">Start ${f(r.f)}s</span><span class="stats">Recognizing the ${esc(n(r.li))} case</span></div><div class="recog" id="loClock" style="text-align:center">0.00</div>${picker(r.looks[r.li], r)}<button class="btn alt sm" data-lop="skip" style="align-self:center">It's a skip</button>`;
-      else if (r.ph === 'exec') h = `<p class="lede" style="text-align:center">Do your ${esc(n(r.li-1))} alg, then tap Done (or press space). The clock for the ${esc(n(r.li))} case starts then.</p><div class="olgo"><button class="btn" data-los="exec">Done</button></div>`;
+      else if (r.ph === 'exec') h = `<p class="lede" style="text-align:center">Do your ${esc(n(r.li-1))} alg, then tap Done<span class="kb"> (or press space)</span>. The clock for the ${esc(n(r.li))} case starts then.</p><div class="olgo"><button class="btn" data-los="exec">Done</button></div>`;
       else h = `<div class="verdict ok">Solve logged</div><div class="olist"><div class="oitem"><div><b>Start: ${f(r.f)}s</b></div></div>${r.looks.map((k, i) => `<div class="oitem"><div><b>See the ${esc(setN(k))} case: ${f(r.rec[i])}s</b><span class="stats">${r.picks[i] === 'skip' ? 'Skip' : esc(nm(r.picks[i]))}</span></div></div>`).join('')}</div><p class="stats" style="text-align:center">Under about 1 second per case means you saw it coming.</p><div class="olgo"><button class="btn" data-lox="go">Next solve</button><button class="btn alt" data-lox="home">Home</button></div>`;
       if (['first','look','exec'].includes(r.ph)) h = `<div class="olctl"><button class="linkbtn" data-lox="home">End, don't save</button></div>` + h; box.innerHTML = h; cancelAnimationFrame(raf); const t0 = r.ph === 'first' ? r.t0 : r.ph === 'look' ? r.tl : null; if (t0 !== null){ const g = () => { const el = $('#loClock'); if (!el || !r) return; el.textContent = f(performance.now() - t0); raf = requestAnimationFrame(g); }; g(); } }
     function sstep(w){ const now = performance.now(); if (w === 'start' && r.ph === 'ready'){ r.ph = 'first'; r.t0 = now; } else if (w === 'first' && r.ph === 'first'){ r.f = now - r.t0; r.ph = 'look'; r.tl = now; r.grp = ''; } else if (w === 'exec' && r.ph === 'exec'){ r.ph = 'look'; r.tl = now; r.grp = ''; } else return; render(); }

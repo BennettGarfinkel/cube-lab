@@ -216,11 +216,11 @@ const O3 = (() => {
     const lookName = k => ({oll:'OLL', pll:'PLL', oll2:'edge shape', oc:'corner case', pll2:'corner swap', ep:'edge swap'})[k];
     let h = '';
     if (ph==='ready'){ h = `<div class="olscrbox"><span class="label">${hold}</span><div class="scramble">${esc(ol.scr===null ? 'Building a scramble…' : ol.scr || 'Couldn\'t build a scramble. Tap New scramble.')}</div></div>
-      <p class="lede" style="text-align:center">Solve F2L, looking ahead to the last layer as you go. Tap Start (or press space) when you start.</p>
+      <p class="lede" style="text-align:center">Solve F2L, looking ahead to the last layer as you go. Tap Start<span class="kb"> (or press space)</span> when you start.</p>
       <div class="olgo"><button class="btn alt" id="o3Go">New scramble</button><button class="btn" data-o3do="start" ${ol.scr ? '' : 'disabled'}>Start</button></div>`; }
     else if (ph==='f2l') h = `<div class="recog" id="o3Clock" style="text-align:center">0.00</div><p class="lede" style="text-align:center">Solving F2L. Tap the moment the last pair is in.</p><div class="olgo"><button class="btn" data-o3do="f2l">F2L done</button></div>`;
     else if (ph==='look'){ const k = ol.looks[ol.li]; h = `<div class="row" style="justify-content:space-between"><span class="stats">F2L ${fmt(ol.f2l)}s</span><span class="stats">Recognizing the ${lookName(k)}</span></div><div class="recog" id="o3Clock" style="text-align:center">0.00</div>${picker(k, ol, true)}`; }
-    else if (ph==='exec'){ const k = ol.looks[ol.li]; h = `<p class="lede" style="text-align:center">Do your ${lookName(ol.looks[ol.li-1])} alg, then tap Done (or press space). The clock for the ${lookName(k)} starts then.</p><div class="olgo"><button class="btn" data-o3do="exec">Done</button></div>`; }
+    else if (ph==='exec'){ const k = ol.looks[ol.li]; h = `<p class="lede" style="text-align:center">Do your ${lookName(ol.looks[ol.li-1])} alg, then tap Done<span class="kb"> (or press space)</span>. The clock for the ${lookName(k)} starts then.</p><div class="olgo"><button class="btn" data-o3do="exec">Done</button></div>`; }
     else { const tot = ol.rec.reduce((a,b)=>a+b,0);
       h = `<div class="verdict ok">Solve logged</div><div class="olist">${[['F2L', ol.f2l, '']].concat(ol.looks.map((k,i)=>[`See the ${lookName(k)}`, ol.rec[i], nameOf(ol.picks[i])])).map(([l,t,n])=>`<div class="oitem"><div><b>${l}: ${fmt(t)}s</b>${n ? `<span class="stats">${esc(n)}</span>` : ''}</div></div>`).join('')}</div>
         <p class="stats" style="text-align:center">Recognition total ${fmt(tot)}s. Under about 1 second per case means you saw it coming during F2L.</p><div class="olgo"><button class="btn" id="o3Go">Next solve</button></div>`; }

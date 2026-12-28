@@ -24,7 +24,7 @@ function rdNew(){ cancelAnimationFrame(rdRaf); const pool = rdPool();
   rd = {c, ...pickLook(c), opts:pickOpts(c), t0:0, armed:false, done:null, fresh3d:true}; renderRd(); }
 function rdTick(){ const el=$('#rdClock'); if (!el || !rd || rd.done) return; el.textContent = ((performance.now()-rd.t0)/1000).toFixed(2); rdRaf = requestAnimationFrame(rdTick); }
 function renderRd(){ if (!rd) return; const c = rd.c;
-  if (!rd.armed){ $('#rdStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${pickBlank(c)}</div></div><div class="ctxt"><p class="lede" style="text-align:center">Tap Start (or press space). The case appears and the clock runs until you pick an answer.</p><button class="btn" data-rd="arm">Start</button></div>`; return; }
+  if (!rd.armed){ $('#rdStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${pickBlank(c)}</div></div><div class="ctxt"><p class="lede" style="text-align:center">Tap Start<span class="kb"> (or press space)</span>. The case appears and the clock runs until you pick an answer.</p><button class="btn" data-rd="arm">Start</button></div>`; return; }
   if (rd.done){ const ok = rd.done.ok, pk = rd.done.pick;
     $('#rdStage').innerHTML = `<p class="verdict ${ok?'ok':'no'}">${ok?'Right':'Not quite'} · ${rd.done.t.toFixed(2)}s</p><div class="cpic">${pickPic(rd)}</div><div class="ctxt">
       ${ok?'':`<p class="stats" style="text-align:center">You picked <b style="color:var(--ink)">${esc(pk.full)}</b>.</p>`}

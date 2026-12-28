@@ -29,7 +29,7 @@ const Cube3D = (() => {
   // fresh: a new position. Cards start at a random angle (find the case yourself); 'home' starts at the usual front-right view
   // sprung: eases back to the home view after you let go (One-look)
   function mount(box, st, fresh, home, sprung){ if (!box) return;
-    if (!ok()){ box.innerHTML = threeFailed ? FAIL : '<div class="err">Loading 3D…</div>';
+    if (!ok()){ box.innerHTML = threeFailed ? FAIL : CubeLab.skelCube(3, 10.6);
       if (!threeFailed) loadThree().then(()=>{ if (box.isConnected) mount(box, st, fresh, home, sprung); }, ()=>{ if (box.isConnected) box.innerHTML = FAIL; });
       return; }
     box.querySelectorAll('.err').forEach(x=>x.remove());

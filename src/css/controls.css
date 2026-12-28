@@ -25,6 +25,7 @@ h2{font-size:22px;letter-spacing:-.015em}
 .panel.card,.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
 .o3intro{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:10px 4px 6px}
 .o3intro .o3pic{width:132px;margin-bottom:4px}.o3intro .o3pic svg{width:100%;display:block}
+.o3intro .o3pic.wide{width:min(260px,100%)}.o3intro .o3pic.wide .lpic{max-width:none}
 .o3intro h2{margin:0}.o3intro .lede{margin:0;max-width:32em}
 /* One-look round: cube on the left and answers on the right on a wide screen, stacked on a phone */
 .olgrid{display:flex;flex-direction:column;gap:12px}

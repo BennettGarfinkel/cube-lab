@@ -1017,7 +1017,7 @@ def main():
                     'solve': ['Solve', 'Session', 'Practice', 'Competition', 'Rename', 'Target time', 'New session', 'Auto solve', 'New scramble', 'Show the scrambled', 'show up after your first solve'],
                     'onelook': ['One-look drill', 'Options', 'Round', 'Lookahead', 'cases to', 'Start a round', 'or press space'], 'stats': ['Stats', 'No practice solves yet'],
                     'prefs': ['Settings', 'Practice', 'How to record times', 'Timer', 'Splits', 'Type', '15-second inspection', 'Inspection calls', 'Hide the time', 'Keep the screen on', 'More than one alg per case', 'Alg hints', 'Theme', 'Animations', 'Backup and restore', 'csTimer', 'Reset data', 'About']}
-            CASE = ['Drill it', 'Setup:', 'Your stats', 'Case avg', 'Solves', 'DNF', 'Recognition', 'Alg TPS', 'Flashcards', 'Algorithms', 'Tap Mine on the alg you use', 'Default', 'Your own algorithm', 'Known algs', 'Save', 'Fingertricks for your alg', 'Your notes', 'Save notes']
+            CASE = ['Drill it', 'Setup:', 'Your stats', 'Nothing yet. Drill it', 'Algorithms', 'Tap Mine on the alg you use', 'Default', 'Your own algorithm', 'Known algs', 'Save', 'Fingertricks for your alg', 'Your notes', 'Save notes']
             VIEW = ['Reset', 'Play', 'Algs', 'Fingertricks', 'Turn it', 'Alg 1', 'Mine', 'You use the default (Alg 1).', 'Details', 'Drag to look around']
             text = lambda sel: J("s => { const e = [...document.querySelectorAll(s)].find(x => x.offsetParent || getComputedStyle(x).position === 'fixed'); if (!e) return ''; e.querySelectorAll('details').forEach(d => d.open = true); return e.textContent.replace(/\\s+/g, ' '); }", sel)
             for ev, cid in [('3', 'OLL-33'), ('333oh', '333oh-ooll-33'), ('444', '444-b4ll-33'), ('555', '555-c5-2'), ('666', '666-p6ll-3'), ('777', '777-c7-2'), ('pyram', 'pyram-l4e-3'), ('skewb', 'skewb-sint-3'), ('minx', 'minx-moll-9'), ('sq1', 'sq1-scs-6'), ('fto', 'fto-f3t-9')]:
@@ -1030,6 +1030,11 @@ def main():
                 for tab in ('Algs', 'Fingertricks', 'Turn it'): pg.locator(root + ' .sheet:not([hidden]) .vtabs button', has_text=tab).click(); check(pg.locator(root + ' .sheet:not([hidden]) .setuprow').is_visible() and pg.locator(root + ' .sheet:not([hidden]) .setuprow button').is_visible(), f'{ev}: the setup shows on {tab}')
                 g = J("r => { const s = document.querySelector(r + ' .sheet:not([hidden])'), a = s.querySelector('.vleft').getBoundingClientRect(), b = s.querySelector('.vright').getBoundingClientRect(); return [Math.round(a.left), Math.round(b.left), Math.round(b.top - a.top), Math.round(a.width - b.width), s.querySelectorAll('.toks .cur').length, s.querySelector('[aria-label=\"Step back\"]').disabled]; }", root)
                 check(g[1] > g[0] + 300 and abs(g[2]) < 3 and abs(g[3]) < 3 and g[4] == 1 and g[5], f'{ev} viewer layout {g}'); pg.keyboard.press('Escape'); time.sleep(0.3)
+            # with a time saved, the full stats take the place of that line
+            J("() => { for (const [k, id] of [['cube-lab-333-v1', 'OLL-33'], ['cube-lab-more-v1', '444-b4ll-33']]) { const d = JSON.parse(localStorage.getItem(k)) || {}; d.times = {...d.times, [id]: [2.5]}; localStorage.setItem(k, JSON.stringify(d)); } }"); pg.reload(); time.sleep(1.5)
+            for ev, cid in [('3', 'OLL-33'), ('444', '444-b4ll-33')]:
+                J("e => e === '3' ? CubeLab.go('3') : CubeLab.go('m', e)", ev); J("h => { location.hash = '#case-' + h; }", cid); time.sleep(0.5); t = text(('#app3' if ev == '3' else '#appM') + ' .cpage')
+                miss = [w for w in ['Case avg', '2.50s', 'Solves', 'DNF', 'Recognition', 'Alg TPS', 'Flashcards'] if w not in t]; check(not miss and 'Nothing yet' not in t, f'{ev} stats are missing {miss}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_new_more():
@@ -1323,6 +1328,40 @@ def main():
                 w = p2.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]")
                 check(w[0] <= w[1], f'{pz}: no sideways scroll at 320px {w}')
             c2.close()
+
+        def t_polish_dec():
+            # Advanced F2L: the usual way is only there to compare, setups make the position in the picture, keyhole comes first
+            ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, '3')
+            data = json.loads(re.search(r'const AF2L_DATA = (\[.*?\]);\n', open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()).group(1)); by = {c['id']: c for c in data}
+            pg.evaluate("""([a, b]) => { const k = 'cube-lab-333-v1', d = JSON.parse(localStorage.getItem(k)); d.prefs.af2l = true; d.prefs.multi = true; d.prefs.learnGroup = 'Adv F2L';
+                d.custom = {'AF2L-PS1': a}; d.also = {'AF2L-KH1': [b]}; localStorage.setItem(k, JSON.stringify(d)); }""", [by['AF2L-PS1']['alts'][0]['alg'], by['AF2L-KH1']['alts'][0]['alg']])
+            pg.reload(); time.sleep(1.5); open_puzzle(pg, '3'); pg.goto(site.url + '#learn'); time.sleep(0.8)
+            check('Keyhole 1' in pg.locator('#app3 #nextUp').inner_text(), 'Advanced F2L starts with keyhole')
+            for id in ['AF2L-PS1', 'AF2L-KH1', 'AF2L-KH4', 'AF2L-MS1', 'AF2L-EC4', 'AF2L-BS2']:
+                pg.goto(site.url + '#case-' + id); time.sleep(0.5); c = by[id]; box = pg.locator('#caseBody')
+                check(box.locator('.chead .alg').inner_text().split() == c['alg'].split(), f'{id}: the trick is the alg, even if the usual way was picked before')
+                check(box.locator('[data-mine]').count() == 1 and box.locator('[data-also]').count() == 0 and box.locator('[data-ref]').count() == 1, f'{id}: the usual way can only be compared')
+                same = pg.evaluate("""([a, want]) => { const C = CubeLab.cube3, s = C.apply(C.solved(), a), g = [[8,9,20],[6,18,38],[0,36,47],[2,45,11],[29,26,15],[27,44,24],[33,53,42],[35,17,51],[5,10],[7,19],[3,37],[1,46],[32,16],[28,25],[30,43],[34,52],[23,12],[21,41],[50,39],[48,14]];
+                    return g.every(l => (l.some(i => s[i] === 'U') && l.some(i => want[i] === 'U')) || l.every(i => s[i] === want[i])); }""", [box.locator('.setup code').inner_text(), c['state']])
+                check(same, f'{id}: the setup makes the position in the picture')
+            pg.goto(site.url + '#case-AF2L-PS1'); time.sleep(0.5); pg.locator('#cus3').fill(by['AF2L-PS1']['alts'][0]['alg']); visible(pg, '#caseBody [data-act="savealg"]').click(); time.sleep(0.2)
+            check("doesn't beat" in pg.locator('#cusMsg').inner_text(), 'typing the usual way is turned down')
+            check(not ctx.errors, str(ctx.errors)); ctx.close()
+            # while the 3D library loads, a gray cube holds its place; the scramble lines and step pickers fit a phone; no keyboard hints on touch
+            ctx = r.context(viewport={'width': 375, 'height': 667}, has_touch=True, is_mobile=True, service_workers='block'); held = []
+            ctx.route('**/vendor/three*', lambda rt: held.append(rt)); pg = r.page(ctx, site.url); open_puzzle(pg, '3'); pg.goto(site.url + '#learn'); time.sleep(0.6)
+            visible(pg, '#app3 [data-v3]').click(); time.sleep(0.6)
+            check(pg.locator('#app3 #vStage .sk3d polygon').count() == 27 and pg.locator('#app3 #vPlay').is_disabled(), 'a gray 3x3 while 3D loads'); h = pg.evaluate("document.querySelector('#app3 #vStage').getBoundingClientRect().height")
+            for rt in held: rt.continue_()
+            pg.wait_for_function("() => document.querySelector('#app3 #vStage canvas') && !document.querySelector('#app3 #vStage .sk3d')", timeout=20000)
+            check(abs(pg.evaluate("document.querySelector('#app3 #vStage').getBoundingClientRect().height") - h) < 1 and pg.locator('#app3 #vPlay').is_enabled(), 'then the real one, in the same place')
+            pg.locator('#app3 #vClose').click(); time.sleep(0.4); pg.goto(site.url + '#cards'); time.sleep(0.5); pg.locator('#app3 button:visible', has_text='Pick the case').click(); time.sleep(0.3)
+            check('press space' not in pg.locator('#app3 #rdStage').inner_text(), 'no keyboard hint on a touch screen')
+            open_puzzle(pg, 'm'); pick(pg, 'minx'); pg.wait_for_function("() => document.querySelectorAll('#mScr .ml').length === 7", timeout=20000)
+            check(pg.evaluate("[...document.querySelectorAll('#mScr .ml')].every(l => new Set([...l.querySelectorAll('.mv')].map(m => Math.round(m.getBoundingClientRect().top))).size === 1 && l.getBoundingClientRect().right < innerWidth)"), 'each Megaminx line fits on one line')
+            pick(pg, 'sq1'); pg.wait_for_function("() => /^\\(/.test(document.querySelector('#mScr').textContent)", timeout=20000); check(pg.evaluate("[...document.querySelectorAll('#mScr .mv')].slice(1).every(m => m.textContent !== '/')"), 'a slash stays with its turn')
+            pick(pg, 'fto'); pg.evaluate("location.hash = '#timer'"); time.sleep(1); check(pg.evaluate("document.querySelector('#ldKind').offsetHeight") < 50, 'the step picker is one line')
+            check(not ctx.errors, str(ctx.errors)); ctx.close()
 
         def t_adv_f2l():
             out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_af2l.js')], capture_output=True, text=True, check=True).stdout)
@@ -2686,7 +2725,7 @@ def main():
                          ('stats: every number against a separate calculation', t_stats), ('stats: folding, live updates, sessions, drills, algs learned', t_stats_use),
                          ('One-look buttons match the site and work', t_onelook_look),
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
-                         ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
+                         ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('polish: loading cube, Advanced F2L compare, setups, scramble lines', t_polish_dec), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
                          ('drill results keep the scramble, N works in every mode', t_drill_scramble), ('long notes clamp on Learn cards', t_notes_clamp),

@@ -4,7 +4,7 @@ let state = 'idle', inInsp = false, t0 = 0, raf = 0, holdT = 0, inspT0 = 0, insp
 const HINT = { armed:'Let go to start inspection', inspecting:'Hold until green, then let go', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go' };
 function setS(s){ state = s; CubeLab.focusMode(s==='running' || (inInsp && ['inspecting','holding','ready'].includes(s)), box);
   ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k)); box.classList.toggle('insp', inInsp && s!=='running'); if (s!=='running') $('#mTime').classList.remove('hidet');
-  $('#mHint').textContent = s==='idle' ? (!scr ? (rel() && relList().length < 2 ? 'Add puzzles to start' : 'Waiting for a scramble') : inspOn() ? 'Tap or press space to start inspection' : blind() ? 'Hold, then let go to start. Memo counts.' : 'Hold, then let go to start')
+  $('#mHint').textContent = s==='idle' ? (!scr ? (rel() && relList().length < 2 ? 'Add puzzles to start' : 'Waiting for a scramble') : inspOn() ? (KEYS() ? 'Tap or press space to start inspection' : 'Tap to start inspection') : blind() ? 'Hold, then let go to start. Memo counts.' : 'Hold, then let go to start')
     : s==='running' && relSplit() ? lapHint() : s==='running' && memoOn() ? 'Memo. Tap when your blindfold is on' : (HINT[s]||'');
   $('#mCancelRow').hidden = !(inInsp && s!=='running'); }
 let actx = null, call8 = false, call12 = false; const alertsOn = () => isComp() || (!!D.prefs.insp && D.prefs.alerts!==false);

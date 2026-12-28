@@ -41,7 +41,7 @@ $('#tZBAll').addEventListener('change', ()=>{ D.prefs.zbAll = $('#tZBAll').check
 $('#tStatus').addEventListener('click', e=>{ const b=e.target.closest('[data-ts]'); if(!b) return; tStatus=stToggle(tStatus,b.dataset.ts); renderTStatus(); renderTSets(); saveTPrefs(); if(tState==='idle'||tState==='stopped') newScramble(); });
 $('#tNext').addEventListener('click', e=>{ e.currentTarget.blur(); if(tState==='idle'){ atkShuf = tKind==='atk'; newScramble(); atkShuf=false; } });
 const PRO_TPS = 12;
-function algPair(c, alg){ alg = alg || algOf(c); const a = fitAlg(c, alg); return {setup:Cube.simplify((c.pre ? c.pre+' ' : '') + Cube.invert(a)), alg:a, ak:alg}; }
+function algPair(c, alg){ alg = alg || algOf(c); const a = fitAlg(c, alg); return {setup:setupFor(c, a), alg:a, ak:alg}; }
 $('#tKind').addEventListener('click', e=>{ const b=e.target.closest('[data-tk]'); if(!b || (tState!=='idle' && tState!=='stopped')) return; tKind=b.dataset.tk; D.prefs.tKind=tKind; save(); renderTKind(); renderTRes(); newScramble(); });
 $('#tMode').addEventListener('click', e=>{ const b=e.target.closest('[data-tm]'); if(!b) return; tMode=b.dataset.tm; D.prefs.tMode=tMode; tDeck=[]; save(); renderTMode(); if(tState==='idle') newScramble(); });
 $('#tFocusOff').addEventListener('click', ()=>{ tFocus=null; renderTMode(); if(tState==='idle') newScramble(); });

@@ -67,5 +67,8 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
         if (Array.isArray(v[4]) && v[4].length && v[4].length <= 6 && v[4].every(num)){ r.push(v[4]); if (Number.isInteger(v[5]) && v[5] > 0 && v[5] < 64) r.push(v[5]); }
         if (v[6]==='r' || v[6]==='z'){ while (r.length < 6) r.push(0); r.push(v[6]); } return r; })};
       if (x.comp) s.comp = true; return s; }); }
+  // the usual way could once be picked as your Advanced F2L alg: those cases go back to the trick
+  for (const id of Object.keys(o.custom)) if (BYID[id] && isAF(BYID[id]) && !beatsUsual(BYID[id], o.custom[id])) delete o.custom[id];
+  for (const id of Object.keys(o.also)) if (BYID[id] && isAF(BYID[id])){ o.also[id] = o.also[id].filter(a=>beatsUsual(BYID[id], a)); if (!o.also[id].length) delete o.also[id]; }
   AlgFix.saved(o, (id, a) => BYID[id] ? fitAlg(BYID[id], a) : a);
   return o; }

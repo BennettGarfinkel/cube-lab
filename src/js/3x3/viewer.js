@@ -57,7 +57,7 @@ const Viewer = (() => {
     $('#vToks').innerHTML = toks.map((t,i)=>`<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''}">${t}</span>`).join('');
     $('#vPlay').textContent = playing ? 'Pause' : (pos>=toks.length&&!off&&toks.length ? 'Replay' : 'Play');
     $('#vPlay').disabled = !toks.length; $('#vBack').disabled = off>0 || pos===0; $('#vFwd').disabled = off>0 || pos>=toks.length;
-    $('#vSetupBtn').disabled = settingUp; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
+    $('#vPlay').disabled = !ok; $('#vSetupBtn').disabled = settingUp || !ok; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
     $('#vNote').textContent = off ? `You've made ${off} move${off>1?'s':''} of your own. Reset to go back${toks.length?' to the algorithm':''}.` : (toks.length && pos>=toks.length ? (opts[curIdx] && opts[curIdx].steps ? opts[curIdx].end || 'Solved.' : curCase && (curCase.g==='F2L' || curCase.g==='ZZ F2L') ? 'The pair is in.' : curCase && curCase.goal!=='full' ? 'Step done.' : 'Solved (up to a final U turn).') : '');
   }
 
@@ -75,7 +75,7 @@ const Viewer = (() => {
   function jumpStep(i){ const ends = stepEnds(); if (!ends || !ok || settingUp) return; jumpTo(i ? ends[i-1] : 0); }
   function playMove(i){ if (settingUp || i >= toks.length) return; if (!ok){ pos = i+1; renderToks(); return; } jumpTo(i, () => { const t = toks[pos]; pos++; queue.push([t, speed()]); run(); }); }
   function load(i){ const o=opts[i]; base=o.state.slice(); state=base.slice(); toks=o.alg ? Cube.fmt(Cube.parse(o.alg)).split(' ').filter(Boolean) : []; pos=0; off=0; playing=false; queue=[]; settingUp=false;
-    const su=o.setup||''; setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=!ok||!setupToks.length; $('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=o.alg?ftHTML(o.alg):''; renderTabs(); if(inited) paint(); renderToks(); }
+    const su=o.setup||''; setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=(!ok&&threeFailed)||!setupToks.length; $('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=o.alg?ftHTML(o.alg):''; renderTabs(); if(inited) paint(); renderToks(); }
   // Algs, Fingertricks and Turn it: only the ones that have something, on the tab you used last
   let vTab = 'algs';
   function renderTabs(){ const on = {algs: !!curCase, ft: !!$('#vFt').innerHTML, turn: true}, list = Object.keys(on).filter(k=>on[k]), now = on[vTab] ? vTab : list[0];
@@ -93,22 +93,23 @@ const Viewer = (() => {
     $('#sheet').hidden=false; $('#sheet').classList.remove('closing'); open=true; document.body.style.overflow='hidden';
     if(!ok && window.THREE) ok = true;
     if(!ok){ const failMsg = '<div class="err">The 3D view could not load on this device. The move list below still steps through each move.</div>';
-      $('#vStage').innerHTML = threeFailed ? failMsg : '<div class="err">Loading 3D…</div>';
+      $('#vStage').innerHTML = threeFailed ? failMsg : CubeLab.skelCube(3, 11.2);
       if(!threeFailed) loadThree().then(()=>{ ok = true; if(!open) return; $('#vStage').querySelectorAll('.err').forEach(x=>x.remove()); if(!inited) init(); else $('#vStage').appendChild(renderer.domElement); load(curIdx); cancelAnimationFrame(raf); loop(); }, ()=>{ if(open) $('#vStage').innerHTML = failMsg; }); }
     else if(!inited) init();
     theta=0.62; phi=0.5; load(idx||0); if(ok){ cancelAnimationFrame(raf); loop(); }
     $('#vClose').focus();
   }
-  function caseOpts(c){ const l=algList(c).map((x,i)=>{ const a = fitAlg(c, x.alg); return {src:`Alg ${x.n} · ${x.src}`, alg:a, state:c.state, setup:Cube.simplify(Cube.invert(a)), from: setupBase(c, a), li:i}; });
-    if (D.custom[c.id] && mineIdx(c)<0){ const a=fitAlg(c, D.custom[c.id]); l.unshift({src:'Your own', alg:a, state:c.state, setup:Cube.simplify(Cube.invert(a)), from: setupBase(c, a), li:-1}); }
+  function caseOpts(c){ const l=algList(c).map((x,i)=>{ const a = fitAlg(c, x.alg); return {src:`Alg ${x.n} · ${x.src}`, alg:a, state:c.state, setup:setupFor(c, a), from: setupBase(c, a), li:i}; });
+    if (D.custom[c.id] && mineIdx(c)<0){ const a=fitAlg(c, D.custom[c.id]); l.unshift({src:'Your own', alg:a, state:c.state, setup:setupFor(c, a), from: setupBase(c, a), li:-1}); }
+    refsOf(c).forEach(r=>l.push({src:r.src, alg:r.alg, state:c.state, setup:setupFor(c, r.alg), from: setupBase(c, r.alg), li:'ref'}));   // to compare
     return l; }
   // the cube a setup starts from: solved, or for steps that don't care about the rest, the rest as the case shows it
-  function setupBase(c, a){ const b = recolor(Cube.apply(c.state, a)); return b; }
+  function setupBase(c, a){ if (c.pre) return S0; const b = recolor(Cube.apply(c.state, isAF(c) ? c.alg : a)); return b; }
   function renderOpts(){ const mi = curCase ? mineIdx(curCase) : null;
     $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && (o.li===mi && (o.li>=0 || D.custom[curCase.id])); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
     $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
-    if (curCase){ const o=opts[curIdx], me = o.li===mi && (o.li>=0 || !!D.custom[curCase.id]); $('#vMine').hidden = me; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
+    if (curCase){ const o=opts[curIdx], me = o.li===mi && (o.li>=0 || !!D.custom[curCase.id]); $('#vMine').hidden = me || o.li==='ref'; $('#vMineMsg').textContent = o.li==='ref' ? `Here to compare. ${trickSays(curCase)}` : me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
   function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.li===mineIdx(c) && (o.li>=0 || D.custom[c.id]))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
   let after = null;   // where closing goes back to (a guide)
   function openSolve(title, group, st, steps, hint, more){ curCase=null; after = more && more.then || null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';

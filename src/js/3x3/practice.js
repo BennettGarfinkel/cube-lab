@@ -179,7 +179,7 @@ const PC = makePracCat({$, D, save, esc, fmt:fmtA, key:()=>pracKey(), toast:t=>T
     tCase = {id:'prac'}; tReady = true; $('#tScr').textContent = r.scr; if (tPrac==='zf2l') $('#tHold').textContent = zfHold(r); else if (!cross && cnOn()) $('#tHold').textContent = `White on top, green in front. The ${CNAME[r.col]} cross is solved: hold it on the bottom (${CR_HOLD[r.col] || 'no turn needed'}), then time all four pairs.`; if (tState==='idle') setTState('idle'); },
   changed:gone=>{ if (gone && pracLast && pracLast.ts===gone[1] && pracLast.t===gone[0]){ pracLast = null; renderPracRes(); } else pracNote(); } });
 function renderPrac(){ const kinds = isZZ() ? [['algs','Algs'],['eoc','EOCross'],['zf2l','F2L']] : isRoux() ? [['algs','Algs'],['fb','FB'],['sb','SB'],['f2b','F2B'], ...(eolrOn() ? [['eolr','EOLR'],['eolrb','EOLRb']] : [])] : [['algs','Algs'],['cross','Cross'],['f2l','F2L']];
-  $('#tPrac').hidden = kinds.length < 2; $('#tPrac').innerHTML = kinds.map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join('');
+  $('#tPrac').hidden = kinds.length < 2; rowKeep($('#tPrac'), kinds.map(([v,l])=>`<button aria-pressed="${tPrac===v}" data-tp="${v}">${l}</button>`).join(''));
   const on = tPrac!=='algs'; $('#tKind').hidden = on; $('#tSettings').hidden = on; $('#tGroups').hidden = on; $('#tRecent').hidden = on; $('#csPanel').hidden = on; $('#tFocusRow').hidden = on || !tFocus;
   $('#pracGuide').hidden = !['cross','fb','sb','f2b','eoc'].includes(tPrac) || !!D.prefs['gStep_'+method()] || Object.keys(D.prac).reduce((n, k)=>n + (k.startsWith(tPrac) ? D.prac[k].length : 0), 0) >= 3; $('#pracGuide').textContent = stepLink();
   $('#pracCat').hidden = !on; if (on){ PC.reset(); PC.render(); }

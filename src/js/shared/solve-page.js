@@ -222,7 +222,7 @@ function makeSV(X){
     ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k || (k==='ready' && s==='cubeReady')));
     box.classList.toggle('insp', inInsp && s!=='running');
     if (s!=='running') $('#sTime').classList.remove('hidet');
-    $('#sHint').textContent = s==='idle' ? (!scr ? 'Waiting for a scramble' : inspOn() ? 'Tap or press space to start inspection' : 'Hold, then let go to start') : (HINT[s]||'');
+    $('#sHint').textContent = s==='idle' ? (!scr ? 'Waiting for a scramble' : inspOn() ? (KEYS() ? 'Tap or press space to start inspection' : 'Tap to start inspection') : 'Hold, then let go to start') : (HINT[s]||'');
     if (s==='running' && entry==='split' && HAS_SPLITS) $('#sHint').textContent = splitHint();
     if (entry==='cube') $('#sHint').textContent = s==='running' ? 'Solving. It stops when the cube is solved (or tap to stop)' : s==='inspecting' || s==='cubeReady' ? 'Your first turn starts the clock' : s==='idle' ? (!SM.connected ? 'Connect your cube above' : !SM.known ? "Tap It's solved once the cube is solved" : 'Do the scramble on your cube') : $('#sHint').textContent;
     $('#sSteps').hidden = !(s==='running' && entry==='split' && HAS_SPLITS);

@@ -4,6 +4,13 @@
 const barsOf = el => el ? [...el.querySelectorAll('.bar i,.bar b,.bar em')].map(x=>x.style.width) : [];
 function growBars(el, old){ if (!el || !old.length) return; const now = [...el.querySelectorAll('.bar i,.bar b,.bar em')]; if (now.length !== old.length) return;
   const tgt = now.map(x=>x.style.width); if (tgt.every((w,i)=>w===old[i])) return; now.forEach((x,i)=>{ x.style.width = old[i]; }); void el.offsetWidth; now.forEach((x,i)=>{ x.style.width = tgt[i]; }); }
+// a mouse or trackpad means there's a keyboard to mention; on a touch screen those hints are left out (.kb in the styles)
+const KEYS = () => matchMedia('(hover:hover) and (pointer:fine)').matches;
+// a one-line picker that scrolls sideways when it's too long: redrawing it keeps your place, and the picked one stays in view
+function rowKeep(el, html){ const x = el.scrollLeft; el.innerHTML = html; el.scrollLeft = x; const b = el.querySelector('[aria-pressed="true"]'); if (!b || !el.clientWidth) return;
+  if (b.offsetLeft < el.scrollLeft + 8) el.scrollLeft = b.offsetLeft - 40; else if (b.offsetLeft + b.offsetWidth > el.scrollLeft + el.clientWidth - 8) el.scrollLeft = b.offsetLeft + b.offsetWidth - el.clientWidth + 40; }
+// a case's stats: one line until there's something to show
+const statGrid = h => (h.match(/class="cstat"/g) || []).length === (h.match(/class="mut"/g) || []).length ? '<p class="stats">Nothing yet. Drill it or use flashcards and your times show here.</p>' : `<div class="cstats">${h}</div>`;
 function spotPic(n, top, front, right){
   const c = Math.cos(Math.PI/6), s = 112/(2*n*c), ox = 60, oy = 4;
   const P = (i,j,z) => [(ox + (i-j)*c*s).toFixed(1), (oy + (i+j)*.5*s - (z-n)*s).toFixed(1)].join(',');
@@ -23,7 +30,7 @@ function spotToggle(D, save){ return e => { const d = e.target; if (!d.matches |
   const g = d.dataset.spot, l = (D.prefs.spotOpen||'').split(',').filter(x=>x && x!==g); if (d.open) l.push(g);
   const v = l.join(','); if (v !== (D.prefs.spotOpen||'')){ D.prefs.spotOpen = v; save(); } }; }
 ;(() => {   // shows any · in page text as a styled separator
-  const SKIP = '.hidden-alg, option, select, textarea, input, script, style, title, code, .alg, [contenteditable]';
+  const SKIP = 'option, select, textarea, input, script, style, title, code, .alg, [contenteditable]';
   function fix(node){ const p = node.parentElement; if (!p || p.closest(SKIP)) return;
     const parts = node.nodeValue.split(/\s*·\s*/); if (parts.length < 2) return;
     const frag = document.createDocumentFragment();

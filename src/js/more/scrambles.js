@@ -7,10 +7,12 @@ function newScramble(){ const my = ++genId; scr = null; $('#mScr').innerHTML = '
   // building a puzzle's model takes a moment the first time, so it happens just after the page updates
   setTimeout(() => { if (my !== genId) return; try { showScramble(makeScramble(D.ev)); } catch(e){ $('#mScr').innerHTML = '<span class="loading">Couldn\'t build a scramble. Tap New scramble.</span>'; } }, 30); }
 // each move stays whole when a line wraps (so R-- or (3,-2) never splits at the minus sign)
-const scrHTML = s => s.split('\n').map(l => '<span class="ml">' + l.trim().split(/\s+/).map(t => `<span class="mv">${esc(t)}</span>`).join(' ') + '</span>').join('<br>');
+// a Square-1 slash stays with its turn. A scramble that comes in lines (Megaminx) is sized so each line fits on one
+const scrCls = s => s.includes('\n') ? ' lines' : s.length > 160 ? ' xlong' : s.length > 70 ? ' long' : '';
+const scrHTML = s => s.split('\n').map(l => '<span class="ml">' + l.trim().replace(/\) \/(?= |$)/g, ')\u00a0/').split(/[ \t]+/).map(t => `<span class="mv">${esc(t.replace('\u00a0', ' '))}</span>`).join(' ') + '</span>').join('<br>');
 function showScramble(s){ scr = s; const el = $('#mScr'), ps = rel() ? relParts(s) : []; relAt = 0;
-  if (ps.length){ el.className = 'scramble mscr mrel'; el.innerHTML = ps.map(p => `<label class="rrow"><input type="checkbox" aria-label="${p.name} is scrambled"><b>${p.name}</b><span class="rs">${scrHTML(p.scr)}</span></label>`).join(''); renderPrev(true); if (state==='idle') setS('idle'); return; }
-  el.innerHTML = scrHTML(s); el.className = 'scramble mscr' + (s.length > 160 ? ' xlong' : s.length > 70 ? ' long' : '') + (D.ev==='minx' ? ' lines' : '');
+  if (ps.length){ el.className = 'scramble mscr mrel'; el.innerHTML = ps.map(p => `<label class="rrow"><input type="checkbox" aria-label="${p.name} is scrambled"><b>${p.name}</b><span class="rs${scrCls(p.scr) === ' lines' ? ' lines' : ''}">${scrHTML(p.scr)}</span></label>`).join(''); renderPrev(true); if (state==='idle') setS('idle'); return; }
+  el.innerHTML = scrHTML(s); el.className = 'scramble mscr' + scrCls(s);
   renderPrev(true); if (state==='idle') setS('idle'); }
 let relAt = 0;   // which puzzle of a relay the picture shows
 // the scrambled puzzle: a flat net or a 3D model you can drag

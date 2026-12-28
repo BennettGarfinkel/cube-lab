@@ -31,6 +31,19 @@ const CubeLab = (() => {
     threeP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = '/vendor/three-r128.min.js';
       sc.onload = () => window.THREE ? res() : rej(new Error('three.js did not load')); sc.onerror = () => { threeP = null; sc.remove(); rej(new Error('three.js did not load')); }; document.head.appendChild(sc); });
     return threeP; }
+  // fetched quietly once the page has settled, so the first 3D view opens right away. Never in the middle of a timed solve
+  const warm3D = () => { if (window.THREE) return; if (document.body.classList.contains('focus')) return void setTimeout(warm3D, 4000); (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => { loadThree().catch(() => {}); }); };
+  if (document.readyState === 'complete') setTimeout(warm3D, 1500); else window.addEventListener('load', () => setTimeout(warm3D, 1500), {once:true});
+  // what a 3D view shows until the library is here: the same puzzle in gray, drawn at the size and angle the real one opens at.
+  // polys: [{pts, n}] in 3D, d: how far away the camera is
+  function skel3D(polys, d, view){ const th = view ? view.theta : .62, ph = view ? view.phi : .5, st = Math.sin(th), ct = Math.cos(th), sp = Math.sin(ph), cp = Math.cos(ph), cam = [d*cp*st, d*sp, d*cp*ct], f = 1/Math.tan(Math.PI/12);
+    const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2], x = [ct, 0, -st], y = [-sp*st, cp, -sp*ct], z = [cp*st, sp, cp*ct], at = p => { const k = f/(d - dot(p, z)); return (dot(p, x)*k*100).toFixed(1) + ',' + (-dot(p, y)*k*100).toFixed(1); };
+    const mid = p => p.reduce((a, q) => [a[0] + q[0]/p.length, a[1] + q[1]/p.length, a[2] + q[2]/p.length], [0, 0, 0]);
+    const l = polys.map(p => ({...p, m:mid(p.pts)})).filter(p => dot(p.n, [cam[0]-p.m[0], cam[1]-p.m[1], cam[2]-p.m[2]]) > 0).sort((a, b) => dot(a.m, z) - dot(b.m, z));
+    return `<div class="err sk3d" role="status" aria-label="Loading 3D"><svg viewBox="-100 -100 200 200" aria-hidden="true">${l.map(p => `<polygon points="${p.pts.map(at).join(' ')}"/>`).join('')}</svg></div>`; }
+  function skelCube(n, d){ const h = n/2, w = .42, out = []; for (const [N, U, V] of [[[0,1,0],[1,0,0],[0,0,1]], [[0,0,1],[1,0,0],[0,1,0]], [[1,0,0],[0,0,1],[0,1,0]]])
+      for (let i=0;i<n;i++) for (let k=0;k<n;k++){ const a = i - h + .5, b = k - h + .5, at = (u, v) => [0,1,2].map(j => N[j]*h + U[j]*(a+u) + V[j]*(b+v)); out.push({n:N, pts:[at(-w,-w), at(w,-w), at(w,w), at(-w,w)]}); }
+    return skel3D(out, d); }
   // worker code is the same code the page runs, cut out of the page between /*<name*/ and /*name>*/ markers
   const srcs = {};
   function src(name){ if (srcs[name]) return srcs[name]; const a = '/*<' + name + '*/', b = '/*' + name + '>*/';
@@ -315,6 +328,6 @@ const CubeLab = (() => {
   // the step an example or solve is on, and why it's done that way
   const escN = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
   const stepNow = (steps, k, off) => { const s = steps && steps[k]; return !s || !s.why || off ? '' : `<span class="stats">Step ${k+1} of ${steps.length}</span><b>${escN(s.label || s.k)}</b><span>${escN(s.why)}</span>`; };
-  return { stepNow, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
+  return { stepNow, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
 })();
 

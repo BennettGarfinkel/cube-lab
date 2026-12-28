@@ -137,3 +137,15 @@ button.gear:not([aria-current="page"]):not(:hover){background:transparent}
 /* the smallest phones (320px, or Display Zoom): the header still fits on one line, so the page never scrolls sideways */
 @media (max-width:350px){header.top{gap:8px}header.top .brand h1{font-size:16.5px}header.top .brand .mark{width:20px;height:20px}header.top .brand{gap:6px}.hdr-r{gap:4px}.gear{width:32px}}
 
+/* a 3D view that's still loading: the puzzle in gray with the same shimmer as a scramble being built */
+.sk3d{padding:0}.stage3d .err.sk3d{padding:0}
+.sk3d svg{display:block;width:100%;height:100%;-webkit-mask:linear-gradient(100deg,#000 38%,rgba(0,0,0,.4) 50%,#000 62%) 0 0/300% 100%;mask:linear-gradient(100deg,#000 38%,rgba(0,0,0,.4) 50%,#000 62%) 0 0/300% 100%;animation:sk3 1.6s linear infinite}
+.sk3d polygon{fill:var(--chip);stroke:var(--chip);stroke-width:1.5;stroke-linejoin:round}
+@keyframes sk3{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
+body.noanim .sk3d svg{animation:none;-webkit-mask:none;mask:none}
+@media (prefers-reduced-motion:reduce){.sk3d svg{animation:none;-webkit-mask:none;mask:none}}
+/* a long step picker stays on one line and scrolls sideways, like the set chips under it */
+.segrow{align-self:flex-start;max-width:100%;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}.segrow::-webkit-scrollbar{display:none}.segrow>button{flex:none;white-space:nowrap}
+/* Megaminx: 11 turns to a line, sized to the screen so a line never breaks */
+#appM .scramble.mscr.lines,#appM .mrel .rs.lines{font-size:clamp(10.5px,calc((100vw - 64px)/23.4),15px);line-height:1.7;word-spacing:-.24em;white-space:nowrap}
+@media (min-width:700px){#appM .scramble.mscr.lines{font-size:18px;word-spacing:-.1em}}

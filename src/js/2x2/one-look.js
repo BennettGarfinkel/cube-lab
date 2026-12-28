@@ -80,7 +80,7 @@ const OL3D = (() => {
   // rand: start from a random angle (flashcards), so you turn it to find the case
   // sprung: after you let go it eases back to the front-right view, so you can peek at the back and come straight back
   function mount(box, st, fresh, rand, sprung){
-    if(!ok()){ box.innerHTML = threeFailed ? '<div class="err">The 3D view could not load on this device. Try the scramble or net view.</div>' : '<div class="err">Loading 3D…</div>';
+    if(!ok()){ box.innerHTML = threeFailed ? '<div class="err">The 3D view could not load on this device. Try the scramble or net view.</div>' : CubeLab.skelCube(2, 7.1);
       if(!threeFailed) loadThree().then(()=>{ if(box.isConnected) mount(box, st, fresh, rand, sprung); }, ()=>{ if(box.isConnected) box.innerHTML='<div class="err">The 3D view could not load on this device. Try the scramble or net view.</div>'; });
       return; }
     box.querySelectorAll('.err').forEach(x=>x.remove());

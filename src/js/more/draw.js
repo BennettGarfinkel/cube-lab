@@ -167,7 +167,8 @@ const MoreDraw = (() => { const E = MoreEngine;
   // sprung: eases back to that angle after you let go (One-look)
   function mount3D(el, polys, view, dist, sprung){
     const fail = () => { if (el.isConnected) el.innerHTML = '<p class="rec">The 3D view could not load on this device. Use the net instead.</p>'; };
-    if (!window.THREE){ if (threeFailed) return fail(); el.innerHTML = '<p class="rec">Loading 3D…</p>'; loadThree().then(() => { if (el.isConnected) mount3D(el, polys, view, dist, sprung); }, fail); return; }
+    if (!window.THREE){ if (threeFailed) return fail(); { let rad = 0; for (const p of polys) for (const q of p.pts) rad = Math.max(rad, Math.hypot(q[0], q[1], q[2])); const top = polys.some(p => p.k > 0) ? polys.filter(p => p.k > 0) : polys;
+      el.innerHTML = CubeLab.skel3D(top.map(p => ({n:p.n, pts:p.pts.map(q => [q[0]/rad, q[1]/rad, q[2]/rad])})), dist || 4.1, view); } loadThree().then(() => { if (el.isConnected) mount3D(el, polys, view, dist, sprung); }, fail); return; }
     if (!R3) init(); far = dist || 4.1; spring = !!sprung; build(polys); if (view !== undefined){ theta = view ? view.theta : .62; phi = view ? view.phi : .5; }
     // left in place when it's already here, so a drag carries on through a turn
     if (R3.domElement.parentNode !== el || el.childNodes.length > 1){ el.innerHTML = ''; el.appendChild(R3.domElement); } cancelAnimationFrame(raf); loop(); }

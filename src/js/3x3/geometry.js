@@ -36,6 +36,12 @@ function preFor(state, alg, goal){ try { Cube.parse(alg); } catch(e){ return nul
   if (GOAL[goal](recolor(Cube.reorient(s).s))) return a; } return null; }
 const validAlg = (c, alg) => preFor(c.state, alg, c.goal) !== null;
 const fitAlg = (c, alg) => { const p = preFor(c.state, alg, c.goal); return p ? Cube.simplify(p+' '+alg) : alg; };
+// Advanced F2L is about the trick, so the usual way is there to compare, not to pick, and your own alg has to beat it:
+// fewer turns, or as few without turning the cube. (Edge control algs also orient the edges, which the usual way doesn't)
+const isAF = c => c.g==='Adv F2L', refsOf = c => isAF(c) ? c.alts.filter(a=>a.src.startsWith('Usual way')) : [];
+const trickSays = c => 'The trick ' + c.nick.replace(/^Saves/, 'saves').replace(/^No cube turn$/, 'needs no cube turn').replace(/^No cube turn, /, 'needs no cube turn and ').replace(/^Same turns, /, 'takes the same number of turns and leaves ').replace(/^(\d+ more turns?), /, 'takes $1 and leaves ') + '.';
+const beatsUsual = (c, alg) => { const r = refsOf(c)[0]; if (!r) return true; try { const p = a => Cube.parse(a).map(m=>m[0]), n = l => l.filter(m=>!'xyz'.includes(m)).length, turns = l => l.length > n(l), a = p(alg), u = p(r.alg);
+  return validAlg(c, alg) && (c.goal==='eo' || n(a) < n(u) || (n(a)===n(u) && turns(u) && !turns(a))); } catch(e){ return false; } };
 const rnd = n => Math.floor(Math.random()*n);
 const shuffle = a => { for (let i=a.length-1; i>0; i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const pickOne = a => a[rnd(a.length)];
