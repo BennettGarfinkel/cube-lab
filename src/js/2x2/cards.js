@@ -11,7 +11,7 @@ function cardLoad(){ const p = D.prefs, old = p.cardPool || '';
   cardSt = p.cardStatus ? stParse(p.cardStatus) : old==='learning' ? 'learning' : old==='active' ? 'learning,learned' : 'all'; cardFix(); }
 cardLoad();
 function cardSummary(){ const sets = cardG==='all' ? [] : cardSetsOf(cardG), on = sets.filter(s=>cardSel.has(s));
-  $('#cardSummary').textContent = [cardG==='all' ? cardAllLabel() : cardG, cardG==='all' ? cardAllNote() : on.length===sets.length ? 'All sets' : on.map(cardSetLabel).join(', '), cardSt==='all' ? '' : stLabel(cardSt)].filter(Boolean).join(' · '); }
+  $('#cardSummary').textContent = [cardG==='all' ? cardAllLabel() : cardG, cardG==='all' ? cardAllNote() : on.length===sets.length ? 'All sets' : on.map(cardSetLabel).join(', '), cardSt==='all' ? '' : stLabel(cardSt), cardShow==='3d' ? '3D' : 'Top'].filter(Boolean).join(' · '); }
 function renderCardOpts(){ cardFix(); cardSummary();
   $('#cardG').innerHTML = [['all', cardAllLabel()], ...GROUPS.map(g=>[g,g])].map(([v,l])=>`<button aria-pressed="${cardG===v}" data-cgp="${v}">${l}</button>`).join('');
   renderCardSets();

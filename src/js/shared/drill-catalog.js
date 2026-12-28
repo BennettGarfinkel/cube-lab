@@ -1,11 +1,11 @@
 // the line beside a step drill's times, newest first: best, ao5 and ao12 (each once there are enough)
 const drillAo = (v, k) => v.length < k ? null : v.slice(0, k).sort((x,y)=>x-y).slice(1, k-1).reduce((p,q)=>p+q,0)/(k-2);
-const drillSum = (v, fmt = x => x.toFixed(2)) => !v.length ? '' : [`Best ${fmt(Math.min(...v))}`, ...[5, 12].filter(k=>v.length >= k).map(k=>`ao${k} ${fmt(drillAo(v, k))}`)].join(' · ');
+const drillSum = (v, fmt = x => fmtTime(x*1000)) => !v.length ? '' : [`Best ${fmt(Math.min(...v))}`, ...[5, 12].filter(k=>v.length >= k).map(k=>`ao${k} ${fmt(drillAo(v, k))}`)].join(' · ');
 // ---------- drill catalog (Cross, F2L, First side): your times for the current drill, every drill's stats, replay and delete ----------
 // Records in D.prac[key] are [seconds, unix time] and, since Nov 2026, also [.., scramble, shortest solution, color, turn first].
 const drillStats = v => ({n:v.length, best:Math.min(...v), ao5:drillAo(v, 5), ao12:drillAo(v, 12), mean:v.reduce((p,q)=>p+q,0)/v.length, last:v[0]});
 // every drill of one puzzle in a table. rows: [name, times newest first, is it the open one]
-const drillTable = (rows, esc, fmt = x => x.toFixed(2)) => { const f = v => v===null ? '<span class="mut">–</span>' : fmt(v);
+const drillTable = (rows, esc, fmt = x => fmtTime(x*1000)) => { const f = v => v===null ? '<span class="mut">–</span>' : fmt(v);
   return !rows.length ? '<tbody><tr><td class="mut" style="font-family:var(--f-body);text-align:left">No drill times yet.</td></tr></tbody>'
     : '<thead><tr><th>Drill</th><th>Solves</th><th>Best</th><th>ao5</th><th>ao12</th><th>Mean</th><th>Last</th></tr></thead><tbody>' + rows.map(([name, v, cur])=>{ const st = drillStats(v);
       return `<tr${cur ? ' class="cur"' : ''}><td>${esc(name)}</td><td>${st.n}</td><td>${f(st.best)}</td><td>${f(st.ao5)}</td><td>${f(st.ao12)}</td><td>${f(st.mean)}</td><td>${f(st.last)}</td></tr>`; }).join('') + '</tbody>'; };

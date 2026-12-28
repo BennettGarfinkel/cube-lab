@@ -24,7 +24,7 @@ function renderSettings(){
   const xs = XTRA[D.ev] || [], def = x => CubeLab.lab.info.def(D.ev, x); $('#mXSets').hidden = !xs.length;
   $('#mXSets').innerHTML = `<span class="glabel">Extra sets</span><span class="stats">Only for ${EV[D.ev].name}. Turning one off hides it and keeps your progress on it.</span>` + xs.map(x => `<div class="srow"><label class="check"><input type="checkbox" data-xs="${x}"${D.prefs['x_' + x] === true ? ' checked' : ''}> ${esc(def(x)[1])}</label><span class="stats">${MORE_SETS[x].length} algs. ${esc(def(x)[2])}.</span></div>`).join(''); }
 $('#mXSets').addEventListener('change', e => { const x = e.target.dataset.xs; if (!x) return; D.prefs['x_' + x] = e.target.checked; save(); Lab.reset(); Lab.overall(); });
-const setEvent = ev => { D.ev = ev; open = null; all = false; pbNote = ''; save(); newScramble(); };
+const setEvent = ev => { D.ev = ev; $('#mTime').textContent = '0.00'; open = null; all = false; pbNote = ''; save(); newScramble(); };
 window.addEventListener('hashchange', ()=>{ if ($('#v-more').closest('#appM').hidden) return; Lab.closeAll(); route(); });
 $('#mGear').addEventListener('click', ()=>{ if (!idle() || !Lab.idle()) return; if (view==='prefs') closePrefs(); else { backHash = location.hash || '#learn'; history.replaceState(null, '', '#prefs'); route(); } });
 $('#mSetDone').addEventListener('click', closePrefs);

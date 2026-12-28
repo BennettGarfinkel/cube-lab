@@ -41,7 +41,7 @@ let ctOpen = false, rtOpen = false;
 function rtimesHTML(c){ const r = D.recog[c.id]||[]; if (!r.length) return '';
   return `<details class="ctimes rtimes"${rtOpen?' open':''}><summary>Recognition times <span class="stats">${r.length}</span></summary>
     <div class="ctlist">${r.map((v,i)=>[v,i]).reverse().map(([v,i])=>`<span class="ctime">${v.toFixed(2)}<button class="x sm" data-rdel="${i}" aria-label="Delete ${v.toFixed(2)} seconds">×</button></span>`).join('')}</div>
-    <p class="stats">Newest first. From timed flashcards. Recognition uses your last 10.</p></details>`; }
+    <p class="stats">Newest first. From timed flashcards and Pick the case. Recognition uses your last 10.</p></details>`; }
 function delRecog(c, i){ const r = D.recog[c.id]; if (!r || i<0 || i>=r.length) return; const v = r[i]; r.splice(i,1); if (!r.length) delete D.recog[c.id];
   const e = unkeep(cardRecent, c.id, v);
   save(); renderCasePage();
@@ -67,7 +67,7 @@ $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) re
     if(validAlg(c.state,v,c.set)){ const w=fitAlg(c.state,v,c.set); D.custom[c.id]=w; save(); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent=AlgFix.said('Saved', v, w); }
     else { const fx = AlgFix.find(v, a=>validAlg(c.state,a,c.set), ['R','U','F','L','D','B']);
       m.className='msg err'; m.textContent = fx.length ? "That doesn't solve this case." : "That doesn't solve this case. Check the notation (R U R' U2…)."; fixBox(fx); } }
-  if (b.dataset.act==='resetalg'){ delete D.custom[c.id]; save(); renderCasePage(); }
+  if (b.dataset.act==='resetalg'){ const was = D.custom[c.id]; delete D.custom[c.id]; save(); renderCasePage(); Toast.show('Removed your alg', ()=>{ D.custom[c.id] = was; save(); if(!$('#v-case').hidden) renderCasePage(); }); }
   if (b.dataset.act==='drillit'){ drillCase(caseId); location.hash = '#timer'; return; }
   if (b.dataset.act==='parts'){ AlgParts.setOn(!AlgParts.on); D.prefs.parts = AlgParts.on; shareSet('parts'); renderCasePage(); const t=$('#caseBody [data-act="parts"]'); if(t) t.focus({preventScroll:true}); }
   if (b.dataset.act==='savenote'){ const v=$('#cnote').value.trim().slice(0,400); if(v) D.notes[c.id]=v; else delete D.notes[c.id]; save(); const m=$('#noteMsg'); m.className='msg ok'; m.textContent=v?'Saved.':'Notes cleared.'; }

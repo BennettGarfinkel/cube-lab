@@ -2030,9 +2030,10 @@ def main():
             """Everything you can delete can be undone, and Undo puts the saved data back exactly."""
             ctx = r.context(); pg = r.page(ctx, site.url); open_puzzle(pg, 'm'); open_puzzle(pg, '3'); open_puzzle(pg, '2'); J = pg.evaluate; go = lambda h: (J('h => { location.hash = h; }', h), time.sleep(0.5))
             solve = lambda: (pg.keyboard.down('Space'), time.sleep(0.45), pg.keyboard.up('Space'), time.sleep(0.4), pg.keyboard.press('KeyA'), time.sleep(0.4)); ready = lambda: pg.wait_for_function("() => { const e = document.querySelector('#ldScr'); return e.textContent.trim() && !e.querySelector('.loading'); }", timeout=40000)
+            says = {}
             def undo(key, parts, btn, what):
                 read = lambda: J("""([k, ps]) => { const sort = x => Array.isArray(x) ? x.map(sort) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map(k => [k, sort(x[k])])) : x, d = JSON.parse(localStorage.getItem(k)); return ps.map(p => JSON.stringify(sort(d[p] || null))); }""", [key, parts])
-                time.sleep(0.6); before = read(); visible(pg, btn).click(); time.sleep(0.7); check(read() != before, f'{what}: deleted'); b = pg.locator('.toast button', has_text='Undo'); check(b.is_visible(), f'{what}: offers Undo'); b.click(); time.sleep(0.7); after = read(); check(after == before, f'{what}: Undo puts it back: {before} -> {after}')
+                time.sleep(0.6); before = read(); visible(pg, btn).click(); time.sleep(0.7); check(read() != before, f'{what}: deleted'); b = pg.locator('.toast button', has_text='Undo'); check(b.is_visible(), f'{what}: offers Undo'); says[what] = b.evaluate('e => e.closest(".toast").innerText').replace('Undo', '').strip(); b.click(); time.sleep(0.7); after = read(); check(after == before, f'{what}: Undo puts it back: {before} -> {after}')
             MO = 'cube-lab-more-v1'
             for ev, kind in (('444', 'cen'), ('pyram', 'v'), ('sq1', 'shape')):
                 J("e => CubeLab.go('m', e)", ev); go('#timer'); pg.locator(f'#ldKind [data-lk="{kind}"]').click(); ready(); solve(); undo(MO, ['prac'], '#ldResult [data-lundo]', f'{ev} step drill result')
@@ -2046,6 +2047,30 @@ def main():
                 go('#onelook'); undo(key, ['ol'], A + ol, f'{pz} most missed'); go('#timer'); solve(); undo(key, ['atk'], A + '[data-atkdel]', f'{pz} attack')
                 go('#cards'); pg.locator(A + '[data-cm="timed"]').click(); visible(pg, A + '[data-g="arm"]').click(); visible(pg, A + '[data-g="show"]').click(); visible(pg, A + '[data-g="h"]').click(); time.sleep(0.3); undo(key, ['cards', 'recog'], A + '[data-cdel]', f'{pz} timed card'); check('1 right' in pg.locator(A + '#cardStats').inner_text(), 'the count too')
                 pg.locator(A + '[data-cm="pick"]').click(); undo(key, ['rd'], A + '#rdMissClear', f'{pz} mixed up list'); visible(pg, A + '[data-rd="arm"]').click(); visible(pg, A + '[data-ans]').click(); time.sleep(0.3); undo(key, ['rd', 'cards', 'recog'], A + '[data-rddel]', f'{pz} pick')
+                go(f'#case-{a}'); J("([k, a]) => { const d = JSON.parse(localStorage.getItem(k)); d.custom = {[a]:'R U R'}; localStorage.setItem(k, JSON.stringify(d)); }", [key, a]); pg.reload(); time.sleep(1.2); undo(key, ['custom'], A + '[data-act="resetalg"]', f'{pz} own alg')
+            # every puzzle says what was deleted, the same way
+            for w, s in says.items():
+                want = r'Removed your alg' if 'own alg' in w else r'Cleared the list' if 'mixed' in w or 'most missed' in w else r'Deleted [\d:]+\.\d\d' if 'step' in w or 'attack' in w else r'Deleted .+?\s(· )?.*\d\.\d\d(s|\+)?'
+                check(re.fullmatch(want, s), f'{w} says {s!r}')
+            check(J("(() => { const t = drillTable([['Centers', [84.2], true]], x => x); return t.includes('1:24.20'); })()"), 'times over a minute read the same everywhere')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_same_words():
+            """The other puzzles say and do the same things as the 2x2 and 3x3: status messages, typed times, competition rounds, other algs, and deletes that reach every list"""
+            ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; go = lambda h: (J('h => { location.hash = h; }', h), time.sleep(0.6)); toast = lambda: J("(() => { const t = [...document.querySelectorAll('.toast')].find(x => x.offsetParent || getComputedStyle(x).position === 'fixed' && !x.hidden); return t ? t.innerText : ''; })()"); data = lambda: json.loads(J("localStorage.getItem('cube-lab-more-v1')"))
+            J("CubeLab.go('m', '444')"); go('#learn'); visible(pg, '#lpNext [data-lstart]').click(); time.sleep(0.6); check('marked learning' in toast(), f'starting a case says so: {toast()!r}'); check(len(data()['status']) == 1, 'and marks it'); pg.locator('.toast button', has_text='Undo').click(); time.sleep(0.4); check(not data()['status'], 'Undo takes it back')
+            # an alg of your own next to the main one
+            J("(() => { const k = 'cube-lab-more-v1', d = JSON.parse(localStorage.getItem(k)); d.prefs.multi = true; d.cstat = {'444-c4-2':{n:5, d:0, l:'ooooo'}}; d.status = {'444-c4-2':'learning'}; d.times = {'444-c4-2':[2.5, 3.25]}; d.recent = {'444-algs':[{ms:3250, pen:0, id:'444-c4-2'}, {ms:2500, pen:0, id:'444-c4-2'}]}; addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); })()"); pg.reload(); time.sleep(1.2)
+            go('#case-444-c4-1'); alg = pg.locator('#lkBody .altitem code').first.text_content() if pg.locator('#lkBody .altitem code').count() else pg.locator('#lkBody .alg').first.text_content(); pg.fill('#lkNew', alg + " U U'"); pg.locator('[data-lsavealso]').click(); time.sleep(0.5)
+            check('Added' in pg.locator('#lkMsg').text_content() and len(data()['also']['444-c4-1']) == 1 and pg.locator('[data-lalsodel]').count() == 1 and '444-c4-1' not in data().get('custom', {}), f"added next to the main one: {pg.locator('#lkMsg').text_content()}"); pg.locator('[data-lalsodel]').click(); time.sleep(0.3); check(not data().get('also', {}).get('444-c4-1') and 'Removed that alg' in toast(), 'and removed'); pg.locator('.toast button', has_text='Undo').click(); time.sleep(0.3); check(len(data()['also']['444-c4-1']) == 1, 'and back')
+            # moving a case up says so, and offers the next one
+            go('#case-444-c4-2'); pg.locator('#lkBody .sugg [data-lsgo]').click(); time.sleep(0.4); check('marked learned' in toast() and 'Next: ' in toast(), f'moving up: {toast()!r}'); pg.locator('.toast button', has_text='Undo').click(); time.sleep(0.3); check(data()['status']['444-c4-2'] == 'learning', 'Undo moves it back')
+            # a time deleted on the case page leaves Recent solves too
+            J("document.querySelectorAll('#lkBody details').forEach(d => { d.open = true; })"); pg.locator('[data-ltd="1"]').click(); time.sleep(0.4); check(len(data()['recent']['444-algs']) == 1, 'gone from Recent solves'); pg.locator('.toast button', has_text='Undo').click(); time.sleep(0.3); check(len(data()['recent']['444-algs']) == 2 and data()['times']['444-c4-2'] == [2.5, 3.25], 'Undo puts both back')
+            # typed drill times: the same help on every puzzle
+            J("(() => { const b = [...document.querySelectorAll('[data-men]')].find(x => x.dataset.men === 'type'); b.click(); })()"); go('#timer'); J("CubeLab.go('m', 'pyram')"); time.sleep(0.6); check(pg.locator('#ldTime').text_content() == '0.00', 'a new puzzle starts at 0.00'); pg.wait_for_function("() => { const e = document.querySelector('#ldScr'); return e.textContent.trim() && !e.querySelector('.loading'); }", timeout=40000)
+            pg.fill('#ldTypeIn', 'abc'); pg.locator('#ldTypeGo').click(); check('for a +2' in pg.locator('#ldTypeMsg').text_content(), 'what a time looks like'); pg.fill('#ldTypeIn', '1234'); pg.locator('#ldTypeGo').click(); time.sleep(0.4); check('Digits only' in pg.locator('#ldTypeMsg').text_content() and '12.34' in pg.locator('#ldHist').inner_text(), 'a typed time')
+            pg.locator('#ldKind [data-lk]').nth(1).click(); pg.wait_for_function("() => { const e = document.querySelector('#ldScr'); return e.textContent.trim() && !e.querySelector('.loading'); }", timeout=40000); pg.fill('#ldTypeIn', 'dnf'); pg.locator('#ldTypeGo').click(); check("don't keep DNFs" in pg.locator('#ldTypeMsg').text_content(), 'no DNF in a step drill')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_level_with_3x3():
@@ -2863,7 +2888,7 @@ def main():
                          ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),
                          ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review_site),
                          ('reset data: puzzles, choices, two taps, linked cases, put back, settings, no room', t_reset),
-                         ('result card keeps the timed alg; scramble notes', t_result_card), ('More viewer: tap a move, a key for every turn', t_viewer_keys), ('set dropdowns everywhere, drills against the auto solver', t_set_dropdowns), ('every puzzle keeps up with the 3x3', t_level_with_3x3), ('every delete can be undone', t_undo_deletes), ('extra sets are offered when you are ready', t_extra_sets),
+                         ('result card keeps the timed alg; scramble notes', t_result_card), ('More viewer: tap a move, a key for every turn', t_viewer_keys), ('set dropdowns everywhere, drills against the auto solver', t_set_dropdowns), ('every puzzle keeps up with the 3x3', t_level_with_3x3), ('every delete can be undone', t_undo_deletes), ('same words and actions on every puzzle', t_same_words), ('extra sets are offered when you are ready', t_extra_sets),
                          ('typed times in the Case timer, both puzzles; entry in Settings', t_case_typed),
                          ('learn next: 3 picks by what you know and how common', t_learn_next3),
                          ('background workers run, no fallback to the page', t_workers),

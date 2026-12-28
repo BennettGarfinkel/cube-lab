@@ -43,7 +43,7 @@ let storeWarned = false;
 const Tabs = makeTabSync({K, D, busy:()=>!idle() || !Lab.idle(), refresh(){ if (started){ open = null; if (view==='prefs') renderSettings(); else render(false); paint(); } }, after:fixData});
 Tabs.start(raw0);
 const save = () => { try { if (Tabs.write()) fixData(); }
-  catch(e){ if (!storeWarned){ storeWarned = true; setTimeout(()=>{ try { Toast.show("This browser's storage is full, so your solves aren't saving. Back up from Settings, or free up space."); } catch(e2){} }, 300); } } };
+  catch(e){ if (!storeWarned){ storeWarned = true; setTimeout(()=>{ try { Toast.show("This browser's storage is full, so progress isn't saving. Back up from Settings, or free up space."); } catch(e2){} }, 300); } } };
 const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
 function evData(ev){ let e = D.events[ev]; if (!e || !Array.isArray(e.sessions) || !e.sessions.length){ e = D.events[ev] = {sessions:[{id:'s'+Date.now(), name:'Session 1', solves:[]}]}; e.cur = e.sessions[0].id; }
   if (!e.sessions.some(s=>s.id===e.cur)) e.cur = e.sessions[e.sessions.length-1].id; return e; }

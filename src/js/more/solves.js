@@ -16,5 +16,5 @@ function add(ms, p, mm){ cancelAnimationFrame(inspRaf); const before = stats().m
 function setPenAt(i, p){ const so = cur().solves, x = so[i]; if (!x) return; if (p!==2 && !(x[0] > 0)){ Toast.show("This DNF was saved without a time, so it can't count. Delete it and add the time instead."); return; }
   x[1] = p; pbNote = ''; save(); render(i===so.length-1 && !$('#mLast').hidden); }
 function del(i){ const s = cur(), ev = D.ev, x = s.solves[i]; if (!x) return; s.solves.splice(i,1); pbNote = ''; open = null; save(); render(i===s.solves.length);
-  Toast.show(`Deleted solve ${i+1}, ${showSolve(x)}`, ()=>{ const s2 = evData(ev).sessions.find(z=>z.id===s.id); if (!s2) return; s2.solves.splice(Math.min(i, s2.solves.length), 0, x); save(); render(false); }); }
+  Toast.show(`Deleted solve ${i+1} · ${showSolve(x)}`, ()=>{ const s2 = evData(ev).sessions.find(z=>z.id===s.id); if (!s2) return; s2.solves.splice(Math.min(i, s2.solves.length), 0, x); save(); render(false); }); }
 

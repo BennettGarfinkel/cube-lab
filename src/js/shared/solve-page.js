@@ -187,7 +187,7 @@ function makeSV(X){
   function renderPrevSeg(){ prevView = D.prefs.sPrevView==='3d' ? '3d' : 'net'; $('#sPrevView').innerHTML = [['net','Net'],['3d','3D']].map(([v,l])=>`<button aria-pressed="${prevView===v}" data-pv="${v}">${l}</button>`).join(''); }
   function renderPrev(fresh){ const box = $('#sPrev'); renderPrevSeg(); if (!scr){ box.innerHTML = ''; return; }
     const st = Cube.apply(S0, scr);
-    if (prevView==='net' || !$('#sPrevWrap').open){ box.innerHTML = prevView==='net' ? X.netSVG(st, WCA) : ''; return; }
+    if (prevView==='net' || !$('#sPrevWrap').open){ box.innerHTML = prevView==='net' ? '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:100%">' + X.netSVG(st, WCA) + '<p class="stats" style="text-align:center">White on top, green in front.</p></div>' : ''; return; }
     box.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:100%"><div class="stage3d" id="s3d" style="max-width:260px"></div><p class="stats" style="text-align:center">Drag to turn it. White on top, green in front.</p></div>';
     X.OL3D.mount($('#s3d'), st.map(c=>WCA[c]), fresh!==false); }
   $('#sPrevView').addEventListener('click', e=>{ const b = e.target.closest('[data-pv]'); if (!b) return; prevView = b.dataset.pv; D.prefs.sPrevView = prevView; save(); renderPrev(true); });
@@ -370,7 +370,7 @@ function makeSV(X){
     const rows = []; for (let j=so.length-1; j>=Math.max(0, so.length-lim); j--){ const a5 = aoAt(so,j,5);
       const x = so[j], i = so===all ? j : all.indexOf(x), open = sOpen===i;
       rows.push(`<div data-sopen="${i}" role="button" tabindex="0" aria-expanded="${open}" aria-label="Solve ${j+1}: show its scramble" title="Show this solve's scramble"><span><span class="num">${j+1}.</span><span class="mono">${showSolve(x)}</span>${tagM?`<span class="mtag">${MNAME[mOf(x)]}</span>`:''}${skipName(x)?`<span class="sktag">${skipName(x)}</span>`:''}</span><span class="row" style="gap:10px"><span class="stats">${a5===null?'':'ao5 '+fmt(a5)}</span><button class="x sm" data-sdel="${i}" aria-label="Delete solve ${j+1}">×</button></span></div>`);
-      if (open) rows.push(`<section class="sdet"><div class="rgroup"><span class="seg sm" role="group" aria-label="Penalty for solve ${j+1}" style="align-self:flex-start">${[0,1,2].map(p=>`<button aria-pressed="${x[1]===p}" data-spi="${i}" data-p="${p}">${['OK','+2','DNF'][p]}</button>`).join('')}</span>${skipSeg(x, i, 'data-ski')}</div><span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${splitHTML(x)}${x[3] ? `<code>${esc(x[3])}</code>${scrBtns(i)}` : '<span class="stats">No scramble saved for this solve (it was timed before scrambles were saved).</span>'}</section>`); }
+      if (open) rows.push(`<section class="sdet"><div class="rgroup"><span class="seg sm" role="group" aria-label="Penalty for solve ${j+1}" style="align-self:flex-start">${[0,1,2].map(p=>`<button aria-pressed="${x[1]===p}" data-spi="${i}" data-p="${p}">${['OK','+2','DNF'][p]}</button>`).join('')}</span>${skipSeg(x, i, 'data-ski')}</div><span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${splitHTML(x)}${x[3] ? `<code>${esc(x[3])}</code>${scrBtns(i)}` : '<span class="stats">No scramble saved for this solve.</span>'}</section>`); }
     const more = so.length > 12 ? (sAll ? `<button class="linkbtn sall" data-sall="0">Show fewer</button>${so.length>100?'<p class="rec" style="padding-top:6px">Showing your latest 100 solves.</p>':''}` : `<button class="linkbtn sall" data-sall="1">Show all ${Math.min(so.length,100)}${so.length>100?' latest':''}</button>`) : '';
     $('#sList').innerHTML = rows.join('') + more;
   }
@@ -442,7 +442,7 @@ function makeSV(X){
     // one method at a time: its own steps
     const M = aggM(), STEPS = stepsOf(M), ofM = x => !MX || mOf(x)===M;
     const got = cur().solves.filter(x=>x[1]!==2 && ofM(x) && hasSplits(x)).slice(-12);
-    if (!got.length){ box.hidden = entry!=='split'; $('#sSplitNote').textContent = ''; const say = sayOf(M).slice(0,-1); $('#sSplitBars').innerHTML = `<p class="rec">In Splits mode, tap when you finish ${say.length>1 ? say.slice(0,-1).join(', ')+' and '+say[say.length-1] : say[0]}, then once more when the cube is solved. Your average for each step shows here.</p>`; return; }
+    if (!got.length){ box.hidden = entry!=='split'; $('#sSplitNote').textContent = ''; const say = sayOf(M).slice(0,-1); $('#sSplitBars').innerHTML = `<p class="rec">With Splits, tap when you finish ${say.length>1 ? say.slice(0,-1).join(', ')+' and '+say[say.length-1] : say[0]}, then once more when the cube is solved. Your average for each step shows here.</p>`; return; }
     box.hidden = false; const n = STEPS.length, sum = Array(n).fill(0), cnt = Array(n).fill(0);
     for (const x of got) stepParts(x).forEach((v,i)=>{ if (!skipped(x,i)){ sum[i] += v; cnt[i]++; } });
     const mean = sum.map((v,i)=>cnt[i] ? v/cnt[i] : null), tot = mean.reduce((a,b)=>a+(b||0),0) || 1, cols = ['var(--s-F)','var(--s-B)','var(--s-R)','var(--s-L)'];
@@ -501,14 +501,14 @@ function makeSV(X){
   $('#stSess').addEventListener('change', ()=>{ sOpen = null; D.cur = $('#stSess').value; pbNote = ''; save(); render(false); });
   // where the time goes: each step's average per day, from solves timed in Splits mode
   function renderBreak(list){ const sec = $('#sBreak'); const SPLIT_STEPS = HAS_SPLITS ? stepsOf(aggM()) : null; const sp = SPLIT_STEPS ? list.filter(e=>e.sp.length) : [];
-    if (sp.length < 2){ sec.hidden = !SPLIT_STEPS || !sp.length; if (sp.length===1){ $('#sBreakSum').textContent = 'Needs a second day'; $('#sBreakNote').textContent = 'Time solves in Splits mode on another day to see how each step changes.'; $('#sBreakChart').innerHTML = ''; $('#sBreakKey').innerHTML = ''; } return; }
+    if (sp.length < 2){ sec.hidden = !SPLIT_STEPS || !sp.length; if (sp.length===1){ $('#sBreakSum').textContent = 'Needs a second day'; $('#sBreakNote').textContent = 'Time solves with Splits on another day to see how each step changes.'; $('#sBreakChart').innerHTML = ''; $('#sBreakKey').innerHTML = ''; } return; }
     sec.hidden = false; const cols = ['var(--s-F)','var(--s-B)','var(--s-R)','var(--s-L)'];
     const avg = sp.map(e=>SPLIT_STEPS.map((_,i)=>{ const v = e.sp.map(p=>p[i]).filter(v=>v!==null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; }));
     const firstOf = i => { const r = avg.find(a=>a[i]!==null); return r ? r[i] : null; }, lastOf = i => { const r = avg.slice().reverse().find(a=>a[i]!==null); return r ? r[i] : null; };
     const first = SPLIT_STEPS.map((_,i)=>firstOf(i)), last = SPLIT_STEPS.map((_,i)=>lastOf(i));
     const gain = SPLIT_STEPS.map((nm,i)=>({nm, d:first[i]!==null && last[i]!==null ? first[i]-last[i] : -Infinity})).sort((a,b)=>b.d-a.d)[0];
     $('#sBreakSum').textContent = gain.d > 50 ? `${gain.nm} down ${fmt(gain.d)}` : `${sp.length} days`;
-    $('#sBreakNote').textContent = `Average time for each step on days you used Splits mode.` + (gain.d > 50 ? ` ${gain.nm} has dropped the most: ${fmt(first[SPLIT_STEPS.indexOf(gain.nm)])} to ${fmt(last[SPLIT_STEPS.indexOf(gain.nm)])}.` : '');
+    $('#sBreakNote').textContent = `Average time for each step on days you used Splits.` + (gain.d > 50 ? ` ${gain.nm} has dropped the most: ${fmt(first[SPLIT_STEPS.indexOf(gain.nm)])} to ${fmt(last[SPLIT_STEPS.indexOf(gain.nm)])}.` : '');
     if (!sec.open) return;
     drawDays($('#sBreakChart'), sp.map(e=>e.d), SPLIT_STEPS.map((nm,i)=>({vals:avg.map(a=>a[i]), color:cols[i%4], dots:true, r:3, tip:k=>`${dl(sp[k].d)}: ${nm} ${avg[k][i]===null?'all skipped':fmt(avg[k][i])} (${sp[k].sp.length} split solve${sp[k].sp.length===1?'':'s'})`})), {ms:true, zero:true, label:'Average time for each solve step, by day'});
     $('#sBreakKey').innerHTML = SPLIT_STEPS.map((nm,i)=>`<span><i class="sw" style="background:${cols[i%4]}"></i>${nm}</span>`).join(''); }
