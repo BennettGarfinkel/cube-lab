@@ -217,7 +217,7 @@ function makeSV(X){
   $('#sPrevWrap').addEventListener('toggle', ()=>{ if ($('#sPrevWrap').open) renderPrev(true); else if (prevView==='3d') $('#sPrev').innerHTML = ''; });
   renderPrevSeg();
   // timer state machine: idle → (armed → inspecting →) holding → ready → running → stopped → idle
-  const HINT = { armed:'Let go to start inspection', inspecting:'Hold until green, then let go', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go' };
+  const HINT = { armed:'Let go to start inspection', inspecting:'Hold until green, then let go', holding:HOLD_SAY, ready:'Let go to start · slide off to cancel', running:STOP_SAY, stopped:'Let go' };
   function setS(s){ state = s; CubeLab.focusMode(s==='running' || (inInsp && ['inspecting','holding','ready'].includes(s)), $('#v-solve .stage .timer'));
     ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k || (k==='ready' && s==='cubeReady')));
     box.classList.toggle('insp', inInsp && s!=='running');
@@ -333,7 +333,7 @@ function makeSV(X){
       $('#sScr').scrollIntoView({behavior:'smooth', block:'center'}); }
     else if (b.hasAttribute('data-scopy')){ const ok = () => { if (m){ m.className='msg smsg ok'; m.textContent='Copied.'; } }, no = () => { if (m){ m.className='msg smsg'; m.textContent='Select the scramble to copy it.'; } };
       try { navigator.clipboard.writeText(x[3]).then(ok, no); } catch(_){ no(); } }
-    else if (b.hasAttribute('data-sauto')){ if (state!=='idle' && state!=='stopped') return true; X.AutoSolve.run(Cube.apply(S0, x[3]).map(c=>WCA[c]), 'Scramble: ' + x[3], b); }
+    else if (b.hasAttribute('data-sauto')){ if (state!=='idle' && state!=='stopped') return true; X.AutoSolve.run(Cube.apply(S0, x[3]).map(c=>WCA[c]), `Solve ${i+1}: ${x[3]}`, b); }
     return true; }
   // rendering
   let delArm = null;
@@ -569,8 +569,8 @@ function makeSV(X){
     const endOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()+1).getTime();
     const lv = days.map(d=>recs.filter(r=>r[0] < endOf(d)).length), mv = days.map(d=>recs.filter(r=>r[1] && r[1] < endOf(d)).length);
     const el = $('#sLearnChart'), mNow = mv[mv.length-1], lNow = lv[lv.length-1];
-    $('#sLearnSum').textContent = `${lNow} learned, ${mNow} mastered`;
-    if (days.length < 2 || !sec.open){ if (days.length < 2) el.innerHTML = ''; }
+    sec.querySelector('.legend').hidden = days.length < 2; $('#sLearnSum').textContent = `${lNow} learned, ${mNow} mastered`;
+    if (days.length < 2 || !sec.open){ if (days.length < 2) el.innerHTML = LEARN_SOON; }
     else drawDays(el, days, [
       {vals:lv, color:'var(--ink)', dots:true, r:3, tip:k=>`${dl(days[k])}: ${lv[k]} learned, ${mv[k]} mastered`},
       {vals:mv, color:'var(--mast)', dots:true, r:3, tip:k=>`${dl(days[k])}: ${lv[k]} learned, ${mv[k]} mastered`}],

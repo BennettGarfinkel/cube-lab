@@ -1,16 +1,16 @@
 // ---- guides: the card for new cubers on Learn, and the Guides menu. Each method keeps its own ----
-const guideList = () => [{t:stepLink(), sub:'Pictures and 3 examples', done:!!D.prefs['gStep_'+method()], attr:'data-help="step"'}, {t:'What the letters mean', sub:"R, U', M and the rest", done:!!D.prefs.gLetters, attr:'data-help="moves"'}, {t:'How to get faster', sub:'A practice plan and tips', attr:'data-help="improve"'}];
+const guideList = () => [{t:'What the letters mean', sub:"R, U', M and the rest", done:!!D.prefs.gLetters, attr:'data-help="moves"'}, {t:stepLink(), sub:'Pictures and 3 examples', done:!!D.prefs['gStep_'+method()], attr:'data-help="step"'}, {t:'How to get faster', sub:'A practice plan and tips', attr:'data-help="improve"'}];
 const FIRST_G = {cfop:['2-look','Learn 2-look','Short algs for the whole last layer'], roux:['CMLL','Learn CMLL','42 algs for the top corners'], zz:['ZZ F2L','Learn ZZ F2L','Start with the 12 where both pieces are on top']};
 // the card shows until you finish it, tap I know this, learn one of the method's own cases or time 10 solves with it.
 // ZZ's COLL and EPLL also count for CFOP, and OCLL is linked to the 2x2, so those alone don't mean you know the method
 function startOn3(){ const m = method(); if (D.prefs[START_KEY()]) return false; const own = {cfop:c=>['PLL','OLL','F2L','2-look'].includes(c.g) && !LINK2[canon(c)], roux:c=>ROUX_G.includes(c.g), zz:c=>c.g==='ZZ F2L' || isLS(c.g)}[m], code = {cfop:undefined, roux:'r', zz:'z'}[m];
   if (ALL_CASES.some(c=>own(c) && isOn(status(c.id)))) return false; let n = 0; for (const s of D.sessions||[]) for (const x of s.solves) if (x[6]===code && ++n >= 10) return false; return true; }
-function renderStart(){ const el = $('#startCard'), on = startOn3(); el.hidden = !on; if (!on) return; const [step, letters] = guideList(), [g, t, sub] = FIRST_G[method()];
+function renderStart(){ const el = $('#startCard'), on = startOn3(); el.hidden = !on; if (!on) return; const [letters, step] = guideList(), [g, t, sub] = FIRST_G[method()];
   el.innerHTML = startHTML(`New to ${{cfop:'CFOP', roux:'Roux', zz:'ZZ'}[method()]}?`, [letters, step, {t, sub, attr:`data-gfirst="${g}"`}]); }
 function START_KEY(){ return 'gStart_'+method(); }
 const readGuide = k => { if (k==='moves' && !D.prefs.gLetters){ D.prefs.gLetters = true; shareSet('gLetters'); } if (k==='step' && !D.prefs['gStep_'+method()]){ D.prefs['gStep_'+method()] = true; save(); } renderStart(); };
 const HELP = {
-  guides:{t:'Guides', html:()=>`<div>${guideList().map(g=>guideRow(g)).join('')}</div>`},
+  guides:{t:'3x3 guides', html:()=>`<div>${guideList().map(g=>guideRow(g)).join('')}</div>`},
   moves:{t:'What the letters mean', html:()=>movesHTML(3)},
   step:{t:stepLink, html:()=>stepHTML(stepGuide())},
   learn:{t:'Learn', s:[

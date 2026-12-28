@@ -63,7 +63,7 @@ const inView = () => { const e = evData(D.ev), s = e.sessions.find(z=>z.id===$('
 function renderCons(){ const l = mates().filter(s=>s.solves.length), box = $('#mCons'), sel = $('#lsSess'), keep = sel.value; box.hidden = !l.length; if (box.hidden) return;
   sel.innerHTML = l.map(s=>`<option value="${s.id}">${esc(s.name)} (${s.solves.length})</option>`).join(''); sel.value = l.some(s=>s.id===keep) ? keep : l.some(s=>s.id===cur().id) ? cur().id : l[l.length-1].id; sel.hidden = l.length < 2;
   const so = inView().solves, ok = so.slice(-100).filter(x=>x[1]!==2).map(val), dnf = so.slice(-100).length - ok.length, r = consistHTML(ok, fmt, $('#mConsBody').clientWidth || 600); $('#mConsSum').textContent = r.sum || 'Needs 5 solves'; if (!box.open) return;
-  $('#mConsBody').innerHTML = (ok.length >= 5 ? `<p class="rec">The last ${ok.length} solves in this session${dnf ? `, leaving out ${dnf} DNF${dnf===1?'':'s'}` : ''}.</p>` : '') + r.html; }
+  $('#mConsBody').innerHTML = (ok.length >= 5 ? `<p class="rec">Your last ${ok.length} solves in ${esc(inView().name)}${dnf ? `, leaving out ${dnf} DNF${dnf===1?'':'s'}` : ''}.</p>` : '') + r.html; }
 $('#mCons').addEventListener('toggle', ()=>{ D.prefs.consOpen = $('#mCons').open; save(); if ($('#mCons').open) renderCons(); });
 $('#mCons').open = D.prefs.consOpen !== false; $('#lsSess').addEventListener('change', renderCons);
 function renderBests(){ const comp = isComp(), lists = mates().map(s=>comp ? s.solves : s.solves.filter(x=>x[1]!==2)), any = lists.some(l=>l.length), k = pbKind(D.prefs.pbK); $('#mPbHead').hidden = $('#mPbList').hidden = !any; if (any){ $('#mPbK').innerHTML = pbSeg(k); $('#mPbList').innerHTML = pbRows(pbRuns(lists, k, val, avgOf), k); } }

@@ -149,3 +149,10 @@ body.noanim .sk3d svg{animation:none;-webkit-mask:none;mask:none}
 /* Megaminx: 11 turns to a line, sized to the screen so a line never breaks */
 #appM .scramble.mscr.lines,#appM .mrel .rs.lines{font-size:clamp(10.5px,calc((100vw - 64px)/23.4),15px);line-height:1.7;word-spacing:-.24em;white-space:nowrap}
 @media (min-width:700px){#appM .scramble.mscr.lines{font-size:18px;word-spacing:-.1em}}
+/* the scramble at the top of a solve in 3D: two lines, then Show all */
+.vscr{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding-top:6px}.vscr[hidden]{display:none}.vscr code{font-family:var(--f-mono);font-size:13px;line-height:1.5;color:var(--muted);word-spacing:1px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.vscr.open code{display:block}.vscr .linkbtn{font-size:12px}
+.legend[hidden]{display:none}
+.hist>div{align-items:center}
+/* the 3D controls stay on one line on a phone: the speed menu takes what's left */
+@media (max-width:480px) and (min-width:350px){.ctrl{flex-wrap:nowrap;gap:5px}.ctrl>.btn{padding:9px;flex:none}.ctrl>select{flex:0 1 132px;min-width:0;padding-left:9px;padding-right:24px;background-position:right 8px center;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}}
+.sheet .head:has(.vscr:not([hidden])){align-items:flex-start}

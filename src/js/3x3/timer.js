@@ -1,5 +1,5 @@
 const tBox = $('#tBox');
-const HINTS = {idle:'Hold, then let go to start', holding:'Keep holding… (slide off or Esc to cancel)', ready:'Let go to start · slide off to cancel', running:'Tap or press any key to stop', stopped:'Let go'};
+const HINTS = {idle:'Hold, then let go to start', holding:HOLD_SAY, ready:'Let go to start · slide off to cancel', running:STOP_SAY, stopped:'Let go'};
 function setTState(s){ tState=s; CubeLab.focusMode(s==='running', tBox); { const on = s==='running' && atkOn(), was = document.body.classList.contains('atkrun'); document.body.classList.toggle('atkrun', on); if (on && !was){ const l = $('#tHold .atklist'); if (l) l.scrollTop = 0; } } ['holding','ready','running'].forEach(k=>tBox.classList.toggle(k, s===k)); $('#tHint').textContent = s==='idle' && !tCase ? 'Nothing to time yet. Check Options.' : s==='running' && atkOn() ? 'Tap here or press any key to stop' : HINTS[s]; 
   // the Connect smart cube panel steps aside while you hold and time a case (a connected cube keeps its panel, it's timing you)
   { const tc = $('#tCube'); let conn = false; try { conn = SC.connected; } catch(e){} if (tc) tc.classList.toggle('tbusy', ['holding','ready','running'].includes(s) && !conn); } }

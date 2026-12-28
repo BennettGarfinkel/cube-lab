@@ -91,7 +91,7 @@
         <div class="dgroup"><span class="label">Type</span><div class="seg" id="sType" role="group" aria-label="Session type" style="align-self:flex-start"></div><span class="stats" id="sTypeNote"></span></div>
         <div class="dgroup"><span class="label">Name</span><div class="row"><span id="sNameNow" class="sname"></span><button class="btn alt sm" id="sRenameBtn">Rename</button></div>
           <div class="row" id="sRenameRow" hidden><input id="sRenameIn" class="textin" maxlength="40" aria-label="Session name"><button class="btn sm" id="sRenameSave">Save</button><button class="btn alt sm" id="sRenameCancel">Cancel</button></div></div>
-        <div class="dgroup"><span class="label">Target time</span><div class="row"><input id="sGoalIn" class="textin mono sgoal" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="15.00" aria-label="Target time for this session"><button class="btn alt sm" id="sGoalSave">Set</button><button class="btn alt sm" id="sGoalClear" hidden>Clear</button></div><span class="stats" id="sGoalNote"></span></div>
+        <div class="dgroup"><span class="label">Target time</span><div class="row"><input id="sGoalIn" class="textin mono sgoal" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="5.00" aria-label="Target time for this session"><button class="btn alt sm" id="sGoalSave">Set</button><button class="btn alt sm" id="sGoalClear" hidden>Clear</button></div><span class="stats" id="sGoalNote"></span></div>
         <div class="dgroup"><span class="label">New session</span><div class="row"><button class="btn alt sm" id="sNew">Practice</button><button class="btn alt sm" id="sNewComp">Competition</button></div></div>
         <div class="dgroup" id="sDelGroup"><div class="row"><button class="btn alt sm" id="sDelSess">Delete this session</button></div><span class="stats" id="sDelNote"></span></div>
       </div>
@@ -161,17 +161,20 @@
     <div class="setgroup">
       <span class="glabel">Practice</span><span class="stats">These settings apply to every puzzle.</span>
       <div class="srow"><span class="slabel">How to record times</span><div class="seg" id="gEntry" role="group" aria-label="How to record times" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="gEntryNote" aria-live="polite"></span></div>
-      <div class="srow"><label class="check"><input type="checkbox" class="cnBox"> Color neutral</label><span class="stats">Case timer and One-look put a random color on the bottom.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="sInsp"> 15-second inspection</label><span class="stats" id="sInspNote">For practice solves. Competition sessions always use it.</span></div>
-      <div class="srow"><span class="slabel">Solve scramble type</span><div class="seg" id="sMethod" role="group" aria-label="Which method scrambles are built for" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="sMethodNote"></span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gAlerts"> Inspection calls at 8 and 12 seconds</label><span class="stats">A beep and a vibration, like a judge calling the time. Needs inspection on; competition sessions always call.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gHideT"> Hide the time while solving</label><span class="stats">The timer shows Solving until you stop it, so the clock can't rush you. Inspection still counts down.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gWake"> Keep the screen on while practicing</label></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gMulti"> More than one alg per case</label><span class="stats">Keep more than one alg for a case, for different angles. Tap Also on a case page to add one; the case timer then shuffles through them.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gHints"> Alg hints</label><span class="stats">Points out when an alg uses one you already know, like the T perm inside F perm. Show parts on a case page works either way.</span></div>
     </div>
+    <div class="setgroup">
+      <span class="glabel">2x2 settings</span><span class="stats">Only for 2x2.</span>
+      <div class="srow"><label class="check"><input type="checkbox" class="cnBox"> Color neutral</label><span class="stats">Case timer and One-look put a random color on the bottom.</span></div>
+      <div class="srow"><span class="slabel">Solve scramble type</span><div class="seg" id="sMethod" role="group" aria-label="Which method scrambles are built for" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="sMethodNote"></span></div>
+    </div>
     <div class="setgroup" id="gX2">
-      <span class="glabel">Extra sets</span>
+      <span class="glabel">Extra sets</span><span class="stats">Only for 2x2. Turning one off hides it and keeps your progress on it.</span>
       <div class="srow"><label class="check"><input type="checkbox" id="gTCLL"> TCLL+ and TCLL-</label><span class="stats">86 algs for when the bottom layer is done but one corner is twisted in place.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gLEG"> LEG-1</label><span class="stats">43 algs: the EG-1 cases held with the bottom bar on the left, so no turn before the alg.</span></div>
     </div>
@@ -235,7 +238,7 @@
 
 <div class="sheet" id="sheet" hidden>
   <div class="inner" role="dialog" aria-modal="true" aria-labelledby="vTitle">
-    <div class="head"><div><span class="gbadge" id="vGroup"></span><h2 id="vTitle">Case</h2><p class="spot" id="vSpot" hidden></p></div><div class="row vhr"><a class="btn alt sm" id="vDetails" hidden>Details</a><button class="x" id="vClose" aria-label="Close">×</button></div></div>
+    <div class="head"><div><span class="gbadge" id="vGroup"></span><h2 id="vTitle">Case</h2><p class="spot" id="vSpot" hidden></p><div class="vscr" id="vScr" hidden></div></div><div class="row vhr"><a class="btn alt sm" id="vDetails" hidden>Details</a><button class="x" id="vClose" aria-label="Close">×</button></div></div>
     <div class="vcol vleft">
     <div class="stage3d" id="vStage"></div>
     <p class="stats" style="text-align:center" id="vHint">Held the way the algorithm expects. Drag to look around.</p>
@@ -249,8 +252,8 @@
       <button class="btn alt" id="vFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
       <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="60">Pro (~13 turns/sec)</option></select>
     </div>
-    <div class="toks" id="vToks"></div>
     <div class="vnow" id="vNow" hidden></div>
+    <div class="toks" id="vToks"></div>
     <p class="stats" id="vNote"></p>
     <div class="vsteps" id="vSteps" hidden></div>
     <div class="setuprow"><span class="rec setup">Setup from solved: <code id="vSetup"></code></span><button class="btn alt sm" id="vSetupBtn">Set up from solved</button></div>

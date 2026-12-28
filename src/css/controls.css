@@ -124,7 +124,8 @@ body.focus .stage .timer{border-top-color:transparent}
 #tHold,#ldHold{max-width:none}
 #tHold code,#ldHold code{display:block;font-family:var(--f-mono);font-size:14px;color:var(--ink);word-spacing:3px;margin-top:3px;text-wrap:balance}
 #tMode{flex-wrap:wrap}
-.vsteps{display:flex;flex-direction:column;gap:6px}
+.vsteps{display:flex;flex-direction:column;gap:6px}.vsteps[hidden]{display:none}
+.vsteps::before{content:"All steps";font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:4px}
 .vstep{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:13px}
 .vstep b{font-weight:700}
 .vstep code{font-family:var(--f-mono);font-size:13px;word-spacing:3px;overflow-wrap:anywhere;color:var(--muted)}

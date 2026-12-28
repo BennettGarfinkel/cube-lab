@@ -31,10 +31,13 @@ function drawTrend(el, list){ if (list.length < 2){ el.innerHTML = '<p class="re
     {ms:true, label:'Best single and average for each day you practiced', h:190}); }
 // each time your best single, ao5 or ao12 fell. lists: one per session (an average never spans two), DNFs already left out for practice.
 // An average is dated by its last solve
+// the first day there's nothing to draw a line to yet
+const LEARN_SOON = '<p class="rec">The chart starts tomorrow, once there are two days to compare.</p>';
 const PB_KS = [['s','Single'],['5','Ao5'],['12','Ao12']], pbKind = v => PB_KS.some(([k])=>k===v) ? v : 's';
 function pbRuns(lists, k, val, avgOf){ const pts = [], n = k==='s' ? 1 : +k;
   for (const so of lists) for (let i=n-1; i<so.length; i++){ const t = so[i][2], v = n===1 ? val(so[i]) : avgOf(so.slice(i+1-n, i+1)); if (t && isFinite(v)) pts.push({t, v}); }
-  pts.sort((a,b)=>a.t-b.t); let pb = null; const out = []; for (const p of pts) if (pb===null || p.v < pb){ out.push({...p, prev:pb}); pb = p.v; } return out; }
+  // one row a day: the best it got to, and how much it fell since the day before it last did
+  pts.sort((a,b)=>a.t-b.t); let pb = null; const out = []; for (const p of pts) if (pb===null || p.v < pb){ const l = out[out.length-1], same = l && dayNum(new Date(l.t*1000))===dayNum(new Date(p.t*1000)); if (same) out[out.length-1] = {...p, prev:l.prev}; else out.push({...p, prev:pb}); pb = p.v; } return out; }
 const pbSeg = k => PB_KS.map(([v,l])=>`<button aria-pressed="${v===k}" data-pbk="${v}">${l}</button>`).join('');
 const pbRows = (pbs, k) => pbs.length ? pbs.slice(-6).reverse().map(p=>`<div><span>${new Date(p.t*1000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</span><span class="mono">${fmtTime(p.v)}${p.prev!==null?` <span class="stats">−${fmtTime(p.prev-p.v)}</span>`:''}</span></div>`).join('') : `<p class="rec">${k==='s' ? 'No finished solves yet.' : `Your first ao${k} needs ${k} solves in one session.`}</p>`;
 // consistency: how spread out a list of times (ms, DNFs already left out, oldest first) is, and a histogram of them

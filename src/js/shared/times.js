@@ -11,7 +11,7 @@ function parseTyped(raw){ let t = raw.trim().toLowerCase().replace(/\s+/g,''); i
 const entryOpts = (splits, cube) => [['timer','Timer'], ...(splits ? [['split','Splits']] : []), ['type','Type'], ...(cube ? [['cube','Smart cube']] : [])];
 const entryOn = (opts, v) => opts.some(([k])=>k===v) ? v : 'timer';
 const entrySeg = (opts, v) => opts.map(([k,l])=>`<button aria-pressed="${entryOn(opts, v)===k}" data-en="${k}">${l}</button>`).join('');
-const ENTRY_NOTE = {timer:'Hold, then let go to start. Tap or press any key to stop.',
+const ENTRY_NOTE = {timer:`Hold, then let go to start. ${STOP_SAY}.`,
   split:'Tap as each step of a solve ends, to see where your time goes. The Case timer and drills use the plain timer.',
   type:'Type times from your own timer, on Solve, the Case timer and drills.',
   cube:'A Bluetooth smart cube starts and stops Solve and times Case timer algs. Drills use the timer.'};

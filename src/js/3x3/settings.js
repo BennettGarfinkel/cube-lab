@@ -17,7 +17,7 @@ $('#gWake').addEventListener('change', ()=>{ D.prefs.wake=$('#gWake').checked; s
 $('#gAnim').addEventListener('change', ()=>{ D.prefs.anim=$('#gAnim').checked; shareSet('anim'); CubeLab.applyAnim(); });
 $('#gMulti').addEventListener('change', ()=>{ D.prefs.multi=$('#gMulti').checked; shareSet('multi'); });
 $('#gHints').addEventListener('change', ()=>{ D.prefs.hints=$('#gHints').checked; shareSet('hints'); });
-$('#gCN').addEventListener('change', ()=>{ D.prefs.cn=$('#gCN').checked; shareSet('cn'); tCase=null; rd=null; cardCur=null; });
+$('#gCN').addEventListener('change', ()=>{ D.prefs.cn=$('#gCN').checked; save(); tCase=null; rd=null; cardCur=null; });
 $('#gAlerts').addEventListener('change', ()=>{ D.prefs.alerts=$('#gAlerts').checked; shareSet('alerts'); });
 $('#gHideT').addEventListener('change', ()=>{ D.prefs.hideT=$('#gHideT').checked; shareSet('hideT'); });
 $('#gEntry').addEventListener('click', e=>{ const b=e.target.closest('[data-en]'); if(!b) return; D.prefs.entry=b.dataset.en; shareSet('entry'); renderSettings(); tCubeShow(); });

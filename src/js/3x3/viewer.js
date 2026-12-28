@@ -53,8 +53,10 @@ const Viewer = (() => {
   function renderSteps(){ const o=opts[curIdx], el=$('#vSteps'); if(!o || !o.steps || !o.steps.length){ el.hidden=true; $('#vNow').hidden=true; return; } el.hidden=false; let k=0;
     el.innerHTML = o.steps.map((st,si)=>{ const a=k, b=k+st.n; k=b; const cls = off ? '' : pos>=b && st.n ? 'done' : pos>=a && pos<b ? 'cur' : '';
       return `<div class="vstep ${cls}" data-step="${si}" role="button" tabindex="0" aria-label="Go to ${esc(st.label)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(st.label)}</b><span class="stats">${st.cnt ? st.cnt+' move'+(st.cnt>1?'s':'') : st.n ? 'rotation' : 'skip'}</span></div>${st.moves?`<code>${esc(st.moves)}</code>`:''}${st.why?`<span class="why">${esc(st.why)}</span>`:''}</div>`; }).join(''); { let e=0, w=o.steps.length-1; for (let i=0;i<o.steps.length;i++){ e+=o.steps[i].n; if (pos<e){ w=i; break; } } const h=CubeLab.stepNow(o.steps, w, off), n=$('#vNow'); n.hidden=!h; if (n.innerHTML!==h) n.innerHTML=h; } }
+  // a solve shows one step's moves at a time: the step you're in, or the last one with any once it's over
+  function tokRange(){ const o = opts[curIdx]; if (!o || !o.steps || o.steps.length < 2) return [0, toks.length]; let k = 0, r = [0, toks.length]; for (const st of o.steps){ if (st.n) r = [k, k+st.n]; k += st.n; if (pos < k) break; } return r; }
   function renderToks(){ renderSteps();
-    $('#vToks').innerHTML = toks.map((t,i)=>`<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''}">${t}</span>`).join('');
+    { const [a, b] = tokRange(); $('#vToks').innerHTML = toks.slice(a, b).map((t,k)=>{ const i = a+k; return `<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''}">${t}</span>`; }).join(''); }
     $('#vPlay').textContent = playing ? 'Pause' : (pos>=toks.length&&!off&&toks.length ? 'Replay' : 'Play');
     $('#vPlay').disabled = !toks.length; $('#vBack').disabled = off>0 || pos===0; $('#vFwd').disabled = off>0 || pos>=toks.length;
     $('#vPlay').disabled = !ok; $('#vSetupBtn').disabled = settingUp || !ok; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
@@ -62,13 +64,12 @@ const Viewer = (() => {
   }
 
   // auto solve: Play step plays one step and stops; tapping a step jumps the cube to where it starts
-  let stopAt = null, nextHint = null; const HINT0 = $('#vHint') ? $('#vHint').textContent : '';
+  let stopAt = null, nextHint = null, showing = ''; const HINT0 = $('#vHint') ? $('#vHint').textContent : '';
   const stepEnds = () => { const o = opts[curIdx]; if (!o || !o.steps || !o.steps.length) return null; let k = 0; return o.steps.map(st => (k += st.n)); };
   const _renderToks = renderToks;
   renderToks = function(){ _renderToks(); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
     b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
-    if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all';
-    if (!playing && !off && pos > 0 && pos < toks.length){ const st = opts[curIdx].steps[ends.findIndex(e => e > pos)]; if (st && !st.why) $('#vNote').textContent = `Next: ${st.label}. Play step plays just that.`; } };
+    if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all'; };
   // put the cube right before move a, then (for a tapped move) play that one
   function jumpTo(a, then){ playing = false; stopAt = null; queue = []; const my = toks;
     const go = () => { if (toks !== my) return; if (busy) return setTimeout(go, 30); if (pos !== a || off){ state = a ? Cube.apply(base, toks.slice(0, a).join(' ')) : base.slice(); pos = a; off = 0; if (inited) paint(); } renderToks(); if (then) then(); }; go(); }
@@ -87,10 +88,10 @@ const Viewer = (() => {
       setupToks.forEach((t,i)=>queue.push([t,speed(), i===setupToks.length-1 ? ()=>{ settingUp=false; state=base.slice(); paint(); pos=0; off=0; } : null])); run(); };
     go(); }
   function show(title, group, list, idx){ stopAt = null; if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
-    opts=list; $('#vTitle3').textContent=title; $('#vGroup').textContent=group;
+    opts=list; $('#vTitle3').textContent=title; $('#vGroup').textContent=group; $('#vScr').hidden = !showing;
     curIdx=idx||0; renderOpts();
     { const a = $('#vDetails'), h = curCase ? '#case-' + curCase.id : ''; a.hidden = !h || location.hash===h; if (h) a.setAttribute('href', h); } $('#sheet').classList.toggle('oncase', !!curCase);
-    $('#sheet').hidden=false; $('#sheet').classList.remove('closing'); open=true; document.body.style.overflow='hidden';
+    $('#sheet').hidden=false; CubeLab.showScr($('#vScr'), showing); showing = ''; $('#sheet').classList.remove('closing'); open=true; document.body.style.overflow='hidden';
     if(!ok && window.THREE) ok = true;
     if(!ok){ const failMsg = '<div class="err">The 3D view could not load on this device. The move list below still steps through each move.</div>';
       $('#vStage').innerHTML = threeFailed ? failMsg : CubeLab.skelCube(3, 11.2);
@@ -112,7 +113,7 @@ const Viewer = (() => {
     if (curCase){ const o=opts[curIdx], me = o.li===mi && (o.li>=0 || !!D.custom[curCase.id]); $('#vMine').hidden = me || o.li==='ref'; $('#vMineMsg').textContent = o.li==='ref' ? `Here to compare. ${trickSays(curCase)}` : me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
   function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.li===mineIdx(c) && (o.li>=0 || D.custom[c.id]))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
   let after = null;   // where closing goes back to (a guide)
-  function openSolve(title, group, st, steps, hint, more){ curCase=null; after = more && more.then || null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
+  function openSolve(title, group, st, steps, hint, more){ const hd = CubeLab.solveHead(title, group); title = hd.title; group = hd.group; showing = hd.scr; curCase=null; after = more && more.then || null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
     const ss = steps.map(x=>{ const t = x.moves ? Cube.fmt(Cube.parse(x.moves)).split(' ').filter(Boolean) : []; return {...x, n:t.length, cnt:t.filter(m=>!'xyz'.includes(m[0])).length}; });
     show(title, group, [{src:'Auto solve', alg: ss.map(x=>x.moves).filter(Boolean).join(' '), state: st.slice(), li:0, setup:'', steps:ss, end:more && more.end}], 0); }
   function close(quiet){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); CubeLab.sheetOut($('#sheet')); document.body.style.overflow=''; const f = after; after = null; if (f && quiet!==true) f(); }

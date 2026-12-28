@@ -9,3 +9,8 @@ $('#mMulti').addEventListener('change', ()=>{ D.prefs.multi = $('#mMulti').check
 $('#mHints').addEventListener('change', ()=>{ D.prefs.hints = $('#mHints').checked; shareSet('hints'); });
 $('#mAnim').addEventListener('change', ()=>{ D.prefs.anim = $('#mAnim').checked; shareSet('anim'); CubeLab.applyAnim(); });
 $('#mTheme').addEventListener('click', e=>{ const b = e.target.closest('[data-th]'); if (!b) return; D.prefs.theme = b.dataset.th; shareSet('theme'); applyTheme(); renderSettings(); });
+// ---- auto solve any scramble ----
+function pasteSolveM(){ const m = $('#mPasteMsg'), v = $('#mPasteIn').value.trim(); m.className = 'msg err'; m.textContent = ''; if (!v){ m.textContent = 'Paste a scramble first.'; return; }
+  if (!Lab.canRead(D.ev, v)){ m.textContent = `Some of those moves aren't valid. ${EV[D.ev].name} scrambles look like ${PASTE_EX[D.ev] || PASTE_EX['444']}`; return; }
+  Lab.autoSolve(D.ev, v, 'Auto solve', $('#mPasteGo')); }
+$('#mPasteGo').addEventListener('click', pasteSolveM); $('#mPasteIn').addEventListener('keydown', e=>{ if (e.key==='Enter') pasteSolveM(); });

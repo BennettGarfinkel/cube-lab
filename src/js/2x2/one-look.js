@@ -37,12 +37,12 @@ const CN_ID = {U:'U',F:'F',R:'R',B:'B',L:'L',D:'D'};
 const cnOn = () => !!D.prefs.cn;
 const cnPick = () => cnOn() ? CN_MAPS[rnd(CN_MAPS.length)] : CN_ID;
 const cnShow = (st, cm) => st.map(c=>cm[c]);
-const holdTxt = cm => `Hold ${CNAME[cm.U]} on top, ${CNAME[cm.F]} in front`;
+const holdTxt = cm => `${CNAME[cm.U].replace(/^./, c=>c.toUpperCase())} on top, ${CNAME[cm.F]} in front`;
 function syncCN(){ document.querySelectorAll('.cnBox').forEach(b=>b.checked=cnOn()); tSummary(); olSummary(); }
 function olSummary(){ const el=$('#olSummary'); if(!el) return; const dl={easy:'Easy',medium:'Medium',hard:'Hard',mixed:'Mixed',full:'Full'}[olDiff];
   if(olMode==='look'){ el.textContent=['Lookahead', cnOn()?'Color neutral':''].filter(Boolean).join(' · '); return; }
   el.textContent=[olDiff==='full'?'All sets':[...olG].join(', '), dl, olDiff==='full'||olSt==='all'?'':stLabel(olSt), cnOn()?'Color neutral':''].filter(Boolean).join(' · '); }
-document.querySelectorAll('.cnBox').forEach(b=>b.addEventListener('change', ()=>{ D.prefs.cn=b.checked; shareSet('cn'); syncCN(); newScramble(); ol=null; renderOl(); }));
+document.querySelectorAll('.cnBox').forEach(b=>b.addEventListener('change', ()=>{ D.prefs.cn=b.checked; save(); syncCN(); newScramble(); ol=null; renderOl(); }));
 // full inspection helpers: any uniform face, rotated to the bottom
 const FACE_ROT = {D:'',U:'x2',F:"x'",B:'x',R:'z',L:"z'"};
 const faceUniform = (s, f) => { const b=FB0[f]; return s[b]===s[b+1]&&s[b]===s[b+2]&&s[b]===s[b+3]; };

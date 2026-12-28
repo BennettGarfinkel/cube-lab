@@ -1,6 +1,6 @@
 <div id="appM" hidden>
   <div class="sheet" id="mvSheet" hidden><div class="inner" role="dialog" aria-modal="true" aria-labelledby="mvTitle">
-    <div class="head"><div><span class="gbadge" id="mvGroup"></span><h2 id="mvTitle">Case</h2><p class="spot" id="mvSpot" hidden></p></div><div class="row vhr"><a class="btn alt sm" id="mvDetails" hidden>Details</a><button class="x" id="mvClose" aria-label="Close">×</button></div></div>
+    <div class="head"><div><span class="gbadge" id="mvGroup"></span><h2 id="mvTitle">Case</h2><p class="spot" id="mvSpot" hidden></p><div class="vscr" id="mvScr" hidden></div></div><div class="row vhr"><a class="btn alt sm" id="mvDetails" hidden>Details</a><button class="x" id="mvClose" aria-label="Close">×</button></div></div>
     <div class="vcol vleft">
     <div class="stage3d" id="mvStage"></div>
     <p class="stats" style="text-align:center" id="mvHint"></p>
@@ -14,8 +14,8 @@
       <button class="btn alt" id="mvFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
       <select id="mvSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro (~12 turns/sec)</option></select>
     </div>
-    <div class="toks" id="mvToks"></div>
     <div class="vnow" id="mvNow" hidden></div>
+    <div class="toks" id="mvToks"></div>
     <p class="stats" id="mvNote"></p>
     <div class="vsteps" id="mvSteps" hidden></div>
     <div class="setuprow" id="mvSetupRow"><span class="rec setup">Setup from solved: <code id="mvSetup"></code></span><button class="btn alt sm" id="mvSetupBtn">Set up from solved</button></div>
@@ -125,7 +125,7 @@
     <div class="panel"><div class="row" style="justify-content:space-between"><span class="label" id="ldRecTitle">Recent solves</span><span class="stats" id="ldSum"></span></div><div class="hist" id="ldHist"></div></div>
     <div class="panel" id="ldTableBox">
       <div class="row" style="justify-content:space-between"><span class="label">Case stats</span><select id="ldCsGroup" aria-label="Which set to show"></select></div>
-      <p class="rec" id="ldTps" hidden></p><p class="rec" id="ldCsHint">Tap a column to sort, or a case to drill just that one.</p>
+      <p class="rec" id="ldCsHint">Tap a column to sort, or a case to drill just that one.</p><p class="rec" id="ldTps" hidden></p>
       <div class="tblwrap"><table class="cst" id="ldTable"></table></div>
       <label class="stats row" style="gap:6px"><input type="checkbox" id="ldCsAll"> Show cases with no data yet</label></div>
   </section>
@@ -177,7 +177,7 @@
     <div class="setgroup">
       <span class="glabel">Appearance</span>
       <div class="srow"><span class="slabel">Theme</span><div class="seg" id="mTheme" role="group" aria-label="Theme" style="align-self:flex-start"></div></div>
-      <div class="srow"><label class="check"><input type="checkbox" id="mAnim"> Animations</label><span class="stats">Page transitions, progress bars and the bursts for a new best. Off if your device is set to reduce motion.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="mAnim"> Animations</label><span class="stats">Page transitions, the card flip, progress bars and the bursts for a new best. Off if your device is set to reduce motion.</span></div>
     </div>
     <div class="setgroup">
       <span class="glabel">Your data</span>
@@ -207,6 +207,14 @@
       <p class="lede" style="font-size:13.5px">Saves every session here, for every puzzle, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
       <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
       <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>
+    </details>
+    </div>
+    <div class="setgroup" id="mTools">
+      <span class="glabel">Tools</span>
+    <details class="sdrop" id="mPasteBox"><summary>Auto solve any scramble</summary>
+      <p class="lede" style="font-size:13.5px" id="mPasteNote"></p>
+      <div class="row"><input id="mPasteIn" class="textin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Scramble to solve"><button class="btn sm" id="mPasteGo">Solve</button></div>
+      <p class="msg" id="mPasteMsg" aria-live="polite"></p>
     </details>
     </div>
     <div class="setgroup">

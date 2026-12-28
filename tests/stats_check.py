@@ -90,16 +90,24 @@ day = lambda t: datetime.fromtimestamp(t, TZ).date()
 nice = lambda d: f'{d:%b} {d.day}'
 
 
+def fell(pts):
+    """One row a day the best fell: where it got to, and how much it fell since the day before that."""
+    out, pb = [], None
+    for t, v in pts:
+        if pb is not None and v >= pb: continue
+        if out and out[-1][0] == day(t): out[-1][1] = v
+        else: out.append([day(t), v, pb])
+        pb = v
+    return [f'{nice(d)}, {d.year}|{fmt(v)}' + (f' −{fmt(was - v)}' if was is not None else '') for d, v, was in out][-6:][::-1]
+
+
 def trend(sessions, cur, keep=lambda x: True):
     comp = bool(next(z for z in sessions if z['id'] == cur).get('comp')); all_ = sorted((x for z in sessions if bool(z.get('comp')) == comp for x in z['solves'] if x[2] and keep(x)), key=lambda x: x[2]); by = {}
     for x in all_:
         if x[1] != 2: by.setdefault(day(x[2]), []).append(val(x))
     days = [f'{nice(d)}: best {fmt(min(v))}, average {fmt(st.fmean(v))}, {len(v)} solve{"" if len(v) == 1 else "s"}' for d, v in sorted(by.items())][-30:]
-    pbs, pb = [], None
-    for x in all_:
-        if val(x) < INF and (pb is None or val(x) < pb):
-            pbs.append(f'{nice(day(x[2]))}, {day(x[2]).year}|{fmt(val(x))}' + (f' −{fmt(pb - val(x))}' if pb is not None else '')); pb = val(x)
-    return bool(all_), days if len(days) > 1 else [], pbs[-6:][::-1]
+    pbs = fell([(x[2], val(x)) for x in all_ if val(x) < INF])
+    return bool(all_), days if len(days) > 1 else [], pbs
 
 
 def pb_runs(sessions, cur, k, keep=lambda x: True):
@@ -109,10 +117,7 @@ def pb_runs(sessions, cur, k, keep=lambda x: True):
         if bool(z.get('comp')) != comp: continue
         so = [x for x in z['solves'] if keep(x) and (comp or x[1] != 2)]
         pts += [(so[i + k - 1][2], window([val(x) for x in so[i:i + k]], k)) for i in range(len(so) - k + 1)]
-    out, pb = [], None
-    for t, v in sorted((p for p in pts if p[0] and p[1] < INF), key=lambda p: p[0]):
-        if pb is None or v < pb: out.append(f'{nice(day(t))}, {day(t).year}|{fmt(v)}' + (f' −{fmt(pb - v)}' if pb is not None else '')); pb = v
-    return out[-6:][::-1]
+    return fell(sorted((p for p in pts if p[0] and p[1] < INF), key=lambda p: p[0]))
 
 
 def make(rnd, n, pz, now, lo=8000, hi=30000, dnf=.08, plus=.06, split=.8, roux=0., skips=.15, days=12):

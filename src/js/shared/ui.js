@@ -6,6 +6,7 @@ function growBars(el, old){ if (!el || !old.length) return; const now = [...el.q
   const tgt = now.map(x=>x.style.width); if (tgt.every((w,i)=>w===old[i])) return; now.forEach((x,i)=>{ x.style.width = old[i]; }); void el.offsetWidth; now.forEach((x,i)=>{ x.style.width = tgt[i]; }); }
 // a mouse or trackpad means there's a keyboard to mention; on a touch screen those hints are left out (.kb in the styles)
 const KEYS = () => matchMedia('(hover:hover) and (pointer:fine)').matches;
+const STOP_SAY = KEYS() ? 'Tap or press any key to stop' : 'Tap to stop', HOLD_SAY = KEYS() ? 'Keep holding… (slide off or Esc to cancel)' : 'Keep holding… (slide off to cancel)';
 // a one-line picker that scrolls sideways when it's too long: redrawing it keeps your place, and the picked one stays in view
 function rowKeep(el, html){ const x = el.scrollLeft; el.innerHTML = html; el.scrollLeft = x; const b = el.querySelector('[aria-pressed="true"]'); if (!b || !el.clientWidth) return;
   if (b.offsetLeft < el.scrollLeft + 8) el.scrollLeft = b.offsetLeft - 40; else if (b.offsetLeft + b.offsetWidth > el.scrollLeft + el.clientWidth - 8) el.scrollLeft = b.offsetLeft + b.offsetWidth - el.clientWidth + 40; }

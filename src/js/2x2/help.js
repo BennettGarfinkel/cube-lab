@@ -23,7 +23,7 @@ const firstHTML = () => `<p>Build one white side on the bottom first. White goes
   <section><h3>Watch some examples</h3><p>Scramble with yellow on top and green in front if you want to follow along. Each step says why.</p>${GUIDE_EX2.map((x, i)=>`<div class="gex"><b>${i+1}. ${x.name}</b><code>${esc(x.scr)}</code><button class="btn alt sm" data-gex="${i}">Watch it</button></div>`).join('')}</section>
   <button class="linkbtn" data-help="moves" style="align-self:flex-start">What the letters mean</button>`;
 const HELP = {
-  guides:{t:'Guides', html:()=>`<div>${guideList().map(g=>guideRow(g)).join('')}</div>`},
+  guides:{t:'2x2 guides', html:()=>`<div>${guideList().map(g=>guideRow(g)).join('')}</div>`},
   moves:{t:'What the letters mean', html:()=>movesHTML(2)},
   first:{t:'How to do the first side', html:firstHTML},
   learn:{t:'Learn', s:[

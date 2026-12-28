@@ -165,8 +165,8 @@ const CubeLab = (() => {
       if (Date.now() - lastStop < 2500 || typed) burst(el.querySelector('.big') || pb, (+el.dataset.pbn || 1) > 1); } });
   function watch(){ for (const r of Object.values(roots)){ r.querySelectorAll(SWAPS).forEach(e => swapObs.observe(e, {childList:true, attributes:true, attributeFilter:['hidden']})); r.querySelectorAll('.timer').forEach(t => timerObs.observe(t, {attributes:true, attributeFilter:['class'], attributeOldValue:true})); const sl = r.querySelector('#sLast'); if (sl) lastObs.observe(sl, {childList:true, subtree:true, characterData:true}); } }
 
-  // practice settings are shared: the most recently changed value wins and is copied to the other puzzle
-  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'cn', 'anim', 'multi', 'parts', 'hints', 'hideT', 'entry', 'scHide', 'gLetters'];
+  // practice settings are shared (color neutral isn't: each puzzle has its own): the most recently changed value wins and is copied to the other puzzle
+  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'anim', 'multi', 'parts', 'hints', 'hideT', 'entry', 'scHide', 'gLetters'];
   function syncShared(){ const list = Object.entries(apps); if (list.length < 2) return; const dirty = new Set();
     for (const k of SHARED){ let best = null;
       for (const [pz, a] of list){ const p = a.prefs(), t = (p.sharedT || {})[k] || 0; if (!best || t > best.t || (t === best.t && pz === cur)) best = {t, v:p[k], pz}; }
@@ -327,7 +327,11 @@ const CubeLab = (() => {
   window.addEventListener('click', e => { if (eat && Date.now() < eat){ e.stopPropagation(); e.preventDefault(); } }, true);
   // the step an example or solve is on, and why it's done that way
   const escN = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
-  const stepNow = (steps, k, off) => { const s = steps && steps[k]; return !s || !s.why || off ? '' : `<span class="stats">Step ${k+1} of ${steps.length}</span><b>${escN(s.label || s.k)}</b><span>${escN(s.why)}</span>`; };
-  return { stepNow, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
+  // the top of the 3D view for anything solved step by step: what it is, then its scramble in full (long ones fold to two lines)
+  const solveHead = (title, group) => { const m = /^(?:(.+?): )?((?:\d?[RUFLDBMESrufldbxyz]w?['2]?(?:\s+|$))+)$/.exec(title); return !m ? {title, group, scr:''} : m[1] ? {title: m[1] === 'Scramble' ? 'Auto solve' : m[1], group, scr:m[2]} : {title:group, group:'Example', scr:m[2]}; };
+  function showScr(el, scr){ el.hidden = !scr; if (!scr) return; const t = scr.replace(/\s+/g, ' ').trim(); el.innerHTML = `<span class="label">Scramble</span><code>${escN(t)}</code><button class="linkbtn" hidden>Show all</button>`; const c = el.querySelector('code'), b = el.querySelector('button');
+    requestAnimationFrame(() => { b.hidden = c.scrollHeight <= c.clientHeight + 2; }); b.addEventListener('click', () => { b.textContent = el.classList.toggle('open') ? 'Show less' : 'Show all'; }); el.classList.remove('open'); }
+  const stepNow = (steps, k, off) => { const s = steps && steps[k]; return !s || steps.length < 2 && !s.why || off ? '' : `<span class="stats">Step ${k+1} of ${steps.length}</span><b>${escN(s.label || s.k)}</b>${s.why ? `<span>${escN(s.why)}</span>` : ''}`; };
+  return { stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, resetData, shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
 })();
 

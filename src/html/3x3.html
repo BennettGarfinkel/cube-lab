@@ -165,22 +165,22 @@
     <div class="setgroup">
       <span class="glabel">Practice</span><span class="stats">These settings apply to every puzzle.</span>
       <div class="srow"><span class="slabel">How to record times</span><div class="seg" id="gEntry" role="group" aria-label="How to record times" style="align-self:flex-start;flex-wrap:wrap"></div><span class="stats" id="gEntryNote" aria-live="polite"></span></div>
-      <div class="srow"><label class="check"><input type="checkbox" id="gCN"> Color neutral</label><span class="stats" id="gCNNote"></span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="sInsp"> 15-second inspection</label><span class="stats" id="sInspNote">For practice solves. Competition sessions always use it.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gAlerts"> Inspection calls at 8 and 12 seconds</label><span class="stats">A beep and a vibration, like a judge calling the time. Needs inspection on; competition sessions always call.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gHideT"> Hide the time while solving</label><span class="stats">The timer shows Solving until you stop it, so the clock can't rush you. Inspection still counts down.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gWake"> Keep the screen on while practicing</label></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gMulti"> More than one alg per case</label><span class="stats">Keep more than one alg for a case, for different angles. Tap Also on a case page to add one; the case timer then shuffles through them.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gHints"> Alg hints</label><span class="stats">Points out when an alg uses one you already know, like the T perm inside F perm. Show parts on a case page works either way.</span></div>
-      <div class="srow" id="gSCRow" hidden><label class="check"><input type="checkbox" id="gSC"> Show the smart cube panel</label><span class="stats">The Connect smart cube panel under the Case timer. Hide it there anytime, or pick Smart cube above to always have it.</span></div>
     </div>
     <div class="setgroup">
-      <span class="glabel">3x3 method</span>
-      <div class="srow"><div class="seg" id="gMethod" role="group" aria-label="3x3 method" style="align-self:flex-start"></div><span class="stats" id="gMethodNote"></span></div>
+      <span class="glabel">3x3 settings</span><span class="stats">Only for 3x3.</span>
+      <div class="srow"><span class="slabel">Method</span><div class="seg" id="gMethod" role="group" aria-label="3x3 method" style="align-self:flex-start"></div><span class="stats" id="gMethodNote"></span></div>
       <div class="srow" id="gEOLRRow"><label class="check"><input type="checkbox" id="gEOLR"> EOLR and EOLRb drills</label><span class="stats">Adds EOLR and EOLRb to the Drill tab: a random last six edges from the EO cases you pick, then the shortest solution. Most Roux solvers learn these by feel, so they're drills rather than case lists.</span></div>
+      <div class="srow"><label class="check"><input type="checkbox" id="gCN"> Color neutral</label><span class="stats" id="gCNNote"></span></div>
+      <div class="srow" id="gSCRow" hidden><label class="check"><input type="checkbox" id="gSC"> Show the smart cube panel</label><span class="stats">The Connect smart cube panel under the Case timer. Hide it there anytime, or pick Smart cube above to always have it.</span></div>
     </div>
     <div class="setgroup" id="gXSets">
-      <span class="glabel">Extra sets</span>
+      <span class="glabel">Extra sets</span><span class="stats">Only for 3x3. Turning one off hides it and keeps your progress on it.</span>
       <div class="srow"><label class="check"><input type="checkbox" id="gZB"> ZBLL</label><span class="stats">472 algs for the whole last layer when the edges are already oriented.</span></div>
       <div class="srow cfopX"><label class="check"><input type="checkbox" id="gCOLL"> COLL</label><span class="stats">40 algs that solve the top corners when the edges are already oriented, leaving an edges-only PLL.</span></div>
       <div class="srow"><label class="check"><input type="checkbox" id="gWV"> Winter Variation</label><span class="stats">27 last-slot algs that orient the top corners as the pair goes in, when the edges are already oriented.</span></div>
@@ -249,7 +249,7 @@
 
 <div class="sheet" id="sheet" hidden>
   <div class="inner" role="dialog" aria-modal="true" aria-labelledby="vTitle3">
-    <div class="head"><div><span class="gbadge" id="vGroup"></span><h2 id="vTitle3">Case</h2><p class="spot" id="vSpot" hidden></p></div><div class="row vhr"><a class="btn alt sm" id="vDetails" hidden>Details</a><button class="x" id="vClose" aria-label="Close">×</button></div></div>
+    <div class="head"><div><span class="gbadge" id="vGroup"></span><h2 id="vTitle3">Case</h2><p class="spot" id="vSpot" hidden></p><div class="vscr" id="vScr" hidden></div></div><div class="row vhr"><a class="btn alt sm" id="vDetails" hidden>Details</a><button class="x" id="vClose" aria-label="Close">×</button></div></div>
     <div class="vcol vleft">
     <div class="stage3d" id="vStage"></div>
     <p class="stats" style="text-align:center" id="vHint">Yellow on top, green in front. Drag to look around.</p>
@@ -263,8 +263,8 @@
       <button class="btn alt" id="vFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
       <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro (~12 turns/sec)</option></select>
     </div>
-    <div class="toks" id="vToks"></div>
     <div class="vnow" id="vNow" hidden></div>
+    <div class="toks" id="vToks"></div>
     <p class="stats" id="vNote"></p>
     <div class="vsteps" id="vSteps" hidden></div>
     <div class="setuprow"><span class="rec setup">Setup from solved: <code id="vSetup"></code></span><button class="btn alt sm" id="vSetupBtn">Set up from solved</button></div>

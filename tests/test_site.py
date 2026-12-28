@@ -683,7 +683,7 @@ def main():
             names = pg.evaluate("[...document.querySelectorAll('#sLast .splits i')].filter(x => x.offsetParent).map(x => x.textContent)")
             check(names == ['EOCross', 'F2L', 'COLL', 'EPLL'], f'ZZ splits: {names}')
             visible(pg, '#sLast [data-sauto]').click(); time.sleep(4)
-            check(pg.evaluate("[...document.querySelectorAll('#vGroup')].some(x => x.offsetParent && x.textContent.includes('(ZZ)'))"), 'auto solve in ZZ mode should be a ZZ solve')
+            check(pg.evaluate("[...document.querySelectorAll('#vGroup')].some(x => x.offsetParent && x.textContent.includes('ZZ'))"), 'auto solve in ZZ mode should be a ZZ solve')
             labels = pg.evaluate("[...document.querySelectorAll('#sheet')].find(x => x.offsetParent !== null || x.getClientRects().length).innerText")
             check('EOCross' in labels and 'Pair 2' in labels and ('COLL' in labels or 'perm' in labels), 'ZZ auto solve should list its steps')
             pg.keyboard.press('Escape'); time.sleep(0.4)
@@ -1328,6 +1328,33 @@ def main():
                 w = p2.evaluate("() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]")
                 check(w[0] <= w[1], f'{pz}: no sideways scroll at 320px {w}')
             c2.close()
+
+        def t_consistent():
+            """Settings, auto solve, stats and hints read the same on every puzzle."""
+            ctx = r.context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); pg = r.page(ctx, site.url); J = pg.evaluate; go = lambda h: (J("h => { location.hash = h; }", h), time.sleep(0.4)); LIVE = "document.getElementById('app' + (CubeLab.current === 'm' ? 'M' : CubeLab.current))"
+            to = lambda ev: (J("e => e === '2' || e === '3' ? CubeLab.go(e) : CubeLab.go('m', e)", ev), time.sleep(0.4)); app = lambda ev: '#app' + (ev if ev in '23' else 'M')
+            # color neutral is each puzzle's own; the practice card is everyone's
+            to('2'); go('#prefs'); J("document.querySelector('#app2 .cnBox').click()"); to('3'); go('#prefs'); check(not pg.locator('#app3 #gCN').is_checked(), 'the 3x3 keeps its own color neutral')
+            J("document.querySelector('#app3 #gHideT').click()"); to('2'); go('#prefs'); check(pg.locator('#app2 .cnBox').is_checked() and pg.locator('#app2 #gHideT').is_checked(), 'the 2x2 keeps color neutral and shares Hide the time'); J("document.querySelector('#app2 #gHideT').click(); document.querySelector('#app2 .cnBox').click()")
+            card = {}; paste = {'2': "R U2 F' R2 U'", '3': "R U2 F' R2 U' F R' U2 B L2"}
+            for ev in ['2', '3', '333oh', '444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'fto']:
+                to(ev); go('#prefs'); card[ev] = J(f"[...{LIVE}.querySelectorAll('section.view:not([hidden]) .setgroup')][0].innerText.replace(/\\s+/g, ' ')"); check('any key' not in card[ev], f'{ev}: no keyboard hint on touch')
+                heads = J(f"[...{LIVE}.querySelectorAll('section.view:not([hidden]) .setgroup')].filter(x => x.offsetParent).map(x => x.querySelector('.glabel').textContent)"); check(heads[0] == 'Practice' and heads[-4:] == ['Appearance', 'Your data', 'Tools', 'About'], f'{ev} cards {heads}')
+                i, b, m = ('#pasteIn' + ('3' if ev == '3' else ''), '#pasteGo', '#pasteMsg') if ev in '23' else ('#mPasteIn', '#mPasteGo', '#mPasteMsg'); root = app(ev); J(f"{LIVE}.querySelector('{i}').closest('details').open = true"); time.sleep(0.2)
+                box = pg.locator(f'{root} {i}'); eg = paste.get(ev) or box.get_attribute('placeholder'); box.fill('hello'); pg.locator(f'{root} {b}').click(); time.sleep(0.2); check("aren't valid" in pg.locator(f'{root} {m}').inner_text(), f'{ev}: a bad scramble is turned down')
+                box.fill(eg); pg.locator(f'{root} {b}').click(); sh = f"[...document.querySelectorAll('{root} .sheet')].find(x => !x.hidden && x.querySelector('.vsteps'))"; pg.wait_for_function(f"() => {{ const s = {sh}; return s && s.querySelectorAll('.vstep').length; }}", timeout=60000); time.sleep(0.5)
+                g = J(f"""() => {{ const s = {sh}, q = x => s.querySelector(x), c = [...q('.ctrl').children].filter(x => x.offsetParent).map(x => x.getBoundingClientRect()), top = x => q(x).getBoundingClientRect().top;
+                    return {{h:q('h2').textContent, g:q('.gbadge').textContent, scr:q('.vscr code').textContent, now:q('.vnow').innerText, toks:q('.toks').children.length, first:[...s.querySelectorAll('.vstep code')][0].textContent.trim().split(/\\s+/).length, order:top('.ctrl') < top('.vnow') && top('.vnow') < top('.toks') && top('.toks') < top('.vsteps'),
+                      line:Math.max(...c.map(r => r.top)) < Math.min(...c.map(r => r.bottom)), wide:s.scrollWidth > innerWidth}}; }}""")
+                check(g['h'] == 'Auto solve' and g['scr'].split() == eg.split() and g['now'].startswith('Step 1 of') and g['toks'] == g['first'] and g['order'] and g['line'] and not g['wide'], f'{ev} auto solve looks different: {g}')
+                pg.keyboard.press('Escape'); time.sleep(0.4)
+                go('#onelook'); go('#learn'); J(f"[...{LIVE}.querySelectorAll('button')].find(x => x.offsetParent && x.textContent.trim() === 'Guides').click()"); time.sleep(0.3)
+                t = J(f"(() => {{ const s = [...{LIVE}.querySelectorAll('.sheet')].find(x => !x.hidden); return [s.querySelector('h2').textContent, s.querySelector('.hguide b, [data-help] b, [data-mhelp] b').textContent]; }})()"); check(t[0].endswith(' guides') and t[1].startswith('What '), f'{ev} guides {t}'); pg.keyboard.press('Escape'); time.sleep(0.3)
+            check(len(set(card.values())) == 1, f'the practice card differs: {card}')
+            # the first day: a line in place of an empty chart, then dots in the case table on every puzzle
+            J("() => { for (const [k, id] of [['cube-lab-333-v1', 'PLL-T'], ['cube-lab-more-v1', '444-b4ll-1']]) { const d = JSON.parse(localStorage.getItem(k)); d.status = {[id]: 'learned'}; d.lrn = {[id]: [Date.now(), 0]}; const p = id.slice(0, -1); if (k.includes('more')) for (let i = 1; i < 7; i++) d.times['444-b4ll-' + i] = Array(6).fill(1 + i*.6); localStorage.setItem(k, JSON.stringify(d)); } }"); pg.reload(); time.sleep(1.5)
+            for ev, id in (('3', '#app3 #sLearn'), ('444', '#lsLearn')): to(ev); go('#stats'); J("s => { document.querySelector(s).open = true; }", id); time.sleep(0.3); check('starts tomorrow' in pg.locator(id).inner_text() and not pg.locator(id + ' .legend').is_visible(), f'{ev}: no empty chart on day one')
+            to('444'); go('#timer'); check(pg.locator('#ldTable td .nd').count() >= 5, 'the 4x4 case table has the colored dots'); check(not ctx.errors, str(ctx.errors)); ctx.close()
 
         def t_polish_dec():
             # Advanced F2L: the usual way is only there to compare, setups make the position in the picture, keyhole comes first
@@ -2725,7 +2752,7 @@ def main():
                          ('stats: every number against a separate calculation', t_stats), ('stats: folding, live updates, sessions, drills, algs learned', t_stats_use),
                          ('One-look buttons match the site and work', t_onelook_look),
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
-                         ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('polish: loading cube, Advanced F2L compare, setups, scramble lines', t_polish_dec), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
+                         ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('consistent: Settings, auto solve, guides and stats match on every puzzle', t_consistent), ('polish: loading cube, Advanced F2L compare, setups, scramble lines', t_polish_dec), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
                          ('drill results keep the scramble, N works in every mode', t_drill_scramble), ('long notes clamp on Learn cards', t_notes_clamp),

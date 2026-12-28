@@ -92,9 +92,9 @@ const AutoSolve = (() => {
     return {steps, total, by, method: fin.c ? fin.c.g : 'none', summary: `${route} · ${total} move${total===1?'':'s'}`}; }
   // solve a position (in display colors) and show it on the 3D cube; btn shows progress while the tables build
   function run(st, title, btn){ const old = btn ? btn.textContent : '';
-    if (btn && (!PL || (D.prefs.tcll && !PT))){ btn.textContent = 'Working…'; btn.disabled = true; }
+    if (btn && (!PL || (D.prefs.tcll && !PT))){ btn.textContent = 'Solving…'; btn.disabled = true; }
     ready(() => { if (btn){ btn.textContent = old; btn.disabled = false; }
-      const p = plan(st); if (!p){ alert("Couldn't find a solution for that position."); return; }
-      Viewer.openSolve(title, p.summary, st, p.steps); }); }
+      const p = plan(st); if (!p){ Toast.show("Couldn't auto solve that position. Check the scramble."); return; }
+      Viewer.openSolve(title, '2x2 · ' + p.summary, st, p.steps); }); }
   return { ready, plan, run };
 })();

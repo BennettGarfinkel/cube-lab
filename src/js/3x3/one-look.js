@@ -136,7 +136,7 @@ const O3 = (() => {
   const shownNow = () => preStart() ? Array(54).fill('X') : ol.st.map(v=>ol.cm[v]);
   function cubeHTML(){ const shown = shownNow(), scr = ol.scr===null ? 'Building a scramble…' : (ol.scr || 'Couldn\'t build a scramble. Use the net or 3D view.');
     const what = ol.k==='cmll' ? 'Both blocks are done but the last pair on the right.' : ol.k==='pll' || ol.k==='pll2' ? 'F2L is solved; the top is the case.' : 'The last pair goes in the front-right slot.';
-    if (view==='scramble') return `<div class="olscrbox"><span class="label">${holdLine(ol.cm)}</span><div class="scramble o3Scr">${esc(scr)}</div><span class="stats">${what}</span></div>${ol.done ? `<div class="netwrap">${netSVG(shown)}</div>` : ''}`;
+    if (view==='scramble') return `<div class="olscrbox"><span class="label">${holdLine(ol.cm).replace(/\.$/, '')}</span><div class="scramble o3Scr">${esc(scr)}</div><span class="stats">${what}</span></div>${ol.done ? `<div class="netwrap">${netSVG(shown)}</div>` : ''}`;
     if (view==='net') return `<div class="netwrap"${preStart() ? ' style="opacity:.55"' : ''}>${netSVG(shown)}</div><p class="stats" style="text-align:center">${cap(CNAME[ol.cm.U])} on top, ${CNAME[ol.cm.F]} in front. ${what}</p>`;
     return `<div class="stage3d" id="o33d" aria-label="3D cube, drag to turn it"></div><p class="stats" style="text-align:center">Drag to turn it. ${what}</p>`; }
   const caseBtn = o => `<button data-o3p="${o.id}">${topSVG(o, o.state, {arrows:[]})}<span>${esc(o.name)}</span></button>`;
@@ -212,7 +212,7 @@ const O3 = (() => {
   function solveClock(){ cancelAnimationFrame(raf); const f = () => { if (!ol || ol.k!=='solve') return; const el = $('#o3Clock'); if (!el) return;
     const t0 = ol.phase==='f2l' ? ol.t0 : ol.phase==='look' ? ol.tl : null; if (t0===null) return; el.textContent = fmt(performance.now()-t0); raf = requestAnimationFrame(f); }; f(); }
   function renderSolve(box){ const ph = ol.phase, cm = ol.cm;
-    const hold = from==='cross' ? `${holdLine(cm)} The ${CNAME[cm.D]} cross ends up solved on the bottom.` : 'Scramble in your usual hold, like the Solve tab.';
+    const hold = from==='cross' ? `${holdLine(cm)} The ${CNAME[cm.D]} cross ends up solved on the bottom.` : 'Scramble in your usual hold, like the Solve tab';
     const lookName = k => ({oll:'OLL', pll:'PLL', oll2:'edge shape', oc:'corner case', pll2:'corner swap', ep:'edge swap'})[k];
     let h = '';
     if (ph==='ready'){ h = `<div class="olscrbox"><span class="label">${hold}</span><div class="scramble">${esc(ol.scr===null ? 'Building a scramble…' : ol.scr || 'Couldn\'t build a scramble. Tap New scramble.')}</div></div>

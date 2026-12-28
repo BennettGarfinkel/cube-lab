@@ -8,7 +8,7 @@ const AutoSolve = (() => {
     const rx = isRoux(), z = isZZ(); setTimeout(()=>{ let r = null; try { r = rx ? RX.solve(state, {any: cnOn()}) : z ? zz.solve(state, {any: cnOn()}) : engine.solve(state, {any: cnOn()}); } catch(e){ r = null; }
       if (btn){ btn.disabled = false; btn.textContent = was; }
       if (!r){ Toast.show("Couldn't auto solve that position. Check the scramble."); return; }
-      Viewer.openSolve(title, `Auto solve${rx ? ' (Roux)' : z ? ' (ZZ)' : ''} · ${r.total} moves`, state, r.steps); }, 30); }
+      Viewer.openSolve(title, `3x3 · ${rx ? 'Roux' : z ? 'ZZ' : 'CFOP'} · ${r.total} move${r.total===1?'':'s'}`, state, r.steps); }, 30); }
   return { run, engine };
 })();
 // More uses this solver for one-handed solves and for the 3x3 part of big cubes
