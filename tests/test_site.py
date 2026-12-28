@@ -1151,7 +1151,7 @@ def main():
                 go('#timer')
                 for k in J("[...document.querySelectorAll('#ldKind [data-lk]')].map(b => b.dataset.lk)"):
                     visible(pg, f'#ldKind [data-lk="{k}"]').click(); pg.wait_for_function("() => document.querySelector('#ldScr .mv')", timeout=60000)
-                    pg.keyboard.down('Space'); time.sleep(0.5); pg.keyboard.up('Space'); time.sleep(0.2); pg.keyboard.press('KeyA'); time.sleep(0.2); check(pg.locator('#ldResult:visible .big').count() == 1, f'{ev} {k}: a result after the drill')
+                    pg.keyboard.down('Space'); time.sleep(0.5); pg.keyboard.up('Space'); time.sleep(0.2); pg.keyboard.press('KeyA'); time.sleep(0.2); check(pg.locator('#ldResult:visible .rbig').count() == 1, f'{ev} {k}: a result after the drill')
                 go('#cards'); visible(pg, '[data-lshow]').click(); time.sleep(0.8); visible(pg, '[data-lgot="1"]').click(); visible(pg, '[data-lm="pick"]').click(); time.sleep(0.1); visible(pg, '#lcStage [data-larm]').click(); time.sleep(0.2); visible(pg, '#lcStage [data-lo]').click(); time.sleep(0.2); check(pg.locator('#lcStage .verdict:visible').count() == 1 and pg.locator('#lcRecent .crow').count() == 1, f'{ev}: Pick the case says if you were right')
                 go('#stats'); check(J("document.documentElement.scrollWidth <= innerWidth + 1"), f'{ev}: fits the phone')
             # a case page: status, your own alg (a wrong one is refused), a note, and all of it in a backup
@@ -1305,13 +1305,18 @@ def main():
                 pg.evaluate("root => { const b = document.getElementById(root).querySelector('#ctImport'); if (b) b.click(); }", root); time.sleep(0.3)
                 return pg.evaluate("root => document.getElementById(root).querySelector('#ctMsg').textContent", root)
             pg.goto(site.url + '#prefs'); time.sleep(0.6)
-            check(imp('app3').startswith('Imported 2 solves into 1 new'), 'the 3x3 imports only the 3x3 session')
-            check(imp('app3') == 'Tick at least one session.' and 'already imported' in pg.locator('#app3 #ctPick').inner_text(), 'a second import finds nothing new')
-            open_puzzle(pg, 'm'); pg.goto(site.url + '#prefs'); time.sleep(0.6)
-            check(imp('appM').startswith('Imported 2 solves into 1 new session (4x4)'), 'More imports the 4x4 session into 4x4')
+            got = imp('app3'); check(got == 'Imported 4 solves into 2 new sessions (3x3, 4x4).', f'one import brings in both puzzles: {got}')
             m = json.loads(pg.evaluate("localStorage.getItem('cube-lab-more-v1')"))
             check([s['name'] for s in m['events']['444']['sessions']][-1] == 'csTimer big' and m['events']['444']['sessions'][-1]['solves'][1][1] == 2, 'the 4x4 session and its DNF came in')
-            check('already imported' in (imp('appM') and pg.locator('#appM #ctPick').inner_text()), 'More skips solves already here too')
+            time.sleep(0.4)
+            check(json.loads(pg.evaluate("localStorage.getItem('cube-lab-333-v1')"))['sessions'][-1]['name'] == 'csTimer main', f"the 3x3 session went to the 3x3: {[(s['name'], len(s['solves'])) for s in json.loads(pg.evaluate("localStorage.getItem('cube-lab-333-v1')"))['sessions']]}")
+            open_puzzle(pg, 'm'); pg.goto(site.url + '#prefs'); time.sleep(0.6)
+            for root in ('app2', 'app3', 'appM'):
+                check(imp(root) == 'Pick a puzzle for at least one session.' and pg.locator(f'#{root} #ctPick').text_content().count('already imported') == 2, f'{root}: a second import finds nothing new')
+            # which puzzle each session is for: its scramble type, its name, or a file saved here
+            g = pg.evaluate("""() => { const f = (l) => CsTimer.parse(JSON.stringify({...Object.fromEntries(l.map((x, i) => ['session' + (i+1), [[[0, 9000], 'R', '', 1700000000 + i]]])), properties:{sessionData:JSON.stringify(Object.fromEntries(l.map(([name, scrType], i) => [i+1, {name, rank:i+1, opt:scrType ? {scrType} : {}}])))}})).map(x => x.ev);
+              return [f([['a','222so'],['1',''],['OH','333'],['2x2',''],['x','333o'],['x','clkwca'],['x','r234w'],['x','sfl'],['3x3 blind','']]), f(CubeLab.events().filter(e => e.id !== 'rmine').map(e => [e.name + ' Session 1', e.cst])).join() === CubeLab.events().filter(e => e.id !== 'rmine').map(e => e.id).join()]; }""")
+            check(g == [['2', '3', '333oh', '2', '3', 'clock', 'r24', '', '333bf'], True], f'sessions go to their puzzles: {g}')
             # holding the timer, then leaving the window, drops the hold
             pg.goto(site.url + '#more'); time.sleep(1)
             pg.keyboard.down('Space'); time.sleep(0.5)
@@ -1355,6 +1360,28 @@ def main():
             J("() => { for (const [k, id] of [['cube-lab-333-v1', 'PLL-T'], ['cube-lab-more-v1', '444-b4ll-1']]) { const d = JSON.parse(localStorage.getItem(k)); d.status = {[id]: 'learned'}; d.lrn = {[id]: [Date.now(), 0]}; const p = id.slice(0, -1); if (k.includes('more')) for (let i = 1; i < 7; i++) d.times['444-b4ll-' + i] = Array(6).fill(1 + i*.6); localStorage.setItem(k, JSON.stringify(d)); } }"); pg.reload(); time.sleep(1.5)
             for ev, id in (('3', '#app3 #sLearn'), ('444', '#lsLearn')): to(ev); go('#stats'); J("s => { document.querySelector(s).open = true; }", id); time.sleep(0.3); check('starts tomorrow' in pg.locator(id).inner_text() and not pg.locator(id + ' .legend').is_visible(), f'{ev}: no empty chart on day one')
             to('444'); go('#timer'); check(pg.locator('#ldTable td .nd').count() >= 5, 'the 4x4 case table has the colored dots'); check(not ctx.errors, str(ctx.errors)); ctx.close()
+
+        def t_same_practice():
+            """After a solve or a drill, every puzzle shows the same things the same way, and timing a case never changes its status."""
+            ctx = r.context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); pg = r.page(ctx, site.url); J = pg.evaluate; go = lambda h: (J("h => { location.hash = h; }", h), time.sleep(0.5))
+            to = lambda ev: (J("e => e === '2' || e === '3' ? CubeLab.go(e) : CubeLab.go('m', e)", ev), time.sleep(0.4)); KEY = {'2': 'cll-lab-v1', '3': 'cube-lab-333-v1'}; data = lambda ev: json.loads(J("k => localStorage.getItem(k)", KEY.get(ev, 'cube-lab-more-v1')) or '{}')
+            def solve(): pg.keyboard.down('Space'); time.sleep(0.45); pg.keyboard.up('Space'); time.sleep(0.25); pg.keyboard.press('KeyA'); time.sleep(0.5)
+            shape = {}
+            for ev in ['2', '3', '444', 'minx', 'sq1', 'fto']:
+                R, H, S, L, N = ('#tResult', '#tHist', '#tAvg', '#sLast', '#sCount') if ev in '23' else ('#ldResult', '#ldHist', '#ldSum', '#mLast', '#mCount'); root = '#app' + (ev if ev in '23' else 'M') + ' '
+                to(ev); go('#timer'); pg.wait_for_function("s => { const e = document.querySelector(s); return e && e.textContent && !e.querySelector('.loading'); }", arg=root + ('#tScr' if ev in '23' else '#ldScr'), timeout=60000)
+                solve(); solve(); check(not data(ev).get('status'), f"{ev}: timing a case leaves it New: {data(ev).get('status')}")
+                one = J("""([r, h, s]) => { const e = document.querySelector(r), q = x => e.querySelector(x), b = [...e.querySelectorAll('.ractions button')].map(x => x.textContent); return {parts:['.result .dbtn', '.result h3', '.result .status', '.result .rtime .rbig', '.result .alg'].map(x => !!q(x)), avg:/^Case avg \\d+\\.\\d\\d over \\d$/.test(q('.rtime .stats').textContent), b, sum:/^Average \\d+\\.\\d\\d\\W*best \\d+\\.\\d\\d$/.test(document.querySelector(s).textContent), rows:[...document.querySelectorAll(h + ' > div')].map(d => d.querySelector('.num').textContent)}; }""", [root + R, root + H, root + S])
+                go('#solve'); pg.wait_for_function("s => { const e = document.querySelector(s); return e && e.textContent && !e.querySelector('.loading'); }", arg=root + ('#sScr' if ev in '23' else '#mScr'), timeout=60000); scr = pg.locator(root + ('#sScr' if ev in '23' else '#mScr')).inner_text().split(); solve()
+                last = pg.locator(root + L + ' code').inner_text().split(); check(last == scr, f'{ev}: the last solve shows its scramble: {last} {scr}')
+                one['last'] = [b.strip() for b in pg.locator(root + L + ' .lastscr button').all_inner_texts()]; one['count'] = bool(re.match(r'^1 solve\W*mean \d+\.\d\d$', pg.locator(root + N).text_content()))
+                row = root + ('#sList [data-sopen]' if ev in '23' else '#mList [data-mopen]'); J("s => document.querySelector(s).click()", row); time.sleep(0.2); one['pen'] = J("s => { const a = document.querySelector(s + ' .sdet .seg').getBoundingClientRect(); return a.width < 200; }", root); one['det'] = [b.strip() for b in pg.locator(root + '.sdet .linkbtn').all_inner_texts()]; shape[ev] = one
+                pg.locator(root + L + ' .linkbtn', has_text='Do it again').click(); time.sleep(0.2); check(pg.locator(root + ('#sScr' if ev in '23' else '#mScr')).inner_text().split() == scr, f'{ev}: Do it again puts the scramble back')
+            check(all(v == shape['2'] for v in shape.values()) and shape['2']['avg'] and shape['2']['sum'] and shape['2']['count'] and shape['2']['pen'] and shape['2']['last'] == ['Do it again', 'Copy', 'Auto solve'] and shape['2']['b'] == ['OK', '+2', 'DNF', 'Turn in 3D', 'Delete'], f'practice pages differ: {shape}')
+            # recent case times stay after a reload on every puzzle
+            pg.reload(); time.sleep(1.2)
+            for ev, h in (('3', '#app3 #tHist'), ('fto', '#ldHist')): to(ev); go('#timer'); check(pg.locator(h + ' > div').count() == 2, f'{ev}: recent solves are kept')
+            check(not ctx.errors, str(ctx.errors)); ctx.close()
 
         def t_polish_dec():
             # Advanced F2L: the usual way is only there to compare, setups make the position in the picture, keyhole comes first
@@ -2771,6 +2798,7 @@ def main():
                          ('One-look buttons match the site and work', t_onelook_look),
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
                          ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('consistent: Settings, auto solve, guides and stats match on every puzzle', t_consistent), ('polish: loading cube, Advanced F2L compare, setups, scramble lines', t_polish_dec), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
+                         ('same everywhere: after a solve or drill, on every puzzle', t_same_practice),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
                          ('drill results keep the scramble, N works in every mode', t_drill_scramble), ('long notes clamp on Learn cards', t_notes_clamp),

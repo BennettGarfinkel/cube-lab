@@ -11,12 +11,10 @@ function renderTRes(){
     const st=status(c.id);
     $('#tResult').innerHTML=`<div class="result">${diagBtn(c,{tag:false})}<div>
         <div class="rhead"><h3>${esc(c.full)}</h3><button class="status ${st}" data-rst="${c.id}" aria-label="Status for ${esc(c.full)}: ${st}. Tap to change">${st}</button></div>${suggBox(c)}
-        <div class="rtime"><span class="rbig">${showT(e)}</span><span class="stats">case avg ${a?a.toFixed(2)+'s':'–'}</span></div>
+        <div class="rtime"><span class="rbig">${showT(e)}</span>${a?`<span class="stats">Case avg ${a.toFixed(2)} over ${Math.min(12, D.times[c.id].length)}</span>`:''}</div>${caseBest(e)?'<span class="pbmsg">New best for this case!</span>':''}
         ${e.sm ? `<div class="rparts"><span><i>Recognition</i><b>${tKind==='alg' && e.k ? '–' : fmtT(e.sm.r)}</b></span><span><i>Execution</i><b>${fmtT(e.sm.x)}</b></span><span><i>Turns</i><b>${e.sm.n}${e.sm.x > 0 ? ` <small style="font-family:var(--f-body);font-weight:500;color:var(--muted)">${(e.sm.n/(e.sm.x/1000)).toFixed(1)} TPS</small>` : ''}</b></span></div>${smAvgHTML(c)}` : tpsHTML}<div class="alg">${esc(e.ak || algOf(c))}</div>${alsoBadge(c, e.ak)}${noteHTML(c)}</div></div>
-      <div class="ractions"><div class="seg sm" role="group" aria-label="Penalty">${['','+2','DNF'].map(p=>`<button aria-pressed="${e.pen===p}" data-pen="${p}">${p||'OK'}</button>`).join('')}</div><button class="linkbtn ghost" data-del="0">Delete</button></div>`; }
-  $('#tHist').innerHTML=!tSess.length?'<p class="rec">No solves yet. Your last 8 show here.</p>':tSess.slice(0,8).map((x,i)=>`<div><span>${esc(x.c.full)}${x.k?' <span class="stats">· alg</span>':''}</span><span class="row" style="gap:10px"><span class="mono">${showT(x)}</span><button class="x sm" data-del="${i}" aria-label="Delete this solve">×</button></span></div>`).join('');
-  const ok=tSess.filter(x=>x.pen!=='DNF').slice(0,12);
+      <div class="ractions"><div class="rgroup"><div class="seg sm" role="group" aria-label="Penalty">${['','+2','DNF'].map(p=>`<button aria-pressed="${e.pen===p}" data-pen="${p}">${p||'OK'}</button>`).join('')}</div><button class="btn alt sm" data-v3="${c.id}">Turn in 3D</button></div><button class="linkbtn ghost" data-del="0">Delete</button></div>`; }
+  renderRecent();
   if(!$('#v-timer').hidden) renderCaseStats();
-  $('#tAvg').textContent = tSess.length ? `${tSess.length} solve${tSess.length>1?'s':''} · mean of last ${ok.length} (DNFs left out): ${ok.length?fmtT(ok.reduce((s,x)=>s+x.cur*1000,0)/ok.length):'–'}` : '';
   if(tKind==='atk') renderAtk();
 }

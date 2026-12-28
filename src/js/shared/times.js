@@ -23,3 +23,25 @@ function caseTyped(o){ const i = o.input, m = o.msg, v = parseTyped(i.value);
   if (v.pen===2 && !v.ms){ m.textContent = 'Type the time with it, like DNF 1.85, so it still counts if you change it to OK.'; return; }
   i.value = ''; o.add(v.pen===1 && !o.pens() ? v.ms + 2000 : v.ms, o.pens() ? ['', '+2', 'DNF'][v.pen] : '');
   m.textContent = 'Added. Digits only: 123 is 1.23, 1234 is 12.34. Add + for a +2, or type DNF.'; i.focus(); }
+// Recent solves under the Case timer, the same on every puzzle: v is the times in seconds, newest first
+const recentSum = v => { const l = v.slice(0, 12); return l.length ? `Average ${(l.reduce((a,b)=>a+b,0)/l.length).toFixed(2)} · best ${Math.min(...v).toFixed(2)}` : ''; };
+const recentRow = (n, time, what, del, more = '') => `<div><span><span class="num">${n}.</span><span class="mono">${time}</span></span><span class="row" style="gap:10px"><span class="stats">${what}</span>${more}<button class="x sm" ${del} aria-label="Delete solve ${n}">×</button></span></div>`;
+// The best average of n (or mo3) in a list of solves, WCA style: solves is [[ms, penalty], ...]. dnfs: they count as the worst time
+// (competition) or are left out (practice). Kept for each list and only worked out again when it changes. When solves were only added,
+// the windows already checked still stand; a deleted solve or a changed penalty starts the count over.
+const bestAvg = (() => { const memo = new WeakMap(), val = x => x[1]===2 ? Infinity : x[0] + (x[1]===1 ? 2000 : 0), need = n => n==='mo3' ? 3 : n;
+  const mean = l => l.reduce((a,b)=>a+b,0)/l.length;
+  // the window is kept sorted and slid one solve at a time, instead of sorting it again for every solve
+  function slide(src, n, from, b){ const t = Math.ceil(n*0.05), w = src.slice(from-n+1, from+1).map(val).sort((x,y)=>x-y);
+    const at = v => { let lo = 0, hi = w.length; while (lo < hi){ const m = (lo+hi)>>1; if (w[m] < v) lo = m+1; else hi = m; } return lo; };
+    for (let i=from; i<src.length; i++){
+      if (i > from){ const out = val(src[i-n]), j = at(out); w.splice(j, 1); const v = val(src[i]); w.splice(at(v), 0, v); }
+      if (!isFinite(w[n-t-1])) continue; const a = mean(w.slice(t, n-t)); if (b===null || a<b) b = a; }
+    return b; }
+  return (so, n, dnfs) => { let mm = memo.get(so); if (!mm) memo.set(so, mm = {});
+    const key = (dnfs ? 'c' : 'p') + n, k = need(n), src = dnfs ? so : so.filter(x=>x[1]!==2), L = src.length; let e = mm[key], h = 0, hAt = 0;
+    for (let i=0; i<L; i++){ if (e && i===e.len) hAt = h; const x = src[i]; h = (h*31 + x[0] + x[1]*7919) % 1000000007; } if (e && e.len===L) hAt = h;
+    if (e && e.len <= L && hAt===e.sig){ if (e.len===L) return e.best; } else e = {len:0, best:null};
+    let b = e.best; const from = Math.max(k-1, e.len);
+    if (n==='mo3'){ for (let i=from; i<L; i++){ const a = mean(src.slice(i-2, i+1).map(val)); if (isFinite(a) && (b===null || a<b)) b = a; } } else if (from < L) b = slide(src, n, from, b);
+    mm[key] = {len:L, sig:h, best:b}; return b; }; })();

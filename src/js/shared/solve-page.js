@@ -114,30 +114,7 @@ function makeSV(X){
   // practice: the last n solves that weren't DNFs, reaching back past any DNFs
   function aoAtPractice(so, i, n){ const k = need(n), w = []; for (let j=i; j>=0 && w.length<k; j--) if (so[j][1]!==2) w.unshift(so[j]); if (w.length < k) return null; return n==='mo3' ? meanOf(w) : avgOf(w); }
   const aoAt = (so, i, n) => i < 0 ? null : (isComp() ? aoAtWCA : aoAtPractice)(so, i, n);
-  // best averages are cached per session and only recomputed when its solves (or penalties) change
-  const statMemo = new WeakMap();
-  // when solves were only added, the windows already checked still stand, so only the new ones are looked at;
-  // a deleted solve or a changed penalty earlier on starts the count over
-  function bestAo(so, n){ let mm = statMemo.get(so); if (!mm){ mm = {}; statMemo.set(so, mm); }
-    const key = (isComp()?'c':'p') + n, k = need(n), src = isComp() ? so : so.filter(x=>x[1]!==2), L = src.length;
-    let e = mm[key], h = 0, hAt = 0;
-    for (let i=0; i<L; i++){ if (e && i===e.len) hAt = h; const x = src[i]; h = (h*31 + x[0] + x[1]*7919) % 1000000007; }
-    if (e && e.len===L) hAt = h;
-    if (!e || e.len > L || hAt!==e.sig) e = {len:0, sig:0, best:null};
-    if (e.len===L && mm[key]) return e.best;
-    let b = e.best; const from = Math.max(k-1, e.len);
-    if (n==='mo3' || L-from < 8){ for (let i=from; i<L; i++){ const a = aoAtWCA(src,i,n); if (a!==null && isFinite(a) && (b===null || a<b)) b = a; } }
-    else b = slideBest(src, n, from, b);
-    mm[key] = {len:L, sig:h, best:b}; return b; }
-  // the same averages as avgOf over each window, but the window is kept sorted and slid one solve at a time
-  // instead of re-sorting it for every solve (ao100 over a few thousand solves was the slow part of opening Solve)
-  function slideBest(src, n, from, b){ const t = Math.ceil(n*0.05), w = src.slice(from-n+1, from+1).map(val).sort((x,y)=>x-y);
-    const at = v => { let lo = 0, hi = w.length; while (lo < hi){ const m = (lo+hi)>>1; if (w[m] < v) lo = m+1; else hi = m; } return lo; };
-    for (let i=from; i<src.length; i++){
-      if (i > from){ const out = val(src[i-n]), j = at(out); w.splice(j, 1); const v = val(src[i]); w.splice(at(v), 0, v); }
-      if (!isFinite(w[n-t-1])) continue; let sum = 0; for (let j=t; j<n-t; j++) sum += w[j]; const a = sum/(n-2*t);
-      if (b===null || a<b) b = a; }
-    return b; }
+  const bestAo = (so, n) => bestAvg(so, n, isComp());
   const okCount = so => isComp() ? so.length : so.filter(x=>x[1]!==2).length;
   const STATS = [['s','Single'],['mo3','mo3'],[5,'ao5'],[12,'ao12'],[50,'ao50'],[100,'ao100']];
   function bestSingle(so){ let b = null; for (const x of so){ const v = val(x); if (isFinite(v) && (b===null || v<b)) b = v; } return b; }
@@ -643,53 +620,13 @@ function makeSV(X){
   $('#sRenameIn'+SFX).addEventListener('keydown', e=>{ if (e.key==='Enter') doRename(); if (e.key==='Escape') showRename(false); });
   let rzT = 0; window.addEventListener('resize', ()=>{ clearTimeout(rzT); rzT = setTimeout(()=>{ if (!$('#v-solve').hidden) renderChart(); renderTrend(); }, 150); });
   // ---- csTimer ----
-  // a csTimer solve is [[penalty, ms], scramble, comment, unix seconds]; penalty 0 ok, 2000 for +2, -1 for DNF
-  let ctFound = [];
-  function parseCst(text){ const o = JSON.parse(text); if (!o || typeof o!=='object') throw 0;
-    let meta = {}; const pr = o.properties || {}; try { meta = typeof pr.sessionData==='string' ? JSON.parse(pr.sessionData) : (pr.sessionData||{}); } catch(e){}
-    const out = [];
-    for (const k of Object.keys(o)){ const m = /^session(\d+)$/.exec(k); if (!m) continue; let list = o[k]; if (typeof list==='string'){ try { list = JSON.parse(list); } catch(e){ continue; } } if (!Array.isArray(list)) continue;
-      const md = meta[m[1]] || {};
-      const solves = list.filter(x=>Array.isArray(x) && Array.isArray(x[0])).map(x=>{ const pen = +x[0][0], ms = Math.round(+x[0][1]), r = [ms, pen===-1 ? 2 : pen>0 ? 1 : 0, Math.round(+x[3]) || Math.round(Date.now()/1000), typeof x[1]==='string' ? x[1].slice(0,120) : ''];
-        const note = typeof x[2]==='string' ? x[2] : '', m = !MX ? '' : /\broux\b/i.test(note) ? 'roux' : /\bzz\b/i.test(note) ? 'zz' : 'cfop';
-        const sp = x[0].slice(2).map(v=>Math.round(+v)).reverse(); if (HAS_SPLITS && sp.length===stepsOf(m).length-1 && sp.every((v,i)=>isFinite(v) && v>0 && v<ms && (!i || v>sp[i-1]))) r.push(sp);
-        // a skip written in the csTimer comment ("PLL skip", "LL skip", "CMLL skip") comes back as a skip
-        const sk = r.length===5 && skipsOf(m).find(k=>new RegExp('\\b'+k.name+'\\b', 'i').test(note)); if (sk) r.push(sk.mask);
-        mLabel(r, m);
-        return r; }).filter(x=>isFinite(x[0]) && x[0]>=0);
-      out.push({idx:+m[1], rank:+md.rank||+m[1], name: md.name!=null && md.name!=='' ? String(md.name) : String(m[1]), type: (md.opt && md.opt.scrType) || '', solves}); }
-    if (!out.length) throw 0;
-    return out.sort((a,b)=>a.rank-b.rank); }
-  // solves already here (same time and same moment) aren't imported again, so importing a file twice adds nothing
-  const haveKeys = () => { const h = new Set(); for (const z of sessions()) for (const x of z.solves) h.add(x[0]+'|'+x[2]); return h; };
-  function showPick(found){ ctFound = found; const twos = found.filter(f=>(P2 ? /^222/ : /^333/).test(f.type) || (P2 ? /2x2|222/i : /3x3|333/i).test(f.name));
-    const h = haveKeys(); found.forEach(f=>{ f.fresh = f.solves.filter(x=>!h.has(x[0]+'|'+x[2])).length; });
-    // a session typed as another event (4x4, Pyraminx...) isn't ticked; More imports those
-    const other = f => !!f.type && !/^(222|333)/.test(f.type) || (!f.type && /4x4|5x5|6x6|7x7|pyra|skewb|mega|minx|sq-?1|square|clock|fto/i.test(f.name));
-    const checked = f => f.fresh && (twos.length ? twos.includes(f) : !other(f));
-    const note = f => !f.solves.length ? '' : !f.fresh ? ' · already imported' : f.fresh < f.solves.length ? ` · ${f.fresh} new` : '';
-    $('#ctPick').innerHTML = `<span class="label">Sessions in the file</span>` + found.map((f,i)=>`<label><input type="checkbox" data-ct="${i}" ${checked(f)?'checked':''} ${f.fresh?'':'disabled'}> ${esc(f.name)} <span class="stats">${f.solves.length} solve${f.solves.length===1?'':'s'}${f.type?' · '+esc(f.type):''}${note(f)}</span></label>`).join('')
-      + `<div class="row"><button class="btn sm" id="ctImport">Import chosen sessions</button></div>`;
-    $('#ctMsg').className = 'msg'; $('#ctMsg').textContent = twos.length ? `The ${PZ}x${PZ} sessions are ticked. Tick any others you want.` : ''; }
-  function readCst(text){ try { showPick(parseCst(text)); } catch(e){ ctFound = []; $('#ctPick').innerHTML = ''; $('#ctMsg').className = 'msg err'; $('#ctMsg').textContent = "That doesn't look like a csTimer export. In csTimer use Export, then Export to file."; } }
-  $('#ctFile'+SFX).addEventListener('change', e=>{ const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => readCst(String(rd.result)); rd.onerror = () => { $('#ctMsg').className='msg err'; $('#ctMsg').textContent="Couldn't read that file. Try pasting its text instead."; }; rd.readAsText(f); e.target.value = ''; });
-  $('#ctPasteGo').addEventListener('click', ()=>readCst($('#ctPaste').value.trim()));
-  $('#ctPick').addEventListener('click', e=>{ if (!e.target.closest('#ctImport')) return;
-    const pick = [...$('#ctPick').querySelectorAll('[data-ct]:checked')].map(b=>ctFound[+b.dataset.ct]).filter(Boolean);
-    if (!pick.length){ $('#ctMsg').className='msg err'; $('#ctMsg').textContent='Tick at least one session.'; return; }
-    const ss = sessions(), h = haveKeys(); let n = 0, made = 0, t = Date.now();
-    // a csTimer session bigger than one Cube Lab session comes in as parts: csTimer 3x3, csTimer 3x3 (2), ...
-    pick.forEach(f=>{ const so = f.solves.filter(x=>!h.has(x[0]+'|'+x[2])).sort((a,b)=>a[2]-b[2]), base = ('csTimer '+f.name).slice(0, 34);
-      for (let i=0, part=1; i<so.length; i+=SESS_CAP, part++){ const id = 's'+(t++); ss.push({id, name: part===1 ? ('csTimer '+f.name).slice(0,40) : `${base} (${part})`, solves:so.slice(i, i+SESS_CAP)}); made++; D.cur = id; }
-      n += so.length; });
-    pbNote = ''; save(); render(false); $('#ctPick').innerHTML = ''; ctFound = []; $('#ctPaste').value = '';
-    $('#ctMsg').className = 'msg ok'; $('#ctMsg').textContent = n ? `Imported ${n} solve${n===1?'':'s'} into ${made} new session${made>1?'s':''}.` : 'Those solves are already here, so nothing new was imported.'; });
-  $('#ctExport').addEventListener('click', async ()=>{ const txt = CubeLab.cstFile(), m = $('#ctExpMsg'), d = new Date(), name = `cstimer_cubelab_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.txt`;
-    const fallback = why => { const out = $('#ctOut'); out.hidden = false; out.value = txt; out.focus(); out.select(); m.className = 'msg'; m.textContent = why + ' The file text is below: copy it into a .txt file.'; };
-    let dl = null; try { dl = await CubeLabHost.use('downloads'); } catch(e){}
-    if (!dl){ fallback("Saving files isn't available here."); return; }
-    try { await dl.save({filename:name, data:txt}); m.className = 'msg ok'; m.textContent = 'Saved ' + name + '.'; }
-    catch(e){ const c = e && e.code; if (c==='declined'){ m.className='msg'; m.textContent='Not saved.'; } else if (c==='rate_limited'){ m.className='msg'; m.textContent='A save prompt is already open.'; } else fallback("Couldn't save the file."); } });
+  // js/page/cstimer.js reads the file; here each solve gets this page's splits, skips and method, when csTimer has them
+  function fromCst(x){ const r = [x.ms, x.pen, x.at, x.scr.slice(0, 120)], m = !MX ? '' : /\broux\b/i.test(x.note) ? 'roux' : /\bzz\b/i.test(x.note) ? 'zz' : 'cfop', sp = x.extra.slice().reverse();
+    if (HAS_SPLITS && sp.length===stepsOf(m).length-1 && sp.every((v,i)=>isFinite(v) && v>0 && v<x.ms && (!i || v>sp[i-1]))) r.push(sp);
+    // a skip written in the csTimer comment ("PLL skip", "LL skip", "CMLL skip") comes back as a skip
+    const sk = r.length===5 && skipsOf(m).find(k=>new RegExp('\\b'+k.name+'\\b', 'i').test(x.note)); if (sk) r.push(sk.mask);
+    mLabel(r, m); return r; }
+  const cstIn = {sessions, add([[, list]]){ for (const z of list){ sessions().push({id:z.id, name:z.name, solves:z.solves.map(fromCst)}); D.cur = z.id; } pbNote = ''; sOpen = null; save(); render(false); }};
   // ---- share card ----
   let shareBlob = null;
   function drawCard(){
@@ -763,6 +700,6 @@ function makeSV(X){
   function show(){ render(false); if (!scr) newScramble(); }
   // get the solver and the first CLL/EG scramble ready in the background before Solve is opened
   function warm(){ if (P2) X.AutoSolve.ready(() => { if (sMethod!=='any' && !isComp() && !scr) hunt(); }); else { X.Scr.start(); setTimeout(prefetch, 500); } }
-  return { show, warm, leave, cst, render: ()=>render(false), stats: ()=>{ renderMFilt(); renderTrend(); }, busy: ()=> state!=='idle' && state!=='stopped' };
+  return { show, warm, leave, cst, cstIn, render: ()=>render(false), stats: ()=>{ renderMFilt(); renderTrend(); }, busy: ()=> state!=='idle' && state!=='stopped' };
 }
 

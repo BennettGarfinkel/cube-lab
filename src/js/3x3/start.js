@@ -13,8 +13,8 @@ function refreshAll(){AlgParts.fresh();
   if(!$('#v-cards').hidden && cardMode==='pick'){ rdNew(); rdStats(); } if(!$('#v-onelook').hidden) O3.show(); if(!$('#v-learn').hidden) renderLearn(); else renderProgress(); if(!$('#v-timer').hidden && !tCase) newScramble(); if(!$('#v-solve').hidden) SV.render(); if(!$('#v-stats').hidden) SV.stats();
 }
 const busy = () => (tState!=='idle' && tState!=='stopped') || SV.busy();
-renderTSets(); renderTMode(); renderTKind(); renderProgress();
+renderTSets(); renderTMode(); renderTKind();
 // the scramble worker starts the first time the 3x3 is on screen
 let started = false; const start = () => { if (started) return; started = true; Scr.start(); (window.requestIdleCallback || ((f)=>setTimeout(f, 1200)))(()=>SV.warm(), {timeout:3000}); };
 renderTRes(); $('#tResult').hidden=true;
-CubeLab.register('3', {exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, importData:restoreFrom, cstSessions:()=>SV.cst('333'), days:actDays, leave:()=>leaveRun(''), prefs:()=>D.prefs, save, afterShared(){ applyTheme(); CubeLab.applyAnim(); if(!$('#v-prefs').hidden) renderSettings(); if(!$('#v-solve').hidden) SV.render(); if(!$('#v-stats').hidden) SV.stats(); }, show(){ start(); route(); }, prewarm(){ route(); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
+CubeLab.register('3', {exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, importData:restoreFrom, cstSessions:()=>SV.cst('333'), cstIn:SV.cstIn, days:actDays, leave:()=>leaveRun(''), prefs:()=>D.prefs, save, afterShared(){ applyTheme(); CubeLab.applyAnim(); if(!$('#v-prefs').hidden) renderSettings(); if(!$('#v-solve').hidden) SV.render(); if(!$('#v-stats').hidden) SV.stats(); }, show(){ start(); route(); }, prewarm(){ route(); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});

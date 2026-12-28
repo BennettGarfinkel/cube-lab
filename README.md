@@ -67,7 +67,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - Color neutral mode, which uses every color in case scrambles and practice modes.
 - Backup and restore that moves all of your progress to another device: a 6-character code that lasts 24 hours, a backup file to send by AirDrop or Messages, or a full code to copy (the file and full code work offline).
 - Reset data, in Settings: pick any puzzles, then what to erase (solves, learned cases, drill times, flashcards and One-look, algs and notes, settings). It says what will go and takes two taps. Erased data stays under Recently erased on this device for 7 days, so it can be put back
-- Import from and export to csTimer. Sessions typed as other events aren't ticked, and importing the same file again only adds solves that aren't already here.
+- Import from and export to csTimer. One file brings in every puzzle at once, from any puzzle's Settings: each session is matched to its puzzle, and you can change that or skip it first. Importing the same file again only adds solves that aren't already here.
 - Dark mode.
 
 ### Smart cubes (3x3)
@@ -100,7 +100,6 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - Random-move scrambles in WCA notation at csTimer lengths. They work offline.
 - Show the scrambled puzzle as a flat net or as a 3D model you can drag.
 - Each puzzle keeps its own practice and competition sessions, with WCA inspection, penalties, ao5 through ao100, and best times. The solves are included in backups and in the csTimer export.
-- csTimer import: each session in a csTimer file comes in as a new session of the event you pick for it (matched for you when csTimer says which event it was).
 - Blindfolded events (turn them on in More's Settings): 3x3 Blind and 4x4 Blind, with scrambles that end in a random orientation and no inspection. Tap once when the blindfold goes on to time memo separately. Stats show best single, mean of 3, ao5, ao12, success rate, and average success, memo and solving times.
 - A Consistency drawer with the spread and a histogram of your recent solves.
 - A Progress drawer with your average and best for each day, and each time your best single, ao5 or ao12 fell.

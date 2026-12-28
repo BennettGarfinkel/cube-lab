@@ -133,8 +133,8 @@ body.focus .stage .timer{border-top-color:transparent}
 .vstep.cur code{color:var(--ink)}
 .vstep.done{opacity:.55}
 #tResult{display:flex;flex-direction:column;gap:12px}
-#tResult .result{align-items:flex-start}
-#tResult .result .dbtn{width:80px}
+#tResult .result,#ldResult .result{align-items:flex-start}
+#tResult .result .dbtn,#ldResult .result .dbtn{width:80px}#ldResult .tag3d{display:none}#tResult .result>div,#ldResult .result>div{flex:1}
 .rhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .rtime{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .rbig{font-family:var(--f-mono);font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
@@ -142,7 +142,7 @@ body.focus .stage .timer{border-top-color:transparent}
 .seg.sm button{padding:5px 12px;font-size:13px}
 .linkbtn.ghost{background:none;color:var(--muted);padding:6px 4px}
 .linkbtn.ghost:hover{color:var(--bad)}
-#sLast{display:flex;flex-direction:column;gap:12px}
+#sLast,#mLast{display:flex;flex-direction:column;gap:12px}
 .stagefoot{display:flex;justify-content:center;padding:0 16px 14px}
 .round{display:flex;flex-direction:column;gap:4px;padding-top:2px}
 .round .rt{font-family:var(--f-mono);font-size:14px;word-spacing:6px;overflow-wrap:anywhere}

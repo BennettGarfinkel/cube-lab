@@ -40,15 +40,18 @@ function pickEv(ev){ if (!idle() || !Lab.idle() || ev===D.ev) return false; D.ev
 for (const id of ['#mRel']) $(id).addEventListener('click', e=>{ const b = e.target.closest('[data-mev]'); if (!b || !pickEv(b.dataset.mev)) return; const c = $(id + ' [aria-pressed="true"]'); if (c) c.scrollIntoView({block:'nearest', inline:'nearest'}); });
 $('#mNext').addEventListener('click', ()=>{ if (state==='idle') newScramble(); });
 $('#mAuto').addEventListener('click', ()=>{ if (state==='idle' && scr) Lab.autoSolve(D.ev, scr, 'Auto solve', $('#mAuto')); });
-$('#mLast').addEventListener('click', e=>{ const p = e.target.closest('[data-mpen]'); if (p){ setPenAt(cur().solves.length-1, +p.dataset.mpen); return; } const d = e.target.closest('[data-mdel]'); if (d) del(+d.dataset.mdel); });
+function scrAction(e){
+  const av = e.target.closest('[data-msolve]'); if (av){ const x = cur().solves[+av.dataset.msolve]; if (x && x[3]) Lab.autoSolve(D.ev, x[3], `Solve ${+av.dataset.msolve + 1}`, av); return true; }
+  const r = e.target.closest('[data-mredo]'); if (r){ const x = cur().solves[+r.dataset.mredo]; if (!x || !x[3] || !idle()) return true; genId++; showScramble(x[3]); $('#mAgain').hidden = false; $('#mScr').scrollIntoView({behavior:'smooth', block:'center'}); return true; }
+  const c = e.target.closest('[data-mcopy]'); if (c){ const x = cur().solves[+c.dataset.mcopy], m = c.parentNode.querySelector('.smsg'); if (!x) return true;
+    try { navigator.clipboard.writeText(x[3]).then(()=>{ m.className='msg smsg ok'; m.textContent='Copied.'; }, ()=>{ m.className='msg smsg'; m.textContent='Select the scramble to copy it.'; }); } catch(_){ m.textContent='Select the scramble to copy it.'; } return true; }
+  return false; }
+$('#mLast').addEventListener('click', e=>{ if (scrAction(e)) return; const p = e.target.closest('[data-mpen]'); if (p){ setPenAt(cur().solves.length-1, +p.dataset.mpen); return; } const d = e.target.closest('[data-mdel]'); if (d) del(+d.dataset.mdel); });
 $('#mList').addEventListener('click', e=>{
-  const av = e.target.closest('[data-msolve]'); if (av){ const x = cur().solves[+av.dataset.msolve]; if (x && x[3]) Lab.autoSolve(D.ev, x[3], `Solve ${+av.dataset.msolve + 1}`, av); return; }
+  if (scrAction(e)) return;
   const d = e.target.closest('[data-mdel]'); if (d){ del(+d.dataset.mdel); return; }
   const a = e.target.closest('[data-mall]'); if (a){ all = a.dataset.mall==='1'; renderList(); return; }
   const p = e.target.closest('[data-mpi]'); if (p){ setPenAt(+p.dataset.mpi, +p.dataset.p); return; }
-  const r = e.target.closest('[data-mredo]'); if (r){ const x = cur().solves[+r.dataset.mredo]; if (!x || !x[3] || state!=='idle') return; genId++; showScramble(x[3]); $('#mAgain').hidden = false; $('#mScr').scrollIntoView({behavior:'smooth', block:'center'}); return; }
-  const c = e.target.closest('[data-mcopy]'); if (c){ const x = cur().solves[+c.dataset.mcopy], m = c.parentNode.querySelector('.smsg'); if (!x) return;
-    try { navigator.clipboard.writeText(x[3]).then(()=>{ m.className='msg smsg ok'; m.textContent='Copied.'; }, ()=>{ m.className='msg smsg'; m.textContent='Select the scramble to copy it.'; }); } catch(_){ m.textContent='Select the scramble to copy it.'; } return; }
   const o = e.target.closest('[data-mopen]'); if (o){ const i = +o.dataset.mopen; open = open===i ? null : i; renderList(); } });
 $('#mList').addEventListener('keydown', e=>{ if (e.key!=='Enter') return; const r = e.target.closest('[data-mopen]'); if (!r || e.target!==r) return; e.preventDefault(); const i = +r.dataset.mopen; open = open===i ? null : i; renderList(); });
 $('#mCancel').addEventListener('click', e=>{ e.stopPropagation(); cancelInsp(); });

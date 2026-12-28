@@ -13,6 +13,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}
       <div class="chead"><div class="ctitle"><h2>${needDot(c)}${esc(c.full)}</h2><button class="status ${st}" data-act="status" aria-label="Status for ${c.full}: ${st}">${st}</button></div>
+        <span class="gbadge">${esc(c.g)} · ${esc(SET_NAME[c.set]||c.set)}</span>
         ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
         ${klAlt ? '' : kl}
         ${pv(algOf(c), 'alg')}

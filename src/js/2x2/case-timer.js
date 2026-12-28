@@ -62,7 +62,7 @@ function newScramble(){
   const l=tPool(); if(!l.length){ tCase=null; if(tState==='idle') $('#tHint').textContent='Nothing to time yet. Check Options.'; $('#tHold').hidden=true; $('#tScr').innerHTML = tMode==='daily' && !tFocus ? '<span class="loading">Today\'s 12 are done. Nice work. Switch modes in Options to keep going, or come back tomorrow for a new list.</span>' : '<span class="loading">No cases match. Pick more sets, or change Cases to include in Options.</span>'; tModeNote(); return; }
   if(tState==='idle') $('#tHint').textContent=HINTS.idle; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = tKind==='alg' ? 'Setup' : 'Scramble'; $('#tNext').textContent = tKind==='alg' ? 'New case' : 'New scramble';
   if(tKind==='alg'){ tCase=pickCase(l); tModeNote(); tPair=pracPair(tCase); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
-    th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
+    th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · from solved, yellow on top, green in front. Then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
   if(!prunReady) $('#tScr').innerHTML='<span class="loading sk" role="status">Preparing scrambles…</span>';
   whenReady(()=>{ const l2=tPool(); if(!l2.length) return; tCase=pickCase(l2); tModeNote(); $('#tScr').textContent=caseScramble(variant(tCase));
     const cm=cnPick(), th=$('#tHold'); th.hidden=false; th.textContent = `${holdTxt(cm)}. ${doneNote(tCase, CNAME[cm.U], CNAME[cm.D])}`; });

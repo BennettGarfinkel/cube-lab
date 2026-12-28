@@ -16,4 +16,9 @@ function setPen(e,p){ { const cs=D.cstat[e.c.id]||(D.cstat[e.c.id]={n:1,d:0}); i
 function delSolve(e){ if(!e) return; const rk=resK(e); dropRes(e.c.id, rk); const cs=D.cstat[e.c.id]; if(cs){ cs.n=Math.max(0,cs.n-1); if(e.pen==='DNF') cs.d=Math.max(0,cs.d-1); } if(e.pen!=='DNF') removeVal(e.c.id,e.cur,e.k,e.ak); const at=tSess.indexOf(e); tSess.splice(at,1); keepSess(); save(); renderTRes();
   Toast.show(`Deleted ${e.c.full} · ${showT(e)}`, ()=>{ tSess.splice(Math.min(at,tSess.length),0,e); if(e.pen!=='DNF') addT(e.c.id, e.cur, e.k, e.ak);
     { const c2=D.cstat[e.c.id]||(D.cstat[e.c.id]={n:0,d:0}); c2.n++; if(e.pen==='DNF') c2.d++; insRes(e.c.id, rk, e.pen==='DNF'); } keepSess(); save(); renderTRes(); }); }
+// the last time beat every other one saved for its case
+const caseBest = e => { const t=(D.times[e.c.id]||[]).slice(), i=t.lastIndexOf(e.cur); if(e.pen==='DNF' || i<0) return false; t.splice(i,1); return t.length>0 && e.cur<=Math.min(...t); };
+function renderRecent(){ const n=tSess.length;
+  $('#tHist').innerHTML = !n ? '<p class="rec">No solves yet. Your last 8 show here.</p>' : tSess.slice(0,8).map((x,i)=>recentRow(n-i, showT(x), esc(x.c.full)+(x.k?' · alg':''), `data-del="${i}"`)).join('');
+  $('#tAvg').textContent = recentSum(tSess.filter(x=>x.pen!=='DNF').map(x=>x.cur)); }
 const showT = e => e.pen==='DNF' ? `DNF (${fmtT(e.base*1000)})` : fmtT(e.cur*1000)+(e.pen==='+2'?'+':'');

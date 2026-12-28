@@ -3,6 +3,8 @@
 const splitsOf = x => { const ps = Array.isArray(x[4]) ? lapParts(x[3]) : []; return ps.length && ps.length===x[4].length ? ps.map((p, i) => [p.name, x[4][i] - (x[4][i-1] || 0)]) : []; };
 const halves = x => Array.isArray(x[4]) ? splitsOf(x).map(([n, v]) => `${n} ${fmt(v)}`).join(', ') : x[4] ? `Memo ${fmt(x[4])}, solving ${fmt(x[0] - x[4])}` : '';
 let open = null, all = false, delArm = null;
+// a solve's scramble: put it back up to redo it, copy it, or auto solve it (the same three, in the same order, on every puzzle)
+const scrBtns = i => `<span class="row" style="gap:6px"><button class="linkbtn" data-mredo="${i}">Do it again</button><button class="linkbtn" data-mcopy="${i}">Copy</button>${Lab.has() ? `<button class="linkbtn" data-msolve="${i}">Auto solve</button>` : ''}<span class="msg smsg" aria-live="polite"></span></span>`, scrLines = () => D.ev==='minx' || rel() ? ' class="lines"' : '';
 const penSeg = (x, attr) => `<div class="seg sm" role="group" aria-label="Penalty">${[0,1,2].map(p=>`<button aria-pressed="${x[1]===p}" ${attr}="${p}">${['OK','+2','DNF'][p]}</button>`).join('')}</div>`;
 // each Guildford has a version without Clock, with its own times. They share one button and the Include Clock switch
 const NO_CLOCK = {rminic:'rminif', rfull:'rfulln', rmini:'rminin'}, relTab = id => Object.keys(NO_CLOCK).find(k=>NO_CLOCK[k]===id) || id;
@@ -35,6 +37,7 @@ function renderSessions(){ const e = evData(D.ev), ss = e.sessions, c = isComp()
 function renderLast(show){ const so = cur().solves, x = so[so.length-1], el = $('#mLast');
   if (!show || !x){ el.hidden = true; return; } el.hidden = false;
   el.innerHTML = `<div class="row" style="justify-content:space-between"><span class="big">${showSolve(x)}</span>${pbNote?`<span class="pbmsg">${pbNote}</span>`:''}</div>${halves(x) ? `<span class="stats">${halves(x)}</span>` : ''}
+    ${x[3] ? `<div class="lastscr"><span class="label">Scramble</span><code${scrLines()}>${esc(x[3])}</code>${scrBtns(so.length-1)}</div>` : ''}
     <div class="ractions"><div class="rgroup">${penSeg(x, 'data-mpen')}</div><button class="linkbtn ghost" data-mdel="${so.length-1}">Delete</button></div>`; }
 function renderStats(){ const so = cur().solves, n = so.length, c = isComp();
   const cell = (v, mut) => `<span class="v${mut?' mut':''}">${fmt(v)}</span>`;
@@ -48,13 +51,13 @@ function renderStats(){ const so = cur().solves, n = so.length, c = isComp();
   bs.classList.remove('rspl');
   // relays: how long each puzzle takes, from the solves with splits
   if (rel() || D.ev in STEPS){ const sp = so.filter(x=>x[1]!==2 && splitsOf(x).length===(rel() ? relList().length : STEPS[D.ev].length)).map(splitsOf); bs.hidden = !sp.length; bs.classList.toggle('rspl', !!sp.length); if (sp.length) bs.innerHTML = `<span class="h">Splits</span><span class="v mut">${sp.length} solve${sp.length===1?'':'s'}</span>` + sp[sp.length-1].map(([l], i)=>{ const v = sp.map(z=>z[i][1]); return `<span class="h">${l}</span><span class="v">${fmt(v.reduce((a,b)=>a+b,0)/v.length)} average, ${fmt(Math.min(...v))} best</span>`; }).join(''); }
-  $('#mCount').textContent = n ? `${n} solve${n>1?'s':''}, mean ${fmt(mean)}${n-ok.length ? `, ${n-ok.length} DNF` : ''}` : ''; }
+  $('#mCount').textContent = n ? `${n} solve${n>1?'s':''} · mean ${fmt(mean)}${n-ok.length ? ` · ${n-ok.length} DNF` : ''}` : ''; }
 function renderList(){ const so = cur().solves, c = isComp(), el = $('#mList');
   if (!so.length){ el.innerHTML = '<p class="rec">No solves in this session yet.</p>'; return; }
   const lim = all ? 100 : 12, rows = [];
   for (let i=so.length-1; i>=Math.max(0, so.length-lim); i--){ const x = so[i], a5 = aoAt(so, i, 5, c), o = open===i;
     rows.push(`<div data-mopen="${i}" role="button" tabindex="0" aria-expanded="${o}" aria-label="Solve ${i+1}: show its scramble"><span><span class="num">${i+1}.</span><span class="mono">${showSolve(x)}</span></span><span class="row" style="gap:10px"><span class="stats">${a5===null?'':'ao5 '+fmt(a5)}</span><button class="x sm" data-mdel="${i}" aria-label="Delete solve ${i+1}">×</button></span></div>`);
-    if (o) rows.push(`<section class="sdet">${penSeg(x, `data-mpi="${i}" data-p`)}<span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${halves(x) ? `<span class="stats">${halves(x)}</span>` : ''}${x[3] ? `<code class="${D.ev==='minx' || rel() ? 'lines' : ''}">${esc(x[3])}</code><span class="row" style="gap:6px"><button class="linkbtn" data-mredo="${i}">Do it again</button>${Lab.has() ? `<button class="linkbtn" data-msolve="${i}">Auto solve</button>` : ''}<button class="linkbtn" data-mcopy="${i}">Copy</button><span class="msg smsg" aria-live="polite"></span></span>` : ''}</section>`); }
+    if (o) rows.push(`<section class="sdet"><div class="rgroup">${penSeg(x, `data-mpi="${i}" data-p`)}</div><span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${halves(x) ? `<span class="stats">${halves(x)}</span>` : ''}${x[3] ? `<code${scrLines()}>${esc(x[3])}</code>${scrBtns(i)}` : '<span class="stats">No scramble saved for this solve.</span>'}</section>`); }
   const more = so.length > 12 ? (all ? `<button class="linkbtn sall" data-mall="0">Show fewer</button>` : `<button class="linkbtn sall" data-mall="1">Show all ${Math.min(so.length,100)}${so.length>100?' latest':''}</button>`) : '';
   el.innerHTML = rows.join('') + more; }
 function render(showLast){ renderEvents(); $('#mAuto').hidden = !Lab.has(); renderEntry(); renderSessions(); renderLast(!!showLast); renderStats(); renderRoundsM(); renderChartM(); renderGoalM(); renderList(); if (state==='idle') setS('idle'); }

@@ -1,3 +1,6 @@
+// the line beside a step drill's times, newest first: best, ao5 and ao12 (each once there are enough)
+const drillAo = (v, k) => v.length < k ? null : v.slice(0, k).sort((x,y)=>x-y).slice(1, k-1).reduce((p,q)=>p+q,0)/(k-2);
+const drillSum = (v, fmt = x => x.toFixed(2)) => !v.length ? '' : [`Best ${fmt(Math.min(...v))}`, ...[5, 12].filter(k=>v.length >= k).map(k=>`ao${k} ${fmt(drillAo(v, k))}`)].join(' · ');
 // ---------- drill catalog (Cross, F2L, First side): your times for the current drill, every drill's stats, replay and delete ----------
 // Records in D.prac[key] are [seconds, unix time] and, since Nov 2026, also [.., scramble, shortest solution, color, turn first].
 function makePracCat(X){ const {$, D, save, esc} = X; let all = false, open = -1;
@@ -9,7 +12,7 @@ function makePracCat(X){ const {$, D, save, esc} = X; let all = false, open = -1
   function render(){ const box = $('#pracCat'); if (!box || box.hidden) return; const key = X.key(), a = recs();
     $('#pcTitle').textContent = X.name(key) || 'This drill';
     if (!a.length){ $('#pcSum').textContent = ''; $('#pcList').innerHTML = '<p class="rec">No times for this drill yet. Each solve you time shows here.</p>'; }
-    else { const st = statsOf(a); $('#pcSum').innerHTML = [`Best ${X.fmt(st.best)}`, st.ao5!==null ? `ao5 ${X.fmt(st.ao5)}` : '', st.ao12!==null ? `ao12 ${X.fmt(st.ao12)}` : ''].filter(Boolean).join('<span class="sep"></span>');
+    else { const st = statsOf(a); $('#pcSum').textContent = drillSum(a.map(x=>x[0]).reverse(), X.fmt);
       const lim = all ? 200 : 12, rows = []; let best = Infinity; const pbAt = new Set(); a.forEach((r,i)=>{ if (r[0] < best){ best = r[0]; if (i) pbAt.add(i); } });
       for (let i = a.length-1; i >= Math.max(0, a.length-lim); i--){ const r = a[i], isOpen = open===i;
         rows.push(`<div class="pcrow" data-pci="${i}" role="button" tabindex="0" aria-expanded="${isOpen}"><span><span class="num">${i+1}.</span> <span class="mono">${X.fmt(r[0])}</span>${pbAt.has(i)?' <span class="pctag" title="A new best when you timed it">PB</span>':''}</span><span class="stats">${day(r[1])}</span></div>`);

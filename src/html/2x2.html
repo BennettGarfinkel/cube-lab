@@ -200,18 +200,7 @@
       <div class="row"><button class="btn" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
       <p class="msg" id="bkMsg" aria-live="polite"></p>
     </details>
-    <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary>
-      <h3>Bring your csTimer times here</h3>
-      <p class="lede" style="font-size:13.5px">In csTimer, open Export, choose Export to file, then pick that file here. Each csTimer session you choose comes in as a new session. Nothing already here changes.</p>
-      <div class="row"><label class="btn alt sm" for="ctFile" style="cursor:pointer">Choose csTimer file</label><input type="file" id="ctFile" accept=".txt,.json,text/plain,application/json" hidden></div>
-      <details><summary class="rec" style="cursor:pointer">Or paste the file's text</summary><div style="display:flex;flex-direction:column;gap:6px;padding-top:6px"><textarea id="ctPaste" rows="3" placeholder='{"session1":[...' spellcheck="false" autocomplete="off"></textarea><div class="row"><button class="btn alt sm" id="ctPasteGo">Read it</button></div></div></details>
-      <div id="ctPick" class="pickbox"></div>
-      <p class="msg" id="ctMsg" aria-live="polite"></p>
-      <h3 style="padding-top:6px">Take your times to csTimer</h3>
-      <p class="lede" style="font-size:13.5px">Saves every session here, for every puzzle, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
-      <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
-      <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>
-    </details>
+    <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary></details>
     </div>
     <div class="setgroup">
       <span class="glabel">Tools</span>

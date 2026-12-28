@@ -254,7 +254,7 @@ details.panel>summary::after{content:" +"}details.panel[open]>summary::after{con
 .verdict{font-family:var(--f-display);font-size:20px;font-weight:700}
 .verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
 #olDiff button{padding:7px 10px}
-.olscrbox{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 4px;background:var(--bg);border-radius:12px}
+.olscrbox{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:10px 4px;background:var(--bg);border-radius:12px}
 .crecent .crow{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .crecent .crow:first-of-type{border-top:0}
 .crecent .ct{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
@@ -269,7 +269,7 @@ details.panel>summary::after{content:" +"}details.panel[open]>summary::after{con
 .oitem.pbl .dbtn svg{width:100%;max-width:240px}
 .oitem>div{min-width:0;display:flex;flex-direction:column;gap:5px}
 .note{font-size:13px;color:var(--muted);background:var(--chip);border-radius:10px;padding:8px 11px}
-.loading{font-size:13px;color:var(--muted)}
+.loading{font-size:13px;color:var(--muted)}.scramble .loading:not(.sk){display:block;font-family:var(--f-body);font-weight:400;word-spacing:normal;letter-spacing:normal;line-height:1.5}
 .gbadge{font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
 /* 3D sheet */
 .sheet{position:fixed;inset:0;z-index:30;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center}
@@ -369,7 +369,7 @@ table.cst td.hot{color:var(--bad);font-weight:600}
 .case .notebox.clamp.open::after{content:"Less"}
 .recog{font-family:var(--f-mono);font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
 .pickbox{display:flex;flex-direction:column;gap:6px}
-.pickbox label{display:flex;gap:8px;align-items:center;font-size:13.5px}
+.ctRow{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:8px}.ctRow>span{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}.ctRow>select{flex:none;max-width:50%}
 
 /* ===== restyle: flat sections, one control style, cube-color accents ===== */
 body{font-size:15px}
@@ -506,8 +506,8 @@ body.focus .stage .timer{border-top-color:transparent}
 .vstep.cur code{color:var(--ink)}
 .vstep.done{opacity:.55}
 #tResult{display:flex;flex-direction:column;gap:12px}
-#tResult .result{align-items:flex-start}
-#tResult .result .dbtn{width:80px}
+#tResult .result,#ldResult .result{align-items:flex-start}
+#tResult .result .dbtn,#ldResult .result .dbtn{width:80px}#ldResult .tag3d{display:none}#tResult .result>div,#ldResult .result>div{flex:1}
 .rhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .rtime{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .rbig{font-family:var(--f-mono);font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
@@ -515,7 +515,7 @@ body.focus .stage .timer{border-top-color:transparent}
 .seg.sm button{padding:5px 12px;font-size:13px}
 .linkbtn.ghost{background:none;color:var(--muted);padding:6px 4px}
 .linkbtn.ghost:hover{color:var(--bad)}
-#sLast{display:flex;flex-direction:column;gap:12px}
+#sLast,#mLast{display:flex;flex-direction:column;gap:12px}
 .stagefoot{display:flex;justify-content:center;padding:0 16px 14px}
 .round{display:flex;flex-direction:column;gap:4px;padding-top:2px}
 .round .rt{font-family:var(--f-mono);font-size:14px;word-spacing:6px;overflow-wrap:anywhere}
@@ -1427,18 +1427,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
       <div class="row"><button class="btn" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
       <p class="msg" id="bkMsg" aria-live="polite"></p>
     </details>
-    <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary>
-      <h3>Bring your csTimer times here</h3>
-      <p class="lede" style="font-size:13.5px">In csTimer, open Export, choose Export to file, then pick that file here. Each csTimer session you choose comes in as a new session. Nothing already here changes.</p>
-      <div class="row"><label class="btn alt sm" for="ctFile" style="cursor:pointer">Choose csTimer file</label><input type="file" id="ctFile" accept=".txt,.json,text/plain,application/json" hidden></div>
-      <details><summary class="rec" style="cursor:pointer">Or paste the file's text</summary><div style="display:flex;flex-direction:column;gap:6px;padding-top:6px"><textarea id="ctPaste" rows="3" placeholder='{"session1":[...' spellcheck="false" autocomplete="off"></textarea><div class="row"><button class="btn alt sm" id="ctPasteGo">Read it</button></div></div></details>
-      <div id="ctPick" class="pickbox"></div>
-      <p class="msg" id="ctMsg" aria-live="polite"></p>
-      <h3 style="padding-top:6px">Take your times to csTimer</h3>
-      <p class="lede" style="font-size:13.5px">Saves every session here, for every puzzle, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
-      <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
-      <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>
-    </details>
+    <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary></details>
     </div>
     <div class="setgroup">
       <span class="glabel">Tools</span>
@@ -1720,18 +1709,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
       <div class="row"><button class="btn" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
       <p class="msg" id="bkMsg" aria-live="polite"></p>
     </details>
-    <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary>
-      <h3>Bring your csTimer times here</h3>
-      <p class="lede" style="font-size:13.5px">In csTimer, open Export, choose Export to file, then pick that file here. Each csTimer session you choose comes in as a new session. Nothing already here changes.</p>
-      <div class="row"><label class="btn alt sm" for="ctFile3" style="cursor:pointer">Choose csTimer file</label><input type="file" id="ctFile3" accept=".txt,.json,text/plain,application/json" hidden></div>
-      <details><summary class="rec" style="cursor:pointer">Or paste the file's text</summary><div style="display:flex;flex-direction:column;gap:6px;padding-top:6px"><textarea id="ctPaste" rows="3" placeholder='{"session1":[...' spellcheck="false" autocomplete="off"></textarea><div class="row"><button class="btn alt sm" id="ctPasteGo">Read it</button></div></div></details>
-      <div id="ctPick" class="pickbox"></div>
-      <p class="msg" id="ctMsg" aria-live="polite"></p>
-      <h3 style="padding-top:6px">Take your times to csTimer</h3>
-      <p class="lede" style="font-size:13.5px">Saves every session here, for every puzzle, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
-      <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
-      <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>
-    </details>
+    <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary></details>
     </div>
     <div class="setgroup">
       <span class="glabel">Tools</span>
@@ -1996,18 +1974,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
       <div class="row"><button class="btn" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
       <p class="msg" id="bkMsg" aria-live="polite"></p>
     </details>
-    <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary>
-      <h3>Bring your csTimer times here</h3>
-      <p class="lede" style="font-size:13.5px">In csTimer, open Export, choose Export to file, then pick that file here. Each session you choose comes in as a new session of the event you pick for it. Nothing already here changes. For 2x2 and 3x3 sessions, import from those puzzles' Settings.</p>
-      <div class="row"><label class="btn alt sm" for="ctFileM" style="cursor:pointer">Choose csTimer file</label><input type="file" id="ctFileM" accept=".txt,.json,text/plain,application/json" hidden></div>
-      <details><summary class="rec" style="cursor:pointer">Or paste the file's text</summary><div style="display:flex;flex-direction:column;gap:6px;padding-top:6px"><textarea id="ctPaste" rows="3" placeholder='{"session1":[...' spellcheck="false" autocomplete="off" aria-label="csTimer file text"></textarea><div class="row"><button class="btn alt sm" id="ctPasteGo">Read it</button></div></div></details>
-      <div id="ctPick" class="pickbox"></div>
-      <p class="msg" id="ctMsg" aria-live="polite"></p>
-      <h3 style="padding-top:6px">Take your times to csTimer</h3>
-      <p class="lede" style="font-size:13.5px">Saves every session here, for every puzzle, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
-      <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
-      <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>
-    </details>
+    <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary></details>
     </div>
     <div class="setgroup" id="mTools">
       <span class="glabel">Tools</span>
@@ -2659,7 +2626,7 @@ const CubeLab = (() => {
   function showScr(el, scr){ el.hidden = !scr; if (!scr) return; const t = scr.replace(/\s+/g, ' ').trim(); el.innerHTML = `<span class="label">Scramble</span><code>${escN(t)}</code><button class="linkbtn" hidden>Show all</button>`; const c = el.querySelector('code'), b = el.querySelector('button');
     requestAnimationFrame(() => { b.hidden = c.scrollHeight <= c.clientHeight + 2; }); b.addEventListener('click', () => { b.textContent = el.classList.toggle('open') ? 'Show less' : 'Show all'; }); el.classList.remove('open'); }
   const stepNow = (steps, k, off) => { const s = steps && steps[k]; return !s || steps.length < 2 && !s.why || off ? '' : `<span class="stats">Step ${k+1} of ${steps.length}</span><b>${escN(s.label || s.k)}</b>${s.why ? `<span>${escN(s.why)}</span>` : ''}`; };
-  return { stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, streak, eatClick, get current(){ return cur; } };
+  return { stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
 })();
 
 // ---------- full solves: one timer, stats and sessions for both puzzles; each puzzle hands in what differs ----------
@@ -2769,6 +2736,9 @@ function trackLearned(D, init){ const now = Date.now();
     if (!r){ const t = init && D.stamp && D.stamp['status:' + id] > 0 ? D.stamp['status:' + id] : null; r = L[id] = t ? [t, 0, 1] : [now, 0]; }
     if (x==='mastered' && !r[1]){ r[1] = r[2] ? r[0] : now; if (!init && !r[2]) newM = true; } }
   if (newM) setTimeout(()=>celebrate(null, true), 30); }
+// the line beside a step drill's times, newest first: best, ao5 and ao12 (each once there are enough)
+const drillAo = (v, k) => v.length < k ? null : v.slice(0, k).sort((x,y)=>x-y).slice(1, k-1).reduce((p,q)=>p+q,0)/(k-2);
+const drillSum = (v, fmt = x => x.toFixed(2)) => !v.length ? '' : [`Best ${fmt(Math.min(...v))}`, ...[5, 12].filter(k=>v.length >= k).map(k=>`ao${k} ${fmt(drillAo(v, k))}`)].join(' · ');
 // ---------- drill catalog (Cross, F2L, First side): your times for the current drill, every drill's stats, replay and delete ----------
 // Records in D.prac[key] are [seconds, unix time] and, since Nov 2026, also [.., scramble, shortest solution, color, turn first].
 function makePracCat(X){ const {$, D, save, esc} = X; let all = false, open = -1;
@@ -2780,7 +2750,7 @@ function makePracCat(X){ const {$, D, save, esc} = X; let all = false, open = -1
   function render(){ const box = $('#pracCat'); if (!box || box.hidden) return; const key = X.key(), a = recs();
     $('#pcTitle').textContent = X.name(key) || 'This drill';
     if (!a.length){ $('#pcSum').textContent = ''; $('#pcList').innerHTML = '<p class="rec">No times for this drill yet. Each solve you time shows here.</p>'; }
-    else { const st = statsOf(a); $('#pcSum').innerHTML = [`Best ${X.fmt(st.best)}`, st.ao5!==null ? `ao5 ${X.fmt(st.ao5)}` : '', st.ao12!==null ? `ao12 ${X.fmt(st.ao12)}` : ''].filter(Boolean).join('<span class="sep"></span>');
+    else { const st = statsOf(a); $('#pcSum').textContent = drillSum(a.map(x=>x[0]).reverse(), X.fmt);
       const lim = all ? 200 : 12, rows = []; let best = Infinity; const pbAt = new Set(); a.forEach((r,i)=>{ if (r[0] < best){ best = r[0]; if (i) pbAt.add(i); } });
       for (let i = a.length-1; i >= Math.max(0, a.length-lim); i--){ const r = a[i], isOpen = open===i;
         rows.push(`<div class="pcrow" data-pci="${i}" role="button" tabindex="0" aria-expanded="${isOpen}"><span><span class="num">${i+1}.</span> <span class="mono">${X.fmt(r[0])}</span>${pbAt.has(i)?' <span class="pctag" title="A new best when you timed it">PB</span>':''}</span><span class="stats">${day(r[1])}</span></div>`);
@@ -2922,6 +2892,28 @@ function caseTyped(o){ const i = o.input, m = o.msg, v = parseTyped(i.value);
   if (v.pen===2 && !v.ms){ m.textContent = 'Type the time with it, like DNF 1.85, so it still counts if you change it to OK.'; return; }
   i.value = ''; o.add(v.pen===1 && !o.pens() ? v.ms + 2000 : v.ms, o.pens() ? ['', '+2', 'DNF'][v.pen] : '');
   m.textContent = 'Added. Digits only: 123 is 1.23, 1234 is 12.34. Add + for a +2, or type DNF.'; i.focus(); }
+// Recent solves under the Case timer, the same on every puzzle: v is the times in seconds, newest first
+const recentSum = v => { const l = v.slice(0, 12); return l.length ? `Average ${(l.reduce((a,b)=>a+b,0)/l.length).toFixed(2)} · best ${Math.min(...v).toFixed(2)}` : ''; };
+const recentRow = (n, time, what, del, more = '') => `<div><span><span class="num">${n}.</span><span class="mono">${time}</span></span><span class="row" style="gap:10px"><span class="stats">${what}</span>${more}<button class="x sm" ${del} aria-label="Delete solve ${n}">×</button></span></div>`;
+// The best average of n (or mo3) in a list of solves, WCA style: solves is [[ms, penalty], ...]. dnfs: they count as the worst time
+// (competition) or are left out (practice). Kept for each list and only worked out again when it changes. When solves were only added,
+// the windows already checked still stand; a deleted solve or a changed penalty starts the count over.
+const bestAvg = (() => { const memo = new WeakMap(), val = x => x[1]===2 ? Infinity : x[0] + (x[1]===1 ? 2000 : 0), need = n => n==='mo3' ? 3 : n;
+  const mean = l => l.reduce((a,b)=>a+b,0)/l.length;
+  // the window is kept sorted and slid one solve at a time, instead of sorting it again for every solve
+  function slide(src, n, from, b){ const t = Math.ceil(n*0.05), w = src.slice(from-n+1, from+1).map(val).sort((x,y)=>x-y);
+    const at = v => { let lo = 0, hi = w.length; while (lo < hi){ const m = (lo+hi)>>1; if (w[m] < v) lo = m+1; else hi = m; } return lo; };
+    for (let i=from; i<src.length; i++){
+      if (i > from){ const out = val(src[i-n]), j = at(out); w.splice(j, 1); const v = val(src[i]); w.splice(at(v), 0, v); }
+      if (!isFinite(w[n-t-1])) continue; const a = mean(w.slice(t, n-t)); if (b===null || a<b) b = a; }
+    return b; }
+  return (so, n, dnfs) => { let mm = memo.get(so); if (!mm) memo.set(so, mm = {});
+    const key = (dnfs ? 'c' : 'p') + n, k = need(n), src = dnfs ? so : so.filter(x=>x[1]!==2), L = src.length; let e = mm[key], h = 0, hAt = 0;
+    for (let i=0; i<L; i++){ if (e && i===e.len) hAt = h; const x = src[i]; h = (h*31 + x[0] + x[1]*7919) % 1000000007; } if (e && e.len===L) hAt = h;
+    if (e && e.len <= L && hAt===e.sig){ if (e.len===L) return e.best; } else e = {len:0, best:null};
+    let b = e.best; const from = Math.max(k-1, e.len);
+    if (n==='mo3'){ for (let i=from; i<L; i++){ const a = mean(src.slice(i-2, i+1).map(val)); if (isFinite(a) && (b===null || a<b)) b = a; } } else if (from < L) b = slide(src, n, from, b);
+    mm[key] = {len:L, sig:h, best:b}; return b; }; })();
 // round gridlines for a chart from lo to hi (ms), at most five of them
 function gridAt(lo, hi){ const step = [100,200,250,500,1000,2000,5000,10000,20000,30000,60000].find(s=>(hi-lo)/s <= 4) || 120000, out = []; for (let v = Math.ceil(lo/step)*step; v <= hi; v += step) out.push(v); return out; }
 function makeSV(X){
@@ -3038,30 +3030,7 @@ function makeSV(X){
   // practice: the last n solves that weren't DNFs, reaching back past any DNFs
   function aoAtPractice(so, i, n){ const k = need(n), w = []; for (let j=i; j>=0 && w.length<k; j--) if (so[j][1]!==2) w.unshift(so[j]); if (w.length < k) return null; return n==='mo3' ? meanOf(w) : avgOf(w); }
   const aoAt = (so, i, n) => i < 0 ? null : (isComp() ? aoAtWCA : aoAtPractice)(so, i, n);
-  // best averages are cached per session and only recomputed when its solves (or penalties) change
-  const statMemo = new WeakMap();
-  // when solves were only added, the windows already checked still stand, so only the new ones are looked at;
-  // a deleted solve or a changed penalty earlier on starts the count over
-  function bestAo(so, n){ let mm = statMemo.get(so); if (!mm){ mm = {}; statMemo.set(so, mm); }
-    const key = (isComp()?'c':'p') + n, k = need(n), src = isComp() ? so : so.filter(x=>x[1]!==2), L = src.length;
-    let e = mm[key], h = 0, hAt = 0;
-    for (let i=0; i<L; i++){ if (e && i===e.len) hAt = h; const x = src[i]; h = (h*31 + x[0] + x[1]*7919) % 1000000007; }
-    if (e && e.len===L) hAt = h;
-    if (!e || e.len > L || hAt!==e.sig) e = {len:0, sig:0, best:null};
-    if (e.len===L && mm[key]) return e.best;
-    let b = e.best; const from = Math.max(k-1, e.len);
-    if (n==='mo3' || L-from < 8){ for (let i=from; i<L; i++){ const a = aoAtWCA(src,i,n); if (a!==null && isFinite(a) && (b===null || a<b)) b = a; } }
-    else b = slideBest(src, n, from, b);
-    mm[key] = {len:L, sig:h, best:b}; return b; }
-  // the same averages as avgOf over each window, but the window is kept sorted and slid one solve at a time
-  // instead of re-sorting it for every solve (ao100 over a few thousand solves was the slow part of opening Solve)
-  function slideBest(src, n, from, b){ const t = Math.ceil(n*0.05), w = src.slice(from-n+1, from+1).map(val).sort((x,y)=>x-y);
-    const at = v => { let lo = 0, hi = w.length; while (lo < hi){ const m = (lo+hi)>>1; if (w[m] < v) lo = m+1; else hi = m; } return lo; };
-    for (let i=from; i<src.length; i++){
-      if (i > from){ const out = val(src[i-n]), j = at(out); w.splice(j, 1); const v = val(src[i]); w.splice(at(v), 0, v); }
-      if (!isFinite(w[n-t-1])) continue; let sum = 0; for (let j=t; j<n-t; j++) sum += w[j]; const a = sum/(n-2*t);
-      if (b===null || a<b) b = a; }
-    return b; }
+  const bestAo = (so, n) => bestAvg(so, n, isComp());
   const okCount = so => isComp() ? so.length : so.filter(x=>x[1]!==2).length;
   const STATS = [['s','Single'],['mo3','mo3'],[5,'ao5'],[12,'ao12'],[50,'ao50'],[100,'ao100']];
   function bestSingle(so){ let b = null; for (const x of so){ const v = val(x); if (isFinite(v) && (b===null || v<b)) b = v; } return b; }
@@ -3567,53 +3536,13 @@ function makeSV(X){
   $('#sRenameIn'+SFX).addEventListener('keydown', e=>{ if (e.key==='Enter') doRename(); if (e.key==='Escape') showRename(false); });
   let rzT = 0; window.addEventListener('resize', ()=>{ clearTimeout(rzT); rzT = setTimeout(()=>{ if (!$('#v-solve').hidden) renderChart(); renderTrend(); }, 150); });
   // ---- csTimer ----
-  // a csTimer solve is [[penalty, ms], scramble, comment, unix seconds]; penalty 0 ok, 2000 for +2, -1 for DNF
-  let ctFound = [];
-  function parseCst(text){ const o = JSON.parse(text); if (!o || typeof o!=='object') throw 0;
-    let meta = {}; const pr = o.properties || {}; try { meta = typeof pr.sessionData==='string' ? JSON.parse(pr.sessionData) : (pr.sessionData||{}); } catch(e){}
-    const out = [];
-    for (const k of Object.keys(o)){ const m = /^session(\d+)$/.exec(k); if (!m) continue; let list = o[k]; if (typeof list==='string'){ try { list = JSON.parse(list); } catch(e){ continue; } } if (!Array.isArray(list)) continue;
-      const md = meta[m[1]] || {};
-      const solves = list.filter(x=>Array.isArray(x) && Array.isArray(x[0])).map(x=>{ const pen = +x[0][0], ms = Math.round(+x[0][1]), r = [ms, pen===-1 ? 2 : pen>0 ? 1 : 0, Math.round(+x[3]) || Math.round(Date.now()/1000), typeof x[1]==='string' ? x[1].slice(0,120) : ''];
-        const note = typeof x[2]==='string' ? x[2] : '', m = !MX ? '' : /\broux\b/i.test(note) ? 'roux' : /\bzz\b/i.test(note) ? 'zz' : 'cfop';
-        const sp = x[0].slice(2).map(v=>Math.round(+v)).reverse(); if (HAS_SPLITS && sp.length===stepsOf(m).length-1 && sp.every((v,i)=>isFinite(v) && v>0 && v<ms && (!i || v>sp[i-1]))) r.push(sp);
-        // a skip written in the csTimer comment ("PLL skip", "LL skip", "CMLL skip") comes back as a skip
-        const sk = r.length===5 && skipsOf(m).find(k=>new RegExp('\\b'+k.name+'\\b', 'i').test(note)); if (sk) r.push(sk.mask);
-        mLabel(r, m);
-        return r; }).filter(x=>isFinite(x[0]) && x[0]>=0);
-      out.push({idx:+m[1], rank:+md.rank||+m[1], name: md.name!=null && md.name!=='' ? String(md.name) : String(m[1]), type: (md.opt && md.opt.scrType) || '', solves}); }
-    if (!out.length) throw 0;
-    return out.sort((a,b)=>a.rank-b.rank); }
-  // solves already here (same time and same moment) aren't imported again, so importing a file twice adds nothing
-  const haveKeys = () => { const h = new Set(); for (const z of sessions()) for (const x of z.solves) h.add(x[0]+'|'+x[2]); return h; };
-  function showPick(found){ ctFound = found; const twos = found.filter(f=>(P2 ? /^222/ : /^333/).test(f.type) || (P2 ? /2x2|222/i : /3x3|333/i).test(f.name));
-    const h = haveKeys(); found.forEach(f=>{ f.fresh = f.solves.filter(x=>!h.has(x[0]+'|'+x[2])).length; });
-    // a session typed as another event (4x4, Pyraminx...) isn't ticked; More imports those
-    const other = f => !!f.type && !/^(222|333)/.test(f.type) || (!f.type && /4x4|5x5|6x6|7x7|pyra|skewb|mega|minx|sq-?1|square|clock|fto/i.test(f.name));
-    const checked = f => f.fresh && (twos.length ? twos.includes(f) : !other(f));
-    const note = f => !f.solves.length ? '' : !f.fresh ? ' · already imported' : f.fresh < f.solves.length ? ` · ${f.fresh} new` : '';
-    $('#ctPick').innerHTML = `<span class="label">Sessions in the file</span>` + found.map((f,i)=>`<label><input type="checkbox" data-ct="${i}" ${checked(f)?'checked':''} ${f.fresh?'':'disabled'}> ${esc(f.name)} <span class="stats">${f.solves.length} solve${f.solves.length===1?'':'s'}${f.type?' · '+esc(f.type):''}${note(f)}</span></label>`).join('')
-      + `<div class="row"><button class="btn sm" id="ctImport">Import chosen sessions</button></div>`;
-    $('#ctMsg').className = 'msg'; $('#ctMsg').textContent = twos.length ? `The ${PZ}x${PZ} sessions are ticked. Tick any others you want.` : ''; }
-  function readCst(text){ try { showPick(parseCst(text)); } catch(e){ ctFound = []; $('#ctPick').innerHTML = ''; $('#ctMsg').className = 'msg err'; $('#ctMsg').textContent = "That doesn't look like a csTimer export. In csTimer use Export, then Export to file."; } }
-  $('#ctFile'+SFX).addEventListener('change', e=>{ const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => readCst(String(rd.result)); rd.onerror = () => { $('#ctMsg').className='msg err'; $('#ctMsg').textContent="Couldn't read that file. Try pasting its text instead."; }; rd.readAsText(f); e.target.value = ''; });
-  $('#ctPasteGo').addEventListener('click', ()=>readCst($('#ctPaste').value.trim()));
-  $('#ctPick').addEventListener('click', e=>{ if (!e.target.closest('#ctImport')) return;
-    const pick = [...$('#ctPick').querySelectorAll('[data-ct]:checked')].map(b=>ctFound[+b.dataset.ct]).filter(Boolean);
-    if (!pick.length){ $('#ctMsg').className='msg err'; $('#ctMsg').textContent='Tick at least one session.'; return; }
-    const ss = sessions(), h = haveKeys(); let n = 0, made = 0, t = Date.now();
-    // a csTimer session bigger than one Cube Lab session comes in as parts: csTimer 3x3, csTimer 3x3 (2), ...
-    pick.forEach(f=>{ const so = f.solves.filter(x=>!h.has(x[0]+'|'+x[2])).sort((a,b)=>a[2]-b[2]), base = ('csTimer '+f.name).slice(0, 34);
-      for (let i=0, part=1; i<so.length; i+=SESS_CAP, part++){ const id = 's'+(t++); ss.push({id, name: part===1 ? ('csTimer '+f.name).slice(0,40) : `${base} (${part})`, solves:so.slice(i, i+SESS_CAP)}); made++; D.cur = id; }
-      n += so.length; });
-    pbNote = ''; save(); render(false); $('#ctPick').innerHTML = ''; ctFound = []; $('#ctPaste').value = '';
-    $('#ctMsg').className = 'msg ok'; $('#ctMsg').textContent = n ? `Imported ${n} solve${n===1?'':'s'} into ${made} new session${made>1?'s':''}.` : 'Those solves are already here, so nothing new was imported.'; });
-  $('#ctExport').addEventListener('click', async ()=>{ const txt = CubeLab.cstFile(), m = $('#ctExpMsg'), d = new Date(), name = `cstimer_cubelab_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.txt`;
-    const fallback = why => { const out = $('#ctOut'); out.hidden = false; out.value = txt; out.focus(); out.select(); m.className = 'msg'; m.textContent = why + ' The file text is below: copy it into a .txt file.'; };
-    let dl = null; try { dl = await CubeLabHost.use('downloads'); } catch(e){}
-    if (!dl){ fallback("Saving files isn't available here."); return; }
-    try { await dl.save({filename:name, data:txt}); m.className = 'msg ok'; m.textContent = 'Saved ' + name + '.'; }
-    catch(e){ const c = e && e.code; if (c==='declined'){ m.className='msg'; m.textContent='Not saved.'; } else if (c==='rate_limited'){ m.className='msg'; m.textContent='A save prompt is already open.'; } else fallback("Couldn't save the file."); } });
+  // js/page/cstimer.js reads the file; here each solve gets this page's splits, skips and method, when csTimer has them
+  function fromCst(x){ const r = [x.ms, x.pen, x.at, x.scr.slice(0, 120)], m = !MX ? '' : /\broux\b/i.test(x.note) ? 'roux' : /\bzz\b/i.test(x.note) ? 'zz' : 'cfop', sp = x.extra.slice().reverse();
+    if (HAS_SPLITS && sp.length===stepsOf(m).length-1 && sp.every((v,i)=>isFinite(v) && v>0 && v<x.ms && (!i || v>sp[i-1]))) r.push(sp);
+    // a skip written in the csTimer comment ("PLL skip", "LL skip", "CMLL skip") comes back as a skip
+    const sk = r.length===5 && skipsOf(m).find(k=>new RegExp('\\b'+k.name+'\\b', 'i').test(x.note)); if (sk) r.push(sk.mask);
+    mLabel(r, m); return r; }
+  const cstIn = {sessions, add([[, list]]){ for (const z of list){ sessions().push({id:z.id, name:z.name, solves:z.solves.map(fromCst)}); D.cur = z.id; } pbNote = ''; sOpen = null; save(); render(false); }};
   // ---- share card ----
   let shareBlob = null;
   function drawCard(){
@@ -3687,7 +3616,7 @@ function makeSV(X){
   function show(){ render(false); if (!scr) newScramble(); }
   // get the solver and the first CLL/EG scramble ready in the background before Solve is opened
   function warm(){ if (P2) X.AutoSolve.ready(() => { if (sMethod!=='any' && !isComp() && !scr) hunt(); }); else { X.Scr.start(); setTimeout(prefetch, 500); } }
-  return { show, warm, leave, cst, render: ()=>render(false), stats: ()=>{ renderMFilt(); renderTrend(); }, busy: ()=> state!=='idle' && state!=='stopped' };
+  return { show, warm, leave, cst, cstIn, render: ()=>render(false), stats: ()=>{ renderMFilt(); renderTrend(); }, busy: ()=> state!=='idle' && state!=='stopped' };
 }
 
 </script>
@@ -4226,10 +4155,10 @@ function renderProgress(){ renderStart();
   const learned = CASES.filter(c=>isOn(status(c.id))).length;
   { const prev = +($('#overall b')||{}).textContent; $('#overall').innerHTML = `<b>${learned}</b> / ${CASES.length} learned`; if (prev && learned > prev){ const b = $('#overall b'); requestAnimationFrame(()=>{ b.classList.add('bump'); setTimeout(()=>b.classList.remove('bump'), 320); }); } }
   const sk = CubeLab.streak(); $('#progtxt').textContent = (sk.n ? `${sk.n}-day streak · ` : '') + `${CASES.filter(c=>status(c.id)==='learning').length} learning`; $('#progtxt').title = sk.n ? (sk.today ? 'Days in a row with practice on either puzzle.' : 'Practice today to keep your streak going.') : '';
-  renderNext();
   { const gs = [$('#groups'), $('#prog')], old = gs.map(barsOf); queueMicrotask(()=>gs.forEach((g,i)=>growBars(g, old[i]))); }
   $('#groups').innerHTML = GROUPS.map(g=>{ const cs=CASES.filter(c=>c.g===g), n=cs.length, a=cs.filter(c=>isOn(status(c.id))).length, b=cs.filter(c=>status(c.id)==='learning').length;
     return `<button class="gsum" data-g="${g}" aria-pressed="${g===learnGroup}" title="${a}/${n} learned, ${mOf(cs)} mastered, ${b} learning"><strong>${g}</strong><div class="bar"><i style="width:${mOf(cs)/n*100}%"></i><b style="width:${(a-mOf(cs))/n*100}%"></b><em style="width:${b/n*100}%"></em></div><span>${a}/${n}${n>99 ? '' : ' learned'}</span></button>`; }).join('');
+  renderNext();   // after the groups: it offers the next one of them
   $('#prog').innerHTML = `<span class="label psethead">${esc(learnGroup)} sets</span>` + SETS.filter(s=>CASES.some(c=>c.g===learnGroup&&c.set===s)).map(set=>{ const cs=CASES.filter(c=>c.g===learnGroup&&c.set===set), n=cs.length;
     const a=cs.filter(c=>isOn(status(c.id))).length, b=cs.filter(c=>status(c.id)==='learning').length;
     return `<div class="pset"><span>${SET_NAME[set]||set}<i>${a}/${n}</i></span><div class="bar"><i style="width:${mOf(cs)/n*100}%"></i><b style="width:${(a-mOf(cs))/n*100}%"></b><em style="width:${b/n*100}%"></em></div></div>`; }).join('');
@@ -4439,6 +4368,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}
       <div class="chead"><div class="ctitle"><h2>${needDot(c)}${esc(c.full)}</h2><button class="status ${st}" data-act="status" aria-label="Status for ${c.full}: ${st}">${st}</button></div>
+        <span class="gbadge">${esc(c.g)} · ${esc(SET_NAME[c.set]||c.set)}</span>
         ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
         ${klAlt ? '' : kl}
         ${pv(algOf(c), 'alg')}
@@ -4809,7 +4739,7 @@ function newScramble(){
   const l=tPool(); if(!l.length){ tCase=null; if(tState==='idle') $('#tHint').textContent='Nothing to time yet. Check Options.'; $('#tHold').hidden=true; $('#tScr').innerHTML = tMode==='daily' && !tFocus ? '<span class="loading">Today\'s 12 are done. Nice work. Switch modes in Options to keep going, or come back tomorrow for a new list.</span>' : '<span class="loading">No cases match. Pick more sets, or change Cases to include in Options.</span>'; tModeNote(); return; }
   if(tState==='idle') $('#tHint').textContent=HINTS.idle; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = tKind==='alg' ? 'Setup' : 'Scramble'; $('#tNext').textContent = tKind==='alg' ? 'New case' : 'New scramble';
   if(tKind==='alg'){ tCase=pickCase(l); tModeNote(); tPair=pracPair(tCase); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
-    th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
+    th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · from solved, yellow on top, green in front. Then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
   if(!prunReady) $('#tScr').innerHTML='<span class="loading sk" role="status">Preparing scrambles…</span>';
   whenReady(()=>{ const l2=tPool(); if(!l2.length) return; tCase=pickCase(l2); tModeNote(); $('#tScr').textContent=caseScramble(variant(tCase));
     const cm=cnPick(), th=$('#tHold'); th.hidden=false; th.textContent = `${holdTxt(cm)}. ${doneNote(tCase, CNAME[cm.U], CNAME[cm.D])}`; });
@@ -4956,6 +4886,11 @@ function setPen(e,p){ { const cs=D.cstat[e.c.id]||(D.cstat[e.c.id]={n:1,d:0}); i
 function delSolve(e){ if(!e) return; const rk=resK(e); dropRes(e.c.id, rk); const cs=D.cstat[e.c.id]; if(cs){ cs.n=Math.max(0,cs.n-1); if(e.pen==='DNF') cs.d=Math.max(0,cs.d-1); } if(e.pen!=='DNF') removeVal(e.c.id,e.cur,e.k,e.ak); const at=tSess.indexOf(e); tSess.splice(at,1); keepSess(); save(); renderTRes();
   Toast.show(`Deleted ${e.c.full} · ${showT(e)}`, ()=>{ tSess.splice(Math.min(at,tSess.length),0,e); if(e.pen!=='DNF') addT(e.c.id, e.cur, e.k, e.ak);
     { const c2=D.cstat[e.c.id]||(D.cstat[e.c.id]={n:0,d:0}); c2.n++; if(e.pen==='DNF') c2.d++; insRes(e.c.id, rk, e.pen==='DNF'); } keepSess(); save(); renderTRes(); }); }
+// the last time beat every other one saved for its case
+const caseBest = e => { const t=(D.times[e.c.id]||[]).slice(), i=t.lastIndexOf(e.cur); if(e.pen==='DNF' || i<0) return false; t.splice(i,1); return t.length>0 && e.cur<=Math.min(...t); };
+function renderRecent(){ const n=tSess.length;
+  $('#tHist').innerHTML = !n ? '<p class="rec">No solves yet. Your last 8 show here.</p>' : tSess.slice(0,8).map((x,i)=>recentRow(n-i, showT(x), esc(x.c.full)+(x.k?' · alg':''), `data-del="${i}"`)).join('');
+  $('#tAvg').textContent = recentSum(tSess.filter(x=>x.pen!=='DNF').map(x=>x.cur)); }
 const showT = e => e.pen==='DNF' ? `DNF (${fmtT(e.base*1000)})` : fmtT(e.cur*1000)+(e.pen==='+2'?'+':'');
 const tBox = $('#tBox');
 const HINTS = {idle:'Hold, then let go to start', holding:HOLD_SAY, ready:'Let go to start · slide off to cancel', running:STOP_SAY, stopped:'Let go'};
@@ -4980,13 +4915,11 @@ function renderTRes(){
     const st=status(c.id);
     $('#tResult').innerHTML=`<div class="result">${diagBtn(c,{tag:false})}<div>
         <div class="rhead"><h3>${c.full}</h3><button class="status ${st}" data-rst="${c.id}" aria-label="Status for ${c.full}: ${st}. Tap to change">${st}</button></div>${suggBox(c)}
-        <div class="rtime"><span class="rbig">${showT(e)}</span><span class="stats">case avg ${a?a.toFixed(2)+'s':'–'}</span></div>
+        <div class="rtime"><span class="rbig">${showT(e)}</span>${a?`<span class="stats">Case avg ${a.toFixed(2)} over ${Math.min(12, D.times[c.id].length)}</span>`:''}</div>${caseBest(e)?'<span class="pbmsg">New best for this case!</span>':''}
         ${tpsHTML}<div class="alg">${esc(e.ak || algOf(c))}</div>${alsoBadge(c, e.ak)}${noteHTML(c)}</div></div>
-      <div class="ractions"><div class="seg sm" role="group" aria-label="Penalty">${['','+2','DNF'].map(p=>`<button aria-pressed="${e.pen===p}" data-pen="${p}">${p||'OK'}</button>`).join('')}</div><button class="linkbtn ghost" data-del="0">Delete</button></div>`; }
-  $('#tHist').innerHTML=!tSess.length?'<p class="rec">No solves yet. Your last 8 show here.</p>':tSess.slice(0,8).map((x,i)=>`<div><span>${x.c.full}${x.k?' <span class="stats">· alg</span>':''}</span><span class="row" style="gap:10px"><span class="mono">${showT(x)}</span><button class="x sm" data-del="${i}" aria-label="Delete this solve">×</button></span></div>`).join('');
-  const ok=tSess.filter(x=>x.pen!=='DNF').slice(0,12);
+      <div class="ractions"><div class="rgroup"><div class="seg sm" role="group" aria-label="Penalty">${['','+2','DNF'].map(p=>`<button aria-pressed="${e.pen===p}" data-pen="${p}">${p||'OK'}</button>`).join('')}</div><button class="btn alt sm" data-v3="${c.id}">Turn in 3D</button></div><button class="linkbtn ghost" data-del="0">Delete</button></div>`; }
+  renderRecent();
   if(!$('#v-timer').hidden) renderCaseStats();
-  $('#tAvg').textContent = tSess.length ? `${tSess.length} solve${tSess.length>1?'s':''} · mean of last ${ok.length} (DNFs left out): ${ok.length?fmtT(ok.reduce((s,x)=>s+x.cur*1000,0)/ok.length):'–'}` : '';
   if(tKind==='atk') renderAtk();
 }
 // per-case stats table
@@ -5785,8 +5718,8 @@ function refreshAll(){ AlgParts.fresh(); apply2();
 }
 // don't redraw under someone mid-solve
 const busy = () => (tState!=='idle' && tState!=='stopped') || SV.busy();
-renderTSets(); renderTMode(); renderTKind(); renderOlGroups(); renderOlDiff(); syncCN(); renderProgress(); startBuild(); whenReady(() => { const go = () => { SV.warm(); setTimeout(warmKeys, 500); }; 'requestIdleCallback' in window ? requestIdleCallback(go, {timeout:3000}) : setTimeout(go, 1200); }); renderTRes(); $('#tResult').hidden=true;
-CubeLab.register('2', {exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, importData:restoreFrom, cstSessions:()=>SV.cst('222so'), days:actDays, leave:()=>leaveRun(''), prefs:()=>D.prefs, save, afterShared(){ applyTheme(); CubeLab.applyAnim(); if(!$('#v-prefs').hidden) renderSettings(); syncCN(); if(!$('#v-solve').hidden) SV.render(); if(!$('#v-stats').hidden) SV.stats(); }, show(){ route(); }, prewarm(){ route(); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
+renderTSets(); renderTMode(); renderTKind(); renderOlGroups(); renderOlDiff(); syncCN(); startBuild(); whenReady(() => { const go = () => { SV.warm(); setTimeout(warmKeys, 500); }; 'requestIdleCallback' in window ? requestIdleCallback(go, {timeout:3000}) : setTimeout(go, 1200); }); renderTRes(); $('#tResult').hidden=true;
+CubeLab.register('2', {exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, importData:restoreFrom, cstSessions:()=>SV.cst('222so'), cstIn:SV.cstIn, days:actDays, leave:()=>leaveRun(''), prefs:()=>D.prefs, save, afterShared(){ applyTheme(); CubeLab.applyAnim(); if(!$('#v-prefs').hidden) renderSettings(); syncCN(); if(!$('#v-solve').hidden) SV.render(); if(!$('#v-stats').hidden) SV.stats(); }, show(){ route(); }, prewarm(){ route(); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
 })();
 
 })();
@@ -7550,10 +7483,10 @@ function renderProgress(){ renderStart();
   const learned = CASES.filter(c=>isOn(status(c.id))).length;
   { const prev = +($('#overall b')||{}).textContent; $('#overall').innerHTML = `<b>${learned}</b> / ${CASES.length} learned`; if (prev && learned > prev){ const b = $('#overall b'); requestAnimationFrame(()=>{ b.classList.add('bump'); setTimeout(()=>b.classList.remove('bump'), 320); }); } }
   const sk = CubeLab.streak(); $('#progtxt').textContent = (sk.n ? `${sk.n}-day streak · ` : '') + `${CASES.filter(c=>status(c.id)==='learning').length} learning`; $('#progtxt').title = sk.n ? (sk.today ? 'Days in a row with practice on either puzzle.' : 'Practice today to keep your streak going.') : '';
-  renderNext();
   { const gs = [$('#groups'), $('#prog')], old = gs.map(barsOf); queueMicrotask(()=>gs.forEach((g,i)=>growBars(g, old[i]))); }
   $('#groups').innerHTML = GROUPS.map(g=>{ const cs=CASES.filter(c=>c.g===g), n=cs.length, a=cs.filter(c=>isOn(status(c.id))).length, b=cs.filter(c=>status(c.id)==='learning').length;
     return `<button class="gsum" data-g="${g}" aria-pressed="${g===learnGroup}" title="${a}/${n} learned, ${mOf(cs)} mastered, ${b} learning"><strong>${gLab(g)}</strong><div class="bar"><i style="width:${mOf(cs)/n*100}%"></i><b style="width:${(a-mOf(cs))/n*100}%"></b><em style="width:${b/n*100}%"></em></div><span>${a}/${n}${n>99 ? '' : ' learned'}</span></button>`; }).join('');
+  renderNext();   // after the groups: it offers the next one of them
   $('#prog').innerHTML = `<span class="label psethead">${esc(gLab(learnGroup))} sets</span>` + GSETS[learnGroup].filter(set=>learnGroup!=='OCLS' || set===learnFilter || CASES.some(c=>c.set===set && status(c.id)!=='new')).map(set=>{ const cs=CASES.filter(c=>c.set===set), n=cs.length;
     const a=cs.filter(c=>isOn(status(c.id))).length, b=cs.filter(c=>status(c.id)==='learning').length;
     return `<div class="pset"><span>${SET_SHORT[set]||set}<i>${a}/${n}</i></span><div class="bar"><i style="width:${mOf(cs)/n*100}%"></i><b style="width:${(a-mOf(cs))/n*100}%"></b><em style="width:${b/n*100}%"></em></div></div>`; }).join('');
@@ -8442,6 +8375,11 @@ function setPen(e,p){ { const cs=D.cstat[e.c.id]||(D.cstat[e.c.id]={n:1,d:0}); i
 function delSolve(e){ if(!e) return; const rk=resK(e); dropRes(e.c.id, rk); const cs=D.cstat[e.c.id]; if(cs){ cs.n=Math.max(0,cs.n-1); if(e.pen==='DNF') cs.d=Math.max(0,cs.d-1); } if(e.pen!=='DNF') removeVal(e.c.id,e.cur,e.k,e.ak); const at=tSess.indexOf(e); tSess.splice(at,1); keepSess(); save(); renderTRes();
   Toast.show(`Deleted ${e.c.full} · ${showT(e)}`, ()=>{ tSess.splice(Math.min(at,tSess.length),0,e); if(e.pen!=='DNF') addT(e.c.id, e.cur, e.k, e.ak);
     { const c2=D.cstat[e.c.id]||(D.cstat[e.c.id]={n:0,d:0}); c2.n++; if(e.pen==='DNF') c2.d++; insRes(e.c.id, rk, e.pen==='DNF'); } keepSess(); save(); renderTRes(); }); }
+// the last time beat every other one saved for its case
+const caseBest = e => { const t=(D.times[e.c.id]||[]).slice(), i=t.lastIndexOf(e.cur); if(e.pen==='DNF' || i<0) return false; t.splice(i,1); return t.length>0 && e.cur<=Math.min(...t); };
+function renderRecent(){ const n=tSess.length;
+  $('#tHist').innerHTML = !n ? '<p class="rec">No solves yet. Your last 8 show here.</p>' : tSess.slice(0,8).map((x,i)=>recentRow(n-i, showT(x), esc(x.c.full)+(x.k?' · alg':''), `data-del="${i}"`)).join('');
+  $('#tAvg').textContent = recentSum(tSess.filter(x=>x.pen!=='DNF').map(x=>x.cur)); }
 const showT = e => e.pen==='DNF' ? `DNF (${fmtT(e.base*1000)})` : fmtT(e.cur*1000)+(e.pen==='+2'?'+':'');
 const tBox = $('#tBox');
 const HINTS = {idle:'Hold, then let go to start', holding:HOLD_SAY, ready:'Let go to start · slide off to cancel', running:STOP_SAY, stopped:'Let go'};
@@ -8690,13 +8628,11 @@ function renderTRes(){
     const st=status(c.id);
     $('#tResult').innerHTML=`<div class="result">${diagBtn(c,{tag:false})}<div>
         <div class="rhead"><h3>${esc(c.full)}</h3><button class="status ${st}" data-rst="${c.id}" aria-label="Status for ${esc(c.full)}: ${st}. Tap to change">${st}</button></div>${suggBox(c)}
-        <div class="rtime"><span class="rbig">${showT(e)}</span><span class="stats">case avg ${a?a.toFixed(2)+'s':'–'}</span></div>
+        <div class="rtime"><span class="rbig">${showT(e)}</span>${a?`<span class="stats">Case avg ${a.toFixed(2)} over ${Math.min(12, D.times[c.id].length)}</span>`:''}</div>${caseBest(e)?'<span class="pbmsg">New best for this case!</span>':''}
         ${e.sm ? `<div class="rparts"><span><i>Recognition</i><b>${tKind==='alg' && e.k ? '–' : fmtT(e.sm.r)}</b></span><span><i>Execution</i><b>${fmtT(e.sm.x)}</b></span><span><i>Turns</i><b>${e.sm.n}${e.sm.x > 0 ? ` <small style="font-family:var(--f-body);font-weight:500;color:var(--muted)">${(e.sm.n/(e.sm.x/1000)).toFixed(1)} TPS</small>` : ''}</b></span></div>${smAvgHTML(c)}` : tpsHTML}<div class="alg">${esc(e.ak || algOf(c))}</div>${alsoBadge(c, e.ak)}${noteHTML(c)}</div></div>
-      <div class="ractions"><div class="seg sm" role="group" aria-label="Penalty">${['','+2','DNF'].map(p=>`<button aria-pressed="${e.pen===p}" data-pen="${p}">${p||'OK'}</button>`).join('')}</div><button class="linkbtn ghost" data-del="0">Delete</button></div>`; }
-  $('#tHist').innerHTML=!tSess.length?'<p class="rec">No solves yet. Your last 8 show here.</p>':tSess.slice(0,8).map((x,i)=>`<div><span>${esc(x.c.full)}${x.k?' <span class="stats">· alg</span>':''}</span><span class="row" style="gap:10px"><span class="mono">${showT(x)}</span><button class="x sm" data-del="${i}" aria-label="Delete this solve">×</button></span></div>`).join('');
-  const ok=tSess.filter(x=>x.pen!=='DNF').slice(0,12);
+      <div class="ractions"><div class="rgroup"><div class="seg sm" role="group" aria-label="Penalty">${['','+2','DNF'].map(p=>`<button aria-pressed="${e.pen===p}" data-pen="${p}">${p||'OK'}</button>`).join('')}</div><button class="btn alt sm" data-v3="${c.id}">Turn in 3D</button></div><button class="linkbtn ghost" data-del="0">Delete</button></div>`; }
+  renderRecent();
   if(!$('#v-timer').hidden) renderCaseStats();
-  $('#tAvg').textContent = tSess.length ? `${tSess.length} solve${tSess.length>1?'s':''} · mean of last ${ok.length} (DNFs left out): ${ok.length?fmtT(ok.reduce((s,x)=>s+x.cur*1000,0)/ok.length):'–'}` : '';
   if(tKind==='atk') renderAtk();
 }
 // per-case stats table
@@ -9706,11 +9642,11 @@ function refreshAll(){AlgParts.fresh();
   if(!$('#v-cards').hidden && cardMode==='pick'){ rdNew(); rdStats(); } if(!$('#v-onelook').hidden) O3.show(); if(!$('#v-learn').hidden) renderLearn(); else renderProgress(); if(!$('#v-timer').hidden && !tCase) newScramble(); if(!$('#v-solve').hidden) SV.render(); if(!$('#v-stats').hidden) SV.stats();
 }
 const busy = () => (tState!=='idle' && tState!=='stopped') || SV.busy();
-renderTSets(); renderTMode(); renderTKind(); renderProgress();
+renderTSets(); renderTMode(); renderTKind();
 // the scramble worker starts the first time the 3x3 is on screen
 let started = false; const start = () => { if (started) return; started = true; Scr.start(); (window.requestIdleCallback || ((f)=>setTimeout(f, 1200)))(()=>SV.warm(), {timeout:3000}); };
 renderTRes(); $('#tResult').hidden=true;
-CubeLab.register('3', {exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, importData:restoreFrom, cstSessions:()=>SV.cst('333'), days:actDays, leave:()=>leaveRun(''), prefs:()=>D.prefs, save, afterShared(){ applyTheme(); CubeLab.applyAnim(); if(!$('#v-prefs').hidden) renderSettings(); if(!$('#v-solve').hidden) SV.render(); if(!$('#v-stats').hidden) SV.stats(); }, show(){ start(); route(); }, prewarm(){ route(); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
+CubeLab.register('3', {exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, importData:restoreFrom, cstSessions:()=>SV.cst('333'), cstIn:SV.cstIn, days:actDays, leave:()=>leaveRun(''), prefs:()=>D.prefs, save, afterShared(){ applyTheme(); CubeLab.applyAnim(); if(!$('#v-prefs').hidden) renderSettings(); if(!$('#v-solve').hidden) SV.render(); if(!$('#v-stats').hidden) SV.stats(); }, show(){ start(); route(); }, prewarm(){ route(); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
 })();
 
 
@@ -13299,6 +13235,7 @@ const fixData = () => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.pref
   AlgFix.saved(D, fitSavedAlg);
   { const o = isObj(D.ol) ? D.ol : {}, n = {}; for (const [ev, v] of Object.entries(o)) if (EV[ev] && isObj(v)) n[ev] = {n:num(v.n) ? v.n : 0, c:num(v.c) ? v.c : 0, miss:Object.fromEntries(Object.entries(isObj(v.miss) ? v.miss : {}).filter(([k, x]) => okId(k) && num(x) && x > 0)), ...(Array.isArray(v.look) ? {look:v.look.filter(x => Array.isArray(x) && x.every(num)).slice(-100)} : {})}; if (Object.keys(n).length) D.ol = n; else delete D.ol; } keep('recog', v => Array.isArray(v) ? v.filter(x => num(x) && x >= 0).slice(-20) : undefined);
   { const o = isObj(D.prac) ? D.prac : {}, n = {}; for (const [k, l] of Object.entries(o)) if (/^[a-z0-9]{2,8}-[a-z0-9]{1,8}$/.test(k) && Array.isArray(l)) n[k] = l.filter(x => Array.isArray(x) && num(x[0]) && x[0] >= 0 && num(x[1])).map(x => [x[0], x[1], typeof x[2]==='string' ? x[2].slice(0, 2000) : '']).slice(-500); D.prac = n; }
+  { const n = {}; if (isObj(D.recent)) for (const [k, l] of Object.entries(D.recent)) if (/^[a-z0-9]{2,8}-algs$/.test(k) && Array.isArray(l)){ const o = l.filter(x => isObj(x) && num(x.ms) && x.ms >= 0 && typeof x.id==='string' && okId(x.id)).slice(0, 40).map(x => ({ms:x.ms, pen:x.pen===1 || x.pen===2 ? x.pen : 0, id:x.id, ...(typeof x.a==='string' && /^[A-Za-z0-9' ()\/,-]{1,300}$/.test(x.a) ? {a:x.a} : {})})); if (o.length) n[k] = o; } if (Object.keys(n).length) D.recent = n; else delete D.recent; }
   const ev = isObj(D.events) ? D.events : {}; D.events = {};
   for (const id of Object.keys(EV)){ const e = ev[id]; if (!isObj(e) || !Array.isArray(e.sessions)) continue; const seen = new Set();
     const ss = e.sessions.filter(s=>isObj(s) && typeof s.id==='string' && /^[A-Za-z0-9_-]{1,64}$/.test(s.id) && !seen.has(s.id) && seen.add(s.id)).map(s=>{
@@ -13342,7 +13279,7 @@ function aoAt(so, i, n, comp){ if (i < 0) return null;
   const k = need(n), w = []; for (let j=i; j>=0 && w.length<k; j--) if (so[j][1]!==2) w.unshift(so[j]); if (w.length < k) return null; return n==='mo3' ? meanOf(w) : avgOf(w); }
 const STATS = [['s','Single'],['mo3','mo3'],[5,'ao5'],[12,'ao12'],[50,'ao50'],[100,'ao100']], stats = () => blind() || rel() ? STATS.slice(0, 4) : STATS;
 function bestOf(so, k, comp){ if (k==='s'){ let b = null; for (const x of so){ const v = val(x); if (isFinite(v) && (b===null || v<b)) b = v; } return b; }
-  const src = comp ? so : so.filter(x=>x[1]!==2); let b = null; for (let i=need(k)-1; i<src.length; i++){ const a = aoAt(src, i, k, true); if (a!==null && isFinite(a) && (b===null || a<b)) b = a; } return b; }
+  return bestAvg(so, k, comp); }
 // best over every session of this event and type
 function eventBest(k){ const comp = isComp(); let b = null; for (const s of mates()){ const v = bestOf(s.solves, k, comp); if (v!==null && (b===null || v<b)) b = v; } return b; }
 
@@ -13457,6 +13394,8 @@ function del(i){ const s = cur(), ev = D.ev, x = s.solves[i]; if (!x) return; s.
 const splitsOf = x => { const ps = Array.isArray(x[4]) ? lapParts(x[3]) : []; return ps.length && ps.length===x[4].length ? ps.map((p, i) => [p.name, x[4][i] - (x[4][i-1] || 0)]) : []; };
 const halves = x => Array.isArray(x[4]) ? splitsOf(x).map(([n, v]) => `${n} ${fmt(v)}`).join(', ') : x[4] ? `Memo ${fmt(x[4])}, solving ${fmt(x[0] - x[4])}` : '';
 let open = null, all = false, delArm = null;
+// a solve's scramble: put it back up to redo it, copy it, or auto solve it (the same three, in the same order, on every puzzle)
+const scrBtns = i => `<span class="row" style="gap:6px"><button class="linkbtn" data-mredo="${i}">Do it again</button><button class="linkbtn" data-mcopy="${i}">Copy</button>${Lab.has() ? `<button class="linkbtn" data-msolve="${i}">Auto solve</button>` : ''}<span class="msg smsg" aria-live="polite"></span></span>`, scrLines = () => D.ev==='minx' || rel() ? ' class="lines"' : '';
 const penSeg = (x, attr) => `<div class="seg sm" role="group" aria-label="Penalty">${[0,1,2].map(p=>`<button aria-pressed="${x[1]===p}" ${attr}="${p}">${['OK','+2','DNF'][p]}</button>`).join('')}</div>`;
 // each Guildford has a version without Clock, with its own times. They share one button and the Include Clock switch
 const NO_CLOCK = {rminic:'rminif', rfull:'rfulln', rmini:'rminin'}, relTab = id => Object.keys(NO_CLOCK).find(k=>NO_CLOCK[k]===id) || id;
@@ -13489,6 +13428,7 @@ function renderSessions(){ const e = evData(D.ev), ss = e.sessions, c = isComp()
 function renderLast(show){ const so = cur().solves, x = so[so.length-1], el = $('#mLast');
   if (!show || !x){ el.hidden = true; return; } el.hidden = false;
   el.innerHTML = `<div class="row" style="justify-content:space-between"><span class="big">${showSolve(x)}</span>${pbNote?`<span class="pbmsg">${pbNote}</span>`:''}</div>${halves(x) ? `<span class="stats">${halves(x)}</span>` : ''}
+    ${x[3] ? `<div class="lastscr"><span class="label">Scramble</span><code${scrLines()}>${esc(x[3])}</code>${scrBtns(so.length-1)}</div>` : ''}
     <div class="ractions"><div class="rgroup">${penSeg(x, 'data-mpen')}</div><button class="linkbtn ghost" data-mdel="${so.length-1}">Delete</button></div>`; }
 function renderStats(){ const so = cur().solves, n = so.length, c = isComp();
   const cell = (v, mut) => `<span class="v${mut?' mut':''}">${fmt(v)}</span>`;
@@ -13502,13 +13442,13 @@ function renderStats(){ const so = cur().solves, n = so.length, c = isComp();
   bs.classList.remove('rspl');
   // relays: how long each puzzle takes, from the solves with splits
   if (rel() || D.ev in STEPS){ const sp = so.filter(x=>x[1]!==2 && splitsOf(x).length===(rel() ? relList().length : STEPS[D.ev].length)).map(splitsOf); bs.hidden = !sp.length; bs.classList.toggle('rspl', !!sp.length); if (sp.length) bs.innerHTML = `<span class="h">Splits</span><span class="v mut">${sp.length} solve${sp.length===1?'':'s'}</span>` + sp[sp.length-1].map(([l], i)=>{ const v = sp.map(z=>z[i][1]); return `<span class="h">${l}</span><span class="v">${fmt(v.reduce((a,b)=>a+b,0)/v.length)} average, ${fmt(Math.min(...v))} best</span>`; }).join(''); }
-  $('#mCount').textContent = n ? `${n} solve${n>1?'s':''}, mean ${fmt(mean)}${n-ok.length ? `, ${n-ok.length} DNF` : ''}` : ''; }
+  $('#mCount').textContent = n ? `${n} solve${n>1?'s':''} · mean ${fmt(mean)}${n-ok.length ? ` · ${n-ok.length} DNF` : ''}` : ''; }
 function renderList(){ const so = cur().solves, c = isComp(), el = $('#mList');
   if (!so.length){ el.innerHTML = '<p class="rec">No solves in this session yet.</p>'; return; }
   const lim = all ? 100 : 12, rows = [];
   for (let i=so.length-1; i>=Math.max(0, so.length-lim); i--){ const x = so[i], a5 = aoAt(so, i, 5, c), o = open===i;
     rows.push(`<div data-mopen="${i}" role="button" tabindex="0" aria-expanded="${o}" aria-label="Solve ${i+1}: show its scramble"><span><span class="num">${i+1}.</span><span class="mono">${showSolve(x)}</span></span><span class="row" style="gap:10px"><span class="stats">${a5===null?'':'ao5 '+fmt(a5)}</span><button class="x sm" data-mdel="${i}" aria-label="Delete solve ${i+1}">×</button></span></div>`);
-    if (o) rows.push(`<section class="sdet">${penSeg(x, `data-mpi="${i}" data-p`)}<span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${halves(x) ? `<span class="stats">${halves(x)}</span>` : ''}${x[3] ? `<code class="${D.ev==='minx' || rel() ? 'lines' : ''}">${esc(x[3])}</code><span class="row" style="gap:6px"><button class="linkbtn" data-mredo="${i}">Do it again</button>${Lab.has() ? `<button class="linkbtn" data-msolve="${i}">Auto solve</button>` : ''}<button class="linkbtn" data-mcopy="${i}">Copy</button><span class="msg smsg" aria-live="polite"></span></span>` : ''}</section>`); }
+    if (o) rows.push(`<section class="sdet"><div class="rgroup">${penSeg(x, `data-mpi="${i}" data-p`)}</div><span class="stats">${x[2] ? new Date(x[2]*1000).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : ''}</span>${halves(x) ? `<span class="stats">${halves(x)}</span>` : ''}${x[3] ? `<code${scrLines()}>${esc(x[3])}</code>${scrBtns(i)}` : '<span class="stats">No scramble saved for this solve.</span>'}</section>`); }
   const more = so.length > 12 ? (all ? `<button class="linkbtn sall" data-mall="0">Show fewer</button>` : `<button class="linkbtn sall" data-mall="1">Show all ${Math.min(so.length,100)}${so.length>100?' latest':''}</button>`) : '';
   el.innerHTML = rows.join('') + more; }
 function render(showLast){ renderEvents(); $('#mAuto').hidden = !Lab.has(); renderEntry(); renderSessions(); renderLast(!!showLast); renderStats(); renderRoundsM(); renderChartM(); renderGoalM(); renderList(); if (state==='idle') setS('idle'); }
@@ -13556,7 +13496,7 @@ $('#mEntryChip').addEventListener('click', ()=>{ if (!idle()) return; $('#mGear'
 // ---- share card: the same layout as the 2x2 and 3x3 one ----
 let shareB = null;
 function drawCardM(){ const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim(), Q = {bg:v('--bg'), surf:v('--surface'), ink:v('--ink'), mut:v('--muted'), line:v('--line'), chip:v('--chip'), good:v('--good'), mast:v('--mast'), warn:v('--warn'), F:v('--s-F'), B:v('--s-B'), R:v('--s-R'), L:v('--s-L'), U:v('--s-U')};
-  const sets = Lab.learned(), PER = 4, ROWS = Math.ceil(sets.length/PER), W = 1080, H = 1130 + (ROWS ? 124 + ROWS*96 : 0), P = 72, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), DISP = '"Familjen Grotesk", "Helvetica Neue", Arial, sans-serif', MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
+  const sets = Lab.learned(), PER = 4, ROWS = Math.ceil(sets.length/PER), W = 1080, H = 1130 + (ROWS ? 124 + ROWS*96 + 30 : 0), P = 72, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), DISP = '"Familjen Grotesk", "Helvetica Neue", Arial, sans-serif', MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
   const rr = (x,y,w,h,r) => { g.beginPath(); if (g.roundRect) g.roundRect(x,y,w,h,r); else g.rect(x,y,w,h); }, text = (t,x,y,font,col,al) => { g.font = font; g.fillStyle = col; g.textAlign = al||'left'; g.fillText(t,x,y); }; g.fillStyle = Q.bg; g.fillRect(0,0,W,H);
   [Q.U,Q.L,Q.U,Q.F,Q.U,Q.R,Q.U,Q.B,Q.U].forEach((col,k)=>{ g.fillStyle = col; rr(P+(k%3)*21, 70+Math.floor(k/3)*21, 19, 19, 4); g.fill(); }); text('Cube Lab', P+84, 117, `700 52px ${DISP}`, Q.ink); text(new Date().toLocaleDateString(undefined,{month:'short', day:'numeric', year:'numeric'}), W-P, 112, `500 28px ${DISP}`, Q.mut, 'right');
   { let hx = P; [EV[D.ev].name.toUpperCase(), cur().name.toUpperCase()].forEach((t,i)=>{ if (i){ g.fillStyle = Q.line; g.fillRect(hx+12, 181, 2, 24); hx += 26; } text(t, hx, 200, `600 24px ${DISP}`, Q.mut); hx += g.measureText(t).width; }); }
@@ -13566,7 +13506,9 @@ function drawCardM(){ const cs = getComputedStyle(document.documentElement), v =
   if (sp){ const [lo,hi] = sp, L = P+124, R = W-P-30, T = cy+54, B = cy+24+ch-36, x = k => L + k*(R-L)/(pts.length-1), y = u => T + (1-(u-lo)/(hi-lo))*(B-T); g.strokeStyle = Q.line; gridAt(lo,hi).forEach(u=>{ g.beginPath(); g.moveTo(L,y(u)); g.lineTo(R,y(u)); g.stroke(); text(fmt(u), L-16, y(u)+8, `400 22px ${MONO}`, Q.mut, 'right'); }); pts.forEach((p,k)=>{ if (!isFinite(p.v)) return; g.fillStyle = Q.mut; g.beginPath(); g.arc(x(k), y(p.v), pts.length>50?4:6, 0, Math.PI*2); g.fill(); }); g.strokeStyle = Q.ink; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath(); let pen = false; pts.forEach((p,k)=>{ if (p.a!==null && isFinite(p.a)){ if (pen) g.lineTo(x(k), y(p.a)); else g.moveTo(x(k), y(p.a)); pen = true; } else pen = false; }); g.stroke(); }
   else text('Do a couple of solves to see the chart', W/2, cy+24+ch/2+10, `500 28px ${DISP}`, Q.mut, 'center');
   const ok = so.filter(x=>x[1]!==2).map(val); text(`${so.length} solve${so.length===1?'':'s'}${ok.length ? ', mean '+fmt(ok.reduce((a,b)=>a+b,0)/ok.length) : ''}`, P, cy+24+ch+42, `500 24px ${DISP}`, Q.mut);
-  if (ROWS){ const py0 = 1188; text('Cases learned', P, py0, `700 34px ${DISP}`, Q.ink); const NG = Math.min(PER, sets.length), gw = (W-2*P-(NG-1)*24)/NG; sets.forEach((q,i0)=>{ const x = P+(i0%PER)*(gw+24), py = py0 + Math.floor(i0/PER)*96, a = q.m + q.l; g.font = `700 22px ${DISP}`; let nm = q.name; while (g.measureText(nm).width > gw-86 && nm.length > 4) nm = nm.slice(0, -2) + '…'; text(nm, x, py+56, `700 22px ${DISP}`, Q.ink); text(`${a}/${q.n}`, x+gw, py+56, `500 22px ${MONO}`, Q.mut, 'right'); g.fillStyle = Q.chip; rr(x, py+76, gw, 14, 7); g.fill(); g.save(); rr(x, py+76, gw, 14, 7); g.clip(); let at = x; for (const [k,col] of [[q.m,Q.mast],[q.l,Q.good],[q.g,Q.warn]]) if (k){ const w = gw*k/q.n; g.fillStyle = col; g.fillRect(at, py+76, w, 14); at += w; } g.restore(); }); }
+  if (ROWS){ const py0 = 1188; text('Cases learned', P, py0, `700 34px ${DISP}`, Q.ink); const NG = Math.min(PER, sets.length), gw = (W-2*P-(NG-1)*24)/NG; sets.forEach((q,i0)=>{ const x = P+(i0%PER)*(gw+24), py = py0 + Math.floor(i0/PER)*96, a = q.m + q.l; g.font = `700 22px ${DISP}`; let nm = q.name; while (g.measureText(nm).width > gw-86 && nm.length > 4) nm = nm.slice(0, -2) + '…'; text(nm, x, py+56, `700 22px ${DISP}`, Q.ink); text(`${a}/${q.n}`, x+gw, py+56, `500 22px ${MONO}`, Q.mut, 'right'); g.fillStyle = Q.chip; rr(x, py+76, gw, 14, 7); g.fill(); g.save(); rr(x, py+76, gw, 14, 7); g.clip(); let at = x; for (const [k,col] of [[q.m,Q.mast],[q.l,Q.good],[q.g,Q.warn]]) if (k){ const w = gw*k/q.n; g.fillStyle = col; g.fillRect(at, py+76, w, 14); at += w; } g.restore(); });
+    // the same key as the 2x2 and 3x3 image
+    let lx = P; const ky = py0 + ROWS*96 + 24; for (const [lab, col] of [['Mastered', Q.mast], ['Learned', Q.good], ['Learning', Q.warn]]){ g.fillStyle = col; rr(lx, ky, 16, 16, 4); g.fill(); text(lab, lx+26, ky+15, `500 22px ${DISP}`, Q.mut); lx += 26 + g.measureText(lab).width + 34; } }
   return cv; }
 $('#mShare').addEventListener('click', async ()=>{ $('#mShareMsg').textContent = ''; try { await document.fonts.ready; } catch(e){} const cv = drawCardM(), box = $('#mShareBox'); $('#mShareImg').src = cv.toDataURL('image/png'); box.hidden = false; shareB = await new Promise(r=>cv.toBlob(r, 'image/png')); box.scrollIntoView({behavior:'smooth', block:'nearest'}); });
 $('#mShareClose').addEventListener('click', ()=>{ $('#mShareBox').hidden = true; });
@@ -13615,15 +13557,18 @@ function pickEv(ev){ if (!idle() || !Lab.idle() || ev===D.ev) return false; D.ev
 for (const id of ['#mRel']) $(id).addEventListener('click', e=>{ const b = e.target.closest('[data-mev]'); if (!b || !pickEv(b.dataset.mev)) return; const c = $(id + ' [aria-pressed="true"]'); if (c) c.scrollIntoView({block:'nearest', inline:'nearest'}); });
 $('#mNext').addEventListener('click', ()=>{ if (state==='idle') newScramble(); });
 $('#mAuto').addEventListener('click', ()=>{ if (state==='idle' && scr) Lab.autoSolve(D.ev, scr, 'Auto solve', $('#mAuto')); });
-$('#mLast').addEventListener('click', e=>{ const p = e.target.closest('[data-mpen]'); if (p){ setPenAt(cur().solves.length-1, +p.dataset.mpen); return; } const d = e.target.closest('[data-mdel]'); if (d) del(+d.dataset.mdel); });
+function scrAction(e){
+  const av = e.target.closest('[data-msolve]'); if (av){ const x = cur().solves[+av.dataset.msolve]; if (x && x[3]) Lab.autoSolve(D.ev, x[3], `Solve ${+av.dataset.msolve + 1}`, av); return true; }
+  const r = e.target.closest('[data-mredo]'); if (r){ const x = cur().solves[+r.dataset.mredo]; if (!x || !x[3] || !idle()) return true; genId++; showScramble(x[3]); $('#mAgain').hidden = false; $('#mScr').scrollIntoView({behavior:'smooth', block:'center'}); return true; }
+  const c = e.target.closest('[data-mcopy]'); if (c){ const x = cur().solves[+c.dataset.mcopy], m = c.parentNode.querySelector('.smsg'); if (!x) return true;
+    try { navigator.clipboard.writeText(x[3]).then(()=>{ m.className='msg smsg ok'; m.textContent='Copied.'; }, ()=>{ m.className='msg smsg'; m.textContent='Select the scramble to copy it.'; }); } catch(_){ m.textContent='Select the scramble to copy it.'; } return true; }
+  return false; }
+$('#mLast').addEventListener('click', e=>{ if (scrAction(e)) return; const p = e.target.closest('[data-mpen]'); if (p){ setPenAt(cur().solves.length-1, +p.dataset.mpen); return; } const d = e.target.closest('[data-mdel]'); if (d) del(+d.dataset.mdel); });
 $('#mList').addEventListener('click', e=>{
-  const av = e.target.closest('[data-msolve]'); if (av){ const x = cur().solves[+av.dataset.msolve]; if (x && x[3]) Lab.autoSolve(D.ev, x[3], `Solve ${+av.dataset.msolve + 1}`, av); return; }
+  if (scrAction(e)) return;
   const d = e.target.closest('[data-mdel]'); if (d){ del(+d.dataset.mdel); return; }
   const a = e.target.closest('[data-mall]'); if (a){ all = a.dataset.mall==='1'; renderList(); return; }
   const p = e.target.closest('[data-mpi]'); if (p){ setPenAt(+p.dataset.mpi, +p.dataset.p); return; }
-  const r = e.target.closest('[data-mredo]'); if (r){ const x = cur().solves[+r.dataset.mredo]; if (!x || !x[3] || state!=='idle') return; genId++; showScramble(x[3]); $('#mAgain').hidden = false; $('#mScr').scrollIntoView({behavior:'smooth', block:'center'}); return; }
-  const c = e.target.closest('[data-mcopy]'); if (c){ const x = cur().solves[+c.dataset.mcopy], m = c.parentNode.querySelector('.smsg'); if (!x) return;
-    try { navigator.clipboard.writeText(x[3]).then(()=>{ m.className='msg smsg ok'; m.textContent='Copied.'; }, ()=>{ m.className='msg smsg'; m.textContent='Select the scramble to copy it.'; }); } catch(_){ m.textContent='Select the scramble to copy it.'; } return; }
   const o = e.target.closest('[data-mopen]'); if (o){ const i = +o.dataset.mopen; open = open===i ? null : i; renderList(); } });
 $('#mList').addEventListener('keydown', e=>{ if (e.key!=='Enter') return; const r = e.target.closest('[data-mopen]'); if (!r || e.target!==r) return; e.preventDefault(); const i = +r.dataset.mopen; open = open===i ? null : i; renderList(); });
 $('#mCancel').addEventListener('click', e=>{ e.stopPropagation(); cancelInsp(); });
@@ -14005,6 +13950,7 @@ const Lab = (() => {
   $('#lkBack').addEventListener('click', () => { const y = back, c = parseId(caseId); if (c){ grp = c.set; } go('learn'); if (y) scrollTo(0, y); back = 0; });
 
   // ---- which cases to practice ----
+  const statusSegM = c => `<div class="row" style="justify-content:space-between"><span class="label">Status</span><div class="seg" role="group" aria-label="Status for ${esc(nameOf(c))}" style="flex-wrap:wrap;justify-content:flex-end">${STAT.map(([v, l]) => `<button aria-pressed="${st(c.id) === v}" data-lcst="${v}" data-lcid="${c.id}">${v === 'new' ? 'New' : l}</button>`).join('')}</div></div>`;
   const STAT = [['new','Unlearned'],['learning','Learning'],['learned','Learned'],['mastered','Mastered']];
   const picked = k => { const l = pref(k + 'Sets', null), a = P().sets.map(s => s[0]), v = Array.isArray(l) ? l.filter(x => a.includes(x)) : typeof l === 'string' ? l.split(',').filter(x => a.includes(x)) : []; return v.length ? v : [a[0]]; }, stats2 = k => { const v = String(pref(k + 'St', '') || '').split(',').filter(x => NEXT[x]); return v.length ? v : STAT.map(s => s[0]); };
   // the groups inside a set, when just one set is picked. All means no limit
@@ -14058,7 +14004,7 @@ const Lab = (() => {
   function options(){ const sh = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), all = cases(cc.ev, cc.set).filter(c => c.id !== cc.id), seen = new Set([nameOf(cc)]), same = sh(all.filter(c => c.grp === cc.grp)), rest = sh(all.filter(c => c.grp !== cc.grp)), l = []; for (const c of [...same.slice(0, 5), ...rest, ...same.slice(5)]){ if (l.length === 5) break; if (!seen.has(nameOf(c))){ seen.add(nameOf(c)); l.push(c); } } return sh([cc, ...l]); }
   function renderCards(fresh){ if (!has()) return; chipsFor('c', '#lcSets', '#lcSt'); { const o = cases(D.ev, picked('c')[0])[0]; $('#lcView').innerHTML = Object.entries(VIEWN).filter(([v]) => v !== 'iso' || canIso(o)).map(([v]) => `<button data-lcv="${v}" aria-pressed="${cview() === v}">${viewName(v, o)}</button>`).join(''); } $('#lcSum').textContent = optSum('c', true); const pk = cmode() === 'pick', timed = cmode() === 'timed'; $('#lcMode').innerHTML = [['self','Self-check'],['timed','Timed'],['pick','Pick the case']].map(([v, l]) => `<button data-lm="${v}" aria-pressed="${cmode() === v}">${l}</button>`).join(''); $('#lcNote').hidden = !CNOTE[cmode()]; $('#lcNote').textContent = CNOTE[cmode()] || '';
     const l = pool('c'); if (fresh || !cc || cc.ev !== D.ev || !l.some(c => c.id === cc.id)) drawCard(); cardStats(); const el = $('#lcStage'); cancelAnimationFrame(craf); if (!cc){ el.innerHTML = '<p class="lede" style="text-align:center">No cases match. Mark some as Learning in the Learn tab, or change Options.</p>'; return; }
-    const badge = `<span class="gbadge" style="align-self:center">${esc([cc.d[1], gNm(cc.set, cc.grp)].filter(Boolean).join(' · '))}</span>`, segS = `<div class="row" style="justify-content:space-between"><span class="label">Status</span><div class="seg" role="group" aria-label="Status for ${esc(nameOf(cc))}" style="flex-wrap:wrap;justify-content:flex-end">${STAT.map(([v, l]) => `<button aria-pressed="${st(cc.id) === v}" data-lcst="${v}">${v === 'new' ? 'New' : l}</button>`).join('')}</div></div>`, start = t => `<div class="cpic">${blankPic(cc)}</div><div class="ctxt"><p class="lede" style="text-align:center">${t}</p><button class="btn" data-larm="1">Start</button></div>`, clock = '<div class="recog" id="lcClock" aria-live="off">0.00</div>';
+    const badge = `<span class="gbadge" style="align-self:center">${esc([cc.d[1], gNm(cc.set, cc.grp)].filter(Boolean).join(' · '))}</span>`, segS = statusSegM(cc), start = t => `<div class="cpic">${blankPic(cc)}</div><div class="ctxt"><p class="lede" style="text-align:center">${t}</p><button class="btn" data-larm="1">Start</button></div>`, clock = '<div class="recog" id="lcClock" aria-live="off">0.00</div>';
     const run = () => { ct0 = performance.now(); const f = () => { const k = $('#lcClock'); if (!k || shown) return; k.textContent = ((performance.now() - ct0)/1000).toFixed(2); craf = requestAnimationFrame(f); }; f(); };
     if (pk){ if (!armed){ el.innerHTML = start('Tap Start<span class="kb"> (or press space)</span>. The case appears and the clock runs until you pick an answer.'); return; }
       if (shown){ const ok = shown === cc.id; el.innerHTML = `<p class="verdict ${ok ? 'ok' : 'no'}">${ok ? 'Right' : 'Not quite'} · ${crec.toFixed(2)}s</p><div class="cpic">${cardPic(cc.look, true, true)}</div><div class="ctxt">${ok ? '' : `<p class="stats" style="text-align:center">You picked <b style="color:var(--ink)">${esc(nameOf(parseId(shown)))}</b>.</p>`}<h2>${esc(nameOf(cc))}</h2><div class="alg">${esc(algOf(cc))}</div>${spotLine(cc, true)}<div class="row" style="justify-content:center"><button class="btn alt" data-m3d="${cc.id}">Turn in 3D</button><button class="btn" data-lnext="1">Next</button></div>${segS}</div>`; return; }
@@ -14096,6 +14042,9 @@ const Lab = (() => {
   // ---- Drill ----
   let kind = 'algs', focus = '', dr = null, gen = 0, ds = 'idle', dt0 = 0, dh = 0, draf = 0; const dbox = $('#ldBox');
   const kinds = () => ['algs', ...P().drills], pk = () => D.ev + '-' + kind, hist = () => kind === 'algs' ? recent : ((D.prac || {})[pk()] || []); const recent = [];
+  // Recent solves stay between visits, the last 40 for each puzzle (saved newest first)
+  const loadRec = () => { recent.length = 0; recent.push(...((D.recent || {})[D.ev + '-algs'] || []).slice().reverse()); }, keepRec = () => { const k = D.ev + '-algs'; D.recent = D.recent || {}; if (recent.length) D.recent[k] = recent.slice(-40).reverse(); else delete D.recent[k]; };
+  loadRec();
   const didle = () => ds === 'idle' || ds === 'stopped';
   function setD(s){ ds = s; CubeLab.focusMode(s === 'running', dbox); { const on = s === 'running' && !!(dr && dr.atk), was = document.body.classList.contains('atkrun'); document.body.classList.toggle('atkrun', on); if (on && !was){ const l = $('#ldHold .atklist'); if (l) l.scrollTop = 0; } } ['holding','ready','running'].forEach(k => dbox.classList.toggle(k, s === k)); $('#ldTime').classList.toggle('hidet', s === 'running' && !!D.prefs.hideT); $('#ldHint').textContent = s === 'running' ? STOP_SAY : s === 'holding' ? 'Keep holding…' : s === 'ready' ? 'Let go to start' : s === 'stopped' ? 'Let go' : dr && dr.scr ? 'Hold, then let go to start' : 'Waiting for the setup'; }
   // ---- how the Case timer works here: the same choices as on the 3x3 ----
@@ -14171,13 +14120,13 @@ const Lab = (() => {
   const algT = (id, v, add, al) => { const c = parseId(id), a = al || algOf(c), m = (D.algt = D.algt || {})[id] = {...(D.algt[id] || {})}, l = (m[a] || []).slice(), w = +v.toFixed(2); if (add){ l.push(w); if (l.length > 50) l.shift(); } else { const i = l.lastIndexOf(w); if (i >= 0) l.splice(i, 1); } if (l.length) m[a] = l; else delete m[a]; if (!Object.keys(m).length) delete D.algt[id]; };
   const addT2 = (id, v, al) => { algT(id, v, true, al); const l = (D.times = D.times || {})[id] = timesOf(id).slice(); l.push(+v.toFixed(2)); if (l.length > 50) l.splice(0, l.length - 50); }, dropT = (id, v, al) => { algT(id, v, false, al); const l = timesOf(id).slice(), i = l.lastIndexOf(+v.toFixed(2)); if (i >= 0) l.splice(i, 1); if (l.length) D.times[id] = l; else delete D.times[id]; };
   // r: {ms, pen, id} for a case, newest last
-  const realOf = r => r.pen === 2 ? null : r.ms/1000 + (r.pen === 1 ? 2 : 0);
+  const realOf = r => r.pen === 2 ? null : r.ms/1000 + (r.pen === 1 ? 2 : 0), showR = r => r.pen === 2 ? `DNF (${f2(r.ms/1000)})` : f2(realOf(r)) + (r.pen === 1 ? '+' : '');
   function done(ms, pen){ const x = dr; if (!x || !x.scr) return; const s = ms/1000, k = dayKey(Date.now()); D.act[k] = (D.act[k] || 0) + 1;
     if (x.atk){ if (pen === 2) return; const l = (D.prac = D.prac || {})[x.ev + '-atk'] = ((D.prac || {})[x.ev + '-atk'] || []).slice(); l.push([+(s + (pen === 1 ? 2 : 0)).toFixed(2), Math.round(Date.now()/1000), atkKey()]); if (l.length > 500) l.shift(); for (const c of x.atk) if (st(c.id) !== 'new') practiced(c.id); save(); renderAtk(true); return; }
-    if (x.c){ const r = {ms, pen, id:x.c.id, a:x.a}, v = realOf(r); if (v !== null) addT2(r.id, v, r.a); bump(r.id, 1, pen === 2 ? 1 : 0); practiced(r.id); recent.push(r); if (tm() === 'daily' && !focus){ const key = 'dly_' + D.ev, p = String(D.prefs[key] || '').split('|'); if (p.length === 4){ p[3] = String(+p[3] + 1); D.prefs[key] = p.join('|'); } } }
+    if (x.c){ const r = {ms, pen, id:x.c.id, a:x.a}, v = realOf(r); if (v !== null) addT2(r.id, v, r.a); bump(r.id, 1, pen === 2 ? 1 : 0); practiced(r.id); recent.push(r); keepRec(); if (tm() === 'daily' && !focus){ const key = 'dly_' + D.ev, p = String(D.prefs[key] || '').split('|'); if (p.length === 4){ p[3] = String(+p[3] + 1); D.prefs[key] = p.join('|'); } } }
     else if (pen !== 2){ const l = (D.prac = D.prac || {})[pk()] = ((D.prac || {})[pk()] || []).slice(); l.push([+(s + (pen === 1 ? 2 : 0)).toFixed(2), Math.round(Date.now()/1000), x.scr]); if (l.length > 500) l.shift(); }
-    if (x.c && st(x.c.id) === 'new') setSt(x.c.id, 'learning'); save(); result(x, x.c ? realOf(recent[recent.length-1]) : pen === 2 ? null : s + (pen === 1 ? 2 : 0)); renderHist(); if (x.c) renderDrill(true); else next(); }
-  function setRPen(p){ const r = recent[recent.length-1], x = $('#ldResult')._x; if (!r || !x || !x.c) return; const a = realOf(r); if (a !== null) dropT(r.id, a, r.a); bump(r.id, 0, (p === 2 ? 1 : 0) - (r.pen === 2 ? 1 : 0)); r.pen = p; const b = realOf(r); if (b !== null) addT2(r.id, b, r.a); save(); result(x, b); renderHist(); }
+    save(); result(x, x.c ? realOf(recent[recent.length-1]) : pen === 2 ? null : s + (pen === 1 ? 2 : 0)); renderHist(); if (x.c) renderDrill(true); else next(); }
+  function setRPen(p){ const r = recent[recent.length-1], x = $('#ldResult')._x; if (!r || !x || !x.c) return; const a = realOf(r); if (a !== null) dropT(r.id, a, r.a); bump(r.id, 0, (p === 2 ? 1 : 0) - (r.pen === 2 ? 1 : 0)); r.pen = p; const b = realOf(r); if (b !== null) addT2(r.id, b, r.a); keepRec(); save(); result(x, b); renderHist(); }
   // a past time in a step drill: its scramble is kept, so the auto solver can answer it again
   async function compare(i, btn){ const h = hist()[i], ev = D.ev, k = kind; if (!h || !h[2]) return; btn.disabled = true; btn.textContent = 'Solving…'; let r = null; try { r = await ask({ev, k, scr:h[2]}); } catch(e){} btn.disabled = false; btn.textContent = 'Compare';
     if (!r || !r.steps.length){ Toast.show("Couldn't solve that scramble."); return; } if (D.ev === ev && view === 'timer') see({...r, ev, kind:k}); }
@@ -14185,15 +14134,17 @@ const Lab = (() => {
   async function again(i, btn){ const h = hist()[i], ev = D.ev, k = kind; if (!h || !h[2] || !didle()) return; const my = ++gen; btn.disabled = true; let r = null; try { r = await ask({ev, k, scr:h[2]}); } catch(e){} btn.disabled = false; if (my !== gen) return;
     if (!r || !r.steps.length){ Toast.show("Couldn't load that scramble."); next(); return; } $('#ldResult').hidden = true; putDr(my, ev, k, r); Toast.show('Scramble loaded. Time it again.'); $('#ldScr').closest('.scrbox').scrollIntoView({behavior:'smooth', block:'center'}); }
   function delStep(i){ const key = pk(), l = ((D.prac || {})[key] || []).slice(), x = l[i]; if (!x) return; l.splice(i, 1); D.prac[key] = l; save(); if (i === l.length) $('#ldResult').hidden = true; renderHist(); Toast.show('Deleted that time', () => { const m = (D.prac[key] || []).slice(); m.splice(Math.min(i, m.length), 0, x); D.prac[key] = m; save(); renderHist(); }); }
-  function delRecent(i){ const r = recent[i]; if (!r) return; const v = realOf(r), last = i === recent.length-1; if (v !== null) dropT(r.id, v, r.a); bump(r.id, -1, r.pen === 2 ? -1 : 0); recent.splice(i, 1); save(); if (last) $('#ldResult').hidden = true; renderHist(); Toast.show('Deleted that time', () => { if (v !== null) addT2(r.id, v, r.a); bump(r.id, 1, r.pen === 2 ? 1 : 0); recent.splice(Math.min(i, recent.length), 0, r); save(); renderHist(); }); }
+  function delRecent(i){ const r = recent[i]; if (!r) return; const v = realOf(r), last = i === recent.length-1; if (v !== null) dropT(r.id, v, r.a); bump(r.id, -1, r.pen === 2 ? -1 : 0); recent.splice(i, 1); keepRec(); save(); if (last) $('#ldResult').hidden = true; renderHist(); Toast.show('Deleted that time', () => { if (v !== null) addT2(r.id, v, r.a); bump(r.id, 1, r.pen === 2 ? 1 : 0); recent.splice(Math.min(i, recent.length), 0, r); keepRec(); save(); renderHist(); }); }
   // turns per second, when only the alg was timed (a scramble's time has recognition in it too). A Square-1 alg has no turn count to use
   const tpsLine = (x, s) => { const n = x.a && s && x.ev !== 'sq1' ? C.toks(x.a).filter(t => !/^[xyz]/.test(t)).length : 0; return n ? `<span class="stats tps"><b style="color:var(--ink);font-size:15px">${(n/s).toFixed(1)} TPS</b> · ${n} moves</span>` : ''; };
   function result(x, s){ const el = $('#ldResult'); el.hidden = false; el._atk = 0; const c = x.c, t = c ? timesOf(c.id) : hist().map(v => v[0]), pb = s !== null && t.length > 1 && s <= Math.min(...t.slice(0, -1)), r = recent[recent.length-1]; el._x = x;
-    el.innerHTML = `<div class="drbig"><div class="row" style="justify-content:space-between"><span class="big">${s === null ? 'DNF' : f2(s) + (c && r && r.pen === 1 ? '+' : '')}</span>${pb ? `<span class="pbmsg">New best${c ? ' for this case' : ''}!</span>` : ''}</div>${c ? `<div class="result">${picBtn(c)}<div><div class="rhead"><h3><a href="#case-${c.id}" style="color:inherit;text-decoration:none">${esc(nameOf(c))}</a></h3><button class="status ${st(c.id)}" data-mst="${c.id}">${st(c.id)}</button></div>${suggBoxM(c)}<span class="stats">Case avg ${f2(avgOf12(c.id))} over ${Math.min(12, t.length)}</span>${tpsLine(x, s)}<div class="alg">${esc(x.a || algOf(c))}</div>${x.a && alsoOf(c).includes(x.a) ? '<span class="stats">Also yours for this case</span>' : ''}${noteOf(c)}</div></div>` : `${x.r ? `<span class="rec">${esc(holdText(x.ev, x.r, x.scr))}</span>` : ''}${x.steps.map(p => `<div class="vstep"><b>${esc(p.k)}${p.c ? ' · ' + esc(p.c) : ''}</b><code>${esc(x.ev === 'sq1' ? sq.str(p.w) : p.w.join(' '))}</code></div>`).join('')}`}<div class="ractions"><div class="rgroup">${c && r ? penSeg([r.ms, r.pen], 'data-lrpen') : ''}<button class="btn alt sm" data-lsee="1">${c ? 'Turn in 3D' : 'Compare with the auto solver'}</button></div><button class="linkbtn ghost" data-lundo="1">Delete</button></div></div>`; if (pb) celebrate(el.querySelector('.big'), false); }
+    const T = c && r ? showR(r) : s === null ? 'DNF' : f2(s);
+    el.innerHTML = `<div class="drbig">${c ? '' : `<div class="rhead"><h3>${INFO.ST[x.kind][0]}</h3>${pb ? '<span class="tag pb">New best</span>' : ''}</div><span class="rbig">${T}</span>${t.length ? `<span class="stats">${drillSum(t.slice().reverse()).replace('Best', 'best')} · ${t.length} timed</span>` : ''}`}${c ? `<div class="result">${picBtn(c)}<div><div class="rhead"><h3><a href="#case-${c.id}" style="color:inherit;text-decoration:none">${esc(nameOf(c))}</a></h3><button class="status ${st(c.id)}" data-mst="${c.id}">${st(c.id)}</button></div>${suggBoxM(c)}<div class="rtime"><span class="rbig">${T}</span>${t.length ? `<span class="stats">Case avg ${f2(avgOf12(c.id))} over ${Math.min(12, t.length)}</span>` : ''}</div>${pb ? '<span class="pbmsg">New best for this case!</span>' : ''}${tpsLine(x, s)}<div class="alg">${esc(x.a || algOf(c))}</div>${x.a && alsoOf(c).includes(x.a) ? '<span class="stats">Also yours for this case</span>' : ''}${noteOf(c)}</div></div>` : `${x.r ? `<span class="rec">${esc(holdText(x.ev, x.r, x.scr))}</span>` : ''}${x.steps.map(p => `<div class="vstep"><b>${esc(p.k)}${p.c ? ' · ' + esc(p.c) : ''}</b><code>${esc(x.ev === 'sq1' ? sq.str(p.w) : p.w.join(' '))}</code></div>`).join('')}`}<div class="ractions"><div class="rgroup">${c && r ? penSeg([r.ms, r.pen], 'data-lrpen') : ''}<button class="btn alt sm" data-lsee="1">${c ? 'Turn in 3D' : 'Compare with the auto solver'}</button></div><button class="linkbtn ghost" data-lundo="1">Delete</button></div></div>`; if (pb) celebrate(el.querySelector('.rbig'), false); }
   function see(x){ if (x.c){ open3D(x.c); return; } const z = x.ev === 'sq1' ? null : INFO.q(x.ev); let o; if (x.ev === 'sq1') o = {scr:x.scr}; else { const s = z.apply(z.id, x.scr); o = x.r && x.r.hold ? {st:z.run(s, x.r.hold), map:[...Array(z.P.faces.length).keys()]} : {st:s, map:INFO.cols(x.ev)}; } V.open({ev:x.ev, say:x.scr || '', title:INFO.ST[x.kind][0], group:EV[x.ev].name, hint:(x.r ? holdText(x.ev, x.r, x.scr) : PZ[x.ev].hold) + ' Drag to look around.', steps:x.steps, ...o}); }
   $('#ldResult').addEventListener('click', e => { const x = $('#ldResult')._x, p = e.target.closest('[data-lrpen]'); if (e.target.closest('[data-latkdel]')){ const l = ((D.prac || {})[D.ev + '-atk'] || []).slice(), k = atkKey(); const pk = D.ev + '-atk'; for (let i=l.length-1;i>=0;i--) if (l[i][2] === k){ const was = l.splice(i, 1)[0]; Toast.show('Deleted that attack', () => { const m = (D.prac[pk] || []).slice(); m.splice(Math.min(i, m.length), 0, was); D.prac[pk] = m; save(); if (tk() === 'atk' && view === 'timer') renderAtk(); }); break; } D.prac[pk] = l; save(); renderAtk(); return; } if (!x) return; if (p) setRPen(+p.dataset.lrpen); else if (e.target.closest('[data-lsee]')) see(x); else if (e.target.closest('[data-lundo]')){ if (x.c) delRecent(recent.length-1); else delStep(hist().length-1); } });
-  function renderHist(){ const a = kind === 'algs', l = hist().slice(-8).reverse(), n = hist().length; $('#ldRecTitle').textContent = a ? 'Recent solves' : INFO.ST[kind][0]; const v = hist().map(x => a ? realOf(x) : x[0]).filter(x => x !== null); $('#ldSum').textContent = v.length ? `Average ${f2(mean(v.slice(-12)))} · best ${f2(Math.min(...v))}` : '';
-    $('#ldHist').innerHTML = l.length ? l.map((x, i) => { const r = a ? realOf(x) : x[0], c = a && parseId(x.id); return `<div><span><span class="num">${n-i}.</span><span class="mono">${r === null ? 'DNF' : f2(r) + (a && x.pen === 1 ? '+' : '')}</span></span><span class="row" style="gap:10px"><span class="stats">${a ? esc(c ? nameOf(c) : '') : new Date(x[1]*1000).toLocaleDateString(undefined, {month:'short', day:'numeric'})}</span>${a || !x[2] ? '' : `<button class="linkbtn" data-lcmp="${n-1-i}" aria-label="Compare solve ${n-i} with the auto solver">Compare</button><button class="linkbtn" data-lagain="${n-1-i}" aria-label="Do solve ${n-i}'s scramble again">Do it again</button>`}<button class="x sm" data-lrdel="${n-1-i}" aria-label="Delete solve ${n-i}">×</button></span></div>`; }).join('') : '<p class="rec">No solves yet. Your last 8 show here.</p>';
+  function renderHist(){ const a = kind === 'algs', l = hist().slice(-8).reverse(), n = hist().length; $('#ldRecTitle').textContent = a ? 'Recent solves' : INFO.ST[kind][0]; const v = hist().map(x => a ? realOf(x) : x[0]).filter(x => x !== null).reverse(); $('#ldSum').textContent = a ? recentSum(v) : drillSum(v);
+    const pbAt = new Set(); if (!a){ let b = Infinity; hist().forEach((x, i) => { if (x[0] < b){ b = x[0]; if (i) pbAt.add(i); } }); }
+    $('#ldHist').innerHTML = l.length ? l.map((x, i) => { const k = n-1-i, c = a && parseId(x.id); return recentRow(n-i, a ? showR(x) : f2(x[0]) + (pbAt.has(k) ? '<span class="pctag" title="A new best when you timed it">PB</span>' : ''), a ? (c ? esc(nameOf(c)) : '') + (x.a ? ' · alg' : '') : new Date(x[1]*1000).toLocaleDateString(undefined, {month:'short', day:'numeric'}), `data-lrdel="${k}"`, a || !x[2] ? '' : `<button class="linkbtn" data-lcmp="${k}" aria-label="Compare solve ${n-i} with the auto solver">Compare</button><button class="linkbtn" data-lagain="${k}" aria-label="Do solve ${n-i}'s scramble again">Do it again</button>`); }).join('') : '<p class="rec">No solves yet. Your last 8 show here.</p>';
     if (a) renderCs(); }
   let csort = {k:'avg', dir:-1}; const CSC = [['name','Case'],['avg','Avg'],['best','Best'],['n','Solves'],['dnf','DNF'],['rec','Recog'],['tps','TPS']];
   function renderCs(){ const sel = $('#ldCsGroup'), g = pref('csG', 'all'); sel.innerHTML = [['all','All sets'], ...P().sets.map(d => [d[0], d[1]])].map(([v, l]) => `<option value="${v}">${l}</option>`).join(''); sel.value = g; if (!sel.value) sel.value = 'all'; $('#ldCsAll').checked = !!D.prefs.csAllM;
@@ -14276,13 +14227,14 @@ const Lab = (() => {
   // ---- taps shared by every tab ----
   document.addEventListener('click', e => { const b = k => e.target.closest(`[data-${k}]`); let x;
     if (x = b('mhelp')){ guide(x.dataset.mhelp); return; } if (x = b('m3d')){ const c = parseId(x.dataset.m3d); if (c) open3D(c); return; }
+    if ((x = b('lcst')) && view === 'one'){ setSt(x.dataset.lcid, x.dataset.lcst); save(); Lab.overall(); x.parentNode.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', String(o === x))); return; }
     if (x = b('mst')){ const id = x.dataset.mst, v = NEXT[st(id)]; setSt(id, v); document.querySelectorAll(`[data-mst="${id}"]`).forEach(s => { s.className = 'status ' + v; s.textContent = v; s.setAttribute('aria-label', 'Status: ' + v); }); if (view === 'learn') renderProgress(); return; } });
   $('#v-mlearn').addEventListener('click', e => { const b = k => e.target.closest(`[data-${k}]`); let x;
     if (x = b('lkmore')){ AlgParts.flipMore(x.dataset.lkmore); renderLearn(); $('#lpSets [data-lkmore]').focus({preventScroll:true}); return; }
     if (x = b('lg')){ grp = x.dataset.lg; if (filt !== '~known') filt = 'All'; $('#lpQ').value = ''; setPref('set', grp); renderLearn(); } else if (x = b('lf')){ filt = x.dataset.lf; renderLearn(); } else if (x = b('lstart')){ setSt(x.dataset.lstart, 'learning'); openCase(x.dataset.lstart); } else if (x = b('lgo')){ grp = x.dataset.lgo; filt = 'All'; $('#lpQ').value = ''; setPref('set', grp); renderLearn(); } else if (x = b('lxon')){ const k = x.dataset.lxon, was = grp, ev = D.ev; flipX(k, true, k); Toast.show(`${INFO.def(ev, k)[1]} is on`, () => { if (D.ev === ev) flipX(k, false, was); }); } else if (x = b('lxno')){ const k = x.dataset.lxno; D.prefs['noX_' + k] = true; save(); renderNext(); Toast.show('You can turn it on in Settings anytime', () => { delete D.prefs['noX_' + k]; save(); if (view === 'learn') renderNext(); }); } else if (x = b('lknow')){ practiced(x.dataset.lknow); save(); renderNext(); } else if (x = b('lrev')){ focus = x.dataset.lrev; kind = 'algs'; if (tk() === 'atk') D.prefs.dKind = 'scr'; dr = null; go('timer'); } else if (b('ldrill')){ setPref('dSets', grp); setPref('dSt', 'learning'); kind = 'algs'; focus = ''; dr = null; go('timer'); } else if (b('gknow')){ D.prefs['gStart_' + D.ev] = true; save(); renderStart(); } else if (x = e.target.closest('a.morelink')){ e.preventDefault(); openCase(x.closest('.case').dataset.id); } });
   $('#lpQ').addEventListener('input', () => renderLearn());
   const go = v => { if (location.hash === '#' + v) route(); else location.hash = '#' + v; };
-  const reset = () => { grp = ''; filt = 'All'; focus = ''; dr = null; cc = null; kind = 'algs'; undo = null; recent.length = 0; gen++; $('#lpQ').value = ''; $('#ldResult').hidden = true; };
+  const reset = () => { grp = ''; filt = 'All'; focus = ''; dr = null; cc = null; kind = 'algs'; undo = null; loadRec(); gen++; $('#lpQ').value = ''; $('#ldResult').hidden = true; };
   // ---- One-look: see one case and name the one it leaves, like on the 2x2 and 3x3. Each puzzle has the step pairs that fit it ----
   const LO = (() => { const OP = n => [`b${n}ll`, `p${n}ll`, 'OLL → PLL'], ins = (ev, to, name, step, gens) => ({to, name, step, gens});
     const PAIRS = {'333oh':[['ooll','opll','OLL → PLL']], '444':[OP(4), ['opa4','p4ll','OLL with parity → PLL']], '555':[OP(5)], '666':[OP(6)], '777':[OP(7)], minx:[['moll','mpll','Full OLL → PLL'], ['meo','mco','Edge flip → Corner twist','mpll']], sq1:[['scp','sep','Corner order → Edge order'], ['obl','scp','Both layers → Corner order','sep']], fto:[['fpf','ftc','Pairs → Triples'], ['flb','fpf','Bottom triple → Pairs','ftc']],
@@ -14319,7 +14271,7 @@ const Lab = (() => {
       const L = viewSeg() + `<div class="olcube">${cube()}</div>`, put = R => { box.innerHTML = `<div class="olgrid${r.gone && !r.done ? ' gone' : ''}" id="loGrid"><div class="olL">${L}</div><div class="olR">${R}</div></div>`; draw3(); }, scrV = view1() === 'scramble';
       if (!r.armed && !r.done){ put(`${scrV ? '' : `<p class="lede" style="text-align:center">The ${what()} appears when you tap Start, and the clock starts with it.</p>`}<div class="olgo"><button class="btn" data-lox="arm">${scrV ? 'Scrambled, start' : 'Start'} the ${r.sec}s</button></div><span class="stats kbhint" style="text-align:center">or press space</span>${ctl.replace('olctl', 'olctl mid')}`); return; }
       let h = `<div class="countbar" id="loBar"><i></i></div><div class="row" style="justify-content:space-between"><span class="stats" id="loSec"></span>${r.done ? '' : ctl}</div>`; if (!r.done){ put(h + picker(r.m.to, r)); count(); return; }
-      const ok = !r.how && r.ids.includes(r.ans), id = ok ? r.ans : r.right, c = by(id), oth = r.outs.filter(o => o.id !== r.right); h += `<div class="verdict ${r.how ? '' : ok ? 'ok' : 'no'}">${r.how ? (r.how === 'end' ? 'Ended' : 'Skipped') : ok ? 'Correct' : 'Not quite'}</div><div class="result">${picBtn(c)}<div><span class="label">${ok ? 'You called it' : 'It was'}</span><h2>${esc(nm(id))}</h2><div class="alg">${esc(algOf(c))}</div><span class="stats">${r.a ? `${esc(nameOf(r.a))}, your alg: <span class="mono">${esc(algOf(r.a))}</span>` : `<span class="mono">${esc(r.pre.join(' '))}</span>`} leaves ${esc(nm(r.right))}.</span>${oth.length ? `<span class="stats">${oth.map(o => `Alg ${o.n} (<span class="mono">${esc(o.x)}</span>) leaves ${esc(nm(o.id))}`).join('; ')}, which also counts.</span>` : ''}${ok || r.how ? '' : `<span class="stats">You picked ${esc(nm(r.ans))}.</span>`}</div></div><div class="row" style="justify-content:space-between"><span class="label">Status</span><button class="status ${st(id)}" data-mst="${id}">${st(id)}</button></div><div class="olgo">${r.how === 'end' ? '<button class="btn" data-lox="home">Home</button><button class="btn alt" data-lox="go">Continue</button>' : `<button class="btn" data-lox="go">${r.how ? 'Continue' : 'Next round'}</button><button class="btn alt" data-lox="home">Home</button>`}</div>`;
+      const ok = !r.how && r.ids.includes(r.ans), id = ok ? r.ans : r.right, c = by(id), oth = r.outs.filter(o => o.id !== r.right); h += `<div class="verdict ${r.how ? '' : ok ? 'ok' : 'no'}">${r.how ? (r.how === 'end' ? 'Ended' : 'Skipped') : ok ? 'Correct' : 'Not quite'}</div><div class="result">${picBtn(c)}<div><span class="label">${ok ? 'You called it' : 'It was'}</span><h2>${esc(nm(id))}</h2><div class="alg">${esc(algOf(c))}</div><span class="stats">${r.a ? `${esc(nameOf(r.a))}, your alg: <span class="mono">${esc(algOf(r.a))}</span>` : `<span class="mono">${esc(r.pre.join(' '))}</span>`} leaves ${esc(nm(r.right))}.</span>${oth.length ? `<span class="stats">${oth.map(o => `Alg ${o.n} (<span class="mono">${esc(o.x)}</span>) leaves ${esc(nm(o.id))}`).join('; ')}, which also counts.</span>` : ''}${ok || r.how ? '' : `<span class="stats">You picked ${esc(nm(r.ans))}.</span>`}</div></div>${statusSegM(c)}<div class="olgo">${r.how === 'end' ? '<button class="btn" data-lox="home">Home</button><button class="btn alt" data-lox="go">Continue</button>' : `<button class="btn" data-lox="go">${r.how ? 'Continue' : 'Next round'}</button><button class="btn alt" data-lox="home">Home</button>`}</div>`;
       put(h); $('#loBar').firstChild.style.transform = 'scaleX(0)'; $('#loSec').textContent = r.armed ? `Took ${((r.t1 - r.t0)/1000).toFixed(1)}s` : ''; }
     function count(){ cancelAnimationFrame(raf); const f = () => { if (!r || r.done || !r.armed || r.solve) return; const el = $('#loBar'); if (!el) return; const p = Math.min(1, (performance.now() - r.t0)/(r.sec*1000)); el.firstChild.style.transform = `scaleX(${1-p})`; $('#loSec').textContent = p >= 1 ? 'Time is up. Answer from memory.' : Math.ceil((1-p)*r.sec) + 's'; if (p >= 1){ el.classList.add('over'); r.gone = true; const g = $('#loGrid'); if (g) g.classList.add('gone'); } else raf = requestAnimationFrame(f); }; f(); }
     // ---- rounds ----
@@ -14373,53 +14325,6 @@ $('#bkRestore').addEventListener('click', async ()=>{ const m = $('#bkMsg'); m.c
   const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'the other puzzles'})[p]).join(' and ');
   if (!bkArmed){ bkArmed = true; $('#bkRestore').textContent = 'Tap again to replace'; m.className = 'msg err'; m.textContent = `This replaces all ${what} progress in this browser.`; return; }
   CubeLab.restoreBackup(parts); bkReset(); $('#bkInM').value = ''; encD(); m.className = 'msg ok'; m.textContent = `Restored your ${what} progress.`; });
-$('#ctExport').addEventListener('click', async ()=>{ const txt = CubeLab.cstFile(), m = $('#ctExpMsg'), d = new Date(), name = `cstimer_cubelab_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.txt`;
-  const fallback = why => { const out = $('#ctOut'); out.hidden = false; out.value = txt; out.focus(); out.select(); m.className = 'msg'; m.textContent = why + ' The file text is below: copy it into a .txt file.'; };
-  let dl = null; try { dl = await CubeLabHost.use('downloads'); } catch(e){}
-  if (!dl){ fallback("Saving files isn't available here."); return; }
-  try { await dl.save({filename:name, data:txt}); m.className = 'msg ok'; m.textContent = 'Saved ' + name + '.'; } catch(e){ fallback("Couldn't save the file."); } });
-
-// ---- csTimer import: each csTimer session comes in as a new session of the event picked for it ----
-// a csTimer solve is [[penalty, ms], scramble, comment, unix seconds]; the session's scramble type says which event it was
-const CST_EV = {'333oh':'333oh','444wca':'444','444':'444','444o':'444','444m':'444','444bld':'444bf','333ni':'333bf','555wca':'555','555':'555','555bld':'555','666wca':'666','666si':'666','666p':'666','777wca':'777','777si':'777','777p':'777',
-  pyrso:'pyram',pyrm:'pyram',pyrl4e:'pyram',skbso:'skewb',skb:'skewb',mgmp:'minx',mgmc:'minx',mgmo:'minx',sqrs:'sq1',sq1h:'sq1',sq1t:'sq1',clkwca:'clock',clk:'clock',clkwcab:'clock',fto:'fto',ftoso:'fto',rmngf:'rmini',r234:'r24',r234w:'r24',r2345:'r25',r2345w:'r25',r234567:'r27',r234567w:'r27'};
-const CST_NAME = [[/\boh\b|one.?hand/i,'333oh'],[/(4x4|444).*(bl|bf)|4bld/i,'444bf'],[/3bld|(3x3|333).*(bl|bf)/i,'333bf'],[/4x4|444/i,'444'],[/5x5|555/i,'555'],[/6x6|666/i,'666'],[/7x7|777/i,'777'],[/pyra/i,'pyram'],[/skewb|skb/i,'skewb'],[/mega|minx/i,'minx'],[/sq(uare)?[- ]?1/i,'sq1'],[/clock|clk/i,'clock'],[/fto|face.turning/i,'fto']];
-let ctFound = [];
-function parseCst(text){ const o = JSON.parse(text); if (!o || typeof o!=='object' || Array.isArray(o)) throw 0;
-  let meta = {}; const pr = o.properties || {}; try { meta = typeof pr.sessionData==='string' ? JSON.parse(pr.sessionData) : (pr.sessionData||{}); } catch(e){}
-  const out = [];
-  for (const k of Object.keys(o)){ const m = /^session(\d+)$/.exec(k); if (!m) continue; let list = o[k]; if (typeof list==='string'){ try { list = JSON.parse(list); } catch(e){ continue; } } if (!Array.isArray(list)) continue;
-    const md = (meta && meta[m[1]]) || {}, type = String((md.opt && md.opt.scrType) || ''), name = md.name!=null && md.name!=='' ? String(md.name) : String(m[1]);
-    const solves = list.filter(x=>Array.isArray(x) && Array.isArray(x[0])).map(x=>{ const pen = +x[0][0], ms = Math.round(+x[0][1]);
-      return [ms, pen===-1 ? 2 : pen>0 ? 1 : 0, Math.round(+x[3]) || Math.round(Date.now()/1000), typeof x[1]==='string' ? x[1].slice(0, /^r/.test(type) ? 9000 : 2000) : '', ...(x[0].length===3 && +x[0][2] > 0 && +x[0][2] < ms ? [Math.round(+x[0][2])] : [])]; }).filter(x=>isFinite(x[0]) && x[0]>=0 && x[0] < 36e6);   // a third number is where a two-phase solve was split (blind: memo)
-    const ev = CST_EV[type] || (!type || type==='333' ? (CST_NAME.find(([r])=>r.test(name))||[])[1] : null) || '';
-    out.push({rank:+md.rank||+m[1], name, type, ev, solves}); }
-  if (!out.length) throw 0;
-  return out.sort((a,b)=>a.rank-b.rank); }
-const evKeys = ev => { const h = new Set(), e = D.events[ev]; if (e) for (const z of e.sessions) for (const x of z.solves) h.add(x[0]+'|'+x[2]); return h; };
-function showPick(found){ ctFound = found;
-  const fresh = f => f.ev ? f.solves.filter(x=>!evKeys(f.ev).has(x[0]+'|'+x[2])).length : f.solves.length;
-  const opts = f => `<option value="">Skip</option>` + EVENTS.filter(([id])=>id!=='rmine').map(([id, nm])=>`<option value="${id}"${f.ev===id?' selected':''}>${nm}</option>`).join('');
-  $('#ctPick').innerHTML = `<span class="label">Sessions in the file</span>` + found.map((f,i)=>{ const n = fresh(f), dup = f.ev && f.solves.length && !n;
-    return `<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:nowrap"><span style="min-width:0">${esc(f.name)} <span class="stats">${f.solves.length} solve${f.solves.length===1?'':'s'}${dup?' · already imported':''}</span></span><select data-cev="${i}" aria-label="Event for ${esc(f.name)}"${f.solves.length?'':' disabled'}>${dup ? '<option value="">Skip</option>' : opts(f)}</select></div>`; }).join('')
-    + `<div class="row"><button class="btn sm" id="ctImport">Import</button></div>`;
-  const got = found.filter(f=>f.ev && fresh(f)).length;
-  $('#ctMsg').className = 'msg'; $('#ctMsg').textContent = got ? 'Sessions that match an event here are set to it. Pick an event for any others you want, or leave them on Skip.' : 'Pick the event each session is for, or leave it on Skip.'; }
-function readCst(text){ try { showPick(parseCst(text)); } catch(e){ ctFound = []; $('#ctPick').innerHTML = ''; $('#ctMsg').className = 'msg err'; $('#ctMsg').textContent = "That doesn't look like a csTimer export. In csTimer use Export, then Export to file."; } }
-$('#ctFileM').addEventListener('change', e=>{ const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => readCst(String(rd.result)); rd.onerror = () => { $('#ctMsg').className='msg err'; $('#ctMsg').textContent="Couldn't read that file. Try pasting its text instead."; }; rd.readAsText(f); e.target.value = ''; });
-$('#ctPasteGo').addEventListener('click', ()=>readCst($('#ctPaste').value.trim()));
-$('#ctPick').addEventListener('click', e=>{ if (!e.target.closest('#ctImport')) return;
-  const pick = [...$('#ctPick').querySelectorAll('select[data-cev]')].map(sel=>[ctFound[+sel.dataset.cev], sel.value]).filter(([f, ev])=>f && EV[ev]);
-  if (!pick.length){ $('#ctMsg').className='msg err'; $('#ctMsg').textContent='Pick an event for at least one session.'; return; }
-  let n = 0, made = 0, t = Date.now(), last = null; const evs = new Set();
-  for (const [f, ev] of pick){ const h = evKeys(ev), so = f.solves.filter(x=>!h.has(x[0]+'|'+x[2])).sort((a,b)=>a[2]-b[2]), base = ('csTimer '+f.name).slice(0, 34); if (!so.length) continue;
-    const e = evData(ev);
-    // a csTimer session bigger than one session here comes in as parts: csTimer 4x4, csTimer 4x4 (2), ...
-    for (let i=0, part=1; i<so.length; i+=SESS_CAP, part++){ const id = 's'+(t++); e.sessions.push({id, name: part===1 ? ('csTimer '+f.name).slice(0,40) : `${base} (${part})`, solves:so.slice(i, i+SESS_CAP).map(x=>BLIND[ev] ? x : x.slice(0, 4))}); e.cur = id; made++; }
-    n += so.length; evs.add(EV[ev].name); last = ev; }
-  if (last){ D.ev = last; if (Object.keys(BLIND).some(b=>evs.has(EV[b].name))) D.prefs.blind = true; }
-  open = null; pbNote = ''; save(); if (started) render(false); $('#ctPick').innerHTML = ''; ctFound = []; $('#ctPaste').value = '';
-  $('#ctMsg').className = 'msg ok'; $('#ctMsg').textContent = n ? `Imported ${n} solve${n===1?'':'s'} into ${made} new session${made>1?'s':''} (${[...evs].join(', ')}).` : 'Those solves are already here, so nothing new was imported.'; });
 
 // ---- backups and csTimer ----
 const applyTheme = () => { const t = D.prefs.theme; if (t==='light' || t==='dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
@@ -14429,10 +14334,17 @@ const cstSessions = () => { const out = [];
   for (const [id, name, cst] of EVENTS){ const e = D.events[id]; if (!e || !Array.isArray(e.sessions)) continue;
     for (const s of e.sessions) if (s.solves.length) out.push({name: name + ' ' + s.name, type: cst, solves: s.solves.map(x => [[x[1]===2 ? -1 : x[1]===1 ? 2000 : 0, x[0], ...(Array.isArray(x[4]) ? x[4].slice(0, -1).reverse() : x[4] ? [x[4]] : [])], x[3]||'', '', x[2]])}); }
   return out; };
+// importing: js/page/cstimer.js reads the file; here each solve gets its memo (blind) or its splits
+function fromCst(ev, x){ const r = [x.ms, x.pen, x.at, x.scr.slice(0, ev in RELAY ? 9000 : 2000)], e = x.extra.slice().reverse();
+  if (BLIND[ev]){ if (e.length===1 && e[0] > 0 && e[0] < x.ms) r.push(e[0]); }
+  else if (e.length && (ev in RELAY || (STEPS[ev] || []).length===e.length+1) && [...e, x.ms].every((v, i, l)=>v > (i ? l[i-1] : 0))) r.push([...e, x.ms]);
+  return r; }
+const cstIn = {sessions:ev=>D.events[ev] ? D.events[ev].sessions : [], add(list){ for (const [ev, ss] of list){ const e = evData(ev); for (const z of ss){ e.sessions.push({id:z.id, name:z.name, solves:z.solves.map(x=>fromCst(ev, x))}); e.cur = z.id; } if (BLIND[ev]) D.prefs.blind = true; }
+  open = null; pbNote = ''; save(); if (started){ render(false); if (view==='prefs') renderSettings(); } }};
 const days = () => { const set = new Set(Object.keys(D.act||{})); for (const e of Object.values(D.events||{})) for (const s of (e.sessions||[])) for (const x of (s.solves||[])) if (x[2]) set.add(dayKey(x[2]*1000)); return [...set]; };
 let started = false;
 function start(){ if (started) return; started = true; render(false); newScramble(); }
-CubeLab.register('m', {events:()=>EVENTS.map(([id, name])=>({id, name, kind: id in RELAY ? 'relay' : BLIND[id] ? 'blind' : Lab.has(id) ? 'full' : 'solves'})), extras:()=>XTRA, event:id=>{ if (D.ev !== id) pickEv(id); }, getEvent:()=>D.ev, eventName:()=>rel() ? 'Relays' : EV[D.ev].name, blindOn:()=>!!D.prefs.blind, relay:()=>D.prefs.relay in RELAY ? D.prefs.relay : 'rminic', exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, importData, cstSessions, days, leave(){ if (state==='running') stop(); cancelInsp(); cancelHold(); Lab.stop(); Lab.closeAll(); Wake.set(false); }, prefs:()=>D.prefs, save,
+CubeLab.register('m', {events:()=>EVENTS.map(([id, name, cst])=>({id, name, cst, kind: id in RELAY ? 'relay' : BLIND[id] ? 'blind' : Lab.has(id) ? 'full' : 'solves'})), extras:()=>XTRA, event:id=>{ if (D.ev !== id) pickEv(id); }, getEvent:()=>D.ev, eventName:()=>rel() ? 'Relays' : EV[D.ev].name, blindOn:()=>!!D.prefs.blind, relay:()=>D.prefs.relay in RELAY ? D.prefs.relay : 'rminic', exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, importData, cstSessions, cstIn, days, leave(){ if (state==='running') stop(); cancelInsp(); cancelHold(); Lab.stop(); Lab.closeAll(); Wake.set(false); }, prefs:()=>D.prefs, save,
   afterShared(){ applyTheme(); CubeLab.applyAnim(); if (started){ renderEntry(); if (view==='prefs') renderSettings(); else renderSessions(); } }, show(){ start(); route(); if (state==='idle') setS('idle'); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
 })();
 </script>
@@ -14539,6 +14451,73 @@ CubeLab.ready(); if (document.documentElement.dataset.first) Welcome.open(true);
     const d = box(inp), ta = d.querySelector('textarea:not([readonly])'), txt = await inp.files[0].text(); inp.value = '';
     ta.value = txt.trim(); ta.dispatchEvent(new Event('input', { bubbles: true })); d.querySelector('#bkRestore').click();
   });
+})();
+// csTimer import and export, in every puzzle's Settings. One file can hold sessions for any of them: each one is matched
+// to its puzzle (from the scramble type csTimer saved, or its name), and you can change that before importing.
+const CsTimer = (() => {
+  // csTimer's scramble types for each puzzle
+  const TYPE = {'333oh':'333oh','333ni':'333bf','444bld':'444bf','444wca':'444','444':'444','444o':'444','444m':'444','555wca':'555','555':'555','555bld':'555','666wca':'666','666si':'666','666p':'666','777wca':'777','777si':'777','777p':'777',
+    pyrso:'pyram',pyrm:'pyram',pyrl4e:'pyram',skbso:'skewb',skb:'skewb',mgmp:'minx',mgmc:'minx',mgmo:'minx',sqrs:'sq1',sq1h:'sq1',sq1t:'sq1',clkwca:'clock',clk:'clock',clkwcab:'clock',fto:'fto',ftoso:'fto',rmngf:'rmini',r234:'r24',r234w:'r24',r2345:'r25',r2345w:'r25',r234567:'r27',r234567w:'r27'};
+  // a session on csTimer's usual 3x3 scrambles may still be for something else, so its name decides
+  const NAME = [[/\boh\b|one.?hand/i,'333oh'],[/(4x4|444).*(bl|bf)|4bld/i,'444bf'],[/3bld|(3x3|333).*(bl|bf)/i,'333bf'],[/2x2|222/i,'2'],[/4x4|444/i,'444'],[/5x5|555/i,'555'],[/6x6|666/i,'666'],[/7x7|777/i,'777'],[/pyra/i,'pyram'],[/skewb|skb/i,'skewb'],[/mega|minx/i,'minx'],[/sq(uare)?[- ]?1/i,'sq1'],[/clock|clk/i,'clock'],[/fto|face.turning/i,'fto']];
+  const appOf = id => id === '2' || id === '3' ? id : 'm';
+  // every puzzle a session can go to. Your own relay isn't one: its sessions need to know which puzzles are in it
+  const targets = () => [{id:'2', name:'2x2', cst:'222so'}, {id:'3', name:'3x3', cst:'333'}, ...CubeLab.events().filter(e => e.id !== 'rmine')];
+  function guess(name, type, T){
+    // a file saved here: its sessions start with the puzzle's name
+    const own = T.filter(t => t.cst === type && name.startsWith(t.name + ' ')).sort((a, b) => b.name.length - a.name.length)[0]; if (own) return own.id;
+    if (TYPE[type]) return TYPE[type]; if (/^222/.test(type)) return '2';
+    if (!type || type === '333') return (NAME.find(([r]) => r.test(name)) || [0, '3'])[1];
+    return /^333/.test(type) ? '3' : ''; }
+  // a csTimer solve is [[penalty, ms, ...splits], scramble, comment, unix seconds]; penalty 0 ok, 2000 for +2, -1 for DNF
+  function parse(text){ const o = JSON.parse(text); if (!o || typeof o !== 'object' || Array.isArray(o)) throw 0;
+    let meta = {}; const pr = o.properties || {}, T = targets(), out = []; try { meta = (typeof pr.sessionData === 'string' ? JSON.parse(pr.sessionData) : pr.sessionData) || {}; } catch (e) {}
+    for (const k of Object.keys(o)){ const m = /^session(\d+)$/.exec(k); if (!m) continue; let list = o[k]; if (typeof list === 'string'){ try { list = JSON.parse(list); } catch (e) { continue; } } if (!Array.isArray(list)) continue;
+      const md = meta[m[1]] || {}, type = String((md.opt && md.opt.scrType) || ''), name = md.name != null && md.name !== '' ? String(md.name) : m[1];
+      const solves = list.filter(x => Array.isArray(x) && Array.isArray(x[0])).map(x => ({ms: Math.round(+x[0][1]), pen: +x[0][0] === -1 ? 2 : +x[0][0] > 0 ? 1 : 0, at: Math.round(+x[3]) || Math.round(Date.now()/1000), scr: typeof x[1] === 'string' ? x[1] : '', note: typeof x[2] === 'string' ? x[2] : '', extra: x[0].slice(2).map(v => Math.round(+v))})).filter(x => isFinite(x.ms) && x.ms >= 0 && x.ms < 36e6);
+      out.push({rank: +md.rank || +m[1], name, ev: guess(name, type, T), solves}); }
+    if (!out.length) throw 0; return out.sort((a, b) => a.rank - b.rank); }
+  // solves already here (same time and same moment) aren't imported again, so importing a file twice adds nothing
+  const keyOf = x => x.ms + '|' + x.at, have = ev => { const h = new Set(); for (const s of CubeLab.cstIn(appOf(ev)).sessions(ev)) for (const x of s.solves) h.add(x[0] + '|' + x[2]); return h; };
+  const fresh = (f, ev, h = have(ev)) => f.solves.filter(x => !h.has(keyOf(x)));
+  // each one comes in as a new session. One bigger than a session holds here comes in as parts: csTimer 4x4, csTimer 4x4 (2), ...
+  function bring(picks){ let n = 0, made = 0, t = Date.now(); const to = new Set(), by = new Map();
+    for (const [f, ev] of picks){ if (!by.has(ev)) by.set(ev, {h: have(ev), add: []}); const b = by.get(ev), so = fresh(f, ev, b.h).sort((x, y) => x.at - y.at); if (!so.length) continue; so.forEach(x => b.h.add(keyOf(x)));
+      for (let i = 0, part = 1; i < so.length; i += SESS_CAP, part++){ b.add.push({id: 's' + (t++), name: part === 1 ? ('csTimer ' + f.name).slice(0, 40) : `${('csTimer ' + f.name).slice(0, 34)} (${part})`, solves: so.slice(i, i + SESS_CAP)}); made++; } n += so.length; }
+    const T = targets(); for (const app of ['2', '3', 'm']){ const l = [...by].filter(([ev, b]) => appOf(ev) === app && b.add.length); if (!l.length) continue; CubeLab.cstIn(app).add(l.map(([ev, b]) => [ev, b.add])); for (const [ev] of l) to.add(T.find(x => x.id === ev).name); }
+    return {n, made, to: [...to]}; }
+
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c])), s = n => n === 1 ? '' : 's';
+  for (const root of ['app2', 'app3', 'appM']){ const box = document.querySelector(`#${root} #ctBox`), $ = q => box.querySelector(q); let found = [], T = [];
+    box.insertAdjacentHTML('beforeend', `<h3>Bring your csTimer times here</h3>
+      <p class="lede" style="font-size:13.5px">In csTimer, open Export, choose Export to file, then pick that file here. Every puzzle in it can come in at once, each csTimer session as a new session. Nothing already here changes.</p>
+      <div class="row"><label class="btn alt sm" for="ctFile-${root}" style="cursor:pointer">Choose csTimer file</label><input type="file" id="ctFile-${root}" accept=".txt,.json,text/plain,application/json" hidden></div>
+      <details><summary class="rec" style="cursor:pointer">Or paste the file's text</summary><div style="display:flex;flex-direction:column;gap:6px;padding-top:6px"><textarea id="ctPaste" rows="3" placeholder='{"session1":[...' spellcheck="false" autocomplete="off" aria-label="csTimer file text"></textarea><div class="row"><button class="btn alt sm" id="ctPasteGo">Read it</button></div></div></details>
+      <div id="ctPick" class="pickbox"></div>
+      <p class="msg" id="ctMsg" aria-live="polite"></p>
+      <h3 style="padding-top:6px">Take your times to csTimer</h3>
+      <p class="lede" style="font-size:13.5px">Saves every session here, for every puzzle, as one csTimer file, scrambles included. In csTimer, open Export and choose Import from file. csTimer replaces everything it has with what's in the file, so export your csTimer data first if you want to keep it.</p>
+      <div class="row"><button class="btn alt sm" id="ctExport">Save csTimer file</button><span class="msg" id="ctExpMsg" aria-live="polite"></span></div>
+      <textarea id="ctOut" rows="3" readonly hidden aria-label="csTimer file contents"></textarea>`);
+    const say = (t, c = '') => { $('#ctMsg').className = 'msg' + (c && ' ' + c); $('#ctMsg').textContent = t; }, clear = () => { found = []; $('#ctPick').innerHTML = ''; };
+    const note = (f, ev) => { const n = f.solves.length, k = ev ? fresh(f, ev).length : n; return `${n} solve${s(n)}${!n || k === n ? '' : k ? `, ${k} new` : ', already imported'}`; };
+    function read(text){ try { found = parse(text); } catch (e) { clear(); return say("That doesn't look like a csTimer export. In csTimer use Export, then Export to file.", 'err'); }
+      T = targets(); $('#ctPick').innerHTML = '<span class="label">Sessions in the file</span>' + found.map((f, i) => { const was = f.ev && f.solves.length && !fresh(f, f.ev).length, on = was || !f.solves.length ? '' : f.ev;
+        return `<div class="ctRow"><span><b>${esc(f.name)}</b><span class="stats">${note(f, f.ev)}</span></span><select data-cev="${i}" aria-label="Puzzle for ${esc(f.name)}"${f.solves.length ? '' : ' disabled'}><option value="">Skip</option>${T.map(t => `<option value="${t.id}"${on === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></div>`; }).join('') + '<div class="row"><button class="btn sm" id="ctImport">Import</button></div>';
+      say('Check the puzzle for each session, or set it to Skip.'); }
+    $('input[type=file]').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => read(String(rd.result)); rd.onerror = () => say("Couldn't read that file. Try pasting its text instead.", 'err'); rd.readAsText(f); e.target.value = ''; });
+    $('#ctPasteGo').addEventListener('click', () => read($('#ctPaste').value.trim()));
+    $('#ctPick').addEventListener('change', e => { const i = e.target.dataset.cev; if (i !== undefined) e.target.closest('.ctRow').querySelector('.stats').textContent = note(found[+i], e.target.value); });
+    $('#ctPick').addEventListener('click', e => { if (!e.target.closest('#ctImport')) return; const picks = [...box.querySelectorAll('[data-cev]')].map(x => [found[+x.dataset.cev], x.value]).filter(([f, ev]) => f && ev);
+      if (!picks.length) return say('Pick a puzzle for at least one session.', 'err');
+      const r = bring(picks); clear(); $('#ctPaste').value = '';
+      say(r.n ? `Imported ${r.n} solve${s(r.n)} into ${r.made} new session${s(r.made)} (${r.to.join(', ')}).` : 'Those solves are already here, so nothing new was imported.', 'ok'); });
+    $('#ctExport').addEventListener('click', async () => { const txt = CubeLab.cstFile(), m = $('#ctExpMsg'), d = new Date(), two = v => String(v).padStart(2, '0'), name = `cstimer_cubelab_${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}.txt`, put = (t, c = '') => { m.className = 'msg' + (c && ' ' + c); m.textContent = t; };
+      const back = why => { const out = $('#ctOut'); out.hidden = false; out.value = txt; out.focus(); out.select(); put(why + ' The file text is below: copy it into a .txt file.'); };
+      let dl = null; try { dl = await CubeLabHost.use('downloads'); } catch (e) {} if (!dl) return back("Saving files isn't available here.");
+      try { await dl.save({filename: name, data: txt}); put('Saved ' + name + '.', 'ok'); } catch (e) { const c = e && e.code; if (c === 'declined') put('Not saved.'); else if (c === 'rate_limited') put('A save prompt is already open.'); else back("Couldn't save the file."); } });
+  }
+  return {parse, guess};
 })();
 // Reset data, at the bottom of every puzzle's Settings: pick the puzzles, pick what to erase, see what that is, then tap twice.
 // What's erased is kept on this device for 7 days under Recently erased, so it can be put back (Undo right after does the same).

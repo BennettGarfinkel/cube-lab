@@ -11,7 +11,7 @@ function aoAt(so, i, n, comp){ if (i < 0) return null;
   const k = need(n), w = []; for (let j=i; j>=0 && w.length<k; j--) if (so[j][1]!==2) w.unshift(so[j]); if (w.length < k) return null; return n==='mo3' ? meanOf(w) : avgOf(w); }
 const STATS = [['s','Single'],['mo3','mo3'],[5,'ao5'],[12,'ao12'],[50,'ao50'],[100,'ao100']], stats = () => blind() || rel() ? STATS.slice(0, 4) : STATS;
 function bestOf(so, k, comp){ if (k==='s'){ let b = null; for (const x of so){ const v = val(x); if (isFinite(v) && (b===null || v<b)) b = v; } return b; }
-  const src = comp ? so : so.filter(x=>x[1]!==2); let b = null; for (let i=need(k)-1; i<src.length; i++){ const a = aoAt(src, i, k, true); if (a!==null && isFinite(a) && (b===null || a<b)) b = a; } return b; }
+  return bestAvg(so, k, comp); }
 // best over every session of this event and type
 function eventBest(k){ const comp = isComp(); let b = null; for (const s of mates()){ const v = bestOf(s.solves, k, comp); if (v!==null && (b===null || v<b)) b = v; } return b; }
 
