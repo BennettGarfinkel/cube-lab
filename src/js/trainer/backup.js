@@ -12,8 +12,8 @@ function restoreFrom(obj){ Tabs.take(); const keepStamp = D.stamp; for (const k 
   Object.assign(D, {status:{},lrn:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},rev:{},daily:null,prefs:{},recent:[],sessions:[],cur:null}, blankSave(), JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn,#bkIn3').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
-  const what = Object.keys(parts).map(p=>({'2':'2x2','3':'3x3',m:'the other puzzles'})[p]).join(' and ');
-  if(!bkArmed){ bkArmed=true; $('#bkRestore').textContent='Tap again to replace'; m.className='msg err'; m.textContent=`This replaces all ${what} progress in this browser.`; return; }
-  CubeLab.restoreBackup(parts); bkReset(); $('#bkIn,#bkIn3').value=''; encD(); m.className='msg ok'; m.textContent=`Restored your ${what} progress.`; });
+  const says = CubeLab.backupSays(parts);
+  if(!bkArmed){ bkArmed=true; $('#bkRestore').textContent='Tap again to replace'; m.className='msg err'; m.textContent=says.ask; return; }
+  CubeLab.restoreBackup(parts); bkReset(); $('#bkIn,#bkIn3').value=''; encD(); m.className='msg ok'; m.textContent=says.done; });
 // any diagram button opens the viewer
 document.addEventListener('click', e=>{ const b=e.target.closest('[data-v3]'); if(!b) return; const id=b.dataset.v3; if (BYID[id]) Viewer.open(BYID[id], null); });

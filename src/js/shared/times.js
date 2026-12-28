@@ -45,3 +45,8 @@ const bestAvg = (() => { const memo = new WeakMap(), val = x => x[1]===2 ? Infin
     let b = e.best; const from = Math.max(k-1, e.len);
     if (n==='mo3'){ for (let i=from; i<L; i++){ const a = mean(src.slice(i-2, i+1).map(val)); if (isFinite(a) && (b===null || a<b)) b = a; } } else if (from < L) b = slide(src, n, from, b);
     mm[key] = {len:L, sig:h, best:b}; return b; }; })();
+// TPS bar color: red at 2 or slower, yellow at 6, green from 11 up, blended in between (follows light/dark theme)
+const tpsColor = t => { const mix = (a, b, f) => `color-mix(in oklab, var(${b}) ${Math.round(f*100)}%, var(${a}))`;
+  return t <= 2 ? 'var(--bad)' : t < 6 ? mix('--bad', '--accent', (t-2)/4) : t < 11 ? mix('--accent', '--good', (t-6)/5) : 'var(--good)'; };
+// turns per second after an Alg only solve, and a bar that fills up at top (a pro's speed, or your own best)
+const tpsBar = (tps, moves, what, top, col) => `<div class="tpsrow"><span><b style="color:var(--ink);font-size:15px">${tps.toFixed(1)} TPS</b> · ${moves} moves</span><span>${what}</span></div><div class="tpsbar" aria-hidden="true"><i style="width:${Math.min(100,tps/top*100).toFixed(0)}%;background:${col}"></i></div>`;

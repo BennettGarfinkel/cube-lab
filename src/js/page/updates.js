@@ -48,10 +48,9 @@
     try { return await ask(); } catch (e) { return null; }
   }
   navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'build') saw(e.data.build); });
-  addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-    check().then(saw);
-  });
+  // once the app is up and the opening is over, so the download doesn't slow either one down
+  const first = () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); setTimeout(() => check().then(saw), 2500); };
+  if (document.readyState === 'complete') first(); else addEventListener('load', first);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - lastCheck > 60000) check().then(saw);
   });

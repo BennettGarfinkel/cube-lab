@@ -224,7 +224,7 @@ details.sdrop[open]>*:not(summary){margin-top:10px}
 .gfigs figure{margin:0;width:104px;display:flex;flex-direction:column;gap:2px;align-items:center}
 .gfigs figcaption{font-size:12.5px;line-height:1.35;color:var(--muted);text-align:center}
 .gfigs figcaption b{color:var(--ink)}
-.gfigs .gpic,.gfigs svg{width:100%;height:auto;display:block}
+.gfigs figure.wide{width:200px}.gfigs .gpic,.gfigs svg{width:100%;height:auto;display:block}
 .gfigs.six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));justify-items:center}
 .gfigs.six figure{width:min(104px,100%)}
 .gex{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}

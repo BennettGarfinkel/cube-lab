@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Cube Lab">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='1' y='1' width='13' height='13' rx='3' fill='%23F5D80F'/%3E%3Crect x='16' y='1' width='13' height='13' rx='3' fill='%23D6322E'/%3E%3Crect x='1' y='16' width='13' height='13' rx='3' fill='%231FA34A'/%3E%3Crect x='16' y='16' width='13' height='13' rx='3' fill='%23F5D80F'/%3E%3C/svg%3E">
-<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* More: the picture on a case card, and the puzzle row above the tabs */
+<style>:root{color-scheme:light;-webkit-text-size-adjust:100%;text-size-adjust:100%;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* More: the picture on a case card, and the puzzle row above the tabs */
 /* @include css/more.css */
 </style>
 <link rel="preload" href="/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin>
@@ -38,7 +38,7 @@
 <!-- @include html/2x2.html -->
 <!-- @include html/3x3.html -->
 <!-- @include html/more.html -->
-<script>
+<script type="app">
 /* @include js/shared/ui.js */
 /* @include js/shared/search.js */
 /* @include js/shared/alg-parts.js */
@@ -56,7 +56,7 @@
 /* @include js/shared/times.js */
 /* @include js/shared/solve-page.js */
 </script>
-<script>
+<script type="app">
 (function(){ const __s = CubeLab.scope('2'), document = __s.document, window = __s.window;
 
 /* @include js/2x2/engine.js */
@@ -108,7 +108,7 @@
 
 })();
 </script>
-<script>
+<script type="app">
 (function(){ const __s = CubeLab.scope('3'), document = __s.document, window = __s.window;
 /* @include js/3x3/engine.js */
 /* @include js/3x3/solver.js */
@@ -180,11 +180,11 @@
 
 })();
 </script>
-<script>
+<script type="app">
 /* @include js/more/engine.js */
 /* @include js/more/draw.js */
 </script>
-<script>
+<script type="app">
 /* @include js/more/lab-core.js */
 /* @include js/more/lab-solve.js */
 /* @include js/more/lab-info.js */
@@ -193,7 +193,7 @@
 /* @include js/more/guides.js */
 /* @include js/more/lab.js */
 </script>
-<script>
+<script type="app">
 (function(){ const __s = CubeLab.scope('m'), document = __s.document, window = __s.window;
 /* @include js/more/events.js */
 /* @include js/more/storage.js */
@@ -214,10 +214,10 @@
 /* @include js/more/start.js */
 })();
 </script>
-<script>
+<script type="app">
 /* @include js/page/welcome.js */
 </script>
-<script>
+<script type="app">
 /* @include js/page/offline.js */
 /* @include js/page/backup-files.js */
 /* @include js/page/cstimer.js */
@@ -226,8 +226,11 @@
 /* @include js/page/updates.js */
 </script>
 <button class="totop" id="toTop" type="button" aria-label="Back to top" title="Back to top" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-<script>
+<script type="app">
 /* @include js/page/back-to-top.js */
+</script>
+<script>
+/* @include js/page/load.js */
 </script>
 </body>
 </html>

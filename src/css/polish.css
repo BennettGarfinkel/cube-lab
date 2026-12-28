@@ -95,7 +95,7 @@ body.focus{background:radial-gradient(90% 70% at 50% 62%,var(--bg) 0%,color-mix(
 .pctag{font-size:11px;font-weight:700;color:var(--good);margin-left:6px}
 .pcdet{display:flex;flex-direction:column;gap:8px;padding:8px 6px 12px;border-top:0!important}
 .pct tr.cur td{font-weight:700;color:var(--ink)}
-#pracCat .drawer{margin-top:10px}
+#pracCat .drawer,#ldAll{margin-top:10px}
 /* celebration canvas (PBs, mastered cases) */
 #celebrate{position:fixed;inset:0;pointer-events:none;z-index:80}
 @media (prefers-reduced-motion:reduce){section.view:not([hidden]),.chartwrap path.draw,.chartwrap circle.pop,.timer .t.pb{animation:none!important}.chartwrap path.draw{stroke-dasharray:none}.chartwrap circle.pop{opacity:1}}
@@ -160,3 +160,14 @@ body.noanim .sk3d svg{animation:none;-webkit-mask:none;mask:none}
 .rsBox h3{padding-top:6px}
 .rsCats{display:flex;flex-direction:column}.rsCats .srow{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--line)}.rsCats .srow:first-child{border-top:0;padding-top:0}.rsItem .row{align-items:center}.rsBin{display:flex;flex-direction:column;gap:8px}.rsBin:empty{display:none}
 .rsItem{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}.rsItem>span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 200px}.rsItem b{font-size:14px;font-weight:600}
+/* short phones: less air above the timer, so it's on screen without scrolling */
+@media (max-height:800px) and (max-width:480px){#v-timer,#v-mdrill,#v-solve,#v-more{padding-top:12px;gap:10px}header.top{padding-block:10px 2px}
+  #v-timer .stage .timer,#v-mdrill .stage .timer,#v-solve .stage .timer,#v-more .stage .timer{min-height:134px}.stage .timer .t{font-size:56px}.scrbox{padding:9px 12px 9px;gap:5px}.scramble{font-size:19px;line-height:1.35}.mscr.long{font-size:15.5px;line-height:1.35}.mscr.xlong{font-size:12.5px;line-height:1.4}
+  #v-mdrill .drawer>summary,#v-timer .drawer>summary,#v-solve .drawer>summary,#v-more .drawer>summary{padding-block:9px}#v-mdrill .vhead,#v-timer .vhead{flex-wrap:nowrap}#v-mdrill .vhead h2,#v-timer .vhead h2{font-size:17px;white-space:nowrap}#v-mdrill .vhead .seg button,#v-timer .vhead .seg button{padding-inline:8px;font-size:12.5px}#v-mdrill .vhead .ttl,#v-timer .vhead .ttl{gap:5px}#ldHold,#tHold{font-size:12px;line-height:1.35}body:not(.atkrun) .atklist{max-height:24vh}}
+/* phones: rows of choices wrap, so none of them sit off the side of the screen */
+@media (max-width:640px){.tgroups,#appM #mRel{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0;gap:6px}.tgroups{padding-block:0}.tgroups .chip,#appM #mRel .chip{padding:7px 11px;font-size:13px}
+  .segrow{flex-wrap:wrap;overflow:visible}.segrow>button{padding:7px 10px;font-size:13px}.althead .altsrc{white-space:normal;overflow:visible}}
+@media (max-height:800px) and (max-width:345px){#v-mdrill .vhead,#v-timer .vhead{flex-wrap:wrap}}
+/* sideways phones: the scramble on the left, the timer on the right */
+@media (max-height:500px) and (min-width:600px){body:not(.atkrun) .stage:has(>.timer:not([hidden])){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}body:not(.atkrun) .stage>.timer{border-top:0;border-left:1px solid var(--line);min-height:min(68vh,280px)}.stage .timer .t{font-size:clamp(52px,9vw,84px)}.mscr.xlong{font-size:12.5px;line-height:1.4}
+  section.view{padding-top:12px;gap:12px}header.top{padding-block:8px 0}}

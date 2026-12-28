@@ -1,18 +1,22 @@
 // ---- guides: the card for new cubers on Learn, and the Guides menu. Each method keeps its own ----
-const guideList = () => [{t:'What the letters mean', sub:"R, U', M and the rest", done:!!D.prefs.gLetters, attr:'data-help="moves"'}, {t:stepLink(), sub:'Pictures and 3 examples', done:!!D.prefs['gStep_'+method()], attr:'data-help="step"'}, {t:'How to get faster', sub:'A practice plan and tips', attr:'data-help="improve"'}];
+// the pages each method has besides the first step, in the order you'd need them
+const PAGES_3 = {cfop:['f2l','ll'], roux:['after'], zz:['f2l']}, pageKey = k => 'gStep_' + k + '_' + method();
+const pageRow = k => { const g = GUIDE_PAGES[method()][k]; return {t:g.t, sub:g.sub, done:!!D.prefs[pageKey(k)], attr:`data-help="${k}"`}; };
+const guideList = () => [pageRow('whole'), {t:'What the letters mean', sub:"R, U', M and the rest", done:!!D.prefs.gLetters, attr:'data-help="moves"'}, {t:stepLink(), sub:'Pictures and 3 examples', done:!!D.prefs['gStep_'+method()], attr:'data-help="step"'}, ...PAGES_3[method()].map(pageRow), {t:'How to get faster', sub:'A practice plan and tips', attr:'data-help="improve"'}];
 const FIRST_G = {cfop:['2-look','Learn 2-look','Short algs for the whole last layer'], roux:['CMLL','Learn CMLL','42 algs for the top corners'], zz:['ZZ F2L','Learn ZZ F2L','Start with the 12 where both pieces are on top']};
 // the card shows until you finish it, tap I know this, learn one of the method's own cases or time 10 solves with it.
 // ZZ's COLL and EPLL also count for CFOP, and OCLL is linked to the 2x2, so those alone don't mean you know the method
 function startOn3(){ const m = method(); if (D.prefs[START_KEY()]) return false; const own = {cfop:c=>['PLL','OLL','F2L','2-look'].includes(c.g) && !LINK2[canon(c)], roux:c=>ROUX_G.includes(c.g), zz:c=>c.g==='ZZ F2L' || isLS(c.g)}[m], code = {cfop:undefined, roux:'r', zz:'z'}[m];
   if (ALL_CASES.some(c=>own(c) && isOn(status(c.id)))) return false; let n = 0; for (const s of D.sessions||[]) for (const x of s.solves) if (x[6]===code && ++n >= 10) return false; return true; }
-function renderStart(){ const el = $('#startCard'), on = startOn3(); el.hidden = !on; if (!on) return; const [letters, step] = guideList(), [g, t, sub] = FIRST_G[method()];
-  el.innerHTML = startHTML(`New to ${{cfop:'CFOP', roux:'Roux', zz:'ZZ'}[method()]}?`, [letters, step, {t, sub, attr:`data-gfirst="${g}"`}]); }
+function renderStart(){ const el = $('#startCard'), on = startOn3(); el.hidden = !on; if (!on) return; const [g, t, sub] = FIRST_G[method()];
+  el.innerHTML = startHTML(`New to ${{cfop:'CFOP', roux:'Roux', zz:'ZZ'}[method()]}?`, [...guideList().slice(0, -1), {t, sub, attr:`data-gfirst="${g}"`}]); }
 function START_KEY(){ return 'gStart_'+method(); }
-const readGuide = k => { if (k==='moves' && !D.prefs.gLetters){ D.prefs.gLetters = true; shareSet('gLetters'); } if (k==='step' && !D.prefs['gStep_'+method()]){ D.prefs['gStep_'+method()] = true; save(); } renderStart(); };
+const readGuide = k => { if (k==='moves' && !D.prefs.gLetters){ D.prefs.gLetters = true; shareSet('gLetters'); } if (k==='step' && !D.prefs['gStep_'+method()]){ D.prefs['gStep_'+method()] = true; save(); } if (GUIDE_PAGES[method()][k] && !D.prefs[pageKey(k)]){ D.prefs[pageKey(k)] = true; save(); } renderStart(); };
 const HELP = {
   guides:{t:'3x3 guides', html:()=>`<div>${guideList().map(g=>guideRow(g)).join('')}</div>`},
   moves:{t:'What the letters mean', html:()=>movesHTML(3)},
   step:{t:stepLink, html:()=>stepHTML(stepGuide())},
+  ...Object.fromEntries(['whole','f2l','ll','after'].map(k=>[k, {t:()=>GUIDE_PAGES[method()][k].t, html:()=>pageHTML(k)}])),
   learn:{t:'Learn', s:[
     ['Track your progress',['Tap a group at the top to switch to it.','Tap a case\'s status to cycle <b>New → Learning → Learned → Mastered</b>.','Tap any diagram to watch the alg on a 3D cube.','[[Arrows on PLL diagrams show where each piece goes.||]]']],
     ['Status suggestions',['After solves in the Case timer, Cube Lab offers to move a case up: to <b>Learned</b> after 5 clean solves in a row, and to <b>Mastered</b> after 10 clean in a row that average at or under your usual for the learned cases in that group (it needs 3 timed ones to compare).','A mastered case that starts slipping (2 DNFs in its last 10, or clearly slower times) gets an offer to move back. <b>Not yet</b> hides the offer for 10 more solves.']],
@@ -62,9 +66,9 @@ const HELP = {
     ["Recognition and lookahead",["[[Plan the full cross in inspection and solve it on the bottom, so you can see F2L pieces while you do it.||Plan the full first block in inspection, so you can look for second-block pieces while you build it.||In inspection, find the bad edges first, then plan how to fix them on the way to the cross.]]","[[In F2L, slow down so you can look for the next pair while you insert the current one. Slow with no pauses beats fast with stops.||In the second block, slow down so you can look for the next pair while you place the current one. Slow with no pauses beats fast with stops.]]","[[For PLL, read two sides: headlights and bars tell you most cases. <b>Cards → Pick the case</b> trains this.||For CMLL, read the yellow stickers for the set first, then the side colors for the case. <b>Cards → Pick the case</b> trains this.||For COLL, read the yellow stickers for the set first, then the side colors for the case. <b>Cards → Pick the case</b> trains this.]]","[[Once OLL is solid, start noticing which PLL each OLL leaves you with.||Start noticing which CMLL your last pair leaves you with.||Once you know some COLL, start noticing which one your last pair leaves you with.]] The <b>One-look</b> drill trains this."]],
     ["Practice plan (about 25 min)",["<b>5 min Cards</b> on the algs you are learning.","<b>5 min Drill</b> [[on Cross or F2L to train planning and lookahead.||on FB, SB or F2B to train planning and lookahead.||on EOCross or F2L to train planning and lookahead.]]","<b>5 min One-look</b> [[on Pair → OLL or OLL → PLL.||on Pair → CMLL.||on Pair → COLL.]]","<b>10 min Solve</b> with <b>Splits</b> on, to see which stage is slowest. Work on that one next."]]]},
 };
-const Help = (() => { const sh = $('#helpSheet'); let cur = '';
+const Help = (() => { const sh = $('#helpSheet'); let cur = ''; const isGuide = k => k==='step' || !!GUIDE_PAGES[method()][k];
   function open(k){ const h = HELP[k]; if (!h) return; const by = t => t.replace(/\[\[([^]*?)\]\]/g, (_, b)=>{ const [c, r, z] = b.split('||'); return isRoux() ? r : isZZ() && z!==undefined ? z : c; });
-    const from = !sh.hidden && ((k==='moves' && cur==='step') || (cur==='guides' && k!=='guides')) ? cur : ''; readGuide(k); cur = k; sh.querySelector('.inner').scrollTop = 0;
+    const from = !sh.hidden && ((k==='moves' && cur!=='guides' && isGuide(cur)) || (cur==='guides' && k!=='guides')) ? cur : isGuide(k) ? 'guides' : ''; readGuide(k); cur = k; sh.querySelector('.inner').scrollTop = 0;
     $('#hTitle3').textContent = typeof h.t==='function' ? h.t() : h.t;
     $('#hBody').innerHTML = h.html ? h.html() : h.s.map(([t, items])=>[by(t), items.map(by).filter(Boolean)]).filter(([, items])=>items.length).map(([t, items])=>`<section><h3>${t}</h3><ul>${items.map(i=>`<li>${i}</li>`).join('')}</ul></section>`).join('');
     if (from) $('#hBody').insertAdjacentHTML('beforeend', `<button class="linkbtn" data-help="${from}" style="align-self:flex-start">${from==='guides' ? 'All guides' : 'Back to the guide'}</button>`);
@@ -73,8 +77,11 @@ const Help = (() => { const sh = $('#helpSheet'); let cur = '';
   document.addEventListener('click', e=>{ const b = e.target.closest('[data-help]'); if (b) open(b.dataset.help); });
   $('#hClose').addEventListener('click', close);
   // an example opens in the 3D viewer, and closing that comes back to the same place in the guide
-  $('#hBody').addEventListener('click', e=>{ const b = e.target.closest('[data-gex]'); if (!b) return; const x = stepGuide().ex[+b.dataset.gex], box = sh.querySelector('.inner'), y = box.scrollTop; close();
-    Viewer.openSolve(x.scr, x.name, Cube.apply(S0, x.scr), x.steps.map(([label, moves, why])=>({label, moves, why, kind:'cross'})), 'Yellow on top, green in front, white on the bottom. Drag to look around.', {end:x.end, then:()=>{ open('step'); box.scrollTop = y; }}); });
+  $('#hBody').addEventListener('click', e=>{ const b = e.target.closest('[data-gex]'); if (!b) return; const k = cur, x = guideExs(k)[+b.dataset.gex], box = sh.querySelector('.inner'), y = box.scrollTop; close();
+    Viewer.openSolve(x.scr, x.name, Cube.apply(S0, x.scr), x.steps.map(([label, moves, why])=>({label, moves, why, kind:'cross'})), 'Yellow on top, green in front, white on the bottom. Drag to look around.', {end:x.end, then:()=>{ open(k); box.scrollTop = y; }}); });
+  // a whole solve of a fresh scramble, with the method you're on
+  $('#hBody').addEventListener('click', e=>{ const b = e.target.closest('[data-gwhole]'); if (!b) return; const o = []; while (o.length < 20){ const f = 'URFDLB'[rnd(6)]; if (o.length && (o[o.length-1][0]===f || (o.length > 1 && 'URFDLB'.indexOf(f)%3==='URFDLB'.indexOf(o[o.length-1][0])%3 && o[o.length-2][0]===f))) continue; o.push(f + ['', "'", '2'][rnd(3)]); }
+    const FLIP = {U:'D',D:'U',R:'L',L:'R',F:'F',B:'B'}, scr = o.join(' '); close(); AutoSolve.run(Cube.apply(S0, scr).map(c=>FLIP[c]), 'Scramble: ' + scr); });
   sh.addEventListener('click', e=>{ if (e.target===sh) close(); });
   window.addEventListener('keydown', e=>{ if (sh.hidden) return; if (e.key==='Escape') close(); if (!e.target.closest('#helpSheet') || e.key==='Escape' || e.code==='Space'){ e.stopImmediatePropagation(); if (e.code==='Space') e.preventDefault(); } }, true);
   return { open, close }; })();

@@ -11,4 +11,6 @@
   // the same pieces as the logo of the puzzle you're on
   const ps = CubeMark.get(id); ps.forEach((p, i) => { const t = document.createElement('i'), a = Math.atan2(p[3] - 15, p[2] - 15) + .7, d = 120 + 40*((i*7) % 3);
     t.innerHTML = `<svg viewBox="0 0 30 30" width="100%" height="100%">${CubeMark.one(p)}</svg>`; t.style.cssText = `inset:0;transform-origin:${p[2]/.3}% ${p[3]/.3}%;--x:${Math.round(Math.cos(a)*d)}px;--y:${Math.round(Math.sin(a)*d)}px;--r:${(i % 2 ? 1 : -1)*140}deg;animation-delay:${Math.round((i*5 % ps.length)*110/ps.length)}ms`; cube.appendChild(t); });
-  const w = document.createElement('b'); w.textContent = 'Cube Lab'; el.append(cube, w); document.body.appendChild(el); window.splashAt = performance.now(); })();
+  const w = document.createElement('b'); w.textContent = 'Cube Lab'; el.append(cube, w); document.body.appendChild(el); window.splashAt = performance.now();
+  // a tap before the app has loaded still skips the rest, as soon as there's something to show
+  el.addEventListener('pointerdown', () => { window.splashTap = true; }); })();

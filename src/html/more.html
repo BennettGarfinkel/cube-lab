@@ -122,7 +122,8 @@
       <div class="typebox" id="ldTypeBox" hidden><label class="label" for="ldTypeIn">Type your time</label><div class="row"><input id="ldTypeIn" class="textin mono" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="123 = 1.23"><button class="btn sm" id="ldTypeGo">Add</button></div><p class="stats" id="ldTypeMsg" aria-live="polite"></p></div>
     </div>
     <div class="card" id="ldResult" hidden></div>
-    <div class="panel"><div class="row" style="justify-content:space-between"><span class="label" id="ldRecTitle">Recent solves</span><span class="stats" id="ldSum"></span></div><div class="hist" id="ldHist"></div></div>
+    <div class="panel"><div class="row" style="justify-content:space-between"><span class="label" id="ldRecTitle">Recent solves</span><span class="stats" id="ldSum"></span></div><div class="hist" id="ldHist"></div>
+      <details class="drawer" id="ldAll" hidden><summary><span class="dlabel">Every drill</span><span class="dsum" id="ldAllSum"></span></summary><div class="dbody"><div class="tblwrap"><table class="cst pct" id="ldAllTable"></table></div></div></details></div>
     <div class="panel" id="ldTableBox">
       <div class="row" style="justify-content:space-between"><span class="label">Case stats</span><select id="ldCsGroup" aria-label="Which set to show"></select></div>
       <p class="rec" id="ldCsHint">Tap a column to sort, or a case to drill just that one.</p><p class="rec" id="ldTps" hidden></p>

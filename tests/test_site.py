@@ -149,6 +149,13 @@ def check(cond, msg):
     if not cond: raise AssertionError(msg)
 
 
+def wait_js(pg, js, ok, secs=6):
+    """The value of js once ok(value) is true, or the last one after secs."""
+    end = time.time() + secs; v = pg.evaluate(js)
+    while not ok(v) and time.time() < end: time.sleep(0.2); v = pg.evaluate(js)
+    return v
+
+
 def visible(pg, sel):
     return pg.locator(f'{sel}:visible').first
 
@@ -253,7 +260,7 @@ def main():
             local = Site()
             try:
                 ctx = r.context(); pg = r.page(ctx, local.url)
-                pg.wait_for_function('() => navigator.serviceWorker.controller', timeout=20000); time.sleep(1)
+                pg.wait_for_function('() => navigator.serviceWorker.controller', timeout=20000); time.sleep(4)   # the app's own first check is a few seconds after opening
                 check(pg.locator('.upd').count() == 0 or not pg.locator('.upd').is_visible(), 'no banner before an update')
                 local.stamp('bbb2222')
                 pg.goto(local.url + '#prefs'); time.sleep(1)
@@ -762,12 +769,12 @@ def main():
 
         def t_guides():
             out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_guides.js')], capture_output=True, text=True, check=True).stdout)
-            check(not out['bad'], f"guide examples: {out['bad']}"); check(out['n'] == 11, f"expected 11 examples, found {out['n']}")
+            check(not out['bad'], f"guide examples: {out['bad']}"); check(out['n'] == 15, f"expected 15 examples, found {out['n']}")
             ctx = r.context(); pg = r.page(ctx, site.url)
             body = "(() => { const e = [...document.querySelectorAll('#hBody')].find(x => x.offsetParent || x.getClientRects().length); return e ? e.innerText : ''; })()"
             for pz, n in (('2', 9), ('3', 11)):
                 open_puzzle(pg, pz); pg.goto(site.url + '#learn'); time.sleep(0.5); check(pg.locator('#startCard:visible').count() == 1, f'someone new should see the start card on the {pz}x{pz}')
-                visible(pg, '.gbtn').click(); time.sleep(0.3); check(pg.locator('#hBody .grow:visible').count() == 3, 'the Guides menu'); visible(pg, '#hBody [data-help="moves"]').click(); time.sleep(0.4)
+                visible(pg, '.gbtn').click(); time.sleep(0.3); check(pg.locator('#hBody .grow:visible').count() == (5 if pz == '2' else 6), 'the Guides menu'); visible(pg, '#hBody [data-help="moves"]').click(); time.sleep(0.4)
                 check('quarter turn' in pg.evaluate(body), f'the letters page should open on the {pz}x{pz}')
                 check(pg.locator('#hBody svg.gpic:visible').count() == n, f'letters page pictures on the {pz}x{pz}'); pg.keyboard.press('Escape'); time.sleep(0.4)
             for m, link, tabs in (('cfop', 'How to do the cross', ['cross']), ('roux', 'How to build the blocks', ['fb', 'sb', 'f2b']), ('zz', 'How to do the EOCross', ['eoc'])):
@@ -775,7 +782,14 @@ def main():
                 pg.goto(site.url + '#timer'); time.sleep(0.5)
                 for t in tabs: visible(pg, f'[data-tp="{t}"]').click(); time.sleep(0.4); check(visible(pg, '#pracGuide').text_content() == link, f'{t} drill should link to its guide')
                 visible(pg, '[data-tp="algs"]').click(); time.sleep(0.3); check(pg.locator('#pracGuide:visible').count() == 0, 'no guide link while drilling algs')
-                pg.goto(site.url + '#learn'); time.sleep(0.6); steps = pg.locator('#startCard .grow:visible'); check(steps.count() == 3 and link in steps.nth(1).text_content() and 'Read' in steps.nth(0).text_content(), f'{m} start card')
+                pg.goto(site.url + '#learn'); time.sleep(0.6); steps = pg.locator('#startCard .grow:visible'); check(steps.count() == {'cfop': 6, 'roux': 5, 'zz': 5}[m] and 'A whole solve' in steps.nth(0).text_content() and link in steps.nth(2).text_content() and 'Read' in steps.nth(1).text_content(), f'{m} start card')
+                # the pages around the first step: every one opens from the card, draws its pictures and is ticked off
+                for k in range(steps.count() - 1):
+                    if k in (1, 2): continue
+                    steps.nth(k).click(); time.sleep(0.4); g = pg.evaluate("(() => { const b = document.querySelector('#app3 #hBody'), f = [...b.querySelectorAll('figure')]; return [f.length, f.every(x => x.querySelector('polygon, rect')), b.innerText.length, /undefined|NaN/.test(b.innerHTML)]; })()"); check(g[0] >= 2 and g[1] and g[2] > 700 and not g[3], f'{m} guide {k}: {g}')
+                    for i in range(pg.locator('[data-gex]:visible').count()):
+                        visible(pg, f'[data-gex="{i}"]').click(); time.sleep(0.6); check(pg.locator('#app3 #vSteps .vstep').count() >= 2, f'{m} guide {k} example {i}'); pg.keyboard.press('Escape'); time.sleep(0.5); check(pg.locator(f'[data-gex="{i}"]:visible').count() == 1, 'and back to the guide')
+                    pg.keyboard.press('Escape'); time.sleep(0.4); check('Read' in steps.nth(k).text_content(), f'{m} guide {k} is ticked off')
                 visible(pg, '#startCard .btn').click(); time.sleep(0.4)
                 check(pg.locator('[data-gex]:visible').count() == 3, f'{m} guide should have 3 examples')
                 for i in range(3):
@@ -784,7 +798,7 @@ def main():
                     check(pg.locator('[data-gex]:visible').count() == 3, 'closing an example should go back to the guide')
                 visible(pg, '#hBody [data-help="moves"]').click(); time.sleep(0.3); visible(pg, '#hBody [data-help="step"]').click(); time.sleep(0.3); check(pg.locator('[data-gex]:visible').count() == 3, 'Back to the guide should work')
                 pg.keyboard.press('Escape'); time.sleep(0.4); check(pg.locator('#hBody:visible').count() == 0, 'Escape should close the guide')
-                check('Read' in steps.nth(1).text_content(), f'{m} start card should tick the guide off')
+                check('Read' in steps.nth(2).text_content(), f'{m} start card should tick the guide off')
                 pg.goto(site.url + '#timer'); time.sleep(0.4); visible(pg, f'[data-tp="{tabs[0]}"]').click(); time.sleep(0.4); check(pg.locator('#pracGuide:visible').count() == 0, 'the drill link goes away once the guide is read')
                 pg.goto(site.url + '#learn'); time.sleep(0.5)
                 if m == 'roux':
@@ -1185,7 +1199,7 @@ def main():
                         t = visible(pg, '#mvNow').inner_text(); check('Step 1 of' in t and len(t) > 60, f'{ev} {g}: {t}'); visible(pg, '#mvStep').click(); time.sleep(0.3); pg.locator('#mvClose').click(); time.sleep(0.4); check(pg.locator('#mhSheet').is_visible() and pg.locator('#mhEx [data-lex]').count() == n, f'{ev} {g}: back in the guide')
                     visible(pg, '#mhBody [data-mhelp="guides"]').click(); time.sleep(0.15)
                 check(seen > 0, f'{ev} has examples'); visible(pg, '#mhClose').click(); time.sleep(0.3)
-            open_puzzle(pg, '2'); go('#learn'); visible(pg, '#app2 [data-help="guides"]').click(); visible(pg, '#app2 [data-help="first"]').click(); time.sleep(0.2); visible(pg, '#app2 [data-gex="1"]').click(); time.sleep(0.6); check('Step 1 of 3' in visible(pg, '#app2 #vNow').inner_text(), 'the 2x2 example says why'); visible(pg, '#app2 #vClose').click(); time.sleep(0.4); check(pg.locator('#app2 #helpSheet').is_visible(), 'back in the 2x2 guide'); visible(pg, '#app2 #hClose').click(); time.sleep(0.3); pick(pg, 'pyram')
+            open_puzzle(pg, '2'); go('#learn'); visible(pg, '#app2 [data-help="guides"]').click(); visible(pg, '#app2 #hBody [data-help="first"]').click(); time.sleep(0.2); visible(pg, '#app2 [data-gex="1"]').click(); time.sleep(0.6); check('Step 1 of 3' in visible(pg, '#app2 #vNow').inner_text(), 'the 2x2 example says why'); visible(pg, '#app2 #vClose').click(); time.sleep(0.4); check(pg.locator('#app2 #helpSheet').is_visible(), 'back in the 2x2 guide'); visible(pg, '#app2 #hClose').click(); time.sleep(0.3); pick(pg, 'pyram')
             go('#learn'); check(pg.locator('.pz, #mEv').count() == 0, 'the logo is the only switch')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
@@ -1354,7 +1368,7 @@ def main():
                 check(g['h'] == 'Auto solve' and g['scr'].split() == eg.split() and g['now'].startswith('Step 1 of') and g['toks'] == g['first'] and g['order'] and g['line'] and not g['wide'], f'{ev} auto solve looks different: {g}')
                 pg.keyboard.press('Escape'); time.sleep(0.4)
                 go('#onelook'); go('#learn'); J(f"[...{LIVE}.querySelectorAll('button')].find(x => x.offsetParent && x.textContent.trim() === 'Guides').click()"); time.sleep(0.3)
-                t = J(f"(() => {{ const s = [...{LIVE}.querySelectorAll('.sheet')].find(x => !x.hidden); return [s.querySelector('h2').textContent, s.querySelector('.hguide b, [data-help] b, [data-mhelp] b').textContent]; }})()"); check(t[0].endswith(' guides') and t[1].startswith('What '), f'{ev} guides {t}'); pg.keyboard.press('Escape'); time.sleep(0.3)
+                t = J(f"(() => {{ const s = [...{LIVE}.querySelectorAll('.sheet')].find(x => !x.hidden); return [s.querySelector('h2').textContent, s.querySelector('.hguide b, [data-help] b, [data-mhelp] b').textContent]; }})()"); check(t[0].endswith(' guides') and t[1].startswith('A whole solve'), f'{ev} guides {t}'); pg.keyboard.press('Escape'); time.sleep(0.3)
             check(len(set(card.values())) == 1, f'the practice card differs: {card}')
             # the first day: a line in place of an empty chart, then dots in the case table on every puzzle
             J("() => { for (const [k, id] of [['cube-lab-333-v1', 'PLL-T'], ['cube-lab-more-v1', '444-b4ll-1']]) { const d = JSON.parse(localStorage.getItem(k)); d.status = {[id]: 'learned'}; d.lrn = {[id]: [Date.now(), 0]}; const p = id.slice(0, -1); if (k.includes('more')) for (let i = 1; i < 7; i++) d.times['444-b4ll-' + i] = Array(6).fill(1 + i*.6); localStorage.setItem(k, JSON.stringify(d)); } }"); pg.reload(); time.sleep(1.5)
@@ -1381,6 +1395,26 @@ def main():
             # recent case times stay after a reload on every puzzle
             pg.reload(); time.sleep(1.2)
             for ev, h in (('3', '#app3 #tHist'), ('fto', '#ldHist')): to(ev); go('#timer'); check(pg.locator(h + ' > div').count() == 2, f'{ev}: recent solves are kept')
+            check(not ctx.errors, str(ctx.errors)); ctx.close()
+
+        def t_short_phone():
+            """The timer is on screen without scrolling on a short phone and a sideways one; every step drill keeps its times and a table; restoring names the puzzles; a whole solve plays from the guide"""
+            for w, h in ((375, 667), (390, 664), (390, 760), (844, 390)):
+                ctx = r.context(viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True); pg = r.page(ctx, site.url); J = pg.evaluate
+                for ev in ('2', '3', '555', '777', 'fto'):
+                    J("e => e === '2' || e === '3' ? CubeLab.go(e) : CubeLab.go('m', e)", ev)
+                    for v in ('timer', 'solve'):
+                        J("v => { location.hash = v; }", '#' + v); time.sleep(1); box = "(() => { const t = [...document.querySelectorAll('.timer')].find(x => x.offsetParent).querySelector('.t').getBoundingClientRect(); return [t.top, t.bottom, innerHeight]; })()"
+                        t = wait_js(pg, box, lambda t: t[0] >= 0 and t[1] <= t[2]); check(t[0] >= 0 and t[1] <= t[2], f'{w}x{h} {ev} {v}: the time is off screen {t}'); check(J("document.documentElement.scrollWidth <= innerWidth"), f'{w}x{h} {ev} {v} fits')
+                check(not ctx.errors, str(ctx.errors)); ctx.close()
+            ctx = r.context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True); pg = r.page(ctx, site.url); J = pg.evaluate
+            J("""() => { const now = Math.round(Date.now()/1000), k = 'cube-lab-more-v1', d = {v:1, ev:'444', events:{}, prefs:{}, act:{}, status:{'fto-fpf-1':'learned'}, times:{}, algt:{'444-b4ll-1':{"R U R' U'":[1, .5]}}, prac:{'444-cen':Array.from({length:30}, (_, i) => [40 - i*.5, now - (30-i)*900, "Rw U"]), '444-edges':[[50, now, "Rw U"]]}}; addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); }"""); pg.reload(); time.sleep(1.2)
+            J("CubeLab.go('m', '444')"); J("location.hash = '#timer'"); time.sleep(0.5); pg.locator('#ldKind [data-lk="cen"]').click(); time.sleep(0.4); rows = pg.locator('#ldHist > div'); check(rows.count() == 12, f'12 past times: {rows.count()}'); pg.locator('[data-lhall="1"]').click(); time.sleep(0.2); check(rows.count() == 30, 'all of them'); pg.locator('[data-lhall="0"]').click(); time.sleep(0.2); check(rows.count() == 12, 'and fewer again')
+            pg.locator('#ldAll summary').click(); time.sleep(0.3); check(pg.locator('#ldAllTable tbody tr').count() == 2 and '25.50' in pg.locator('#ldAllTable tr.cur').inner_text() and '2 drills' in pg.locator('#ldAllSum').inner_text(), f"every drill: {pg.locator('#ldAllTable').inner_text()}")
+            say = J("() => [CubeLab.backupSays({'2':{}, '3':{}, m:CubeLab.dataOf('m')}), CubeLab.backupSays({m:CubeLab.dataOf('m')}), CubeLab.backupSays({'3':{}})]"); check('2x2, 3x3, 4x4 and FTO' in say[0]['ask'] and 'every puzzle' in say[0]['ask'] and '4x4 and FTO' in say[1]['ask'] and '2x2,' not in say[1]['ask'] and 'your 3x3 progress' in say[2]['ask'], f'restore says: {say}')
+            for ev in ('3', 'skewb'):
+                J("e => e === '3' ? CubeLab.go(e) : CubeLab.go('m', e)", ev); J("location.hash = '#learn'"); time.sleep(0.5); visible(pg, '.gbtn').click(); time.sleep(0.3); visible(pg, '#app3 #hBody [data-help="whole"]' if ev == '3' else '#mhBody [data-mhelp="g-whole"]').click(); time.sleep(0.3); visible(pg, '[data-gwhole]' if ev == '3' else '[data-mwhole]').click()
+                pg.wait_for_function("() => [...document.querySelectorAll('.sheet')].some(x => !x.hidden && x.querySelector('.vstep'))", timeout=60000); time.sleep(0.4); pg.keyboard.press('Escape'); time.sleep(0.4)
             check(not ctx.errors, str(ctx.errors)); ctx.close()
 
         def t_polish_dec():
@@ -1414,7 +1448,7 @@ def main():
             open_puzzle(pg, 'm'); pick(pg, 'minx'); pg.wait_for_function("() => document.querySelectorAll('#mScr .ml').length === 7", timeout=20000)
             check(pg.evaluate("[...document.querySelectorAll('#mScr .ml')].every(l => new Set([...l.querySelectorAll('.mv')].map(m => Math.round(m.getBoundingClientRect().top))).size === 1 && l.getBoundingClientRect().right < innerWidth)"), 'each Megaminx line fits on one line')
             pick(pg, 'sq1'); pg.wait_for_function("() => /^\\(/.test(document.querySelector('#mScr').textContent)", timeout=20000); check(pg.evaluate("[...document.querySelectorAll('#mScr .mv')].slice(1).every(m => m.textContent !== '/')"), 'a slash stays with its turn')
-            pick(pg, 'fto'); pg.evaluate("location.hash = '#timer'"); time.sleep(1); check(pg.evaluate("document.querySelector('#ldKind').offsetHeight") < 50, 'the step picker is one line')
+            pick(pg, 'fto'); pg.evaluate("location.hash = '#timer'"); time.sleep(1); check(pg.evaluate("(() => { const k = document.querySelector('#ldKind'); return k.offsetHeight < 100 && [...k.children].every(b => b.getBoundingClientRect().right <= innerWidth); })()"), 'every step choice is on screen, in two lines at most')
             check(not ctx.errors, str(ctx.errors)); ctx.close()
 
         def t_adv_f2l():
@@ -2799,6 +2833,7 @@ def main():
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
                          ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('consistent: Settings, auto solve, guides and stats match on every puzzle', t_consistent), ('polish: loading cube, Advanced F2L compare, setups, scramble lines', t_polish_dec), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
                          ('same everywhere: after a solve or drill, on every puzzle', t_same_practice),
+                         ('short and sideways phones, step drill history, restore names, whole solves', t_short_phone),
                          ('backup codes restore exactly (new and old)', t_backup_codes), ('short code round trip', t_short_code),
                          ('backup file round trip', t_backup_file), ('update bar and offline copy', t_updates),
                          ('drill results keep the scramble, N works in every mode', t_drill_scramble), ('long notes clamp on Learn cards', t_notes_clamp),

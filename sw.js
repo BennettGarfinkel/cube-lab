@@ -23,16 +23,26 @@ self.addEventListener('activate', e => {
 });
 
 // Download the newest page into the cache and read its build stamp (data-build on <html>)
-async function refreshPage() {
+async function download() {
   try {
     const r = await fetch(new Request('/', { cache: 'no-cache' }));
     if (!r.ok) return null;
-    const head = (await r.clone().text()).slice(0, 4000);
+    // the stamp is at the very top, so read only the start
+    const rd = r.clone().body.getReader(), dec = new TextDecoder(); let head = '';
+    while (head.length < 4000) { const { done, value } = await rd.read(); if (done) break; head += dec.decode(value, { stream: true }); }
+    rd.cancel().catch(() => {});
     await (await caches.open(CACHE)).put('/', r.clone());
-    const m = head.match(/data-build="([^"]*)"/);
+    const m = head.slice(0, 4000).match(/data-build="([^"]*)"/);
     return { res: r, build: m ? m[1] : null };
   } catch (err) { return null; }
 }
+// Asking while a download is already running shares it; otherwise every ask looks again
+let running = null, lastAt = 0;
+function refreshPage() {
+  if (!running) { lastAt = Date.now(); running = download().finally(() => { running = null; }); }
+  return running;
+}
+const wait = ms => new Promise(res => setTimeout(res, ms));
 
 // Tell every open copy of the app which build is now saved
 async function announce(got) {
@@ -56,10 +66,10 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate' && url.origin === location.origin) {
     e.respondWith((async () => {
       const cached = await caches.match('/');
-      const fresh = refreshPage();
-      if (cached) { e.waitUntil(fresh.then(announce)); return cached; }
-      const got = await fresh;
-      return (got && got.res) || new Response('Cube Lab is offline and has not been saved on this device yet. Open it once with internet first.',
+      // the download waits, so opening the app isn't slowed down by it. The page asks on its own too; this is in case it can't
+      if (cached) { const at = Date.now(); e.waitUntil(wait(6000).then(() => lastAt >= at ? null : refreshPage()).then(announce)); return cached; }
+      const got = await refreshPage();
+      return (got && got.res && got.res.clone()) || new Response('Cube Lab is offline and has not been saved on this device yet. Open it once with internet first.',
         { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     })());
     return;

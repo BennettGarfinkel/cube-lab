@@ -17,7 +17,7 @@ function renderTRes(){
   if(!e) $('#tResult').hidden=true;
   else { const c=e.c, a=avg(c.id); $('#tResult').hidden=false;
     const tps = e.k && e.mv && e.pen!=='DNF' && e.cur>0 ? e.mv/e.cur : null;
-    const tpsHTML = tps===null ? '' : `<div class="tpsrow"><span><b style="color:var(--ink);font-size:15px">${tps.toFixed(1)} TPS</b> · ${e.mv} moves</span><span>Pro ≈ ${PRO_TPS}</span></div><div class="tpsbar" aria-hidden="true"><i style="width:${Math.min(100,tps/PRO_TPS*100).toFixed(0)}%;background:${tpsColor(tps)}"></i></div>`;
+    const tpsHTML = tps===null ? '' : tpsBar(tps, e.mv, `Pro ≈ ${PRO_TPS}`, PRO_TPS, tpsColor(tps));
     const st=status(c.id);
     $('#tResult').innerHTML=`<div class="result">${diagBtn(c,{tag:false})}<div>
         <div class="rhead"><h3>${c.full}</h3><button class="status ${st}" data-rst="${c.id}" aria-label="Status for ${c.full}: ${st}. Tap to change">${st}</button></div>${suggBox(c)}

@@ -50,7 +50,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - On the 3x3, each solve keeps the method it was timed with (CFOP, Roux or ZZ). Sessions hold them all; once you use a second method, a switch (All, CFOP, Roux, ZZ) picks which solves the stats, charts and list count, and the method goes into the csTimer comment and comes back on import.
 - An auto solver that shows a step-by-step solution for any scramble.
 - A start card on Learn walks someone new to a puzzle or method through the first few guides and algs. It goes away once they finish it, tap I know this, learn a case or time 10 solves.
-- Beginner guides, behind the Guides button on Learn: What the letters mean (R, U', M and the rest, on both puzzles), and on the 3x3 a guide to the first step of your method (cross, Roux blocks or EOCross), with pictures and example solves that play in 3D with a reason for each step. The matching drills link to it until you've read it or timed a few.
+- Beginner guides, behind the Guides button on Learn: a whole solve from start to finish, what the letters mean (R, U', M and the rest), then a guide to each step of your method, with pictures and example solves that play in 3D with a reason for each step. They cover both 2x2 methods and CFOP, Roux and ZZ on the 3x3. The matching drills link to them until you've read them or timed a few.
 - The same pages and tools on every puzzle: Learn with spotting help, Cards, Drill, Solve with splits, One-look and Stats, plus a 3D viewer with fingertricks and turns of your own
 - A puzzle picker with every puzzle on it, on your first visit and whenever you tap the Cube Lab logo, and a short opening animation (once each time you open the app; tap to skip; off with Animations)
 - Builds on what you know (a chip on Learn): every case you haven't learned whose alg, or a listed alternate, has one of your learned algs inside, then the ones that have all but a few moves of one. The part you know is boxed, the biggest overlap comes first, and algs you know from any set count. It shows the set you're on, with a button for the cases in your other sets. It works on every puzzle; on 3x3 OH and the big cubes, last layer algs you know from the 3x3 and the other cubes count too.
@@ -90,7 +90,7 @@ Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and tim
 - 3x3 One-Handed, 4x4, 5x5, 6x6, 7x7, Pyraminx, Skewb, Megaminx, Square-1 and FTO, each with Learn, Cards, Drill, Solve and Stats tabs. (Clock shows up only if you already have Clock solves.) The FTO follows Bencisco, the method most fast FTO solvers use: Learn has the last three triples (in one or two steps), the last bottom triple and the last two centers, and Drill and Auto solve go step by step.
 - Megaminx has its own F2L (40 cases a 3x3 never has: free pairs, making a pair, corner and edge apart) and S2L star sets.
 - Learn: about 1,750 cases with pictures, statuses, search, notes and your own algs, which are checked before they're saved. Tap a picture to watch the alg in 3D.
-- Guides for each puzzle: what the letters mean, then each step (cubeshape, centers, edge pairing, parity, the V, the star and so on), most with an example you can watch.
+- Guides for each puzzle: a whole solve from start to finish, what the letters mean, then each step (cubeshape, centers, edge pairing, parity, the V, the star and so on), most with an example you can watch.
 - Auto solve for every one of them, step by step in 3D. It solves the way a person would, not in the fewest moves.
 - Drill: time single cases, or one step of a solve (centers, edge pairing, cubeshape, last layer...) with a good answer shown after. Compare any time you've kept with the auto solver's answer to that scramble, or do the scramble again.
 - Case scrambles reach the case another way when there is one, so they don't give the alg away, and a note says what ends up solved and what the case is.
@@ -130,6 +130,7 @@ Commit `index.html` together with the source. The deploy stops if the two don't 
 - `src/js/trainer` is code the 2x2 and 3x3 both use. It's written once, and the build puts a copy in each part, because each runs it on its own saved data and page. Where the two differ, the shared code calls a small function that each part defines (like `gLab`, what a group is called).
 - The files in one part share one scope, so they can use each other's functions with no imports. Order matters: code that runs right away can only use what's above it.
 - Everything stays inside the one page: its Content-Security-Policy allows inline scripts by hash, and the service worker saves the page as one file for offline use.
+- Most scripts sit in the page as text (`type="app"`) and `src/js/page/load.js` runs them in order at the end, so the phone can draw the opening animation before the app starts up.
 - Keep the `/*<name*/` and `/*name>*/` markers. The page cuts its background workers' code out between them, and so do the tests.
 - Saved progress uses each case's position in its set (like `444-c4-3`). Add new cases at the end of a set; never reorder or remove any.
 

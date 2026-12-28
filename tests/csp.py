@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def script_hashes(html):
     return ["'sha256-" + base64.b64encode(hashlib.sha256(m.group(1).encode('utf-8')).digest()).decode() + "'"
-            for m in re.finditer(r'<script>(.*?)</script>', html, re.S)]
+            for m in re.finditer(r'<script(?: type="app")?>(.*?)</script>', html, re.S)]
 
 
 def policy(html=None):

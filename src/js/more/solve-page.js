@@ -41,7 +41,7 @@ function renderLast(show){ const so = cur().solves, x = so[so.length-1], el = $(
     <div class="ractions"><div class="rgroup">${penSeg(x, 'data-mpen')}</div><button class="linkbtn ghost" data-mdel="${so.length-1}">Delete</button></div>`; }
 function renderStats(){ const so = cur().solves, n = so.length, c = isComp();
   const cell = (v, mut) => `<span class="v${mut?' mut':''}">${fmt(v)}</span>`;
-  $('#mStats').innerHTML = `<span></span><span class="h">Current</span><span class="h">Session best</span><span class="h">All-time ${c?'comp':'practice'}</span>` + stats().map(([k,l])=>{
+  $('#mStats').innerHTML = `<span></span><span class="h">Current</span><span class="h">Session best</span><span class="h">All-time best</span>` + stats().map(([k,l])=>{
     const curV = k==='s' ? null : aoAt(so, n-1, k, c), sb = bestOf(so, k, c), ab = eventBest(k), short = k==='s' ? !n : (c ? n : so.filter(x=>x[1]!==2).length) < need(k);
     return `<span class="h">${l}</span>${k==='s' ? (n?`<span class="v">${showSolve(so[n-1])}</span>`:cell(null,1)) : cell(curV, short)}${cell(sb, sb===null)}${cell(ab, ab===null)}`; }).join('');
   const ok = so.filter(x=>x[1]!==2).map(val), mean = ok.length ? ok.reduce((a,b)=>a+b,0)/ok.length : null;

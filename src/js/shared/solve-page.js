@@ -354,7 +354,7 @@ function makeSV(X){
     const so = shown(), n = so.length, ab = allBest();
     const cell = (v, mut) => `<span class="v${mut?' mut':''}">${fmt(v)}</span>`;
     const ok = so.filter(x=>x[1]!==2).map(val), mean = ok.length ? ok.reduce((a,b)=>a+b,0)/ok.length : null;
-    $('#sStats').innerHTML = `<span></span><span class="h">Current</span><span class="h">Session best</span><span class="h">All-time ${isComp()?'comp':'practice'}</span>` + STATS.map(([k,l])=>{
+    $('#sStats').innerHTML = `<span></span><span class="h">Current</span><span class="h">Session best</span><span class="h">All-time best</span>` + STATS.map(([k,l])=>{
       const curV = k==='s' ? null : aoAt(so,n-1,k), sb = bestOf(so,k), short = k==='s' ? !n : okCount(so)<need(k);
       return `<span class="h">${l}</span>${k==='s' ? (n?`<span class="v">${showSolve(so[n-1])}</span>`:cell(null,1)) : cell(curV,short)}${cell(sb,sb===null)}${cell(ab[k],ab[k]===null)}`; }).join('');
     $('#sCount').textContent = n ? `${n} solve${n>1?'s':''} · mean ${fmt(mean)}${so.length-ok.length?` · ${so.length-ok.length} DNF`:''}` : '';

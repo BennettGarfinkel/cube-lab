@@ -48,7 +48,7 @@ const Welcome = (() => { const E = MoreEngine, Dr = MoreDraw, OLD = {};
       else c.animate([{opacity:1}, {opacity:0}], {...o, duration:ms*.6});
       const bg = getComputedStyle(sp).backgroundColor, clear = bg.replace(/^rgb\((.*)\)$/, 'rgba($1, 0)'); sp.style.animation = 'none'; sp.animate([{backgroundColor:bg}, {backgroundColor:clear}], {...o, easing:'ease-in-out'});
       setTimeout(() => { if (m) m.style.visibility = ''; sp.remove(); }, ms); };
-    const key = e => { if (['Tab','Shift'].includes(e.key)) return; e.stopImmediatePropagation(); if (e.code === 'Space') e.preventDefault(); end(true); }; addEventListener('keydown', key, true); sp.addEventListener('pointerdown', () => end(true));
+    const key = e => { if (['Tab','Shift'].includes(e.key)) return; e.stopImmediatePropagation(); if (e.code === 'Space') e.preventDefault(); end(true); }; addEventListener('keydown', key, true); sp.addEventListener('pointerdown', () => end(true)); if (window.splashTap){ end(true); return; }
     requestAnimationFrame(() => setTimeout(() => end(false), Math.max(0, 1080 - (performance.now() - (window.splashAt || 0))))); }
   return {open, close, splash};
 })();

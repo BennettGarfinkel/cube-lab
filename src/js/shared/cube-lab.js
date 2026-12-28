@@ -120,7 +120,10 @@ const CubeLab = (() => {
     if (!on || was || !timerEl) return; const r = timerEl.getBoundingClientRect(), top = 70, bottom = innerHeight - 20;
     if (r.top < top || r.bottom > bottom) window.scrollBy(0, r.top + r.height/2 - innerHeight/2); }
   // the tab underline glides to the active tab; the view fades up
-  function tabs(nav, quiet){ if (!nav) return; nav.classList.add('ind'); let ind = nav.querySelector('.tabind'); if (!ind){ ind = document.createElement('i'); ind.className = 'tabind'; nav.appendChild(ind); }
+  // on a sideways phone, a tab with a timer opens at its scramble and timer. The tabs and options are a swipe up
+  let toStage = 0; function showTimer(nav){ cancelAnimationFrame(toStage); if (innerHeight > 500 || innerWidth < 600 || !matchMedia('(pointer:coarse)').matches) return;
+    toStage = requestAnimationFrame(() => { const st = [...nav.closest('.wrap').querySelectorAll('section.view:not([hidden]) .stage')].find(x => x.offsetParent), t = st && st.querySelector('.timer'); if (!t || !t.offsetParent || t.getBoundingClientRect().bottom <= innerHeight) return; window.scrollTo(0, st.getBoundingClientRect().top + scrollY - nav.offsetHeight - 6); }); }
+  function tabs(nav, quiet){ if (!nav) return; showTimer(nav); nav.classList.add('ind'); let ind = nav.querySelector('.tabind'); if (!ind){ ind = document.createElement('i'); ind.className = 'tabind'; nav.appendChild(ind); }
     const a = nav.querySelector('a[aria-current="page"]'), root = nav.closest('#app2,#app3,#appM');
     const place = () => { if (!a){ ind.style.width = '0px'; return; } const pd = parseFloat(getComputedStyle(a).paddingLeft) || 0; ind.style.width = Math.max(0, a.offsetWidth - 2*pd) + 'px'; ind.style.transform = `translateX(${a.offsetLeft + pd}px)`; ind.style.backgroundColor = getComputedStyle(a).getPropertyValue('--tc') || ''; };
     if (!ind.dataset.placed){ ind.style.transition = 'none'; place(); ind.offsetWidth; ind.style.transition = ''; ind.dataset.placed = '1'; } else place();
@@ -293,6 +296,11 @@ const CubeLab = (() => {
     } catch (e) {}
     return null; }
   // a "__proto__" key in a restored code would swap out the prototype of the data it's merged into, so it's dropped
+  // what a backup holds, in names: the puzzles with any progress or solves in it
+  function backupSays(parts){ const has = o => !!o && Object.keys(o).length > 0, l = []; for (const pz of ['2', '3']) if (parts[pz]) l.push(pz + 'x' + pz);
+    const m = parts.m; if (m) for (const e of events()) if (((m.events || {})[e.id] || {sessions:[]}).sessions?.some(s => (s.solves || []).length) || ['status','times','cstat','notes','custom','prac'].some(f => has(m[f]) && Object.keys(m[f]).some(k => k.startsWith(e.id + '-')))) l.push(e.name);
+    const n = l.length > 6 ? `${l.slice(0, 5).join(', ')} and ${l.length - 5} more puzzles` : l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length-1] : l[0] || 'no progress yet', whole = parts['2'] && parts['3'] && m;
+    return {ask: whole ? `This backup has ${n}. Restoring it replaces everything on this device, for every puzzle.` : `This replaces ${m ? `your progress on ${n}${l.length ? ', and any other puzzle except 2x2 and 3x3,' : ''}` : `your ${n} progress`} on this device.`, done:`Restored ${n}.`}; }
   const clean = o => JSON.parse(JSON.stringify(o), (k, v) => k === '__proto__' ? undefined : v);
   function restoreBackup(parts){ for (const [pz, d] of Object.entries(parts)) if (apps[pz]) apps[pz].importData(clean(d)); }
   // when this device last saved a backup file (kept out of the backup itself, since it's about this device)
@@ -330,6 +338,6 @@ const CubeLab = (() => {
   function showScr(el, scr){ el.hidden = !scr; if (!scr) return; const t = scr.replace(/\s+/g, ' ').trim(); el.innerHTML = `<span class="label">Scramble</span><code>${escN(t)}</code><button class="linkbtn" hidden>Show all</button>`; const c = el.querySelector('code'), b = el.querySelector('button');
     requestAnimationFrame(() => { b.hidden = c.scrollHeight <= c.clientHeight + 2; }); b.addEventListener('click', () => { b.textContent = el.classList.toggle('open') ? 'Show less' : 'Show all'; }); el.classList.remove('open'); }
   const stepNow = (steps, k, off) => { const s = steps && steps[k]; return !s || steps.length < 2 && !s.why || off ? '' : `<span class="stats">Step ${k+1} of ${steps.length}</span><b>${escN(s.label || s.k)}</b>${s.why ? `<span>${escN(s.why)}</span>` : ''}`; };
-  return { stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
+  return { stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
 })();
 
