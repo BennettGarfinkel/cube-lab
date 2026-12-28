@@ -6,8 +6,6 @@ function caseCard(c){
     <div class="meta"><h3>${needDot(c)}${c.name}</h3><button class="status ${st}" data-act="status" aria-label="Status for ${c.full}: ${st}">${st}</button></div>${suggPill(c)}
     ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
     <div class="alg">${esc(algOf(c))}</div>${knowLine(c)}
-    <p class="rec setup">Setup: <code>${esc(setupOf(c))}</code></p>
-    ${spot(c)}
     ${noteHTML(c)}
     <a class="morelink" href="#case-${c.id}">Details<span aria-hidden="true">›</span></a>
   </article>`;
