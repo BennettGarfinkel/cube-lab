@@ -2070,6 +2070,12 @@ def main():
             # a case on Learn has the same parts on every puzzle; the setup and Spot it are on its page
             for ev, root in (('2', '#app2'), ('3', '#app3'), ('444', '#appM'), ('sq1', '#appM')):
                 J("e => e === '2' || e === '3' ? CubeLab.go(e) : CubeLab.go('m', e)", ev); go('#learn'); got = J("r => { const c = document.querySelector(r + ' article.case'); return [!!c.querySelector('.alg'), !!c.querySelector('.morelink'), !!c.querySelector('.setup'), !!c.querySelector('.spot')]; }", root); check(got == [True, True, False, False], f'{ev}: the parts of a case card {got}')
+            # a tap on any part of a card opens it in 3D, but the status button only changes the status
+            for ev, root in (('2', '#app2'), ('3', '#app3'), ('444', '#appM')):
+                J("e => e === '2' || e === '3' ? CubeLab.go(e) : CubeLab.go('m', e)", ev); go('#learn'); card = pg.locator(root + ' article.case').first; card.scroll_into_view_if_needed(); shut = lambda: J("!document.querySelector('.sheet:not([hidden])')")
+                was = card.locator('.status').inner_text(); card.locator('.status').click(); time.sleep(0.3); check(shut() and card.locator('.status').inner_text() != was, f'{ev}: the status button only changes the status')
+                for part in ('.alg', 'h3'): card.locator(part).first.click(); time.sleep(0.6); check(not shut(), f'{ev}: a tap on {part} opens it in 3D'); check(J("document.querySelectorAll('.sheet:not([hidden])').length") == 1, f'{ev}: once'); pg.keyboard.press('Escape'); time.sleep(0.5); check(shut(), f'{ev}: closes')
+                card.locator('.morelink').click(); time.sleep(0.6); check(shut() and '#case-' in pg.url, f'{ev}: Details goes to the case page')
             J("CubeLab.go('2')"); go('#case-CLL-Sune-1'); check(pg.locator('#app2 #caseBody .setup').is_visible() and pg.locator('#app2 #caseBody .spot').is_visible(), '2x2: both are on the case page'); J("CubeLab.go('m', '444')"); time.sleep(0.4)
             # typed drill times: the same help on every puzzle
             J("(() => { const b = [...document.querySelectorAll('[data-men]')].find(x => x.dataset.men === 'type'); b.click(); })()"); go('#timer'); J("CubeLab.go('m', 'pyram')"); time.sleep(0.6); check(pg.locator('#ldTime').text_content() == '0.00', 'a new puzzle starts at 0.00'); pg.wait_for_function("() => { const e = document.querySelector('#ldScr'); return e.textContent.trim() && !e.querySelector('.loading'); }", timeout=40000)

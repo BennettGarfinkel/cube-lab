@@ -17,3 +17,6 @@ const Toast = (() => { let el = null, t = 0, undoFn = null, goFn = null;
   function hide(){ if (el && !el.hidden){ el.hidden = true; CubeLab.leave(el); } undoFn = goFn = null; clearTimeout(t); }
   return { show, hide };
 })();
+// A tap anywhere on a case's card opens it in 3D, like a tap on its picture. The buttons and links on it still do their own thing, and so does selecting its text
+document.addEventListener('click', e => { const card = e.target.closest && e.target.closest('.case'); if (!card || e.target.closest('button,a,input,textarea,label,summary') || String(getSelection())) return;
+  const b = card.querySelector('.dbtn'); if (b) b.click(); });

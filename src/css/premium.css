@@ -13,8 +13,9 @@ section.view.vin .grid>.case:nth-child(4),section.view.vin>.card:nth-of-type(4),
 section.view.vin .grid>.case:nth-child(5){animation-delay:110ms}section.view.vin .grid>.case:nth-child(6){animation-delay:130ms}
 section.view.vin .grid>.case:nth-child(7){animation-delay:150ms}section.view.vin .grid>.case:nth-child(8){animation-delay:165ms}
 /* cards give a little under a finger */
-.case{-webkit-tap-highlight-color:transparent}
+.case{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .case:active{transform:scale(.985);transition:transform .08s ease-out}
+.case:has(.status:active,.sugg button:active){transform:none}
 /* the timer's color snaps to red and green the moment the state changes, so "green" means ready right away */
 .timer .t{transition:transform .25s var(--ease),text-shadow .3s ease}
 /* numbers that matter read evenly */

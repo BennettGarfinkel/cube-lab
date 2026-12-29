@@ -1044,8 +1044,9 @@ section.view.vin .grid>.case:nth-child(4),section.view.vin>.card:nth-of-type(4),
 section.view.vin .grid>.case:nth-child(5){animation-delay:110ms}section.view.vin .grid>.case:nth-child(6){animation-delay:130ms}
 section.view.vin .grid>.case:nth-child(7){animation-delay:150ms}section.view.vin .grid>.case:nth-child(8){animation-delay:165ms}
 /* cards give a little under a finger */
-.case{-webkit-tap-highlight-color:transparent}
+.case{-webkit-tap-highlight-color:transparent;cursor:pointer}
 .case:active{transform:scale(.985);transition:transform .08s ease-out}
+.case:has(.status:active,.sugg button:active){transform:none}
 /* the timer's color snaps to red and green the moment the state changes, so "green" means ready right away */
 .timer .t{transition:transform .25s var(--ease),text-shadow .3s ease}
 /* numbers that matter read evenly */
@@ -2309,6 +2310,9 @@ const Toast = (() => { let el = null, t = 0, undoFn = null, goFn = null;
   function hide(){ if (el && !el.hidden){ el.hidden = true; CubeLab.leave(el); } undoFn = goFn = null; clearTimeout(t); }
   return { show, hide };
 })();
+// A tap anywhere on a case's card opens it in 3D, like a tap on its picture. The buttons and links on it still do their own thing, and so does selecting its text
+document.addEventListener('click', e => { const card = e.target.closest && e.target.closest('.case'); if (!card || e.target.closest('button,a,input,textarea,label,summary') || String(getSelection())) return;
+  const b = card.querySelector('.dbtn'); if (b) b.click(); });
 const CubeLab = (() => {
   const apps = {}, roots = { '2': document.getElementById('app2'), '3': document.getElementById('app3'), 'm': document.getElementById('appM') };
   const KEY = 'cube-lab-puzzle';
@@ -7294,7 +7298,7 @@ const rect = (x,y,w,h,f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" 
 const isEdgeIdx = k => k===1||k===3||k===5||k===7;
 function topColor(c, s, mode, cmap){ const C = v => COL(cmap ? cmap[v] : v);
   return i => { const v = s[i], f = Math.floor(i/9), k = i%9;
-    if (mode==='coll') return isEdgeIdx(k) && (f===0 || k===1) ? COL('X') : C(v);
+    if (mode==='coll') return isEdgeIdx(k) && f && k===1 ? COL('X') : C(v);   // the edges on top are always yellow here, so only their sides are gray
     if (mode==='cmll') return (f===0 && k===4) || (isEdgeIdx(k) && (f===0 || k===1)) ? COL('X') : C(v);
     if (mode==='oll') return v==='U' ? C('U') : COL('X');
     if (mode==='eo') return isEdgeIdx(k) && v==='U' ? C('U') : COL('X');

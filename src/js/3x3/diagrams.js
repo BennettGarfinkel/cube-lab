@@ -5,7 +5,7 @@ const rect = (x,y,w,h,f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" 
 const isEdgeIdx = k => k===1||k===3||k===5||k===7;
 function topColor(c, s, mode, cmap){ const C = v => COL(cmap ? cmap[v] : v);
   return i => { const v = s[i], f = Math.floor(i/9), k = i%9;
-    if (mode==='coll') return isEdgeIdx(k) && (f===0 || k===1) ? COL('X') : C(v);
+    if (mode==='coll') return isEdgeIdx(k) && f && k===1 ? COL('X') : C(v);   // the edges on top are always yellow here, so only their sides are gray
     if (mode==='cmll') return (f===0 && k===4) || (isEdgeIdx(k) && (f===0 || k===1)) ? COL('X') : C(v);
     if (mode==='oll') return v==='U' ? C('U') : COL('X');
     if (mode==='eo') return isEdgeIdx(k) && v==='U' ? C('U') : COL('X');
