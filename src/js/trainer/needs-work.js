@@ -48,16 +48,18 @@ function need(c, focus){ const B = needBase(), key = c.id + (focus||''); if (B.c
 const TIER_NAME = {strong:'Strong for you', ok:'About your usual', weak:'Weak spot'};
 const needDot = c => { const t = need(c).tier; return t ? `<i class="nd ${t}" title="${TIER_NAME[t]}" aria-label="${TIER_NAME[t]}"></i>` : ''; };
 let learnQ = '';
+// every alg of a case for search by moves: the one you use first, with no name as the card shows it
+const searchAlgs = c => { const my = algOf(c), own = ownOf(c); return [['', my], ...algList(c).filter(x=>x.alg!==my).map(x=>[`Alg ${x.n}`, x.alg]), ...own.map((a, i)=>[ownName(own, i), a]).filter(x=>x[1]!==my)]; };
 // hide the cards (and whole sets) that don't match; matches from the other groups are listed under this one
 const OTHER_MAX = Infinity;
 function applyLearnQ(){ const q = learnQ.trim(), box = $('#learnSets'); if (!box) return; const old = box.querySelector('.lothers'); if (old) old.remove();
-  const ids = q ? caseSearch(q, CASES, s=>setLabel(s), algOf) : null;
-  box.querySelectorAll('.case').forEach(a=>{ a.hidden = !!ids && !ids.has(a.dataset.id); });
+  const ids = q ? caseSearch(q, CASES, s=>setLabel(s), searchAlgs) : null, note = a => { const h = caseSearch.note(ids && ids.get(a.dataset.id)), at = a.querySelector('.alg'); a.querySelectorAll('.qhit').forEach(x=>x.remove()); if (h && at) at.insertAdjacentHTML('afterend', h); };
+  box.querySelectorAll('.case').forEach(a=>{ a.hidden = !!ids && !ids.has(a.dataset.id); note(a); });
   box.querySelectorAll('.setblock,.zbsub').forEach(b=>{ b.hidden = !!ids && !b.querySelector('.case:not([hidden])'); });
   box.querySelectorAll('details.spotbox').forEach(b=>{ b.hidden = !!ids; });
   let e = box.querySelector('.lqnone'); if (ids && !ids.size){ if (!e){ e = document.createElement('p'); e.className = 'stats lqnone'; box.prepend(e); } e.textContent = `No cases match "${q}".`; } else if (e) e.remove();
   if (!ids || !ids.size) return;
   const html = GROUPS.filter(g=>g!==learnGroup).map(g=>{ const l = CASES.filter(c=>c.g===g && ids.has(c.id)); if (!l.length) return '';
     return `<div class="setblock"><div class="sethead"><div><h2>${esc(gLab(g))}</h2></div></div><div class="grid">${l.slice(0, OTHER_MAX).map(caseCard).join('')}</div>${l.length > OTHER_MAX ? `<button class="linkbtn" data-lgo="${esc(g)}">Show all ${l.length} in ${esc(gLab(g))}</button>` : ''}</div>`; }).join('');
-  if (html){ const d = document.createElement('div'); d.className = 'lothers'; d.innerHTML = html; box.appendChild(d); } }
+  if (html){ const d = document.createElement('div'); d.className = 'lothers'; d.innerHTML = html; d.querySelectorAll('.case').forEach(note); box.appendChild(d); } }
 $('#learnSets').addEventListener('click', e=>{ const b = e.target.closest('[data-lgo]'); if (!b) return; if (learnFilter==='known') learnFilter = 'All'; learnGroup = b.dataset.lgo; D.prefs[mKey('learnGroup')] = learnGroup; nxNew = false; save(); renderLearn(); $('#learnQ').scrollIntoView({block:'center'}); });

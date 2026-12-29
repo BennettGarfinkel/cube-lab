@@ -1493,7 +1493,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
     <div class="vpanels">
     <div class="vpanel" data-vp="algs">
     <div class="algopts" id="vAlgSel" role="group" aria-label="Choose an algorithm"></div>
-    <div class="row" id="vMineRow" hidden><button class="btn alt sm" id="vMine">This is my alg</button><span class="stats" id="vMineMsg" aria-live="polite"></span></div>
+    <div class="row" id="vMineRow" hidden><button class="btn alt sm" id="vMine">This is my alg</button><button class="btn alt sm" id="vAlso" hidden>Also</button><span class="stats" id="vMineMsg" aria-live="polite"></span></div>
     <div id="vNotes"></div>
     </div>
     <div class="vpanel" data-vp="ft" id="vFt" hidden></div>
@@ -1776,7 +1776,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
     <div class="vpanels">
     <div class="vpanel" data-vp="algs">
     <div class="algopts" id="vAlgSel" role="group" aria-label="Choose an algorithm"></div>
-    <div class="row" id="vMineRow" hidden><button class="btn alt sm" id="vMine">This is my alg</button><span class="stats" id="vMineMsg" aria-live="polite"></span></div>
+    <div class="row" id="vMineRow" hidden><button class="btn alt sm" id="vMine">This is my alg</button><button class="btn alt sm" id="vAlso" hidden>Also</button><span class="stats" id="vMineMsg" aria-live="polite"></span></div>
     <div id="vNotes"></div>
     </div>
     <div class="vpanel" data-vp="ft" id="vFt" hidden></div>
@@ -1816,7 +1816,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
     <div class="vpanels">
     <div class="vpanel" data-mvp="algs">
     <div class="algopts" id="mvAlgSel" role="group" aria-label="Choose an algorithm"></div>
-    <div class="row" id="mvMineRow" hidden><button class="btn alt sm" id="mvMine">This is my alg</button><span class="stats" id="mvMineMsg" aria-live="polite"></span></div>
+    <div class="row" id="mvMineRow" hidden><button class="btn alt sm" id="mvMine">This is my alg</button><button class="btn alt sm" id="mvAlso" hidden>Also</button><span class="stats" id="mvMineMsg" aria-live="polite"></span></div>
     <div id="mvNotes"></div>
     </div>
     <div class="vpanel" data-mvp="ft" id="mvFt" hidden></div>
@@ -2061,10 +2061,10 @@ function spotToggle(D, save){ return e => { const d = e.target; if (!d.matches |
 })();
 // moves typed with no spaces (R U R'U', RUR'U') split into single moves; anything else stays as typed so it's still caught as a bad move
 /*<moves*/const splitMoves = s => s.split(/\s+/).filter(Boolean).flatMap(t => { const p = t.match(/(?:[RLUDFB]w|[RLUDFBrludfbMESxyz])(?:\d*'?|'\d*)/g); return p && p.join('') === t ? p : [t]; });/*moves>*/
-// Learn search, for both puzzles. Moves (R U R' U') are looked for in your alg, in that order. Anything else is matched by name:
+// Learn search, for both puzzles. Moves (R U R' U') are looked for in every alg of a case, in that order. Anything else is matched by name:
 // each word has to start a word of the case's name, nickname or set, and numbers have to match exactly, so "t perm" isn't
 // every case with a t in it. In a group where a case is called exactly what you typed, only that case shows.
-// Returns the ids that match.
+// Returns the ids that match, each with the alg the moves were in ([name, moves]; no name when it's the one the card shows).
 const caseSearch = (() => {
   const words = new WeakMap(), MOVE = /^(?:[rludfb]w|[rludfbmesxyz])(?:2'?|'2?)?$/i, low = x => String(x||'').toLowerCase().replace(/’/g, "'"), tight = x => low(x).replace(/[^a-z0-9+]/g, '');
   const split = x => low(x).split(/[^a-z0-9+-]+/).filter(Boolean).flatMap(w => { const t = tight(w), i = w.indexOf('-'); return i > 0 ? [t, tight(w.slice(0, i))] : [t]; }).filter(Boolean);
@@ -2072,14 +2072,24 @@ const caseSearch = (() => {
   const movesIn = q => { const t = low(q).replace(/[()]/g, ' ').split(/\s+/).filter(Boolean); if (t.length === 1 && !/['2]/.test(t[0])) return null; if (t.some(x => /^f2l/.test(x))) return null;
     const m = t.flatMap(x => MOVE.test(x) ? [x] : /['2]/.test(x) ? splitMoves(x) : [x]); return m.length && m.every(x => MOVE.test(x)) ? m : null; };
   const hit = (w, t) => /^\d+$/.test(t) ? w.own.includes(t) : w.own.some(x => x.startsWith(t)) || (t.length > 2 && w.set.some(x => x.startsWith(t)));
-  return (q, list, label, algOf) => { const out = new Set(), mv = movesIn(q);
-    if (mv){ const want = ' ' + mv.join(' ') + ' '; for (const c of list) if ((' ' + low(algOf(c)).replace(/[()]/g, ' ').split(/\s+/).join(' ') + ' ').includes(want)) out.add(c.id); if (out.size) return out; }
+  // the first of a case's algs ([name, moves], the one you use first) with these moves in it
+  const flat = a => ' ' + low(a).replace(/\s*,\s*/g, ',').replace(/[()]/g, ' ').replace(/\//g, ' / ').trim().split(/\s+/).join(' ') + ' ';
+  const algHit = (want, algs) => algs.find(x => flat(x[1]).includes(want));
+  // moves -> which cases have them, and in which alg. ids are what you get for a name
+  const find = (q, list, label, algs) => { const out = new Map(), mv = movesIn(q);
+    if (mv){ const want = ' ' + mv.join(' ') + ' '; for (const c of list) { const h = algHit(want, algs(c)); if (h) out.set(c.id, h); } if (out.size) return out; }
     const toks = low(q).split(/[^a-z0-9+-]+/).map(tight).filter(Boolean), all = tight(q), by = {}; if (!toks.length) return out;
     for (const c of list){ const w = info(c, label), g = by[c.g] || (by[c.g] = {exact:[], some:[]});
       if (w.exact.has(all)) g.exact.push(c.id);
       else if (toks.every(t => { if (hit(w, t)) return true; const m = t.match(/^([a-z]{1,2})(perms?)$/) || t.match(/^(f2l|[a-z]+)(\d+)$/); return !!m && hit(w, m[1]) && hit(w, m[2].replace(/^perms$/, 'perm')); })) g.some.push(c.id); }
-    for (const g of Object.values(by)) for (const id of g.exact.length ? g.exact : g.some) out.add(id);
+    for (const g of Object.values(by)) for (const id of g.exact.length ? g.exact : g.some) out.set(id, null);
     return out; };
+  // under a card's alg: the one that matched, when it isn't the one shown
+  find.note = h => h && h[0] ? `<span class="apin qhit">${esc(h[0])}: ${esc(h[1])}</span>` : '';
+  // the same for the other puzzles, where moves can look like anything (3Rw, BR', DFR2, 3,0), so there's no telling them from a name first
+  find.inAlgs = (q, algs) => { const t = flat(q), one = t.trim(); if (one.includes(' ')) return algHit(t, algs) || null; if (!/['2,]/.test(one)) return null; if (one.length < 3) return algHit(t, algs) || null;
+    return algHit(t, algs) || algs.find(x => { const a = flat(x[1]).replace(/ /g, ''), at = a.indexOf(one); return at >= 0 && !/['2]/.test(a[at + one.length] || ''); }) || null; };
+  return find;
 })();
 // text going into HTML: escape it (every puzzle uses these)
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4280,6 +4290,8 @@ function ownTap(c, e){ const b = e.target.closest('[data-ownalt],[data-ownmine],
 const alsoOf = c => D.prefs.multi ? (D.also[c.id]||[]).filter(a=>a!==algOf(c)) : [];
 const myAlgs = c => [algOf(c), ...alsoOf(c)];
 const pickMy = c => { const l = myAlgs(c); return l[Math.floor(Math.random()*l.length)]; };
+// on Learn cards, next to your main one: which others you also use
+const alsoTag = c => { const l = alsoOf(c), A = algList(c), own = ownOf(c); if (!l.length) return ''; const nm = l.map(a=>{ const i = A.findIndex(x=>x.alg===a); return i>=0 ? `Alg ${A[i].n}` : ownName(own, own.indexOf(a)).toLowerCase(); }); return `<span class="mytag">Also ${esc(nm.length > 1 ? nm.slice(0, -1).join(', ') + ' and ' + nm[nm.length-1] : nm[0])}</span>`; };
 // shown under an alg when it's one of your others, not Mine
 const alsoBadge = (c, a) => alsoOf(c).includes(a) ? '<span class="mytag">Also yours</span>' : '';
 function dropAlso(c, a){ const l = D.also[c.id]; if (!l) return; const i = l.indexOf(a); if (i>=0) l.splice(i,1); if (!l.length) delete D.also[c.id]; }
@@ -4345,18 +4357,20 @@ function need(c, focus){ const B = needBase(), key = c.id + (focus||''); if (B.c
 const TIER_NAME = {strong:'Strong for you', ok:'About your usual', weak:'Weak spot'};
 const needDot = c => { const t = need(c).tier; return t ? `<i class="nd ${t}" title="${TIER_NAME[t]}" aria-label="${TIER_NAME[t]}"></i>` : ''; };
 let learnQ = '';
+// every alg of a case for search by moves: the one you use first, with no name as the card shows it
+const searchAlgs = c => { const my = algOf(c), own = ownOf(c); return [['', my], ...algList(c).filter(x=>x.alg!==my).map(x=>[`Alg ${x.n}`, x.alg]), ...own.map((a, i)=>[ownName(own, i), a]).filter(x=>x[1]!==my)]; };
 // hide the cards (and whole sets) that don't match; matches from the other groups are listed under this one
 const OTHER_MAX = Infinity;
 function applyLearnQ(){ const q = learnQ.trim(), box = $('#learnSets'); if (!box) return; const old = box.querySelector('.lothers'); if (old) old.remove();
-  const ids = q ? caseSearch(q, CASES, s=>setLabel(s), algOf) : null;
-  box.querySelectorAll('.case').forEach(a=>{ a.hidden = !!ids && !ids.has(a.dataset.id); });
+  const ids = q ? caseSearch(q, CASES, s=>setLabel(s), searchAlgs) : null, note = a => { const h = caseSearch.note(ids && ids.get(a.dataset.id)), at = a.querySelector('.alg'); a.querySelectorAll('.qhit').forEach(x=>x.remove()); if (h && at) at.insertAdjacentHTML('afterend', h); };
+  box.querySelectorAll('.case').forEach(a=>{ a.hidden = !!ids && !ids.has(a.dataset.id); note(a); });
   box.querySelectorAll('.setblock,.zbsub').forEach(b=>{ b.hidden = !!ids && !b.querySelector('.case:not([hidden])'); });
   box.querySelectorAll('details.spotbox').forEach(b=>{ b.hidden = !!ids; });
   let e = box.querySelector('.lqnone'); if (ids && !ids.size){ if (!e){ e = document.createElement('p'); e.className = 'stats lqnone'; box.prepend(e); } e.textContent = `No cases match "${q}".`; } else if (e) e.remove();
   if (!ids || !ids.size) return;
   const html = GROUPS.filter(g=>g!==learnGroup).map(g=>{ const l = CASES.filter(c=>c.g===g && ids.has(c.id)); if (!l.length) return '';
     return `<div class="setblock"><div class="sethead"><div><h2>${esc(gLab(g))}</h2></div></div><div class="grid">${l.slice(0, OTHER_MAX).map(caseCard).join('')}</div>${l.length > OTHER_MAX ? `<button class="linkbtn" data-lgo="${esc(g)}">Show all ${l.length} in ${esc(gLab(g))}</button>` : ''}</div>`; }).join('');
-  if (html){ const d = document.createElement('div'); d.className = 'lothers'; d.innerHTML = html; box.appendChild(d); } }
+  if (html){ const d = document.createElement('div'); d.className = 'lothers'; d.innerHTML = html; d.querySelectorAll('.case').forEach(note); box.appendChild(d); } }
 $('#learnSets').addEventListener('click', e=>{ const b = e.target.closest('[data-lgo]'); if (!b) return; if (learnFilter==='known') learnFilter = 'All'; learnGroup = b.dataset.lgo; D.prefs[mKey('learnGroup')] = learnGroup; nxNew = false; save(); renderLearn(); $('#learnQ').scrollIntoView({block:'center'}); });
 // a case on Learn
 function caseCard(c){
@@ -4365,7 +4379,7 @@ function caseCard(c){
     ${diagBtn(c)}
     <div class="meta"><h3>${needDot(c)}${c.name}</h3><button class="status ${st}" data-act="status" aria-label="Status for ${c.full}: ${st}">${st}</button></div>${suggPill(c)}
     ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
-    <div class="alg">${esc(algOf(c))}</div>${knowLine(c)}
+    <div class="alg">${esc(algOf(c))}</div>${alsoTag(c)}${knowLine(c)}
     ${noteHTML(c)}
     <a class="morelink" href="#case-${c.id}">Details<span aria-hidden="true">›</span></a>
   </article>`;
@@ -4390,7 +4404,7 @@ const LINK3 = {'ORT-OLL-1':'OLL-27','ORT-OLL-2':'OLL-26','ORT-OLL-3':'OLL-21','O
 const PART2 = CASES.filter(c=>c.g==='CLL'||c.g==='Ortega');
 const partsX = () => [...ALL_CASES2.filter(c=>status(c.id)!=='new').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.full, a, c.id))), ...PART2.map(c=>AlgParts.mk(c.full, c.alg, c.id)), ...PART2.flatMap(c=>algList(c).slice(1).map(x=>AlgParts.mk(`${c.full} (Alg ${x.n})`, x.alg, c.id)))].filter(e=>e.t.length>=5);
 AlgParts.setExtra('app2', partsX);
-const usedCase = id => (D.times[id]||[]).length > 0 || !!D.custom[id];
+const usedCase = id => (D.times[id]||[]).length > 0 || !!D.custom[id] || (!!D.prefs.multi && (D.also[id]||[]).length > 0);
 AlgParts.setUsed('2', usedCase);
 const knowsAlg = (c, viewer) => !LINK3[c.id] || usedCase(c.id) || (viewer==='2' && !AlgParts.used('3', LINK3[c.id]));
 AlgParts.setKnown('2', v => ALL_CASES2.filter(c=>isOn(status(c.id)) && knowsAlg(c, v)).flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.full, a, c.id))));
@@ -5573,10 +5587,10 @@ const Viewer = (() => {
     ownOf(c).forEach((o, i, all)=>{ const a=fitAlg(c.state, o, c.set); l.push({src:ownName(all, i), alg:a, state:c.state, setup:setupFor(c.state,a), li:o, raw:o}); });
     return l; }
   function renderOpts(){ const mi = curCase ? algOf(curCase) : null;
-    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && o.raw===mi; return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
+    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && o.raw===mi, al = curCase && alsoOf(curCase).includes(o.raw); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':al?' · Also':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
     $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
-    if (curCase){ const o=opts[curIdx], me = o.raw===mi; $('#vMine').hidden = me; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
+    if (curCase){ const o=opts[curIdx], me = o.raw===mi, al = alsoOf(curCase).includes(o.raw); $('#vMine').hidden = me; $('#vAlso').hidden = !D.prefs.multi || me; $('#vAlso').setAttribute('aria-pressed', al); $('#vAlso').textContent = al ? '✓ Also' : 'Also'; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : al ? 'You use this one too.' : ''; } }
   function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.raw===algOf(c))) : l.findIndex(o=>o.li===idx); show(c.name, c.g, l, i<0?0:i); }
   let after = null;   // where closing goes back to (a guide)
   function openSolve(title, group, st, steps, hint, more){ const hd = CubeLab.solveHead(title, group); title = hd.title; group = hd.group; showing = hd.scr; curCase=null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
@@ -5586,6 +5600,7 @@ const Viewer = (() => {
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });
   $('#vAlgSel').addEventListener('click', e=>{ const b=e.target.closest('[data-ai]'); if(!b) return; curIdx=+b.dataset.ai; renderOpts(); load(curIdx); });
   $('#vMine').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(o.raw) setMine(curCase, o.raw); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase, false); if(!$('#v-case').hidden) renderCasePage(); });
+  $('#vAlso').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(!o.raw) return; keepOwn(curCase); if(!toggleAlso(curCase, o.raw)) Toast.show(ALSO_FULL); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase, false); if(!$('#v-case').hidden) renderCasePage(); });
   $('#vSetupBtn').addEventListener('click', setupFromSolved);
   $('#vReset').addEventListener('click', ()=>{ playing=false; queue=[]; settingUp=false; const wait=()=>{ if(busy) return setTimeout(wait,30); state=base.slice(); pos=0; off=0; if(inited) paint(); renderToks(); }; wait(); });
   $('#vFwd').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos>=toks.length||!ok) { if(!ok&&pos<toks.length){pos++;renderToks();} return; } playing=false; const t=toks[pos]; pos++; queue.push([t,speed()]); run(); });
@@ -7984,6 +7999,8 @@ function ownTap(c, e){ const b = e.target.closest('[data-ownalt],[data-ownmine],
 const alsoOf = c => D.prefs.multi ? (D.also[c.id]||[]).filter(a=>a!==algOf(c)) : [];
 const myAlgs = c => [algOf(c), ...alsoOf(c)];
 const pickMy = c => { const l = myAlgs(c); return l[Math.floor(Math.random()*l.length)]; };
+// on Learn cards, next to your main one: which others you also use
+const alsoTag = c => { const l = alsoOf(c), A = algList(c), own = ownOf(c); if (!l.length) return ''; const nm = l.map(a=>{ const i = A.findIndex(x=>x.alg===a); return i>=0 ? `Alg ${A[i].n}` : ownName(own, own.indexOf(a)).toLowerCase(); }); return `<span class="mytag">Also ${esc(nm.length > 1 ? nm.slice(0, -1).join(', ') + ' and ' + nm[nm.length-1] : nm[0])}</span>`; };
 // shown under an alg when it's one of your others, not Mine
 const alsoBadge = (c, a) => alsoOf(c).includes(a) ? '<span class="mytag">Also yours</span>' : '';
 function dropAlso(c, a){ const l = D.also[c.id]; if (!l) return; const i = l.indexOf(a); if (i>=0) l.splice(i,1); if (!l.length) delete D.also[c.id]; }
@@ -8049,18 +8066,20 @@ function need(c, focus){ const B = needBase(), key = c.id + (focus||''); if (B.c
 const TIER_NAME = {strong:'Strong for you', ok:'About your usual', weak:'Weak spot'};
 const needDot = c => { const t = need(c).tier; return t ? `<i class="nd ${t}" title="${TIER_NAME[t]}" aria-label="${TIER_NAME[t]}"></i>` : ''; };
 let learnQ = '';
+// every alg of a case for search by moves: the one you use first, with no name as the card shows it
+const searchAlgs = c => { const my = algOf(c), own = ownOf(c); return [['', my], ...algList(c).filter(x=>x.alg!==my).map(x=>[`Alg ${x.n}`, x.alg]), ...own.map((a, i)=>[ownName(own, i), a]).filter(x=>x[1]!==my)]; };
 // hide the cards (and whole sets) that don't match; matches from the other groups are listed under this one
 const OTHER_MAX = Infinity;
 function applyLearnQ(){ const q = learnQ.trim(), box = $('#learnSets'); if (!box) return; const old = box.querySelector('.lothers'); if (old) old.remove();
-  const ids = q ? caseSearch(q, CASES, s=>setLabel(s), algOf) : null;
-  box.querySelectorAll('.case').forEach(a=>{ a.hidden = !!ids && !ids.has(a.dataset.id); });
+  const ids = q ? caseSearch(q, CASES, s=>setLabel(s), searchAlgs) : null, note = a => { const h = caseSearch.note(ids && ids.get(a.dataset.id)), at = a.querySelector('.alg'); a.querySelectorAll('.qhit').forEach(x=>x.remove()); if (h && at) at.insertAdjacentHTML('afterend', h); };
+  box.querySelectorAll('.case').forEach(a=>{ a.hidden = !!ids && !ids.has(a.dataset.id); note(a); });
   box.querySelectorAll('.setblock,.zbsub').forEach(b=>{ b.hidden = !!ids && !b.querySelector('.case:not([hidden])'); });
   box.querySelectorAll('details.spotbox').forEach(b=>{ b.hidden = !!ids; });
   let e = box.querySelector('.lqnone'); if (ids && !ids.size){ if (!e){ e = document.createElement('p'); e.className = 'stats lqnone'; box.prepend(e); } e.textContent = `No cases match "${q}".`; } else if (e) e.remove();
   if (!ids || !ids.size) return;
   const html = GROUPS.filter(g=>g!==learnGroup).map(g=>{ const l = CASES.filter(c=>c.g===g && ids.has(c.id)); if (!l.length) return '';
     return `<div class="setblock"><div class="sethead"><div><h2>${esc(gLab(g))}</h2></div></div><div class="grid">${l.slice(0, OTHER_MAX).map(caseCard).join('')}</div>${l.length > OTHER_MAX ? `<button class="linkbtn" data-lgo="${esc(g)}">Show all ${l.length} in ${esc(gLab(g))}</button>` : ''}</div>`; }).join('');
-  if (html){ const d = document.createElement('div'); d.className = 'lothers'; d.innerHTML = html; box.appendChild(d); } }
+  if (html){ const d = document.createElement('div'); d.className = 'lothers'; d.innerHTML = html; d.querySelectorAll('.case').forEach(note); box.appendChild(d); } }
 $('#learnSets').addEventListener('click', e=>{ const b = e.target.closest('[data-lgo]'); if (!b) return; if (learnFilter==='known') learnFilter = 'All'; learnGroup = b.dataset.lgo; D.prefs[mKey('learnGroup')] = learnGroup; nxNew = false; save(); renderLearn(); $('#learnQ').scrollIntoView({block:'center'}); });
 // a case on Learn
 function caseCard(c){
@@ -8070,7 +8089,7 @@ function caseCard(c){
     <div class="meta"><h3>${needDot(c)}${esc(c.name)}</h3><button class="status ${st}" data-act="status" aria-label="Status for ${esc(c.full)}: ${st}">${st}</button></div>${suggPill(c)}
     ${c.nick?`<span class="rec">${esc(c.nick)}</span>`:''}
     ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
-    <div class="alg">${esc(algOf(c))}</div>${knowLine(c)}
+    <div class="alg">${esc(algOf(c))}</div>${alsoTag(c)}${knowLine(c)}
     ${noteHTML(c)}
     <a class="morelink" href="#case-${c.id}">Details<span aria-hidden="true">›</span></a>
   </article>`;
@@ -8100,7 +8119,7 @@ const LINK2 = {'OLL-27':'ORT-OLL-1','OLL-26':'ORT-OLL-2','OLL-21':'ORT-OLL-3','O
 // every case counts here, also ones this method or your Extra sets don't show: an OLL you learned is still known in Roux
 const partsX = () => ALL_CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='ZZ F2L' && c.g!=='ZBLS' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))).filter(e=>e.t.length>=5);
 AlgParts.setExtra('app3', partsX);
-const usedCase = id => (D.times[id]||[]).length > 0 || !!D.custom[id];
+const usedCase = id => (D.times[id]||[]).length > 0 || !!D.custom[id] || (!!D.prefs.multi && (D.also[id]||[]).length > 0);
 AlgParts.setUsed('3', id => TWINS[id] ? TWINS[id].some(usedCase) : usedCase(id));
 // whether a learned case's alg is one you know, when the status may have come from a linked case (see AlgParts)
 const knowsAlg = (c, viewer) => { const k = canon(c), o = LINK2[k]; if (usedCase(c.id)) return true;
@@ -9645,10 +9664,10 @@ const Viewer = (() => {
   // the cube a setup starts from: solved, or for steps that don't care about the rest, the rest as the case shows it
   function setupBase(c, a){ if (c.pre) return S0; const b = recolor(Cube.apply(c.state, isAF(c) ? c.alg : a)); return b; }
   function renderOpts(){ const mi = curCase ? algOf(curCase) : null;
-    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && o.raw===mi; return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
+    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && o.raw===mi, al = curCase && alsoOf(curCase).includes(o.raw); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':al?' · Also':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
     $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
-    if (curCase){ const o=opts[curIdx], me = o.raw===mi; $('#vMine').hidden = me || o.li==='ref'; $('#vMineMsg').textContent = o.li==='ref' ? `Here to compare. ${trickSays(curCase)}` : me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
+    if (curCase){ const o=opts[curIdx], me = o.raw===mi, al = alsoOf(curCase).includes(o.raw); $('#vMine').hidden = me || o.li==='ref'; $('#vAlso').hidden = !D.prefs.multi || me || o.li==='ref'; $('#vAlso').setAttribute('aria-pressed', al); $('#vAlso').textContent = al ? '✓ Also' : 'Also'; $('#vMineMsg').textContent = o.li==='ref' ? `Here to compare. ${trickSays(curCase)}` : me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : al ? 'You use this one too.' : ''; } }
   function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.raw===algOf(c))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
   let after = null;   // where closing goes back to (a guide)
   function openSolve(title, group, st, steps, hint, more){ const hd = CubeLab.solveHead(title, group); title = hd.title; group = hd.group; showing = hd.scr; curCase=null; after = more && more.then || null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
@@ -9659,6 +9678,7 @@ const Viewer = (() => {
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });
   $('#vAlgSel').addEventListener('click', e=>{ const b=e.target.closest('[data-ai]'); if(!b) return; curIdx=+b.dataset.ai; renderOpts(); load(curIdx); });
   $('#vMine').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(o.raw) setMine(curCase, o.raw); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase); if(!$('#v-case').hidden) renderCasePage(); });
+  $('#vAlso').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(!o.raw) return; keepOwn(curCase); if(!toggleAlso(curCase, o.raw)) Toast.show(ALSO_FULL); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase); if(!$('#v-case').hidden) renderCasePage(); });
   $('#vSetupBtn').addEventListener('click', setupFromSolved);
   $('#vReset').addEventListener('click', ()=>{ playing=false; queue=[]; settingUp=false; const wait=()=>{ if(busy) return setTimeout(wait,30); state=base.slice(); pos=0; off=0; if(inited) paint(); renderToks(); }; wait(); });
   $('#vFwd').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos>=toks.length) return; if(!ok){ pos++; renderToks(); return; } playing=false; const t=toks[pos]; pos++; queue.push([t,speed()]); run(); });
@@ -14334,7 +14354,7 @@ const Lab = (() => {
     function pads(){ const n = PZ[cur.ev].n, F = ['R','U','F','L','D','B'], rot = ['x','y','z'], g = '<span class="padgap"></span>', B = (l, k) => l.map(t => `<button type="button"${k ? ' class="rot"' : ''} data-mp="${t}">${t}</button>`).join(''); $('#mvPad').classList.toggle('wide', cur.ev === 'sq1'); $('#mvWay').hidden = cur.ev === 'sq1'; $('#mvMods [data-mod="2"]').hidden = !n && cur.ev !== 'minx';
       if (n) return B(F) + (n === 3 ? B(['M']) + g + B(F.map(f => f.toLowerCase())) + g : g + B(F.map(f => f + 'w')) + (n > 5 ? g + B(F.map(f => '3' + f + 'w')) : '') + g + B(F.map(f => f.toLowerCase())) + (n > 5 ? B(F.map(f => '3' + f.toLowerCase())) : '') + g) + B(rot, 1);
       return {pyram:() => B(['U','L','R','B','u','l','r','b']) + B(['y'], 1), skewb:() => B(['R','F','L','B']) + g + B(rot, 1), minx:() => B(['R','U','F','L','BR','BL','D','DFR','DFL','DBR','DBL','DB']) + B(['y'], 1), fto:() => B(['R','U','F','L','BR','BL','B','D']) + B(['y'], 1), sq1:() => B(['/','(3,0)','(-3,0)','(3,3)','(1,0)','(-1,0)','(0,1)','(0,-1)','(0,3)','(0,-3)'])}[cur.ev](); }
-    function algList(){ const c = cur && cur.c; if (!c) return; const my = algOf(c); $('#mvAlgSel').innerHTML = opts.map((o, i) => `<button aria-pressed="${i === oi}" data-mai="${i}"><small>${esc(o.src)}${o.a === my ? ' · Mine' : ''}</small><code>${esc(o.a)}</code></button>`).join(''); const me = opts[oi].a === my; $('#mvMineRow').hidden = opts.length < 2; $('#mvMine').hidden = me; $('#mvMineMsg').textContent = me ? (oi ? 'This is your alg.' : 'You use the default (Alg 1).') : ''; }
+    function algList(){ const c = cur && cur.c; if (!c) return; const my = algOf(c); $('#mvAlgSel').innerHTML = opts.map((o, i) => `<button aria-pressed="${i === oi}" data-mai="${i}"><small>${esc(o.src)}${o.a === my ? ' · Mine' : alsoOf(c).includes(o.a) ? ' · Also' : ''}</small><code>${esc(o.a)}</code></button>`).join(''); const me = opts[oi].a === my, al = alsoOf(c).includes(opts[oi].a); $('#mvAlso').hidden = !D.prefs.multi || me; $('#mvAlso').setAttribute('aria-pressed', al); $('#mvAlso').textContent = al ? '✓ Also' : 'Also'; $('#mvMineRow').hidden = opts.length < 2; $('#mvMine').hidden = me; $('#mvMineMsg').textContent = me ? (oi ? 'This is your alg.' : 'You use the default (Alg 1).') : al ? 'You use this one too.' : ''; }
     // ---- keyboard: every button in Turn it has a key. Hold W for wide turns, S for the layer under it (or a Pyraminx tip), 3 to go one layer deeper ----
     const down = new Set(), SIDE = {minx:{i:'BR', e:'BL', j:'DFR', s:'DFL', o:'DBR', w:'DBL', b:'DB'}, fto:{i:'BR', e:'BL'}}, holds = ev => PZ[ev].n === 3 ? ['KeyW'] : ev === 'sq1' ? ['Digit3'] : ev === 'pyram' ? ['KeyS'] : PZ[ev].n > 5 ? ['KeyW','KeyS','Digit3'] : PZ[ev].n > 3 ? ['KeyW','KeyS'] : [];
     function keyTurn(e){ const k = e.key.length === 1 ? e.key.toLowerCase() : '', has = t => t && $(`#mvPad [data-mp="${t}"]`) ? t : ''; if (!k) return '';
@@ -14360,6 +14380,7 @@ const Lab = (() => {
     $('#mvTabs').addEventListener('click', e => { const b = e.target.closest('[data-mvt]'); if (!b) return; tab = b.dataset.mvt; tabs(); CubeLab.fade(sh.querySelector(`[data-mvp="${tab}"]`)); });
     $('#mvAlgSel').addEventListener('click', e => { const b = e.target.closest('[data-mai]'); if (!b || !cur || busy || setting) return; oi = +b.dataset.mai; load({...cur, ...opts[oi].o}); algList(); still(); draw(); });
     $('#mvMine').addEventListener('click', () => { if (!cur) return; setMineM(cur.c, oi); algList(); if (view === 'case') renderCase(cur.c.id); else if (view === 'learn') renderLearn(); });
+    $('#mvAlso').addEventListener('click', () => { if (!cur) return; if (!toggleAlsoM(cur.c, opts[oi].a)) Toast.show(ALSO_FULL); algList(); if (view === 'case') renderCase(cur.c.id); else if (view === 'learn') renderLearn(); });
     $('#mvSetupBtn').addEventListener('click', setup); $('#mvMods').addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (!b) return; mod = b.dataset.mod; $('#mvMods').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
     const amt = t => cur.ev === 'sq1' ? t : t + (mod === '2' && $('#mvMods [data-mod="2"]').hidden ? '' : mod); $('#mvPad').addEventListener('click', e => { const b = e.target.closest('[data-mp]'); if (b && cur) own(amt(b.dataset.mp)); });
     const toStep = e => { const b = e.target.closest('[data-ms]'); if (!b || !cur || setting) return; e.preventDefault(); jump(+b.dataset.ms ? ends()[+b.dataset.ms - 1] : 0); $('#mvStage').scrollIntoView({block:'nearest'}); }; $('#mvSteps').addEventListener('click', toStep); $('#mvSteps').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') toStep(e); });
@@ -14437,7 +14458,9 @@ const Lab = (() => {
   const stChipM = v => `<span class="status ${v}">${v}</span>`, upM = (c, g) => g.to === 'mastered' || st(c.id) === 'learning', pillOf = c => { const g = suggM(c); return !g ? '' : `<button class="spill ${upM(c, g) ? 'up' : 'down'} to-${g.to}" data-lsgo="${c.id}" data-to="${g.to}" title="${esc(g.why)}" aria-label="Suggested: move ${esc(nameOf(c))} to ${g.to}. ${esc(g.why)}"><span aria-hidden="true">${upM(c, g) ? '↑' : '↓'}</span>${stChipM(g.to)}<span class="q" aria-hidden="true">?</span></button>`; };
   const suggBoxM = c => { const g = suggM(c), f = st(c.id); return !g ? '' : `<div class="sugg ${upM(c, g) ? 'up' : 'down'} to-${g.to}" role="group" aria-label="${upM(c, g) ? 'Ready for' : 'Move back to'} ${g.to}?"><div class="sflow"><span class="arr" aria-hidden="true">${upM(c, g) ? '↑' : '↓'}</span>${stChipM(f)}<span class="to" aria-hidden="true">→</span>${stChipM(g.to)}</div><p>${esc(g.why)}</p><div class="sbtns"><button class="no" data-lsno="${c.id}">Keep ${f}</button><button class="go" data-lsgo="${c.id}" data-to="${g.to}">Move to ${g.to}</button></div></div>`; };
   $('#v-mlearn').closest('.wrap').addEventListener('click', e => { const g = e.target.closest('[data-lsgo]'), n = e.target.closest('[data-lsno]'), id = g ? g.dataset.lsgo : n ? n.dataset.lsno : ''; if (!id) return; const back = keepSt(id), was = st(id); const k = (D.cstat || {})[id] = {...((D.cstat || {})[id] || {})}; if (g){ k.l = ''; delete k.sx; setSt(id, g.dataset.to); } else { k.sx = k.n; save(); } if (view === 'learn'){ const y = scrollY; renderLearn(); scrollTo(0, y); } else if (view === 'case') renderCase(id); else (g || n).closest('.sugg').remove(); if (g){ const c = parseId(id), nx = was === 'learning' && g.dataset.to === 'learned' ? (nextPicks(cases(c.ev, c.set))[0] || {}).c : null; Toast.show(`${nameOf(c)} marked ${g.dataset.to}`, back, nx ? 12000 : 0, nx ? [`Next: ${nameOf(nx)}`, () => { if (didle()) startOnM(nx.id); }] : null); } });
-  const card = c => { const s = st(c.id); return `<article class="case" data-id="${c.id}">${picBtn(c)}<div class="meta"><h3>${dotOf(c)}${esc(c.name)}</h3><button class="status ${s}" data-mst="${c.id}" aria-label="Status for ${esc(c.name)}: ${s}">${s}</button></div>${pillOf(c)}${myTag(c)}<div class="alg">${esc(algOf(c))}</div>${hint(c)}${noteOf(c)}<a class="morelink" href="#case-${c.id}">Details<span aria-hidden="true">›</span></a></article>`; };
+  const alsoTagM = c => { const l = alsoOf(c).map(a => algsOf(c).indexOf(a)).filter(i => i >= 0).map(i => i < c.algs.length ? `Alg ${i + 1}` : ownName(c, i).toLowerCase()); return !l.length ? '' : `<span class="mytag">Also ${esc(l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length-1] : l[0])}</span>`; };
+  const qHit = (c, q) => caseSearch.inAlgs(q, [['', algOf(c)], ...algsOf(c).map((a, i) => [i < c.algs.length ? `Alg ${i + 1}` : ownName(c, i), a])]), qNote = c => { const q = $('#lpQ').value.trim(); return q && !(c.name + ' ' + c.grp + ' ' + c.d[1]).toLowerCase().includes(q.toLowerCase()) ? caseSearch.note(qHit(c, q)) : ''; };
+  const card = c => { const s = st(c.id); return `<article class="case" data-id="${c.id}">${picBtn(c)}<div class="meta"><h3>${dotOf(c)}${esc(c.name)}</h3><button class="status ${s}" data-mst="${c.id}" aria-label="Status for ${esc(c.name)}: ${s}">${s}</button></div>${pillOf(c)}${myTag(c)}<div class="alg">${esc(algOf(c))}</div>${qNote(c)}${alsoTagM(c)}${hint(c)}${noteOf(c)}<a class="morelink" href="#case-${c.id}">Details<span aria-hidden="true">›</span></a></article>`; };
   function renderProgress(){ gset(); const all = allCases(D.ev); { const sk = CubeLab.streak(); $('#lpTxt').textContent = (sk.n ? `${sk.n}-day streak · ` : '') + `${all.filter(c => st(c.id) === 'learning').length} learning`; } $('#lpGroups').innerHTML = P().sets.map(tile).join(''); renderGrpProg(); renderStart(); renderNext(); }
   // last layer sets on 3x3 OH and the big cubes: the same names and order as on the 3x3
   const gNm = (set, g, short) => G3(set) && g ? CubeLab.set3(G3(set), g, short) : g, gKey = (g3, x) => g3 === 'CMLL' ? 'CMLL ' + ({Antisune:'Anti-Sune'}[x] || x) : x;
@@ -14481,7 +14504,7 @@ const Lab = (() => {
   function renderLearn(){ if (!has()) return; freshUse(); KM = knownM(D.ev); renderProgress(); const cs = cases(D.ev, grp), q = $('#lpQ').value.trim().toLowerCase(), gs = grpsOf(cs), sts = [];
     if (!['All', '~known', ...gs, ...sts.map(s => '~' + s)].includes(filt)) filt = 'All'; const chips = ['All', '~known', ...gs, ...sts.map(s => '~' + s)]; $('#lpFilter').innerHTML = chips.length > 1 ? chips.map(g => `<button class="chip" data-lf="${esc(g)}" aria-pressed="${filt === g}">${esc(g === '~known' ? 'Builds on what you know' : g[0] === '~' ? g[1].toUpperCase() + g.slice(2) : gNm(grp, g, 1))}</button>`).join('') : '';
     if (filt === '~known' && !q){ renderKnown(); return; }
-    const pool = q ? allCases(D.ev).filter(c => (c.name + ' ' + c.grp + ' ' + c.d[1]).toLowerCase().includes(q) || algsOf(c).some(a => a.toLowerCase().includes(q))) : filt === 'All' ? cs : filt[0] === '~' ? cs.filter(c => st(c.id) === filt.slice(1)) : cs.filter(c => c.grp === filt), d = INFO.def(D.ev, grp), order = !q && gs.length > 1 ? gs.flatMap(g => pool.filter(c => c.grp === g)) : pool, show = order, secs = !q && gs.length > 1 ? gs.filter(g => show.some(c => c.grp === g)) : [''];
+    const pool = q ? allCases(D.ev).filter(c => (c.name + ' ' + c.grp + ' ' + c.d[1]).toLowerCase().includes(q) || qHit(c, q)) : filt === 'All' ? cs : filt[0] === '~' ? cs.filter(c => st(c.id) === filt.slice(1)) : cs.filter(c => c.grp === filt), d = INFO.def(D.ev, grp), order = !q && gs.length > 1 ? gs.flatMap(g => pool.filter(c => c.grp === g)) : pool, show = order, secs = !q && gs.length > 1 ? gs.filter(g => show.some(c => c.grp === g)) : [''];
     const head = g => { const l = g ? pool.filter(c => c.grp === g) : pool, k3 = g && l[0] ? L3(l[0]) : null, first = !g || g === secs[0], why = k3 && k3.spotSet ? k3.spotSet : first ? esc(d[2]) + '.' : '', hold = k3 && k3.holdSet ? k3.holdSet : first ? esc(P().hold) : ''; return `<div class="sethead"><div><h2>${q ? 'Search' : d[1]} · ${g ? esc(gNm(grp, g)) : pool.length}</h2>${q ? '<p>Cases from every set of this puzzle.</p>' : `${why ? `<p><b>Spot the set:</b> ${why}</p>` : ''}${hold ? `<p><b>Hold:</b> ${grp === 'mf2l' ? 'White is on a lower side, in front or on the right. Each case says where.' : grp === 'ms2l' ? 'White on the bottom, gray on top.' : hold}</p>` : ''}`}</div></div>`; };
     $('#lpSets').innerHTML = (q ? '' : spotBox()) + secs.map(g => `<div class="setblock">${head(g)}<div class="grid">${show.filter(c => !g || c.grp === g).map(card).join('') || '<p class="rec">No cases match.</p>'}</div></div>`).join(''); }
   // ---- case page ----

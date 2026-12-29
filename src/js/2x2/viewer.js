@@ -103,10 +103,10 @@ const Viewer = (() => {
     ownOf(c).forEach((o, i, all)=>{ const a=fitAlg(c.state, o, c.set); l.push({src:ownName(all, i), alg:a, state:c.state, setup:setupFor(c.state,a), li:o, raw:o}); });
     return l; }
   function renderOpts(){ const mi = curCase ? algOf(curCase) : null;
-    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && o.raw===mi; return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
+    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && o.raw===mi, al = curCase && alsoOf(curCase).includes(o.raw); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':al?' · Also':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
     $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
-    if (curCase){ const o=opts[curIdx], me = o.raw===mi; $('#vMine').hidden = me; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
+    if (curCase){ const o=opts[curIdx], me = o.raw===mi, al = alsoOf(curCase).includes(o.raw); $('#vMine').hidden = me; $('#vAlso').hidden = !D.prefs.multi || me; $('#vAlso').setAttribute('aria-pressed', al); $('#vAlso').textContent = al ? '✓ Also' : 'Also'; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : al ? 'You use this one too.' : ''; } }
   function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.raw===algOf(c))) : l.findIndex(o=>o.li===idx); show(c.name, c.g, l, i<0?0:i); }
   let after = null;   // where closing goes back to (a guide)
   function openSolve(title, group, st, steps, hint, more){ const hd = CubeLab.solveHead(title, group); title = hd.title; group = hd.group; showing = hd.scr; curCase=null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
@@ -116,6 +116,7 @@ const Viewer = (() => {
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });
   $('#vAlgSel').addEventListener('click', e=>{ const b=e.target.closest('[data-ai]'); if(!b) return; curIdx=+b.dataset.ai; renderOpts(); load(curIdx); });
   $('#vMine').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(o.raw) setMine(curCase, o.raw); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase, false); if(!$('#v-case').hidden) renderCasePage(); });
+  $('#vAlso').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(!o.raw) return; keepOwn(curCase); if(!toggleAlso(curCase, o.raw)) Toast.show(ALSO_FULL); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase, false); if(!$('#v-case').hidden) renderCasePage(); });
   $('#vSetupBtn').addEventListener('click', setupFromSolved);
   $('#vReset').addEventListener('click', ()=>{ playing=false; queue=[]; settingUp=false; const wait=()=>{ if(busy) return setTimeout(wait,30); state=base.slice(); pos=0; off=0; if(inited) paint(); renderToks(); }; wait(); });
   $('#vFwd').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos>=toks.length||!ok) { if(!ok&&pos<toks.length){pos++;renderToks();} return; } playing=false; const t=toks[pos]; pos++; queue.push([t,speed()]); run(); });

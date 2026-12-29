@@ -2098,6 +2098,33 @@ def main():
                 put(base, more); check('already Mine' in pg.locator(say).inner_text(), f'{ev}: not the one you use'); on = pg.locator(body + ' .also'); check(on.count() == 1, f'{ev}: marked Also'); on.click(); time.sleep(0.3); check(n() == 2 and on.count() == 0, f'{ev}: turning Also off keeps the alg')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_also_shown():
+            """With more than one alg per case on, the ones marked Also show in 3D and on Learn cards, can be set in 3D, and count as known inside other algs"""
+            for app, key, cid in (('3', 'cube-lab-333-v1', 'OLL-26'), ('2', 'cll-lab-v1', None), ('fto', 'cube-lab-more-v1', None)):
+                ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; J("a => a.length > 1 ? CubeLab.go('m', a) : CubeLab.go(a)", app); time.sleep(0.6)
+                if app == 'fto':
+                    J("location.hash = '#learn'"); time.sleep(0.8); ids = J("[...document.querySelectorAll('#appM article.case [data-mst]')].map(b => b.dataset.mst)")
+                    for cid in ids:
+                        J("h => { location.hash = h; }", '#case-' + cid); time.sleep(0.15)
+                        if pg.locator('#lkBody [data-lwatch]').count() > 1: break
+                if app == '2': J("location.hash = '#learn'"); time.sleep(0.6); cid = J("document.querySelector('#app2 article.case').dataset.id")
+                two = cid
+                J("([k, app]) => { const d = JSON.parse(localStorage.getItem(k) || '{\"v\":1}'); d.prefs = {...(d.prefs || {}), multi:true, zbll:true}; d.status = app === '3' ? {'OLL-26':'learned', 'OLL-27':'learned'} : (d.status || {}); addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); if (app === '3') addEventListener('pagehide', () => localStorage.setItem('cll-lab-v1', JSON.stringify({v:1, status:{'ORT-OLL-1':'learned', 'ORT-OLL-2':'learned'}, times:{'ORT-OLL-1':[2], 'ORT-OLL-2':[2]}}))); }", [key, app]); pg.reload(); time.sleep(1.5)
+                J("h => { location.hash = h; }", '#case-' + two); time.sleep(0.8); body = '#lkBody' if app == 'fto' else f'#app{app} #caseBody'
+                btn = pg.locator(body + ' .altitem button', has_text='3D'); check(btn.count() >= 2, f'{app}: {two} has other algs'); at = 2 if app == '3' else 1; btn.nth(at).click(); time.sleep(0.8)
+                tab = pg.locator('.vtabs button', has_text='Algs').locator('visible=true'); tab.click() if tab.count() else None; time.sleep(0.2)
+                al = pg.locator('#app2 #vAlso, #app3 #vAlso, #mvAlso').locator('visible=true'); check(al.count() == 1 and al.inner_text() == 'Also', f'{app}: an Also button in 3D'); al.click(); time.sleep(0.3)
+                now = pg.locator('.algopts button[aria-pressed="true"] small').locator('visible=true').inner_text(); check('also' in now.lower() and al.inner_text() == '✓ Also', f'{app}: the list says Also: {now!r}')
+                pg.locator('.algopts button').locator('visible=true').first.click(); time.sleep(0.2); check(al.count() == 0, f'{app}: no Also on the one that is Mine')
+                pg.keyboard.press('Escape'); time.sleep(0.6); check(pg.locator(body + ' .also').count() == 1, f'{app}: the case page shows it too')
+                J("location.hash = '#learn'"); time.sleep(0.8)
+                if app == '3': J("document.querySelector('#app3 #learnGroup [data-g=\"OLL\"]').click()"); time.sleep(0.8)
+                tag = J("id => { const a = [...document.querySelectorAll('article.case')].filter(x => x.offsetParent).find(x => x.dataset.id === id || x.querySelector(`[data-mst=\"${id}\"]`)); return a ? [...a.querySelectorAll('.mytag')].map(x => x.textContent).join('|') : 'no card'; }", two); check(f'Also Alg {at + 1}' in tag, f'{app}: the Learn card says it: {tag!r}')
+                # Sune then lefty Sune: both are boxed as known, even when only the linked 2x2 cases were timed
+                if app == '3':
+                    J("location.hash = '#case-ZB-T-48'"); time.sleep(0.8); txt = pg.locator('#app3 #caseBody').inner_text(); check("L' U' L U' L' U2 L" in txt and 'Sune and Anti-Sune, which you' in txt, f'both Sunes count in ZBLL T 48: {txt[:900]!r}')
+                check(not ctx.errors, f'{app}: page errors: {ctx.errors}'); ctx.close()
+
         def t_same_words():
             """The other puzzles say and do the same things as the 2x2 and 3x3: status messages, typed times, competition rounds, other algs, and deletes that reach every list"""
             ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; go = lambda h: (J('h => { location.hash = h; }', h), time.sleep(0.6)); toast = lambda: J("(() => { const t = [...document.querySelectorAll('.toast')].find(x => x.offsetParent || getComputedStyle(x).position === 'fixed' && !x.hidden); return t ? t.innerText : ''; })()"); data = lambda: json.loads(J("localStorage.getItem('cube-lab-more-v1')"))
@@ -2462,7 +2489,20 @@ def main():
             open_puzzle(pg, '3')
             for q, want in [('t perm', ['PLL-T']), ('tperm', ['PLL-T']), ('J perm', ['PLL-Ja', 'PLL-Jb']), ('oll 27', ['OLL-27']), ('OLL27', ['OLL-27']), ('f2l 1', ['F2L-1']), ('zzz', [])]:
                 got = ids(pg, '#app3', q); check(got == want, f'search {q}: {got}')
-            check('PLL-T' in ids(pg, '#app3', "R U R' U' R' F"), 'search by moves'); ids(pg, '#app3', '')
+            check('PLL-T' in ids(pg, '#app3', "R U R' U' R' F"), 'search by moves')
+            # moves are found in every alg, not only the one on the card, and the card says which
+            hit = lambda app, i: pg.evaluate("([a, i]) => { const e = [...document.querySelectorAll(a + ' .case')].find(x => x.offsetParent && x.dataset.id === i), h = e && e.querySelector('.qhit'); return h ? h.textContent : e ? '' : null; }", [app, i])
+            check('OLL-26' in ids(pg, '#app3', "L' U' L U' L' U2 L"), 'a move search finds other algs'); check(hit('#app3', 'OLL-26') == "Alg 3: U L' U' L U' L' U2 L", f"and says which: {hit('#app3', 'OLL-26')}")
+            check('OLL-26' in ids(pg, '#app3', "R U2 R' U' R U' R'") and hit('#app3', 'OLL-26') == '', 'nothing extra when it is the one on the card')
+            ids(pg, '#app3', ''); check(pg.evaluate("document.querySelectorAll('.qhit').length") == 0, 'and the note goes when the search does')
+            pg.evaluate("CubeLab.go('2')"); time.sleep(0.6); q2 = pg.evaluate("(() => { location.hash = '#case-CLL-Sune-1'; return 1; })()") and time.sleep(0.6) or pg.locator('#app2 #caseBody [data-alt="1"]').locator('xpath=ancestor::div[contains(@class,"altitem")]').locator('.alg, code').first.inner_text(); pg.evaluate("location.hash = '#learn'"); time.sleep(0.6)
+            check('CLL-Sune-1' in ids(pg, '#app2', q2) and hit('#app2', 'CLL-Sune-1').startswith('Alg 2'), f"2x2 finds other algs: {q2!r} {hit('#app2', 'CLL-Sune-1')!r}"); ids(pg, '#app2', '')
+            pg.evaluate("CubeLab.go('m', 'fto')"); time.sleep(0.8); pg.evaluate("location.hash = '#learn'"); time.sleep(0.5); found = None
+            for cid in pg.evaluate("[...document.querySelectorAll('#appM article.case [data-mst]')].map(b => b.dataset.mst)"):
+                pg.evaluate("h => { location.hash = h; }", '#case-' + cid); time.sleep(0.12)
+                if pg.locator('#lkBody [data-lwatch]').count() > 1: found = cid, pg.locator('#lkBody .altitem').nth(1).locator('.alg, code').first.inner_text(); break
+            pg.evaluate("location.hash = '#learn'"); time.sleep(0.5); pg.fill('#lpQ', found[1]); time.sleep(0.4); nt = pg.evaluate("i => { const b = document.querySelector(`#lpSets [data-mst=\"${i}\"]`), h = b && b.closest('.case').querySelector('.qhit'); return h ? h.textContent : null; }", found[0]); check(nt and nt.startswith('Alg 2'), f'FTO finds other algs: {found} {nt!r}'); pg.fill('#lpQ', ''); pg.evaluate("CubeLab.go('m', '444')"); time.sleep(0.5)
+            pg.evaluate("CubeLab.go('3')"); time.sleep(0.6); pg.evaluate("location.hash = '#learn'"); time.sleep(0.5)
             # a new tab opens at its top
             pg.evaluate('scrollTo(0, 1500)'); time.sleep(0.3); pg.locator('#app3 nav.tabs a[href="#timer"]').click(); time.sleep(0.8)
             check(pg.evaluate('scrollY') == 0, 'Drill opens at the top')
@@ -2936,6 +2976,7 @@ def main():
                          ('practice drills show the scrambled cube like Solve', t_drill_preview),
                          ('linked statuses: OCLL, 2-look and Ortega move together', t_linked),
                          ('algs work from the picture: first U turns, typed and saved algs', t_first_u),
+                         ('algs marked Also show in 3D and on cards', t_also_shown),
                          ('backup keeps Also algs, switches, custom algs and linked statuses', t_backup_new),
                          ('sweep: full sessions carry on, csTimer imports skip repeats, More import, consistency, held timer, small phones', t_sweep),
                          ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),

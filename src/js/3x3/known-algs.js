@@ -2,7 +2,7 @@
 // every case counts here, also ones this method or your Extra sets don't show: an OLL you learned is still known in Roux
 const partsX = () => ALL_CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='ZZ F2L' && c.g!=='ZBLS' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))).filter(e=>e.t.length>=5);
 AlgParts.setExtra('app3', partsX);
-const usedCase = id => (D.times[id]||[]).length > 0 || !!D.custom[id];
+const usedCase = id => (D.times[id]||[]).length > 0 || !!D.custom[id] || (!!D.prefs.multi && (D.also[id]||[]).length > 0);
 AlgParts.setUsed('3', id => TWINS[id] ? TWINS[id].some(usedCase) : usedCase(id));
 // whether a learned case's alg is one you know, when the status may have come from a linked case (see AlgParts)
 const knowsAlg = (c, viewer) => { const k = canon(c), o = LINK2[k]; if (usedCase(c.id)) return true;

@@ -27,6 +27,8 @@ function ownTap(c, e){ const b = e.target.closest('[data-ownalt],[data-ownmine],
 const alsoOf = c => D.prefs.multi ? (D.also[c.id]||[]).filter(a=>a!==algOf(c)) : [];
 const myAlgs = c => [algOf(c), ...alsoOf(c)];
 const pickMy = c => { const l = myAlgs(c); return l[Math.floor(Math.random()*l.length)]; };
+// on Learn cards, next to your main one: which others you also use
+const alsoTag = c => { const l = alsoOf(c), A = algList(c), own = ownOf(c); if (!l.length) return ''; const nm = l.map(a=>{ const i = A.findIndex(x=>x.alg===a); return i>=0 ? `Alg ${A[i].n}` : ownName(own, own.indexOf(a)).toLowerCase(); }); return `<span class="mytag">Also ${esc(nm.length > 1 ? nm.slice(0, -1).join(', ') + ' and ' + nm[nm.length-1] : nm[0])}</span>`; };
 // shown under an alg when it's one of your others, not Mine
 const alsoBadge = (c, a) => alsoOf(c).includes(a) ? '<span class="mytag">Also yours</span>' : '';
 function dropAlso(c, a){ const l = D.also[c.id]; if (!l) return; const i = l.indexOf(a); if (i>=0) l.splice(i,1); if (!l.length) delete D.also[c.id]; }

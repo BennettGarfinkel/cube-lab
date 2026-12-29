@@ -3,7 +3,7 @@
 const PART2 = CASES.filter(c=>c.g==='CLL'||c.g==='Ortega');
 const partsX = () => [...ALL_CASES2.filter(c=>status(c.id)!=='new').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.full, a, c.id))), ...PART2.map(c=>AlgParts.mk(c.full, c.alg, c.id)), ...PART2.flatMap(c=>algList(c).slice(1).map(x=>AlgParts.mk(`${c.full} (Alg ${x.n})`, x.alg, c.id)))].filter(e=>e.t.length>=5);
 AlgParts.setExtra('app2', partsX);
-const usedCase = id => (D.times[id]||[]).length > 0 || !!D.custom[id];
+const usedCase = id => (D.times[id]||[]).length > 0 || !!D.custom[id] || (!!D.prefs.multi && (D.also[id]||[]).length > 0);
 AlgParts.setUsed('2', usedCase);
 const knowsAlg = (c, viewer) => !LINK3[c.id] || usedCase(c.id) || (viewer==='2' && !AlgParts.used('3', LINK3[c.id]));
 AlgParts.setKnown('2', v => ALL_CASES2.filter(c=>isOn(status(c.id)) && knowsAlg(c, v)).flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.full, a, c.id))));
