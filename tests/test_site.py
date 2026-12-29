@@ -769,7 +769,7 @@ def main():
 
         def t_guides():
             out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_guides.js')], capture_output=True, text=True, check=True).stdout)
-            check(not out['bad'], f"guide examples: {out['bad']}"); check(out['n'] == 15, f"expected 15 examples, found {out['n']}")
+            check(not out['bad'], f"guide examples: {out['bad']}"); check(out['n'] == 18, f"expected 18 examples, found {out['n']}")
             ctx = r.context(); pg = r.page(ctx, site.url)
             body = "(() => { const e = [...document.querySelectorAll('#hBody')].find(x => x.offsetParent || x.getClientRects().length); return e ? e.innerText : ''; })()"
             for pz, n in (('2', 9), ('3', 11)):
