@@ -54,7 +54,7 @@ h2{letter-spacing:-.022em}
 .seg{border-radius:12px}
 .seg>.segghost{border-radius:9px;box-shadow:0 1px 2px rgba(0,0,0,.10),0 3px 10px -4px rgba(0,0,0,.18)}
 /* cube diagrams get a hint of lift */
-svg.diag{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.14))}
+/* no filter on the cube pictures: iPhones can leave drawings with one blank inside a scrolling panel, like the guides */
 /* timer digits a little lighter */
 .timer .t{font-weight:500;letter-spacing:-.035em}
 .scramble{font-weight:500}

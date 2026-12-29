@@ -36,14 +36,14 @@ body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-r
   .gsum:hover{background:var(--chip)}
 }
 /* each tab eases in when you switch to it */
-section.view:not([hidden]){animation:viewin .26s var(--ease) both}
+section.view:not([hidden]){animation:viewin .26s var(--ease) backwards}
 @keyframes viewin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 /* charts draw themselves in when opened */
 .chartwrap path.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .8s var(--ease) forwards}
 .chartwrap circle.pop{opacity:0;animation:fadein .3s ease forwards;animation-delay:calc(var(--i,0) * 18ms + .25s)}
 @keyframes draw{to{stroke-dashoffset:0}}
 /* drawers open smoothly */
-.drawer[open]>.dbody,.tsec[open]>.tbody,details.sdrop[open]>*:not(summary){animation:fadein .22s ease both}
+.drawer[open]>.dbody,.tsec[open]>.tbody,details.sdrop[open]>*:not(summary){animation:fadein .22s ease backwards}
 /* the "N learned" count in the header ticks up */
 .overall b{display:inline-block;transition:transform .3s var(--ease)}
 .overall b.bump{transform:scale(1.18)}

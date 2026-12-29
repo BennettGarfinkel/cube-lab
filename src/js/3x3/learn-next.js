@@ -14,7 +14,8 @@ const XSETS = () => { const ZB = {box:'#gZB', pref:'zbll', g:'ZBLL', name:'ZBLL'
     {box:'#gZC', pref:'zzC', g:'OCLS', name:'ZZ-C', need:['ZZ F2L','COLL'], why:'You know ZZ F2L and COLL', what:'OCLS: 502 last-slot algs that put the pair in and orient the top corners, then a PLL.'}])];
   return [{box:'#gCOLL', pref:'coll', g:'COLL', name:'COLL', need:['OLL','PLL'], why:'You know OLL and PLL', what:'40 algs that solve the top corners when the edges are already oriented, leaving an edges-only PLL.'},
     {...WV, need:['F2L','OLL','PLL'], why:'You know F2L, OLL and PLL'}, {box:'#gAF', pref:'af2l', g:'Adv F2L', name:'Advanced F2L', need:['F2L'], why:'You know every F2L case', what:'Keyhole, pseudoslotting, multislotting, edge control and back-slot inserts, shown on real positions.'},
-    {...ZB, need:['OLL','PLL','COLL'], why:'You know OLL, PLL and COLL'}]; };
+    {...ZB, need:['OLL','PLL','COLL'], why:'You know OLL, PLL and COLL'},
+    {box:'#gZS', pref:'zbls', g:'ZBLS', name:'ZBLS', need:['F2L','OLL','PLL','COLL'], why:'You know F2L, OLL, PLL and COLL', what:'302 last-slot algs that put the pair in and orient the top edges, so ZBLL or COLL comes next. Go one F2L case at a time.'}]; };
 // how often a last-layer case comes up: count the distinct ways it can look with a U turn before and after,
 // against the same count for every case in its group plus the skip. Groups that aren't last-layer cases get none.
 // ZBLL and COLL leave out the states where the corners are already oriented (those are PLLs), so their odds are out of
@@ -60,13 +61,13 @@ const Helps = (() => {
     return out; };
 })();
 function nextPick(){ const cs = CASES.filter(c=>c.g===learnGroup), st = c => status(c.id);
-  // a "set" for finishing what you started; ZBLL goes one corner group of 12 at a time
-  const unit = c => c.g==='ZBLL' ? c.set+'#'+c.sub : c.set, unitName = c => c.g==='ZBLL' ? `${SET_SHORT[c.set]||c.set} group ${c.sub+1}` : `${SET_NAME[c.set]||c.set} set`;
+  // a "set" for finishing what you started; ZBLL goes one corner group of 12 at a time, ZBLS one F2L case
+  const unit = c => c.g==='ZBLL' || c.g==='ZBLS' ? c.set+'#'+c.sub : c.set, unitName = c => c.g==='ZBLS' ? `F2L ${c.sub} group` : c.g==='ZBLL' ? `${SET_SHORT[c.set]||c.set} group ${c.sub+1}` : `${SET_NAME[c.set]||c.set} set`;
   const learning = cs.filter(c=>st(c)==='learning');
   // CLL and EG: sets in the order Learn lists them (Sune, Anti-Sune, Pi, H, U, T, L, Oriented), cases in number order; F2L: shortest first; the rest: their usual order
   const SO = ['Sune','Anti-Sune','Pi','H','U','T','L','O'], so = c => { const i = SO.indexOf(c.set); return i < 0 ? 99 : i; };
-  // ZZ F2L and Advanced F2L go in their own order: how alike two algs look says nothing there
-  const zzF = learnGroup==='ZZ F2L' || learnGroup==='Adv F2L', byLen = learnGroup==='F2L' || zzF, bySet = ['CLL','EG-1','EG-2'].includes(learnGroup);
+  // ZZ F2L, Advanced F2L and ZBLS go in their own order (ZBLS starts with the pairs that are already joined, F2L 3 and 4): how alike two algs look says nothing there
+  const zzF = learnGroup==='ZZ F2L' || learnGroup==='Adv F2L' || learnGroup==='ZBLS', byLen = learnGroup==='F2L' || zzF, bySet = ['CLL','EG-1','EG-2'].includes(learnGroup);
   const order = c => bySet ? [so(c), CASES.indexOf(c)] : byLen && !zzF ? [moveCount(algOf(c)), learnRank(c)] : [learnRank(c), 0];
   // keep going in the set you touched last (the latest status change), not any set with one stray case marked
   const when = c => (D.stamp && D.stamp['status:'+c.id]) || 0;
@@ -130,7 +131,7 @@ $('#nextUp').addEventListener('click', e=>{
   NextFx.done(b, 'Learning ✓', ()=>{ if ($('#v-learn').hidden) return; startOn(id); }); });
 let nxWas = null;   // what Learn next showed before Start learning opened a case: on the way back, whatever's new comes in
 const PLL_ORDER=['Ua','Ub','H','Z','Aa','Ab','T','Jb','Ja','Y','F','Ra','Rb','V','E','Na','Nb','Ga','Gb','Gc','Gd'], OLL_SETS=['OCLL','T','Square','C','W','Corners oriented','P','I-shape','Fish','Knight move','L-shape','Lightning','Awkward','Dot'];
-const learnRank=c=>c.g==='PLL' ? PLL_ORDER.indexOf(c.name) : c.g==='OLL' ? OLL_SETS.indexOf(c.set)*1000+CASES.indexOf(c) : c.g==='Adv F2L' ? GSETS['Adv F2L'].indexOf(c.set)*1000+CASES.indexOf(c) : CASES.indexOf(c);
+const learnRank=c=>c.g==='ZBLS' ? (c.sub===3 || c.sub===4 ? 0 : 1000)+CASES.indexOf(c)-CASES.length*2 : c.g==='PLL' ? PLL_ORDER.indexOf(c.name) : c.g==='OLL' ? OLL_SETS.indexOf(c.set)*1000+CASES.indexOf(c) : c.g==='Adv F2L' ? GSETS['Adv F2L'].indexOf(c.set)*1000+CASES.indexOf(c) : CASES.indexOf(c);
 let learnGroup = GROUPS.includes(D.prefs[mKey('learnGroup')]) ? D.prefs[mKey('learnGroup')] : GROUPS[0], learnFilter = D.prefs.learnFilter||'All';
 function renderProgress(){ renderStart();
   const learned = CASES.filter(c=>isOn(status(c.id))).length;

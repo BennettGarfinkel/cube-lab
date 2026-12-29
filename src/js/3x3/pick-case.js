@@ -10,5 +10,5 @@ const pickPic = rd => { const v = pickView(rd); return v==='3d' ? stage3dHTML('r
 const pickMount = rd => { if (pickView(rd)==='3d'){ Cube3D.mount($('#rd3d'), rd.st.map(v=>rd.cmap[v]), rd.fresh3d); rd.fresh3d = false; } };
 const pickBlank = c => cardViewOf(isF2Lg(c))!=='top' ? isoSVG(null, blankState(), {mode:'all'}) : topSVG(c, blankState(), {mode:'pll', arrows:[]});
 const pickAsk = c => `${c.g==='PLL' ? 'Which PLL is it?' : 'Which case is it?'} The top may be turned, and any side may be in front.`;
-const pickChoices = rd => rd.opts ? `<div class="pick">${rd.opts.map(o=>`<button data-ans="${o.id}">${o.g==='ZZ F2L' || isLS(o.g) ? isoSVG(o, o.state) : topSVG(o, o.state, {arrows:[]})}<span>${esc(o.name)}</span></button>`).join('')}</div>`
+const pickChoices = rd => rd.opts ? `<div class="pick">${rd.opts.map(o=>`<button data-ans="${o.id}">${isF2Lg(o) ? isoSVG(o, o.state) : topSVG(o, o.state, {arrows:[]})}<span>${esc(o.name)}</span></button>`).join('')}</div>`
   : `<div class="names">${GSETS.PLL.map(s=>`<div class="nrow"><span class="label">${esc(SET_SHORT[s]||s)}</span><div class="nbtns">${CASES.filter(x=>x.set===s).map(o=>`<button data-ans="${o.id}">${esc(o.name)}</button>`).join('')}</div></div>`).join('')}</div>`;

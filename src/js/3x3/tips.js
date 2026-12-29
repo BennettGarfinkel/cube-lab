@@ -35,9 +35,12 @@ function lsTip(c){ const s = c.state;
   if (t && c.g==='OCLS'){ const o = CASES.find(x=>x.set==='OCLL' && preFor(t, x.alg, 'oll')!==null); left = o ? (o.nick || o.name) : 'an OCLL skip'; }
   if (t && c.g==='CPLS'){ const id = [0,1,2,3].map(i=>[0,1,2,3].find(j=>CF[j].every(k=>CF[i].some(x=>t[x]===S0[k])))), r = id.map(v=>(v-id[0]+4)%4).join(''); left = r==='0123' ? 'the corners in order' : r==='0321' ? 'a diagonal corner swap' : 'a neighboring corner swap'; }
   return zfTip(s) + (left ? ` · A plain insert would leave ${left}` : ''); }
-function autoTip(c){ const s=c.state; if (isLS(c.g)) return lsTip(c); if (c.g==='ZZ F2L') return zfTip(s); if (c.g==='PLL' || c.set==='Permute edges') return pllTip(s); if (c.set==='Permute corners') return pllTip(s).replace(/Two-color block[^·]*·?\s?/,'').trim().replace(/·$/,'') || 'No headlights on any side';
+// ZBLS: where the pair is, then which edges still need flipping
+function zsTip(s){ const at = [0,1,2,3].filter(i=>EF[i].map(x=>s[x]).includes('U')), off = at.filter(i=>s[EF[i][0]]!=='U').map(i=>ENAME_POS[i].replace('top ','')), l = EF[8], slot = l.some(i=>s[i]==='U');
+  return f2lTip(s) + ' · ' + (!off.length ? 'Every edge on top is yellow' : off.length===at.length && at.length > 1 ? `All ${at.length} top edges are flipped` : `Flipped on top: ${off.length > 1 ? off.slice(0,-1).join(', ')+' and '+off[off.length-1] : off[0]}`) + (slot ? ` · Edge in the slot has yellow facing ${s[l[0]]==='U' ? FACEWORD[Cube.ST[l[0]].f] : FACEWORD[Cube.ST[l[1]].f]}` : ''); }
+function autoTip(c){ const s=c.state; if (c.g==='ZBLS') return zsTip(s); if (isLS(c.g)) return lsTip(c); if (c.g==='ZZ F2L') return zfTip(s); if (c.g==='PLL' || c.set==='Permute edges') return pllTip(s); if (c.set==='Permute corners') return pllTip(s).replace(/Two-color block[^·]*·?\s?/,'').trim().replace(/·$/,'') || 'No headlights on any side';
   if (c.g==='F2L') return f2lTip(s);
   if (c.g==='ZBLL' || c.g==='COLL'){ const up = [0,2,6,8].filter(i=>s[i]==='U').length; return `${up} yellow corner${up===1?'':'s'} up · ` + pllTip(s); }
   return ollTip(s); }
-CASES.forEach(c=>{ if (c.g==='ZBLL' || isLS(c.g)) Object.defineProperty(c, 'tip', {configurable:true, get(){ const v = autoTip(c); Object.defineProperty(c, 'tip', {value:v, writable:true}); return v; }});
+CASES.forEach(c=>{ if (c.g==='ZBLL' || c.g==='ZBLS' || isLS(c.g)) Object.defineProperty(c, 'tip', {configurable:true, get(){ const v = autoTip(c); Object.defineProperty(c, 'tip', {value:v, writable:true}); return v; }});
   else if (!c.tip) c.tip = (c.nick ? c.nick+'. ' : '') + autoTip(c); });

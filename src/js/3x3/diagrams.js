@@ -56,7 +56,7 @@ const ISO = (() => { const c30 = Math.cos(Math.PI/6), s30 = 0.5;
       quads[i] = [[-h,-h],[h,-h],[h,h],[-h,h]].map(([a,b])=>P(p[0]+u[0]*a+v[0]*b, p[1]+u[1]*a+v[1]*b, p[2]+u[2]*a+v[2]*b)); } }
   return quads; })();
 function isoSVG(c, s, opts={}){
-  const mode = opts.mode || (c ? ((c.goal==='eo' && c.g==='Adv F2L') || c.g==='WV' ? 'f2leo' : c.g==='ZZ F2L' ? 'zz' : c.g==='OCLS' ? 'f2leo' : c.g==='CPLS' ? 'cpls' : c.g==='TSLE' ? 'tsle' : c.g==='TTLL' ? 'all' : isF2Lg(c) ? 'f2l' : modeOf(c)) : 'pll');
+  const mode = opts.mode || (c ? ((c.goal==='eo' && c.g==='Adv F2L') || c.g==='WV' ? 'f2leo' : c.g==='ZBLS' ? 'zbls' : c.g==='ZZ F2L' ? 'zz' : c.g==='OCLS' ? 'f2leo' : c.g==='CPLS' ? 'cpls' : c.g==='TSLE' ? 'tsle' : c.g==='TTLL' ? 'all' : isF2Lg(c) ? 'f2l' : modeOf(c)) : 'pll');
   let f; const cm = opts.cmap, C = v => COL(cm ? cm[v] : v);
   if (mode==='f2l') f = i => PIECE[i].some(j=>s[j]==='U') ? COL('X') : C(s[i]);
   // ZZ F2L: only what's solved and the front-right pair; the pieces of a slot that's still open are gray
@@ -64,6 +64,8 @@ function isoSVG(c, s, opts={}){
   // CPLS: corners in full color, top edges gray. TSLE: which way yellow or white faces on every loose corner, drawn as yellow
   else if (mode==='cpls') f = i => PIECE[i].length===2 && PIECE[i].some(j=>s[j]==='U') ? COL('X') : C(s[i]);
   else if (mode==='tsle') f = i => PIECE[i].some(j=>s[j]==='U') || PIECE[i].map(j=>s[j]).sort().join('')==='DFR' ? (isUD(s[i]) ? C('U') : COL('X')) : C(s[i]);
+  // ZBLS: on top, only which edges show yellow. The corners don't matter yet, so they're all gray
+  else if (mode==='zbls') f = i => PIECE[i].some(j=>s[j]==='U') ? (s[i]==='U' && PIECE[i].length < 3 ? C('U') : COL('X')) : C(s[i]);
   else if (mode==='f2leo') f = i => PIECE[i].some(j=>s[j]==='U') ? (s[i]==='U' ? C('U') : COL('X')) : C(s[i]);   // edge control: only yellow shows on top pieces
   else if (mode==='all') f = i => C(s[i]);
   else { const tc = topColor(c, s, mode, cm); f = i => (Math.floor(i/9)===0 || i%9<3) ? tc(i) : (mode==='oll'||mode==='eo'||mode==='cp' || (mode==='cmll' && INM[i]) ? COL('X') : C(s[i])); }

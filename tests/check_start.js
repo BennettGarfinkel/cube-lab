@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..'), src = f => fs.readFileSync(path.join(R, 'src/js', f), 'utf8');
 const html = fs.readFileSync(path.join(R, 'index.html'), 'utf8'), split = html.match(/const splitMoves = [^\n]*\n/)[0], cut = n => html.slice(html.indexOf('/*<' + n + '*/'), html.indexOf('/*' + n + '>*/'));
 const noMod = s => s.replace(/if \(typeof module[^\n]*\n/g, ''), bad = [], n = {};
-const three = new Function('AlgParts', split + noMod(['engine', 'data', 'sets', 'zbll-data', 'extra-data', 'cases', 'lse', 'method-cases', 'geometry'].map(f => src(`3x3/${f}.js`)).join('\n')) + '\nreturn {CASES, preFor, fitAlg, validAlg, BYID};')({toks:a => a.split(' '), add(){}, hand(){}});
+const three = new Function('AlgParts', split + noMod(['engine', 'data', 'sets', 'zbll-data', 'zbls-data', 'extra-data', 'cases', 'lse', 'method-cases', 'geometry'].map(f => src(`3x3/${f}.js`)).join('\n')) + '\nreturn {CASES, preFor, fitAlg, validAlg, BYID};')({toks:a => a.split(' '), add(){}, hand(){}});
 n['3x3'] = 0; for (const c of three.CASES) for (const a of [c.alg, ...c.alts.map(x => x.alg)]){ n['3x3']++;
   // "Usual way" next to an edge control alg is the plain insert: it solves the pair, not the edges
   const goal = c.id.startsWith('AF2L-EC') && a !== c.alg ? 'f2l' : c.goal, u = three.preFor(c.state, a, goal); if (u !== '') bad.push(`${c.id}: ${a} (${u === null ? "doesn't solve it" : u + ' first'})`); }

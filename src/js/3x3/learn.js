@@ -1,8 +1,8 @@
 // ---- learn ----
-// ZBLL sets are long, so each one is split into its corner groups, each headed by the corners alone
-function zbGrid(set){ const cs = CASES.filter(c=>c.set===set), subs = [...new Set(cs.map(c=>c.sub))];
+// ZBLL sets are long, so each one is split into its corner groups, each headed by the corners alone. ZBLS goes by F2L case, headed by the pair
+function zbGrid(set){ const cs = CASES.filter(c=>c.set===set), subs = [...new Set(cs.map(c=>c.sub))], zs = set.startsWith('ZBLS');
   return subs.map((sb,i)=>{ const g = cs.filter(c=>c.sub===sb), a = g.filter(c=>isOn(status(c.id))).length, b = g.filter(c=>status(c.id)==='learning').length;
-    return `<div class="zbsub"><div class="zbhead">${topSVG(g[0], g[0].state, {mode:'coll'})}<div><h3>${esc(SET_SHORT[set]||set)} · group ${i+1}</h3><p>${esc(g[0].name)} to ${esc(g[g.length-1].name)} · ${a}/${g.length} learned${b?` · ${b} learning`:''}</p></div></div>
+    return `<div class="zbsub"><div class="zbhead">${zs ? isoSVG(g[0], g[0].state, {mode:'f2l'}) : topSVG(g[0], g[0].state, {mode:'coll'})}<div><h3>${zs ? `F2L ${sb}` : `${esc(SET_SHORT[set]||set)} · group ${i+1}`}</h3><p>${esc(g[0].name)} to ${esc(g[g.length-1].name)} · ${a}/${g.length} learned${b?` · ${b} learning`:''}</p></div></div>
       <div class="grid">${g.map(caseCard).join('')}</div></div>`; }).join(''); }
 // Builds on what you know: the set you're on, then a button for the others. Only cases you haven't learned yet. A case that's in
 // two sets counts for the one you're on
@@ -22,7 +22,7 @@ function renderLearn(){
   $('#learnSets').innerHTML = spotPanel(D, learnGroup, learnGroup==='2-look'?'2-look cases':gLab(learnGroup), gi) + show.map(set=>{
     const si = SET_INFO[set] || {spot:'',hold:''};
     return `<div class="setblock"><div class="sethead"><div><h2>${learnGroup==='2-look'?'2-look · ':gLab(learnGroup)+' · '}${esc(setLabel(set))}</h2><p><b>${learnGroup==='Adv F2L' ? 'When' : 'Spot the set'}:</b> ${si.spot}</p><p><b>${learnGroup==='Adv F2L' ? 'How' : 'Hold'}:</b> ${si.hold}</p></div></div>
-      ${learnGroup==='ZBLL' ? zbGrid(set) : `<div class="grid">${CASES.filter(c=>c.set===set).map(caseCard).join('')}</div>`}</div>`;
+      ${learnGroup==='ZBLL' || learnGroup==='ZBLS' ? zbGrid(set) : `<div class="grid">${CASES.filter(c=>c.set===set).map(caseCard).join('')}</div>`}</div>`;
   }).join('');
   applyLearnQ();
   renderProgress();

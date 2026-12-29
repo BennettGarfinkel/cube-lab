@@ -4,7 +4,7 @@ applyTheme();
 function renderSettings(){
   { const o = entryOpts(true, SC.supported()); $('#gEntry').innerHTML = entrySeg(o, D.prefs.entry); $('#gEntryNote').textContent = ENTRY_NOTE[entryOn(o, D.prefs.entry)]; $('#gSCRow').hidden = !SC.supported(); $('#gSC').checked = !D.prefs.scHide; }
   $('#gTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
-  $('#gCN').checked = cnOn(); $('#gZB').checked = zbOn(); $('#gAF').checked = afOn(); $('#gCOLL').checked = !!D.prefs.coll; $('#gWV').checked = !!D.prefs.wv; $('#gXSets').hidden = isRoux(); $('#gXSets').querySelectorAll('.cfopX').forEach(x=>{ x.hidden = isZZ(); }); $('#gXSets').querySelectorAll('.zzX').forEach(x=>{ x.hidden = !isZZ(); }); for (const [k, p] of ZZ_X) $(k).checked = !!D.prefs[p]; $('#gEOLRRow').hidden = !isRoux(); $('#gEOLR').checked = !!D.prefs.eolr;
+  $('#gCN').checked = cnOn(); $('#gZB').checked = zbOn(); $('#gAF').checked = afOn(); $('#gCOLL').checked = !!D.prefs.coll; $('#gWV').checked = !!D.prefs.wv; $('#gZS').checked = !!D.prefs.zbls; $('#gXSets').hidden = isRoux(); $('#gXSets').querySelectorAll('.cfopX').forEach(x=>{ x.hidden = isZZ(); }); $('#gXSets').querySelectorAll('.zzX').forEach(x=>{ x.hidden = !isZZ(); }); for (const [k, p] of ZZ_X) $(k).checked = !!D.prefs[p]; $('#gEOLRRow').hidden = !isRoux(); $('#gEOLR').checked = !!D.prefs.eolr;
   $('#gMethod').innerHTML = [['cfop','CFOP'],['roux','Roux'],['zz','ZZ']].map(([v,l])=>`<button aria-pressed="${method()===v}" data-gm="${v}">${l}</button>`).join('');
   $('#gCNNote').textContent = `Any color can ${isRoux() ? 'go on the bottom' : 'be the cross'}. Drills, flashcards and auto solve all follow it.`;
   $('#pasteNote').textContent = `Paste a scramble (white on top, green in front, like a WCA scramble) to see it solved ${isRoux() ? 'Roux' : isZZ() ? 'ZZ' : 'CFOP'} style, step by step, on the 3D cube. It uses the algs you've picked as yours.`;
@@ -29,5 +29,6 @@ $('#gAF').addEventListener('change', ()=>{ D.prefs.af2l=$('#gAF').checked; save(
 $('#gCOLL').addEventListener('change', ()=>{ D.prefs.coll=$('#gCOLL').checked; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 for (const [k, p] of ZZ_X) $(k).addEventListener('change', ()=>{ D.prefs[p] = $(k).checked; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 $('#gWV').addEventListener('change', ()=>{ D.prefs.wv=$('#gWV').checked; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
+$('#gZS').addEventListener('change', ()=>{ D.prefs.zbls=$('#gZS').checked; save(); tCase=null; rd=null; cardCur=null; refreshAll(); });
 $('#setDone').addEventListener('click', ()=>{ location.hash = '#' + (lastTab || 'learn'); });
 // [[words for CFOP||words for Roux||words for ZZ]]: help shows the part for the method in use (ZZ gets the CFOP words when it has none of its own); a line or section left empty is dropped
