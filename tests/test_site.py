@@ -2047,12 +2047,38 @@ def main():
                 go('#onelook'); undo(key, ['ol'], A + ol, f'{pz} most missed'); go('#timer'); solve(); undo(key, ['atk'], A + '[data-atkdel]', f'{pz} attack')
                 go('#cards'); pg.locator(A + '[data-cm="timed"]').click(); visible(pg, A + '[data-g="arm"]').click(); visible(pg, A + '[data-g="show"]').click(); visible(pg, A + '[data-g="h"]').click(); time.sleep(0.3); undo(key, ['cards', 'recog'], A + '[data-cdel]', f'{pz} timed card'); check('1 right' in pg.locator(A + '#cardStats').inner_text(), 'the count too')
                 pg.locator(A + '[data-cm="pick"]').click(); undo(key, ['rd'], A + '#rdMissClear', f'{pz} mixed up list'); visible(pg, A + '[data-rd="arm"]').click(); visible(pg, A + '[data-ans]').click(); time.sleep(0.3); undo(key, ['rd', 'cards', 'recog'], A + '[data-rddel]', f'{pz} pick')
-                go(f'#case-{a}'); J("([k, a]) => { const d = JSON.parse(localStorage.getItem(k)); d.custom = {[a]:'R U R'}; localStorage.setItem(k, JSON.stringify(d)); }", [key, a]); pg.reload(); time.sleep(1.2); undo(key, ['custom'], A + '[data-act="resetalg"]', f'{pz} own alg')
+                go(f'#case-{a}'); J("([k, a]) => { const d = JSON.parse(localStorage.getItem(k)); d.custom = {[a]:'R U R'}; localStorage.setItem(k, JSON.stringify(d)); }", [key, a]); pg.reload(); time.sleep(1.2); undo(key, ['custom'], A + '[data-owndel="0"]', f'{pz} own alg')
             # every puzzle says what was deleted, the same way
             for w, s in says.items():
-                want = r'Removed your alg' if 'own alg' in w else r'Cleared the list' if 'mixed' in w or 'most missed' in w else r'Deleted [\d:]+\.\d\d' if 'step' in w or 'attack' in w else r'Deleted .+?\s(· )?.*\d\.\d\d(s|\+)?'
+                want = r'Deleted your alg\. Alg 1 is Mine again' if 'own alg' in w else r'Cleared the list' if 'mixed' in w or 'most missed' in w else r'Deleted [\d:]+\.\d\d' if 'step' in w or 'attack' in w else r'Deleted .+?\s(· )?.*\d\.\d\d(s|\+)?'
                 check(re.fullmatch(want, s), f'{w} says {s!r}')
             check(J("(() => { const t = drillTable([['Centers', [84.2], true]], x => x); return t.includes('1:24.20'); })()"), 'times over a minute read the same everywhere')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_own_algs():
+            """Algs you type in stay on the case until you delete them, on every puzzle: picking another as Mine keeps them, each has a row with 3D, Mine and Delete, older saves keep theirs, and phone quotes work"""
+            ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate
+            for ev, cid, key, body, box, save, more, say, own, mine, dele, view, mine1, sheet in (
+                ('2', 'CLL-Sune-1', 'cll-lab-v1', '#app2 #caseBody', '#app2 #cus', '#app2 [data-act="savealg"]', '#app2 [data-act="savealso"]', '#app2 #cusMsg', '#app2 [data-ownmine]', '#app2 [data-ownmine="%d"]', '#app2 [data-owndel="%d"]', '#app2 [data-ownalt="%d"]', '#app2 [data-mine="0"]', '#app2 #sheet'),
+                ('3', 'PLL-T', 'cube-lab-333-v1', '#app3 #caseBody', '#app3 #cus3', '#app3 [data-act="savealg"]', '#app3 [data-act="savealso"]', '#app3 #cusMsg', '#app3 [data-ownmine]', '#app3 [data-ownmine="%d"]', '#app3 [data-owndel="%d"]', '#app3 [data-ownalt="%d"]', '#app3 [data-mine="0"]', '#app3 #sheet'),
+                ('minx', 'minx-meo-1', 'cube-lab-more-v1', '#lkBody', '#lkNew', '[data-lsave]', '[data-lsavealso]', '#lkMsg', '#lkBody .altitem:has([data-lowndel]) [data-lpick]', '#lkBody .altitem:has([data-lowndel]) >> nth=%d >> [data-lpick]', '#lkBody [data-lowndel] >> nth=%d', '#lkBody .altitem:has([data-lowndel]) >> nth=%d >> [data-lwatch]', '#lkBody [data-lpick="0"]', '#mvSheet')):
+                J("e => e === '2' || e === '3' ? CubeLab.go(e) : CubeLab.go('m', e)", ev); J('h => { location.hash = h; }', '#case-' + cid); time.sleep(0.8)
+                main = lambda: ' '.join(pg.locator(body + ' .chero .alg').first.inner_text().split()); n = lambda: pg.locator(own).count(); base = main(); a, b = base + " R R'", base + " F F'"; one = lambda: pg.locator(body + ' .althead .mine').count() == 1
+                def put(t, btn=save): pg.locator(box).fill(t); pg.locator(btn).click(); time.sleep(0.3)
+                put(a.replace("'", '’')); check('Saved' in pg.locator(say).inner_text() and n() == 1 and main() == a and one() and pg.locator(box).input_value() == '', f'{ev}: saved, with a phone keyboard\'s quotes: {pg.locator(say).inner_text()!r} {main()!r}')
+                pg.locator(mine1).click(); time.sleep(0.3); check(n() == 1 and main() == base and one(), f'{ev}: picking Alg 1 keeps it')
+                pg.locator(box).fill('R U'); pg.locator(mine % 0).click(); time.sleep(0.3); check(main() == a and one() and pg.locator(box).input_value() == 'R U', f'{ev}: and it can be Mine again, without losing what you were typing')
+                pg.locator(box).fill(b); pg.locator(box).press('Enter'); time.sleep(0.3); check(n() == 2 and main() == b and one(), f'{ev}: a second one, with Enter')
+                put(base); check("That's Alg 1" in pg.locator(say).inner_text() and n() == 2 and main() == base, f'{ev}: typing a listed one picks it: {pg.locator(say).inner_text()!r}')
+                pg.locator(view % 1).click(); time.sleep(0.8); sh = pg.locator(sheet); check(sh.is_visible() and 'Your own 2' in sh.text_content(), f'{ev}: opens in 3D'); sh.locator('.vtabs button', has_text='Algs').click(); time.sleep(0.3); pg.locator('#app2 #vMine, #app3 #vMine, #mvMine').locator('visible=true').click(); time.sleep(0.3); pg.keyboard.press('Escape'); time.sleep(0.5); check(main() == b and one() and n() == 2, f'{ev}: Mine works there too')
+                pg.locator(dele % 1).click(); time.sleep(0.3); check(n() == 1 and main() == base and one(), f'{ev}: Delete, and Alg 1 is back'); pg.locator('.toast button', has_text='Undo').locator('visible=true').first.click(); time.sleep(0.3); check(n() == 2 and main() == b, f'{ev}: Undo')
+                pg.locator(dele % 0).click(); time.sleep(0.3); check(n() == 1 and main() == b, f'{ev}: deleting one you don\'t use leaves Mine alone'); time.sleep(0.5)
+                pg.reload(); time.sleep(1.5); check(n() == 1 and main() == b, f'{ev}: still there after a reload'); check(pg.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'{ev}: fits')
+                # a save from before own algs were kept in a list
+                J("([k, c, a]) => { const d = JSON.parse(localStorage.getItem(k)); d.own = {}; d.custom = {[c]:a}; d.also = {}; if (d.pick) delete d.pick[c]; addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); }", [key, cid, a]); pg.reload(); time.sleep(1.5); check(n() == 1, f'{ev}: an older save keeps its alg'); pg.locator(mine % 0).click(); time.sleep(0.2); pg.locator(mine1).click(); time.sleep(0.2); check(n() == 1, f'{ev}: and still keeps it after picking another')
+                # with more than one alg per case on
+                time.sleep(0.6); J("([k]) => { const d = JSON.parse(localStorage.getItem(k)); d.prefs.multi = true; addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); }", [key]); pg.reload(); time.sleep(1.5); put(b, more); check('Added' in pg.locator(say).inner_text() and n() == 2 and main() == base, f'{ev}: Add as another: {pg.locator(say).inner_text()!r}')
+                put(base, more); check('already Mine' in pg.locator(say).inner_text(), f'{ev}: not the one you use'); on = pg.locator(body + ' .also'); check(on.count() == 1, f'{ev}: marked Also'); on.click(); time.sleep(0.3); check(n() == 2 and on.count() == 0, f'{ev}: turning Also off keeps the alg')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_same_words():
@@ -2062,7 +2088,7 @@ def main():
             # an alg of your own next to the main one
             J("(() => { const k = 'cube-lab-more-v1', d = JSON.parse(localStorage.getItem(k)); d.prefs.multi = true; d.cstat = {'444-c4-2':{n:5, d:0, l:'ooooo'}}; d.status = {'444-c4-2':'learning'}; d.times = {'444-c4-2':[2.5, 3.25]}; d.recent = {'444-algs':[{ms:3250, pen:0, id:'444-c4-2'}, {ms:2500, pen:0, id:'444-c4-2'}]}; addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); })()"); pg.reload(); time.sleep(1.2)
             go('#case-444-c4-1'); alg = pg.locator('#lkBody .altitem code').first.text_content() if pg.locator('#lkBody .altitem code').count() else pg.locator('#lkBody .alg').first.text_content(); pg.fill('#lkNew', alg + " U U'"); pg.locator('[data-lsavealso]').click(); time.sleep(0.5)
-            check('Added' in pg.locator('#lkMsg').text_content() and len(data()['also']['444-c4-1']) == 1 and pg.locator('[data-lalsodel]').count() == 1 and '444-c4-1' not in data().get('custom', {}), f"added next to the main one: {pg.locator('#lkMsg').text_content()}"); pg.locator('[data-lalsodel]').click(); time.sleep(0.3); check(not data().get('also', {}).get('444-c4-1') and 'Removed that alg' in toast(), 'and removed'); pg.locator('.toast button', has_text='Undo').click(); time.sleep(0.3); check(len(data()['also']['444-c4-1']) == 1, 'and back')
+            check('Added' in pg.locator('#lkMsg').text_content() and len(data()['also']['444-c4-1']) == 1 and pg.locator('[data-lowndel]').count() == 1 and '444-c4-1' not in data().get('custom', {}), f"added next to the main one: {pg.locator('#lkMsg').text_content()}"); pg.locator('[data-lowndel]').click(); time.sleep(0.3); check(not data().get('also', {}).get('444-c4-1') and 'Deleted your alg' in toast(), 'and removed'); pg.locator('.toast button', has_text='Undo').click(); time.sleep(0.3); check(len(data()['also']['444-c4-1']) == 1, 'and back')
             # moving a case up says so, and offers the next one
             go('#case-444-c4-2'); pg.locator('#lkBody .sugg [data-lsgo]').click(); time.sleep(0.4); check('marked learned' in toast() and 'Next: ' in toast(), f'moving up: {toast()!r}'); pg.locator('.toast button', has_text='Undo').click(); time.sleep(0.3); check(data()['status']['444-c4-2'] == 'learning', 'Undo moves it back')
             # a time deleted on the case page leaves Recent solves too
@@ -2293,7 +2319,7 @@ def main():
             fx = pg.evaluate("[...document.querySelectorAll('#app3 .fixopt code')].map(e => e.textContent)")
             check(fx and fx[0] == "R U R' U' R' F R2 U' R' U' R U R' F'", f'did you mean: {fx}')
             visible(pg, '#app3 [data-apfix]').click(); time.sleep(0.4)
-            check('Saved' in visible(pg, '#cusMsg').text_content(), 'Use it saves the fix')
+            check("That's Alg 1" in visible(pg, '#cusMsg').text_content(), 'Use it saves the fix, here a listed alg')
             # Learn cards say which known algs are inside (Y perm has Shoelaces, which is learned)
             pg.goto(site.url + '#learn'); pg.reload(); time.sleep(1.5)
             gl = pg.evaluate("(() => { const c = document.querySelector('#app3 .case[data-id=\"PLL-Y\"] .apin'); return c ? c.textContent : null; })()")
@@ -2367,7 +2393,7 @@ def main():
             open_puzzle(pg, '3'); pg.goto(site.url + '#case-PLL-T'); time.sleep(0.6)
             # typed with a U that doesn't fit the picture. It's fixed, and it says so
             visible(pg, '#cus3').fill('U2 ' + T + ' U'); visible(pg, '#app3 [data-act="savealg"]').click(); time.sleep(0.7); m = visible(pg, '#cusMsg').inner_text(); check('first U turn was changed' in m, m)
-            check(visible(pg, '#caseBody .chero .alg').inner_text().split() == (T + ' U').split() and visible(pg, '#cus3').input_value() == T + ' U', 'the page shows the fixed alg')
+            check(visible(pg, '#caseBody .chero .alg').inner_text().split() == (T + ' U').split() and visible(pg, '#caseBody [data-owndel]').count() == 1 and visible(pg, '#cus3').input_value() == '', 'the page shows the fixed alg')
             visible(pg, '#cus3').fill(T + ' U2'); visible(pg, '#app3 [data-act="savealg"]').click(); time.sleep(0.7); m = visible(pg, '#cusMsg').inner_text(); check(m == 'Saved. It solves this case.', f'one that fits is left alone: {m}')
             # saved before: the alg, your others and their times all move to the fixed text
             pg.evaluate("t => { const k = 'cube-lab-333-v1', d = JSON.parse(localStorage.getItem(k)); d.prefs.multi = true; d.custom = {'PLL-T': \"U' \" + t + ' U'}; d.also = {'PLL-T': ['U ' + t + ' U2', t + ' U2']}; d.algt = {'PLL-T': {[\"U' \" + t + ' U']: [1.5, 1.6], [t + ' U']: [1.7]}}; window.OLD = JSON.stringify(d); addEventListener('pagehide', () => localStorage.setItem(k, OLD)); }", T)
@@ -2378,10 +2404,10 @@ def main():
             pg.evaluate("location.hash = 'case-CMLL-Sune-2'"); time.sleep(0.7); a = visible(pg, '#caseBody .chero .alg').inner_text().split(); check(a[:3] == ['U2', 'R', 'U'], f'CMLL Sune 2 starts with its U2: {a}')
             visible(pg, '#app3 [data-alt="0"]').click(); time.sleep(0.8); check(visible(pg, '#vAlgSel code').inner_text().split() == a, 'the 3D viewer shows the same alg'); pg.keyboard.press('Escape'); time.sleep(0.4)
             open_puzzle(pg, '2'); pg.goto(site.url + '#case-ORT-OLL-1'); time.sleep(0.7); visible(pg, '#cus').fill("U' R U R' U R U2 R'"); visible(pg, '#app2 [data-act="savealg"]').click(); time.sleep(0.7)
-            check(visible(pg, '#cus').input_value() == "R U R' U R U2 R'" and 'first U turn' in visible(pg, '#cusMsg').inner_text(), '2x2 fixes it too')
+            check('Alg 1' in visible(pg, '#cusMsg').inner_text(), '2x2 fixes it too')
             # and the other puzzles
             pick(pg, 'minx'); pg.goto(site.url + '#case-minx-mco-2'); time.sleep(0.7); a = pg.locator('#lkBody .altitem').nth(1).locator('code').first.inner_text().split(); check(a[0][0] == 'U', f'a Megaminx alternate has its U: {a}')
-            visible(pg, '#lkNew').fill(' '.join(a[1:]) + ' U'); visible(pg, '[data-lsave]').click(); time.sleep(0.5); check(visible(pg, '#lkNew').input_value() == ' '.join(a) + ' U' and 'first U turn' in visible(pg, '#lkMsg').text_content(), f"Megaminx: {visible(pg, '#lkMsg').text_content()}")
+            visible(pg, '#lkNew').fill(' '.join(a[1:]) + ' U'); visible(pg, '[data-lsave]').click(); time.sleep(0.5); check(visible(pg, '#lkBody .chero .alg').inner_text().split() == (' '.join(a) + ' U').split() and 'first U turn' in visible(pg, '#lkMsg').text_content(), f"Megaminx: {visible(pg, '#lkMsg').text_content()}")
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_backup_new():
@@ -2394,7 +2420,7 @@ def main():
             visible(pg, '#app3 [data-also="1"]').click(); time.sleep(0.3)
             visible(pg, '#caseBody [data-act="parts"]').click(); time.sleep(0.3)
             pg.goto(site.url + '#case-OLL-27'); time.sleep(1); visible(pg, '#caseBody [data-act="status"]').click(); time.sleep(0.3)
-            visible(pg, '#cus3').fill("U R U R' U R U2 R'"); visible(pg, '#app3 [data-act="savealg"]').click(); time.sleep(1.2)
+            visible(pg, '#cus3').fill("U R U R' U R U2 R' U"); visible(pg, '#app3 [data-act="savealg"]').click(); time.sleep(1.2)
             code = pg.evaluate("CubeLab.backupCode()"); ctx.close()
             ctx2 = r.context(); pg2 = r.page(ctx2, site.url); open_puzzle(pg2, '3'); time.sleep(0.5)
             pg2.evaluate("async c => CubeLab.restoreBackup(await CubeLab.parseBackup(c))", code); time.sleep(1.5)
@@ -2403,7 +2429,7 @@ def main():
             check(d3['prefs'].get('multi') is True, 'multi-alg switch restored')
             check(d3.get('also', {}).get('OLL-37') == ["F R U' R' U' R U R' F'"], f"Also alg restored: {d3.get('also')}")
             check(d3['prefs'].get('parts') is True and pg2.evaluate("localStorage.getItem('cube-lab-parts')") == '1', 'Show parts switch restored')
-            check(d3['custom'].get('OLL-27') == "R U R' U R U2 R'", f"custom alg restored: {d3['custom'].get('OLL-27')}")
+            check(d3['custom'].get('OLL-27') == "R U R' U R U2 R' U" and d3['own'].get('OLL-27') == ["R U R' U R U2 R' U"], f"custom alg restored: {d3['custom'].get('OLL-27')}")
             s27 = d3['status'].get('OLL-27')
             check(s27 and d3['status'].get('2LK-CO-sune') == s27 and d2['status'].get('ORT-OLL-1') == s27, f"linked statuses restored: {s27}, {d3['status'].get('2LK-CO-sune')}, {d2['status'].get('ORT-OLL-1')}")
             check(not ctx2.errors, f'page errors: {ctx2.errors}'); ctx2.close()
@@ -2898,7 +2924,7 @@ def main():
                          ('smart cubes: every protocol, Cube mode solve with splits and replay, Drill timing, address prompt', t_smartcube),
                          ('review: search, Attack scrolling, tabs open at the top, Settings in More, typed times, cards fit', t_review_site),
                          ('reset data: puzzles, choices, two taps, linked cases, put back, settings, no room', t_reset),
-                         ('result card keeps the timed alg; scramble notes', t_result_card), ('More viewer: tap a move, a key for every turn', t_viewer_keys), ('set dropdowns everywhere, drills against the auto solver', t_set_dropdowns), ('every puzzle keeps up with the 3x3', t_level_with_3x3), ('every delete can be undone', t_undo_deletes), ('same words and actions on every puzzle', t_same_words), ('extra sets are offered when you are ready', t_extra_sets),
+                         ('result card keeps the timed alg; scramble notes', t_result_card), ('More viewer: tap a move, a key for every turn', t_viewer_keys), ('set dropdowns everywhere, drills against the auto solver', t_set_dropdowns), ('every puzzle keeps up with the 3x3', t_level_with_3x3), ('every delete can be undone', t_undo_deletes), ('same words and actions on every puzzle', t_same_words), ('your own algs stay until you delete them', t_own_algs), ('extra sets are offered when you are ready', t_extra_sets),
                          ('typed times in the Case timer, both puzzles; entry in Settings', t_case_typed),
                          ('learn next: 3 picks by what you know and how common', t_learn_next3),
                          ('background workers run, no fallback to the page', t_workers),

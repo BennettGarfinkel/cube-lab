@@ -9,7 +9,7 @@ let bkArmed=false;
 const bkReset=()=>{ bkArmed=false; $('#bkRestore').textContent='Restore'; };
 $('#bkIn,#bkIn3').addEventListener('input', ()=>{ bkReset(); $('#bkMsg').textContent=''; });
 function restoreFrom(obj){ Tabs.take(); const keepStamp = D.stamp; for (const k of Object.keys(D)) delete D[k];
-  Object.assign(D, {status:{},lrn:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},rev:{},daily:null,prefs:{},recent:[],sessions:[],cur:null}, blankSave(), JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
+  Object.assign(D, {status:{},lrn:{},times:{},cards:{},custom:{},also:{},own:{},cstat:{},recog:{},notes:{},atimes:{},rev:{},daily:null,prefs:{},recent:[],sessions:[],cur:null}, blankSave(), JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn,#bkIn3').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
   const says = CubeLab.backupSays(parts);

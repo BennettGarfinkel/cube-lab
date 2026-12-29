@@ -2277,12 +2277,14 @@ const AlgFix = (() => {
   // fit(case id, alg) gives the alg as it's written now. Two that end up the same share their times
   function saved(o, fit){ const obj = x => !!x && typeof x === 'object' && !Array.isArray(x), f = (id, a) => typeof a === 'string' ? fit(id, a) : a;
     if (obj(o.custom)) for (const id of Object.keys(o.custom)) o.custom[id] = f(id, o.custom[id]);
-    if (obj(o.also)) for (const id of Object.keys(o.also)) if (Array.isArray(o.also[id])) o.also[id] = [...new Set(o.also[id].map(a => f(id, a)))];
+    for (const k of ['also', 'own']) if (obj(o[k])) for (const id of Object.keys(o[k])) if (Array.isArray(o[k][id])) o[k][id] = [...new Set(o[k][id].map(a => f(id, a)))];
     if (obj(o.algt)) for (const id of Object.keys(o.algt)){ const m = o.algt[id]; if (!obj(m)) continue; for (const a of Object.keys(m)){ const b = f(id, a); if (b === a) continue; m[b] = [...(m[a] || []), ...(m[b] || [])]; delete m[a]; } }
     if (Array.isArray(o.recent)) for (const r of o.recent) if (r && r.ak) r.ak = f(r.id, r.ak); }
   // what to say after saving an alg
+  // phones type curly quotes for ', and pasted algs can have odd spaces
+  const tidy = v => v.replace(/[’‘`´′]/g, "'").replace(/\s+/g, ' ').trim();
   const said = (word, typed, kept) => `${word}. It solves this case.${kept === typed ? '' : ' Its first U turn was changed so it works from the picture.'}`;
-  return { find, html, saved, said };
+  return { find, html, saved, said, tidy };
 })();
 // Linked statuses: a few cases are the very same case in two places (3x3 OCLL = 2-look corners = 2x2 Ortega OLL;
 // the U, H and Z perms = 2-look edges). Each puzzle tells the other when one of its linked cases changes.
@@ -2613,7 +2615,7 @@ const CubeLab = (() => {
   // a "__proto__" key in a restored code would swap out the prototype of the data it's merged into, so it's dropped
   // what a backup holds, in names: the puzzles with any progress or solves in it
   function backupSays(parts){ const has = o => !!o && Object.keys(o).length > 0, l = []; for (const pz of ['2', '3']) if (parts[pz]) l.push(pz + 'x' + pz);
-    const m = parts.m; if (m) for (const e of events()) if (((m.events || {})[e.id] || {sessions:[]}).sessions?.some(s => (s.solves || []).length) || ['status','times','cstat','notes','custom','prac'].some(f => has(m[f]) && Object.keys(m[f]).some(k => k.startsWith(e.id + '-')))) l.push(e.name);
+    const m = parts.m; if (m) for (const e of events()) if (((m.events || {})[e.id] || {sessions:[]}).sessions?.some(s => (s.solves || []).length) || ['status','times','cstat','notes','custom','own','prac'].some(f => has(m[f]) && Object.keys(m[f]).some(k => k.startsWith(e.id + '-')))) l.push(e.name);
     const n = l.length > 6 ? `${l.slice(0, 5).join(', ')} and ${l.length - 5} more puzzles` : l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length-1] : l[0] || 'no progress yet', whole = parts['2'] && parts['3'] && m;
     return {ask: whole ? `This backup has ${n}. Restoring it replaces everything on this device, for every puzzle.` : `This replaces ${m ? `your progress on ${n}${l.length ? ', and any other puzzle except 2x2 and 3x3,' : ''}` : `your ${n} progress`} on this device.`, done:`Restored ${n}.`}; }
   const clean = o => JSON.parse(JSON.stringify(o), (k, v) => k === '__proto__' ? undefined : v);
@@ -3911,12 +3913,13 @@ const keyMap = () => { if (KEY2ID) return KEY2ID; for (; keyI<LL_CASES.length; k
 function warmKeys(){ if (KEY2ID) return; const t0=performance.now(); while (keyI<LL_CASES.length && performance.now()-t0<12){ const c=LL_CASES[keyI++]; KEYPART[caseKey(c.state)]=c.id; } if (keyI>=LL_CASES.length) KEY2ID=KEYPART; else setTimeout(warmKeys, 30); }
 // storage (+ migrate v1 ids)
 const K='cll-lab-v1';
-const D = {v:2,status:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},ol:{n:0,c:0},rd:{n:0,c:0}};
+const OWN_MAX = 12;   // how many algs of your own a case keeps
+const D = {v:2,status:{},times:{},cards:{},custom:{},also:{},own:{},cstat:{},recog:{},notes:{},atimes:{},ol:{n:0,c:0},rd:{n:0,c:0}};
 // what differs in an empty save, for restoring a backup into
 const blankSave = () => ({v:2, ol:{n:0,c:0}, rd:{n:0,c:0}});
 // repair anything malformed (a bad restore, an old version, a half-written save) instead of letting it break the page
 function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.isArray(x);
-  for (const f of ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev']) if (!isObj(o[f])) o[f] = {};
+  for (const f of ['status','times','cards','custom','also','own','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev']) if (!isObj(o[f])) o[f] = {};
   // a few algs used to be stored with a doubled turn (U U, U' U'): move saved choices and per-alg times to the fixed text
   { const FIX = {"F' U' F U U F' U' F U F' U' F": "F' U' F U2 F' U' F U F' U' F", "y' R' U' R U U R' U' R U R' U' R": "y' R' U' R U2 R' U' R U R' U' R", "R U R' U' U' R U R' U' R U R'": "R U R' U2 R U R' U' R U R'"};
     for (const [id, a] of Object.entries(o.custom)) if (FIX[a]) o.custom[id] = FIX[a];
@@ -3942,8 +3945,8 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   const counts = (v, keys) => { for (const a of Object.keys(v)) if (!num(v[a])) delete v[a]; for (const a of keys) if (!num(v[a])) v[a] = 0; };
   for (const [k,v] of Object.entries(o.status)) if (!['new','learning','learned','mastered'].includes(v)) delete o.status[k];
   for (const [k,v] of Object.entries(o.custom)){ let ok = v.length <= 300; if (ok) try { Cube.parse(v); } catch(e){ ok = false; } if (!ok) delete o.custom[k]; }
-  for (const [k,v] of Object.entries(o.also)){ if (!Array.isArray(v)){ delete o.also[k]; continue; }
-    o.also[k] = [...new Set(v.filter(a=>{ if (typeof a!=='string' || a.length > 300) return false; try { Cube.parse(a); return true; } catch(e){ return false; } }))].slice(0, 6); if (!o.also[k].length) delete o.also[k]; }
+  for (const f of ['also','own']) for (const [k,v] of Object.entries(o[f])){ if (!Array.isArray(v)){ delete o[f][k]; continue; }
+    o[f][k] = [...new Set(v.filter(a=>{ if (typeof a!=='string' || a.length > 300) return false; try { Cube.parse(a); return true; } catch(e){ return false; } }))].slice(0, f==='own' ? OWN_MAX : 6); if (!o[f][k].length) delete o[f][k]; }
   for (const [k,v] of Object.entries(o.notes)) if (v.length > 2000) o.notes[k] = v.slice(0, 2000);
   for (const v of Object.values(o.cstat)) counts(v, ['n','d']);
   if (!isObj(o.prefs)) o.prefs = {};
@@ -3988,7 +3991,7 @@ Tabs.start(raw0);
 const writeLocal = () => { try { if (Tabs.write()){ NEED = null; lastSeen = keysOf(D); } }
   catch(e){ if (!storeWarned){ storeWarned = true; setTimeout(()=>{ try { Toast.show("This browser's storage is full, so progress isn't saving. Back up from Settings, or free up space."); } catch(e2){} }, 1500); } } };
 // Every piece of progress is a "key" with its own last-changed time (the Learn page uses these to date status changes).
-const KEYED = ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev'];
+const KEYED = ['status','times','cards','custom','also','own','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev'];
 const SINGLE = ['prefs','rd','ol','recent','cur','daily'];   // rd: Pick the case
 function keysOf(o){ const m = {};
   for (const f of KEYED) for (const id of Object.keys(o[f]||{})) m[f+':'+id] = JSON.stringify(o[f][id]);
@@ -4249,7 +4252,29 @@ function fingerHints(alg){
 }
 // ---- your algs for a case, notes and averages ----
 const mineTag = c => { const i=mineIdx(c); return !D.custom[c.id] ? '' : i>=0 ? `Your alg · Alg ${i+1}` : 'Your own alg'; };
-const setMine = (c, i) => { if (i<=0) delete D.custom[c.id]; else D.custom[c.id]=algList(c)[i].alg; dropAlso(c, algOf(c)); save(); };
+// Algs you typed in yourself. They stay on the case until you delete them, whichever one is Mine: D.own has them all, and D.custom is the one in use
+const listed = (c, a) => algList(c).some(x=>x.alg===a);
+const ownOf = c => [...new Set([...(D.own[c.id]||[]), ...(D.custom[c.id] ? [D.custom[c.id]] : []), ...(D.also[c.id]||[])])].filter(a=>!listed(c, a));
+const ownName = (l, i) => l.length > 1 ? `Your own ${i+1}` : 'Your own';
+function keepOwn(c, a){ const l = ownOf(c); if (a && !l.includes(a) && !listed(c, a)) l.push(a); if (l.length) D.own[c.id] = l; else delete D.own[c.id]; }
+const setMine = (c, a) => { keepOwn(c, a); if (a===c.alg) delete D.custom[c.id]; else D.custom[c.id]=a; dropAlso(c, a); save(); };
+const OWN_FULL = `A case keeps up to ${OWN_MAX} of your own algs. Delete one first.`;
+// what Save and Add as another do with an alg that works. Returns what to say, or an error to show
+function saveOwn(c, a, typed, more){ const at = algList(c).findIndex(x=>x.alg===a), have = ownOf(c);
+  if (at<0 && !have.includes(a) && have.length >= OWN_MAX) return {err:OWN_FULL};
+  if (!more){ setMine(c, a); return {ok:at>=0 ? `That's Alg ${at+1}, so it's set as Mine.` : AlgFix.said('Saved', typed, a)}; }
+  if (a===algOf(c)) return {err:'That one is already Mine.'};
+  if (!alsoOf(c).includes(a) && !toggleAlso(c, a)) return {err:ALSO_FULL};
+  keepOwn(c, a); save(); return {ok:at>=0 ? `That's Alg ${at+1}, so it's marked Also.` : AlgFix.said('Added', typed, a)}; }
+function delOwn(c, a){ const F = ['own','custom','also'], was = F.map(f=>D[f][c.id] && JSON.stringify(D[f][c.id])), mine = algOf(c)===a, l = ownOf(c).filter(x=>x!==a), redraw = () => { if (caseId===c.id && !$('#v-case').hidden) renderCasePage(); };
+  if (mine) delete D.custom[c.id]; dropAlso(c, a); if (l.length) D.own[c.id] = l; else delete D.own[c.id]; save(); redraw();
+  Toast.show(mine ? 'Deleted your alg. Alg 1 is Mine again' : 'Deleted your alg', ()=>{ F.forEach((f, i)=>{ if (was[i]) D[f][c.id] = JSON.parse(was[i]); else delete D[f][c.id]; }); save(); redraw(); }); }
+// their rows on the case page, like the listed algs, plus Delete
+const ownRows = (c, pv, avgOf) => { const l = ownOf(c); return l.map((a, i)=>{ const me = algOf(c)===a, al = alsoOf(c).includes(a), n = ownName(l, i); return `<div class="altitem"><div class="althead"><b>${n}</b><span class="altsrc"></span><button data-ownalt="${i}" aria-label="${n} in 3D">3D</button><button data-ownmine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-ownalso="${i}" class="${al?'also':''}" aria-pressed="${al}">${al?'✓ Also':'Also'}</button>` : ''}<button data-owndel="${i}" aria-label="Delete ${n}">Delete</button></div>${pv(a)}${avgOf(a)}</div>`; }).join(''); };
+// a tap on one of those rows
+function ownTap(c, e){ const b = e.target.closest('[data-ownalt],[data-ownmine],[data-ownalso],[data-owndel]'); if (!b) return false; const d = b.dataset, k = ['ownalt','ownmine','ownalso','owndel'].find(x=>x in d), a = ownOf(c)[+d[k]]; if (!a) return true;
+  if (k==='ownalt') Viewer.open(c, a); else if (k==='owndel') delOwn(c, a); else { if (k==='ownmine') setMine(c, a); else { keepOwn(c); if (!toggleAlso(c, a)) Toast.show(ALSO_FULL); } renderCasePage(); const f = $(`#caseBody [data-${k}="${d[k]}"]`); if (f) f.focus({preventScroll:true}); }
+  return true; }
 // advanced (Settings, More than one alg per case): other algs you also use, often for other angles. Your main alg (Mine) is the one timers and drills use.
 const alsoOf = c => D.prefs.multi ? (D.also[c.id]||[]).filter(a=>a!==algOf(c)) : [];
 const myAlgs = c => [algOf(c), ...alsoOf(c)];
@@ -4257,7 +4282,9 @@ const pickMy = c => { const l = myAlgs(c); return l[Math.floor(Math.random()*l.l
 // shown under an alg when it's one of your others, not Mine
 const alsoBadge = (c, a) => alsoOf(c).includes(a) ? '<span class="mytag">Also yours</span>' : '';
 function dropAlso(c, a){ const l = D.also[c.id]; if (!l) return; const i = l.indexOf(a); if (i>=0) l.splice(i,1); if (!l.length) delete D.also[c.id]; }
-function toggleAlso(c, a){ const l = D.also[c.id] || (D.also[c.id] = []); if (l.includes(a)) dropAlso(c, a); else if (l.length < 6) l.push(a); save(); }
+// false when there's no room for another
+const ALSO_FULL = 'A case can have up to 6 marked Also. Turn one off first.';
+function toggleAlso(c, a){ const l = D.also[c.id] || (D.also[c.id] = []), full = !l.includes(a) && l.length >= 6; if (l.includes(a)) dropAlso(c, a); else if (!full) l.push(a); save(); return !full; }
 const spot = (c, center) => `<p class="spot"${center?' style="text-align:center"':''}><span class="tl${center?' mid':''}">${tipOf(c).split(' · ').map((t,i)=>`<span>${i?'':'<b>Spot it:</b> '}${esc(t)}</span>`).join('')}</span></p>`;
 function avg(id){ const t=D.times[id]; if(!t||!t.length) return null; const r=t.slice(-12); return r.reduce((a,b)=>a+b,0)/r.length; }
 const FT_NAME = {wr:'wrist', Ri:'right index', Li:'left index', Rt:'right thumb', Lt:'left thumb', Rr:'right ring', Lr:'left ring', rot:'cube rotation', '?':'awkward: regrip or use whatever feels best'};
@@ -4369,8 +4396,6 @@ AlgParts.setKnown('2', v => ALL_CASES2.filter(c=>isOn(status(c.id)) && knowsAlg(
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
 const algSugg = c => D.prefs.hints===false || status(c.id)==='mastered' ? null : AlgParts.suggest(algList(c), algOf(c), moveCount, c.id, '2');
 // Learn cards: at a glance, which algs you know are inside this one
-// your other algs that aren't in the list (typed in with Add as another)
-const otherMine = c => { const l = alsoOf(c).filter(a=>!algList(c).some(x=>x.alg===a)); return l.length ? `<div class="altitem"><div class="althead"><b>Also yours</b></div>${l.map(a=>`<div class="altrow"><code>${esc(a)}</code><button data-alsodel="${esc(a)}" aria-label="Remove ${esc(a)}">Remove</button></div>`).join('')}</div>` : ''; };
 const knowLine = (c, full) => { if (D.prefs.hints===false || status(c.id)==='mastered') return ''; const o = {}, t = AlgParts.glance(c, algOf(c), algList(c), moveCount, '2', o); return t ? `<span class="apin">${esc(t)}</span>${full && o.near ? AlgParts.nearHTML(o.near, '2', AlgParts.on) : ''}` : ''; };
 // shows the Did you mean fixes under the Save row (or clears them)
 const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
@@ -4397,7 +4422,8 @@ const unkeep = (list, id, v) => { const e = list.find(x=>x.id===id && x.kept && 
 function openCase(id){ if (!$('#v-learn').hidden){ learnScroll = window.scrollY; caseFromLearn = true; } location.hash = '#case-' + id; }
 // ---- case page: everything about one case, on its own page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
-function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
+function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const box = $('#cus'), draft = box && $('#caseBody').dataset.for===c.id ? box.value : ''; $('#caseBody').dataset.for = c.id;   // what you've typed stays when the page redraws
+  const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
   const algAvg = alg => { const t=at[alg]; return t && t.length ? `<span class="altt">Your avg: <b>${(t.slice(-12).reduce((x,y)=>x+y,0)/Math.min(12,t.length)).toFixed(2)}s</b> (${t.length} ${t.length===1?'try':'tries'})</span>` : ''; };
   const stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
   const sg = algSugg(c), X = partsX(), hasP = a => AlgParts.has(a, X, false, c.id) || !!AlgParts.nearIn(a, X, c.id, '2'), mainP = hasP(algOf(c)), anyP = mainP || algList(c).some(x=>hasP(x.alg));
@@ -4421,13 +4447,11 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
       ${nd.tier?`<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER_NAME[nd.tier]}</b>${nd.why?' · '+esc(nd.why):''}${esc(shortHint(c, nd))}</span>`:''}
       ${statGrid(`${stat('Case avg', a?a.toFixed(2)+'s':'–')}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}`)}${ctimesHTML(c)}${rtimesHTML(c)}</div>
     <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">Tap Mine on the alg you use. It replaces the default everywhere.</span>${!mainP ? togB : ''}
-      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-also="${i}" class="${alsoOf(c).includes(x.alg)?'also':''}" aria-pressed="${alsoOf(c).includes(x.alg)}">${alsoOf(c).includes(x.alg)?'✓ Also':'Also'}</button>` : ''}</div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}</div>
-      ${otherMine(c)}
+      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-also="${i}" class="${alsoOf(c).includes(x.alg)?'also':''}" aria-pressed="${alsoOf(c).includes(x.alg)}">${alsoOf(c).includes(x.alg)?'✓ Also':'Also'}</button>` : ''}</div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}${ownRows(c, pv, algAvg)}</div>
       <div class="srow"><label class="slabel" for="cus">Your own algorithm</label>
-        <input id="cus" class="textin mono" value="${esc(D.custom[c.id]||'')}" placeholder="${c.alg}" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <input id="cus" class="textin mono" value="${esc(draft)}" autocorrect="off" enterkeyhint="done" placeholder="${c.alg}" autocomplete="off" autocapitalize="off" spellcheck="false">
         ${AlgParts.editorHTML(knownAlgs(), c.id)}
-        ${D.custom[c.id] && mineIdx(c)<0 && at[D.custom[c.id]] ? algAvg(D.custom[c.id]) : ''}
-        <div class="row"><button class="btn alt sm" data-act="savealg">Save</button>${D.prefs.multi?'<button class="btn alt sm" data-act="savealso">Add as another</button>':''}${D.custom[c.id]?'<button class="btn alt sm" data-act="resetalg">Reset to default</button>':''}<span class="msg" id="cusMsg" aria-live="polite"></span></div></div></div>
+        <div class="row"><button class="btn alt sm" data-act="savealg">Save</button>${D.prefs.multi?'<button class="btn alt sm" data-act="savealso">Add as another</button>':''}<span class="msg" id="cusMsg" aria-live="polite"></span></div></div></div>
     <div class="setgroup"><span class="glabel">Fingertricks for your alg</span>${ftHTML(algOf(c))}</div>
     <div class="setgroup"><label class="glabel" for="cnote">Your notes</label>
       <textarea id="cnote" class="textin" rows="3" maxlength="400" placeholder="Fingertricks, regrips, what to look for…">${esc(D.notes[c.id]||'')}</textarea>
@@ -4445,26 +4469,26 @@ function delRecog(c, i){ const r = D.recog[c.id]; if (!r || i<0 || i>=r.length) 
   Toast.show(`Deleted ${v.toFixed(2)}s`, ()=>{ const a = D.recog[c.id]||(D.recog[c.id]=[]); a.splice(Math.min(i,a.length),0,v); if (e) e.kept = true; save(); if (caseId===c.id) renderCasePage(); }); }
 $('#caseBack').addEventListener('click', ()=>{ if (caseFromLearn){ caseFromLearn = false; history.back(); } else location.hash = '#learn'; });
 $('#caseBody').addEventListener('change', e=>{ if (e.target.id==='cnote'){ const v=e.target.value.trim().slice(0,400); if(v) D.notes[caseId]=v; else delete D.notes[caseId]; save(); } });   // a note saves when you leave the box too
+$('#caseBody').addEventListener('keydown', e=>{ if (e.key==='Enter' && e.target.id==='cus'){ e.preventDefault(); $('#caseBody [data-act="savealg"]').click(); } });
 $('#caseBody').addEventListener('toggle', e=>{ if (e.target.classList && e.target.classList.contains('ctimes')){ if (e.target.classList.contains('rtimes')) rtOpen = e.target.open; else ctOpen = e.target.open; } }, true);
 $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) return;
   const al=e.target.closest('[data-alt]'); if(al){ Viewer.open(c, +al.dataset.alt); return; }
-  const mn=e.target.closest('[data-mine]'); if(mn){ setMine(c, +mn.dataset.mine); renderCasePage(); return; }
-  const ao=e.target.closest('[data-also]'); if(ao){ toggleAlso(c, algList(c)[+ao.dataset.also].alg); renderCasePage(); return; }
-  const ad=e.target.closest('[data-alsodel]'); if(ad){ const was=(D.also[c.id]||[]).slice(); dropAlso(c, ad.dataset.alsodel); save(); renderCasePage(); Toast.show('Removed that alg', ()=>{ D.also[c.id]=was; save(); if(!$('#v-case').hidden) renderCasePage(); }); return; }
+  const mn=e.target.closest('[data-mine]'); if(mn){ setMine(c, algList(c)[+mn.dataset.mine].alg); renderCasePage(); return; }
+  const ao=e.target.closest('[data-also]'); if(ao){ if (!toggleAlso(c, algList(c)[+ao.dataset.also].alg)) Toast.show(ALSO_FULL); renderCasePage(); return; }
+  if (ownTap(c, e)) return;
   const rdl=e.target.closest('[data-rdel]'); if(rdl){ delRecog(c, +rdl.dataset.rdel); const nb=$(`#caseBody [data-rdel="${Math.max(0,+rdl.dataset.rdel-1)}"]`)||$('#caseBody .rtimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const td=e.target.closest('[data-tdel]'); if(td){ delCaseTime(c, +td.dataset.tdel); const nb=$(`#caseBody [data-tdel="${Math.max(0,+td.dataset.tdel-1)}"]`)||$('#caseBody .ctimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const b=e.target.closest('[data-act]'); if(!b) return;
   if (b.dataset.act==='status'){ const nx=NEXT_ST[status(c.id)]; D.status[c.id]=nx; stChanged(c.id); save(); b.className='status '+nx; b.textContent=nx; }
-  if (b.dataset.act==='savealso'){ const v=$('#cus').value.trim(), m=$('#cusMsg');
+  if (b.dataset.act==='savealso'){ const v=AlgFix.tidy($('#cus').value), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
-    if(validAlg(c.state,v,c.set)){ const w=fitAlg(c.state,v,c.set); if (w!==algOf(c) && !alsoOf(c).includes(w)) toggleAlso(c, w); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent=AlgFix.said('Added', v, w); }
+    if(validAlg(c.state,v,c.set)){ const r=saveOwn(c, fitAlg(c.state,v,c.set), v, true); if (!r.err) $('#cus').value=''; renderCasePage(); const m2=$('#cusMsg'); m2.className='msg '+(r.err?'err':'ok'); m2.textContent=r.err||r.ok; }
     else { const fx = AlgFix.find(v, a=>validAlg(c.state,a,c.set), ['R','U','F','L','D','B']); m.className='msg err'; m.textContent="That doesn't solve this case."; fixBox(fx); } }
-  if (b.dataset.act==='savealg'){ const v=$('#cus').value.trim(), m=$('#cusMsg');
+  if (b.dataset.act==='savealg'){ const v=AlgFix.tidy($('#cus').value), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
-    if(validAlg(c.state,v,c.set)){ const w=fitAlg(c.state,v,c.set); D.custom[c.id]=w; save(); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent=AlgFix.said('Saved', v, w); }
+    if(validAlg(c.state,v,c.set)){ const r=saveOwn(c, fitAlg(c.state,v,c.set), v, false); if (!r.err) $('#cus').value=''; renderCasePage(); const m2=$('#cusMsg'); m2.className='msg '+(r.err?'err':'ok'); m2.textContent=r.err||r.ok; }
     else { const fx = AlgFix.find(v, a=>validAlg(c.state,a,c.set), ['R','U','F','L','D','B']);
       m.className='msg err'; m.textContent = fx.length ? "That doesn't solve this case." : "That doesn't solve this case. Check the notation (R U R' U2…)."; fixBox(fx); } }
-  if (b.dataset.act==='resetalg'){ const was = D.custom[c.id]; delete D.custom[c.id]; save(); renderCasePage(); Toast.show('Removed your alg', ()=>{ D.custom[c.id] = was; save(); if(!$('#v-case').hidden) renderCasePage(); }); }
   if (b.dataset.act==='drillit'){ drillCase(caseId); location.hash = '#timer'; return; }
   if (b.dataset.act==='parts'){ AlgParts.setOn(!AlgParts.on); D.prefs.parts = AlgParts.on; shareSet('parts'); renderCasePage(); const t=$('#caseBody [data-act="parts"]'); if(t) t.focus({preventScroll:true}); }
   if (b.dataset.act==='savenote'){ const v=$('#cnote').value.trim().slice(0,400); if(v) D.notes[c.id]=v; else delete D.notes[c.id]; save(); const m=$('#noteMsg'); m.className='msg ok'; m.textContent=v?'Saved.':'Notes cleared.'; }
@@ -4517,7 +4541,7 @@ let bkArmed=false;
 const bkReset=()=>{ bkArmed=false; $('#bkRestore').textContent='Restore'; };
 $('#bkIn,#bkIn3').addEventListener('input', ()=>{ bkReset(); $('#bkMsg').textContent=''; });
 function restoreFrom(obj){ Tabs.take(); const keepStamp = D.stamp; for (const k of Object.keys(D)) delete D[k];
-  Object.assign(D, {status:{},lrn:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},rev:{},daily:null,prefs:{},recent:[],sessions:[],cur:null}, blankSave(), JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
+  Object.assign(D, {status:{},lrn:{},times:{},cards:{},custom:{},also:{},own:{},cstat:{},recog:{},notes:{},atimes:{},rev:{},daily:null,prefs:{},recent:[],sessions:[],cur:null}, blankSave(), JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn,#bkIn3').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
   const says = CubeLab.backupSays(parts);
@@ -5544,15 +5568,15 @@ const Viewer = (() => {
     theta=0.62; phi=0.5; load(idx||0); if(ok){ cancelAnimationFrame(raf); loop(); }
     $('#vClose').focus();
   }
-  function caseOpts(c){ const l=algList(c).map((x,i)=>({src:`Alg ${x.n} · ${x.src}`, alg:x.alg, state:x.state, setup:x.setup, li:i}));
-    if (D.custom[c.id] && mineIdx(c)<0){ const a=fitAlg(c.state, D.custom[c.id], c.set); l.unshift({src:'Your own', alg:a, state:c.state, setup:setupFor(c.state,a), li:-1}); }
+  function caseOpts(c){ const l=algList(c).map((x,i)=>({src:`Alg ${x.n} · ${x.src}`, alg:x.alg, state:x.state, setup:x.setup, li:i, raw:x.alg}));
+    ownOf(c).forEach((o, i, all)=>{ const a=fitAlg(c.state, o, c.set); l.push({src:ownName(all, i), alg:a, state:c.state, setup:setupFor(c.state,a), li:o, raw:o}); });
     return l; }
-  function renderOpts(){ const mi = curCase ? mineIdx(curCase) : null;
-    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && (o.li===mi && (o.li>=0 || D.custom[curCase.id])); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
+  function renderOpts(){ const mi = curCase ? algOf(curCase) : null;
+    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && o.raw===mi; return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
     $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
-    if (curCase){ const o=opts[curIdx], me = o.li===mi && (o.li>=0 || !!D.custom[curCase.id]); $('#vMine').hidden = me; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
-  function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.li===mineIdx(c) && (o.li>=0 || D.custom[c.id]))) : l.findIndex(o=>o.li===idx); show(c.name, c.g, l, i<0?0:i); }
+    if (curCase){ const o=opts[curIdx], me = o.raw===mi; $('#vMine').hidden = me; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
+  function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.raw===algOf(c))) : l.findIndex(o=>o.li===idx); show(c.name, c.g, l, i<0?0:i); }
   let after = null;   // where closing goes back to (a guide)
   function openSolve(title, group, st, steps, hint, more){ const hd = CubeLab.solveHead(title, group); title = hd.title; group = hd.group; showing = hd.scr; curCase=null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
     show(title, group, [{src:'Auto solve', alg: steps.map(x=>x.moves).join(' '), state: st.slice(), li:0, setup:'', steps, end:more && more.end}], 0); after = more && more.then || null; }
@@ -5560,7 +5584,7 @@ const Viewer = (() => {
   $('#vClose').addEventListener('click', close);
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });
   $('#vAlgSel').addEventListener('click', e=>{ const b=e.target.closest('[data-ai]'); if(!b) return; curIdx=+b.dataset.ai; renderOpts(); load(curIdx); });
-  $('#vMine').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(o.li>=0) setMine(curCase, o.li); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase, false); if(!$('#v-case').hidden) renderCasePage(); });
+  $('#vMine').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(o.raw) setMine(curCase, o.raw); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase, false); if(!$('#v-case').hidden) renderCasePage(); });
   $('#vSetupBtn').addEventListener('click', setupFromSolved);
   $('#vReset').addEventListener('click', ()=>{ playing=false; queue=[]; settingUp=false; const wait=()=>{ if(busy) return setTimeout(wait,30); state=base.slice(); pos=0; off=0; if(inited) paint(); renderToks(); }; wait(); });
   $('#vFwd').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos>=toks.length||!ok) { if(!ok&&pos<toks.length){pos++;renderToks();} return; } playing=false; const t=toks[pos]; pos++; queue.push([t,speed()]); run(); });
@@ -5704,7 +5728,7 @@ const HELP = {
     ['Ortega',['New to 2x2 speed methods? Start with <b>Ortega</b>: solve the bottom face, orient the top (7 OLLs), then fix both layers (5 PBLs). Its cases work like every other case here, including the Case timer.']],
     ['Suggested order',['CLL first, then EG-1 (adjacent swap on the bottom), then EG-2 (diagonal swap). After full EG, Settings has TCLL+ and TCLL- (a twisted bottom corner) and LEG-1 under Extra sets.','Within each: the sets in the order listed here (Sune, Anti-Sune, Pi, H, U, T, L, Oriented), case 1 first.']],
     ['Reading a case',['Every case in a set uses the same hold. A U at the start of an alg lines the case up from it.','<b>Spot it</b>, on a case\'s page, lists the quickest top-layer clues. <b>Headlights</b>: two matching stickers on a side. <b>Opposite colors</b>: red/orange or blue/green.']],
-    ['Make it yours',['Open a card\'s details to pick an alternate as <b>Mine</b>, type your own alg (its first U turn is fixed if needed, so it works from the picture), see fingertrick hints and add notes. <b>Show parts</b> splits an alg into the triggers and algs you already know, and the buttons under your own alg insert Sexy, Sledge and the rest.']]]},
+    ['Make it yours',['Open a card\'s details to pick an alternate as <b>Mine</b>, type your own algs (the first U turn is fixed if needed, so they work from the picture), see fingertrick hints and add notes. Your own algs stay in the list until you tap Delete, even when another one is Mine. <b>Show parts</b> splits an alg into the triggers and algs you already know, and the buttons under your own alg insert Sexy, Sledge and the rest.']]]},
   cards:{t:'Flashcards', s:[
     ['Modes',['<b>Self-check</b>: name the case, reveal, then mark Got it or Missed it. Tapped the wrong one? Undo next to the session count takes it back.','<b>Timed</b>: tap Start (or space) to show the case and start the clock; it runs until you tap I know it. Times are only saved when you got it right.','<b>Pick the case</b>: choose the case from six pictures. The clock runs until you answer.','Your last few timed cards show under the card. Tap ✕ on one to delete its time and take back the Got it or Missed it.','<b>View</b> under Options switches between the top and a <b>3D</b> cube. The 3D cube starts at a random angle: drag to turn it and find the case, like in a real solve.']],
     ['What comes up',['Pick the set, any mix of its subsets, and which cases (by Learning status) under <b>Options</b>.','Cases you miss, are slow on or are still Learning come up more often.','Cards you keep getting right wait longer before coming back (1 day, then 2, 4, 8…), so old cases still get reviewed now and then.']],
@@ -7099,11 +7123,12 @@ CASES.forEach(c=>{ if (c.g==='ZBLL' || isLS(c.g)) Object.defineProperty(c, 'tip'
   else if (!c.tip) c.tip = (c.nick ? c.nick+'. ' : '') + autoTip(c); });
 // storage
 const K='cube-lab-333-v1';
-const D = {v:1,status:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},rd:{n:0,c:0}};
+const OWN_MAX = 12;   // how many algs of your own a case keeps
+const D = {v:1,status:{},times:{},cards:{},custom:{},also:{},own:{},cstat:{},recog:{},notes:{},atimes:{},rd:{n:0,c:0}};
 // what differs in an empty save, for restoring a backup into
 const blankSave = () => ({v:1, rd:{n:0,c:0}, ol:{n:0,c:0}});
 function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.isArray(x);
-  for (const f of ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev']) if (!isObj(o[f])) o[f] = {};
+  for (const f of ['status','times','cards','custom','also','own','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev']) if (!isObj(o[f])) o[f] = {};
   // a few algs used to be stored with a doubled turn (U U, U' U'): move saved choices and per-alg times to the fixed text
   { const FIX = {"F' U' F U U F' U' F U F' U' F": "F' U' F U2 F' U' F U F' U' F", "y' R' U' R U U R' U' R U R' U' R": "y' R' U' R U2 R' U' R U R' U' R", "R U R' U' U' R U R' U' R U R'": "R U R' U2 R U R' U' R U R'"};
     for (const [id, a] of Object.entries(o.custom)) if (FIX[a]) o.custom[id] = FIX[a];
@@ -7132,8 +7157,8 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   const counts = (v, keys) => { for (const a of Object.keys(v)) if (!num(v[a])) delete v[a]; for (const a of keys) if (!num(v[a])) v[a] = 0; };
   for (const [k,v] of Object.entries(o.status)) if (!['new','learning','learned','mastered'].includes(v)) delete o.status[k];
   for (const [k,v] of Object.entries(o.custom)){ let ok = v.length <= 300; if (ok) try { Cube.parse(v); } catch(e){ ok = false; } if (!ok) delete o.custom[k]; }
-  for (const [k,v] of Object.entries(o.also)){ if (!Array.isArray(v)){ delete o.also[k]; continue; }
-    o.also[k] = [...new Set(v.filter(a=>{ if (typeof a!=='string' || a.length > 300) return false; try { Cube.parse(a); return true; } catch(e){ return false; } }))].slice(0, 6); if (!o.also[k].length) delete o.also[k]; }
+  for (const f of ['also','own']) for (const [k,v] of Object.entries(o[f])){ if (!Array.isArray(v)){ delete o[f][k]; continue; }
+    o[f][k] = [...new Set(v.filter(a=>{ if (typeof a!=='string' || a.length > 300) return false; try { Cube.parse(a); return true; } catch(e){ return false; } }))].slice(0, f==='own' ? OWN_MAX : 6); if (!o[f][k].length) delete o[f][k]; }
   for (const [k,v] of Object.entries(o.notes)) if (v.length > 2000) o.notes[k] = v.slice(0, 2000);
   for (const v of Object.values(o.cstat)) counts(v, ['n','d']);
   if (!isObj(o.prefs)) o.prefs = {};
@@ -7168,7 +7193,7 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
       if (x.comp) s.comp = true; return s; }); }
   // the usual way could once be picked as your Advanced F2L alg: those cases go back to the trick
   for (const id of Object.keys(o.custom)) if (BYID[id] && isAF(BYID[id]) && !beatsUsual(BYID[id], o.custom[id])) delete o.custom[id];
-  for (const id of Object.keys(o.also)) if (BYID[id] && isAF(BYID[id])){ o.also[id] = o.also[id].filter(a=>beatsUsual(BYID[id], a)); if (!o.also[id].length) delete o.also[id]; }
+  for (const f of ['also','own']) for (const id of Object.keys(o[f])) if (BYID[id] && isAF(BYID[id])){ o[f][id] = o[f][id].filter(a=>beatsUsual(BYID[id], a)); if (!o[f][id].length) delete o[f][id]; }
   AlgFix.saved(o, (id, a) => BYID[id] ? fitAlg(BYID[id], a) : a);
   return o; }
 // ZBLL only shows when it's turned on in Settings
@@ -7206,7 +7231,7 @@ Tabs.start(raw0);
 const writeLocal = () => { try { if (Tabs.write()){ NEED = null; lastSeen = keysOf(D); } }
   catch(e){ if (!storeWarned){ storeWarned = true; setTimeout(()=>{ try { Toast.show("This browser's storage is full, so progress isn't saving. Back up from Settings, or free up space."); } catch(e2){} }, 1500); } } };
 // Every piece of progress is a "key" with its own last-changed time (the Learn page uses these to date status changes).
-const KEYED = ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev'];
+const KEYED = ['status','times','cards','custom','also','own','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev'];
 const SINGLE = ['prefs','rd','ol','recent','cur','daily'];   // rd: Pick the case
 function keysOf(o){ const m = {};
   for (const f of KEYED) for (const id of Object.keys(o[f]||{})) m[f+':'+id] = JSON.stringify(o[f][id]);
@@ -7599,7 +7624,29 @@ function fingerHints(alg){
 }
 // ---- your algs for a case, notes and averages ----
 const mineTag = c => { const i=mineIdx(c); return !D.custom[c.id] ? '' : i>=0 ? `Your alg · Alg ${i+1}` : 'Your own alg'; };
-const setMine = (c, i) => { if (i<=0) delete D.custom[c.id]; else D.custom[c.id]=algList(c)[i].alg; dropAlso(c, algOf(c)); save(); };
+// Algs you typed in yourself. They stay on the case until you delete them, whichever one is Mine: D.own has them all, and D.custom is the one in use
+const listed = (c, a) => algList(c).some(x=>x.alg===a);
+const ownOf = c => [...new Set([...(D.own[c.id]||[]), ...(D.custom[c.id] ? [D.custom[c.id]] : []), ...(D.also[c.id]||[])])].filter(a=>!listed(c, a));
+const ownName = (l, i) => l.length > 1 ? `Your own ${i+1}` : 'Your own';
+function keepOwn(c, a){ const l = ownOf(c); if (a && !l.includes(a) && !listed(c, a)) l.push(a); if (l.length) D.own[c.id] = l; else delete D.own[c.id]; }
+const setMine = (c, a) => { keepOwn(c, a); if (a===c.alg) delete D.custom[c.id]; else D.custom[c.id]=a; dropAlso(c, a); save(); };
+const OWN_FULL = `A case keeps up to ${OWN_MAX} of your own algs. Delete one first.`;
+// what Save and Add as another do with an alg that works. Returns what to say, or an error to show
+function saveOwn(c, a, typed, more){ const at = algList(c).findIndex(x=>x.alg===a), have = ownOf(c);
+  if (at<0 && !have.includes(a) && have.length >= OWN_MAX) return {err:OWN_FULL};
+  if (!more){ setMine(c, a); return {ok:at>=0 ? `That's Alg ${at+1}, so it's set as Mine.` : AlgFix.said('Saved', typed, a)}; }
+  if (a===algOf(c)) return {err:'That one is already Mine.'};
+  if (!alsoOf(c).includes(a) && !toggleAlso(c, a)) return {err:ALSO_FULL};
+  keepOwn(c, a); save(); return {ok:at>=0 ? `That's Alg ${at+1}, so it's marked Also.` : AlgFix.said('Added', typed, a)}; }
+function delOwn(c, a){ const F = ['own','custom','also'], was = F.map(f=>D[f][c.id] && JSON.stringify(D[f][c.id])), mine = algOf(c)===a, l = ownOf(c).filter(x=>x!==a), redraw = () => { if (caseId===c.id && !$('#v-case').hidden) renderCasePage(); };
+  if (mine) delete D.custom[c.id]; dropAlso(c, a); if (l.length) D.own[c.id] = l; else delete D.own[c.id]; save(); redraw();
+  Toast.show(mine ? 'Deleted your alg. Alg 1 is Mine again' : 'Deleted your alg', ()=>{ F.forEach((f, i)=>{ if (was[i]) D[f][c.id] = JSON.parse(was[i]); else delete D[f][c.id]; }); save(); redraw(); }); }
+// their rows on the case page, like the listed algs, plus Delete
+const ownRows = (c, pv, avgOf) => { const l = ownOf(c); return l.map((a, i)=>{ const me = algOf(c)===a, al = alsoOf(c).includes(a), n = ownName(l, i); return `<div class="altitem"><div class="althead"><b>${n}</b><span class="altsrc"></span><button data-ownalt="${i}" aria-label="${n} in 3D">3D</button><button data-ownmine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-ownalso="${i}" class="${al?'also':''}" aria-pressed="${al}">${al?'✓ Also':'Also'}</button>` : ''}<button data-owndel="${i}" aria-label="Delete ${n}">Delete</button></div>${pv(a)}${avgOf(a)}</div>`; }).join(''); };
+// a tap on one of those rows
+function ownTap(c, e){ const b = e.target.closest('[data-ownalt],[data-ownmine],[data-ownalso],[data-owndel]'); if (!b) return false; const d = b.dataset, k = ['ownalt','ownmine','ownalso','owndel'].find(x=>x in d), a = ownOf(c)[+d[k]]; if (!a) return true;
+  if (k==='ownalt') Viewer.open(c, a); else if (k==='owndel') delOwn(c, a); else { if (k==='ownmine') setMine(c, a); else { keepOwn(c); if (!toggleAlso(c, a)) Toast.show(ALSO_FULL); } renderCasePage(); const f = $(`#caseBody [data-${k}="${d[k]}"]`); if (f) f.focus({preventScroll:true}); }
+  return true; }
 // advanced (Settings, More than one alg per case): other algs you also use, often for other angles. Your main alg (Mine) is the one timers and drills use.
 const alsoOf = c => D.prefs.multi ? (D.also[c.id]||[]).filter(a=>a!==algOf(c)) : [];
 const myAlgs = c => [algOf(c), ...alsoOf(c)];
@@ -7607,7 +7654,9 @@ const pickMy = c => { const l = myAlgs(c); return l[Math.floor(Math.random()*l.l
 // shown under an alg when it's one of your others, not Mine
 const alsoBadge = (c, a) => alsoOf(c).includes(a) ? '<span class="mytag">Also yours</span>' : '';
 function dropAlso(c, a){ const l = D.also[c.id]; if (!l) return; const i = l.indexOf(a); if (i>=0) l.splice(i,1); if (!l.length) delete D.also[c.id]; }
-function toggleAlso(c, a){ const l = D.also[c.id] || (D.also[c.id] = []); if (l.includes(a)) dropAlso(c, a); else if (l.length < 6) l.push(a); save(); }
+// false when there's no room for another
+const ALSO_FULL = 'A case can have up to 6 marked Also. Turn one off first.';
+function toggleAlso(c, a){ const l = D.also[c.id] || (D.also[c.id] = []), full = !l.includes(a) && l.length >= 6; if (l.includes(a)) dropAlso(c, a); else if (!full) l.push(a); save(); return !full; }
 const spot = (c, center) => `<p class="spot"${center?' style="text-align:center"':''}><span class="tl${center?' mid':''}">${tipOf(c).split(' · ').map((t,i)=>`<span>${i?'':'<b>Spot it:</b> '}${esc(t)}</span>`).join('')}</span></p>`;
 function avg(id){ const t=D.times[id]; if(!t||!t.length) return null; const r=t.slice(-12); return r.reduce((a,b)=>a+b,0)/r.length; }
 const FT_NAME = {wr:'wrist', Ri:'right index', Li:'left index', Rt:'right thumb', Lt:'left thumb', Rr:'right ring', Lr:'left ring', rot:'cube rotation', '?':'awkward: regrip or use whatever feels best'};
@@ -7727,8 +7776,6 @@ AlgParts.setKnown('3', v => ALL_CASES.filter(c=>isOn(status(c.id)) && knowsAlg(c
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
 const algSugg = c => D.prefs.hints===false || status(c.id)==='mastered' ? null : AlgParts.suggest(algList(c), algOf(c), moveCount, canon(c), '3');
 // Learn cards: at a glance, which algs you know are inside this one
-// your other algs that aren't in the list (typed in with Add as another)
-const otherMine = c => { const l = alsoOf(c).filter(a=>!algList(c).some(x=>x.alg===a)); return l.length ? `<div class="altitem"><div class="althead"><b>Also yours</b></div>${l.map(a=>`<div class="altrow"><code>${esc(a)}</code><button data-alsodel="${esc(a)}" aria-label="Remove ${esc(a)}">Remove</button></div>`).join('')}</div>` : ''; };
 const knowLine = (c, full) => { if (D.prefs.hints===false || status(c.id)==='mastered') return ''; const o = {}, t = AlgParts.glance({id:canon(c)}, algOf(c), algList(c), moveCount, '3', o); return t ? `<span class="apin">${esc(t)}</span>${full && o.near ? AlgParts.nearHTML(o.near, '3', AlgParts.on) : ''}` : ''; };
 // shows the Did you mean fixes under the Save row (or clears them)
 const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');
@@ -7755,7 +7802,8 @@ const unkeep = (list, id, v) => { const e = list.find(x=>x.id===id && x.kept && 
 function openCase(id){ if (!$('#v-learn').hidden){ learnScroll = window.scrollY; caseFromLearn = true; } location.hash = '#case-' + id; }
 // ---- case page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
-function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
+function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const box = $('#cus3'), draft = box && $('#caseBody').dataset.for===c.id ? box.value : ''; $('#caseBody').dataset.for = c.id;   // what you've typed stays when the page redraws
+  const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
   const algAvg = alg => { const t=at[alg]; return t && t.length ? `<span class="altt">Your avg: <b>${(t.slice(-12).reduce((x,y)=>x+y,0)/Math.min(12,t.length)).toFixed(2)}s</b> (${t.length} ${t.length===1?'try':'tries'})</span>` : ''; };
   const stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
   const sg = algSugg(c), X = partsX(), hasP = a => AlgParts.has(a, X, false, canon(c)) || !!AlgParts.nearIn(a, X, canon(c), '3'), mainP = hasP(algOf(c)), anyP = mainP || algList(c).some(x=>hasP(x.alg));
@@ -7780,13 +7828,11 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
       ${nd.tier?`<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER_NAME[nd.tier]}</b>${nd.why?' · '+esc(nd.why):''}${esc(shortHint(c, nd))}</span>`:''}
       ${statGrid(`${stat('Case avg', a?a.toFixed(2)+'s':'–')}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}`)}${ctimesHTML(c)}${rtimesHTML(c)}</div>
     <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">${isAF(c) ? 'The usual way is here to compare. If you have your own trick, it has to beat it.' : 'Tap Mine on the alg you use. It replaces the default everywhere.'}</span>${!mainP ? togB : ''}
-      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-also="${i}" class="${alsoOf(c).includes(x.alg)?'also':''}" aria-pressed="${alsoOf(c).includes(x.alg)}">${alsoOf(c).includes(x.alg)?'✓ Also':'Also'}</button>` : ''}</div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}${refsOf(c).map(r=>`<div class="altitem"><div class="althead"><b>Compare</b><span class="altsrc">${esc(r.src)}</span><button data-ref aria-label="The usual way in 3D">3D</button></div><code>${esc(r.alg)}</code><span class="altt">${esc(trickSays(c))}</span></div>`).join('')}</div>
-      ${otherMine(c)}
+      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-also="${i}" class="${alsoOf(c).includes(x.alg)?'also':''}" aria-pressed="${alsoOf(c).includes(x.alg)}">${alsoOf(c).includes(x.alg)?'✓ Also':'Also'}</button>` : ''}</div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}${ownRows(c, pv, algAvg)}${refsOf(c).map(r=>`<div class="altitem"><div class="althead"><b>Compare</b><span class="altsrc">${esc(r.src)}</span><button data-ref aria-label="The usual way in 3D">3D</button></div><code>${esc(r.alg)}</code><span class="altt">${esc(trickSays(c))}</span></div>`).join('')}</div>
       <div class="srow"><label class="slabel" for="cus3">Your own algorithm</label>
-        <input id="cus3" class="textin mono" value="${esc(D.custom[c.id] && mineIdx(c)<0 ? D.custom[c.id] : '')}" placeholder="${esc(c.alg)}" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <input id="cus3" class="textin mono" value="${esc(draft)}" autocorrect="off" enterkeyhint="done" placeholder="${esc(c.alg)}" autocomplete="off" autocapitalize="off" spellcheck="false">
         ${AlgParts.editorHTML(knownAlgs(), canon(c))}
-        ${D.custom[c.id] && mineIdx(c)<0 && at[D.custom[c.id]] ? algAvg(D.custom[c.id]) : ''}
-        <div class="row"><button class="btn alt sm" data-act="savealg">Save</button>${D.prefs.multi?'<button class="btn alt sm" data-act="savealso">Add as another</button>':''}${D.custom[c.id]?'<button class="btn alt sm" data-act="resetalg">Reset to default</button>':''}<span class="msg" id="cusMsg" aria-live="polite"></span></div></div></div>
+        <div class="row"><button class="btn alt sm" data-act="savealg">Save</button>${D.prefs.multi?'<button class="btn alt sm" data-act="savealso">Add as another</button>':''}<span class="msg" id="cusMsg" aria-live="polite"></span></div></div></div>
     <div class="setgroup"><span class="glabel">Fingertricks for your alg</span>${ftHTML(algOf(c))}</div>
     <div class="setgroup"><label class="glabel" for="cnote3">Your notes</label>
       <textarea id="cnote3" class="textin" rows="3" maxlength="400" placeholder="Fingertricks, regrips, what to look for…">${esc(D.notes[c.id]||'')}</textarea>
@@ -7804,29 +7850,29 @@ function delRecog(c, i){ const r = D.recog[c.id]; if (!r || i<0 || i>=r.length) 
   Toast.show(`Deleted ${v.toFixed(2)}s`, ()=>{ const a = D.recog[c.id]||(D.recog[c.id]=[]); a.splice(Math.min(i,a.length),0,v); if (e) e.kept = true; save(); if (caseId===c.id) renderCasePage(); }); }
 $('#caseBack').addEventListener('click', ()=>{ if (caseFromLearn){ caseFromLearn = false; history.back(); } else location.hash = '#learn'; });
 $('#caseBody').addEventListener('change', e=>{ if (e.target.id==='cnote3'){ const v=e.target.value.trim().slice(0,400); if(v) D.notes[caseId]=v; else delete D.notes[caseId]; save(); } });
+$('#caseBody').addEventListener('keydown', e=>{ if (e.key==='Enter' && e.target.id==='cus3'){ e.preventDefault(); $('#caseBody [data-act="savealg"]').click(); } });
 $('#caseBody').addEventListener('toggle', e=>{ if (e.target.classList && e.target.classList.contains('ctimes')){ if (e.target.classList.contains('rtimes')) rtOpen = e.target.open; else ctOpen = e.target.open; } }, true);
 $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) return;
   const al=e.target.closest('[data-alt]'); if(al){ Viewer.open(c, +al.dataset.alt); return; }
   if (e.target.closest('[data-ref]')){ Viewer.open(c, 'ref'); return; }
-  const mn=e.target.closest('[data-mine]'); if(mn){ setMine(c, +mn.dataset.mine); renderCasePage(); return; }
-  const ao=e.target.closest('[data-also]'); if(ao){ toggleAlso(c, algList(c)[+ao.dataset.also].alg); renderCasePage(); return; }
-  const ad=e.target.closest('[data-alsodel]'); if(ad){ const was=(D.also[c.id]||[]).slice(); dropAlso(c, ad.dataset.alsodel); save(); renderCasePage(); Toast.show('Removed that alg', ()=>{ D.also[c.id]=was; save(); if(!$('#v-case').hidden) renderCasePage(); }); return; }
+  const mn=e.target.closest('[data-mine]'); if(mn){ setMine(c, algList(c)[+mn.dataset.mine].alg); renderCasePage(); return; }
+  const ao=e.target.closest('[data-also]'); if(ao){ if (!toggleAlso(c, algList(c)[+ao.dataset.also].alg)) Toast.show(ALSO_FULL); renderCasePage(); return; }
+  if (ownTap(c, e)) return;
   const rdl=e.target.closest('[data-rdel]'); if(rdl){ delRecog(c, +rdl.dataset.rdel); const nb=$(`#caseBody [data-rdel="${Math.max(0,+rdl.dataset.rdel-1)}"]`)||$('#caseBody .rtimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const td=e.target.closest('[data-tdel]'); if(td){ delCaseTime(c, +td.dataset.tdel); const nb=$(`#caseBody [data-tdel="${Math.max(0,+td.dataset.tdel-1)}"]`)||$('#caseBody .ctimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const b=e.target.closest('[data-act]'); if(!b) return;
   if (b.dataset.act==='status'){ const nx=NEXT_ST[status(c.id)]; D.status[c.id]=nx; stChanged(c.id); save(); b.className='status '+nx; b.textContent=nx; renderProgress(); }
-  if (b.dataset.act==='savealso'){ const v=$('#cus3').value.trim(), m=$('#cusMsg');
+  if (b.dataset.act==='savealso'){ const v=AlgFix.tidy($('#cus3').value), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
     if(validAlg(c,v) && !beatsUsual(c, fitAlg(c,v))){ m.className='msg err'; m.textContent=`That works, but it doesn't beat the usual way.`; return; }
-    if(validAlg(c,v)){ const w=fitAlg(c,v); if (w!==algOf(c) && !alsoOf(c).includes(w)) toggleAlso(c, w); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent=AlgFix.said('Added', v, w); }
+    if(validAlg(c,v)){ const r=saveOwn(c, fitAlg(c,v), v, true); if (!r.err) $('#cus3').value=''; renderCasePage(); const m2=$('#cusMsg'); m2.className='msg '+(r.err?'err':'ok'); m2.textContent=r.err||r.ok; }
     else { const fx = AlgFix.find(v, a=>validAlg(c,a), ['R','U','F','L','D','B','r','l','u','f','M','S']); m.className='msg err'; m.textContent="That doesn't solve this case."; fixBox(fx); } }
-  if (b.dataset.act==='savealg'){ const v=$('#cus3').value.trim(), m=$('#cusMsg');
+  if (b.dataset.act==='savealg'){ const v=AlgFix.tidy($('#cus3').value), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
     if(validAlg(c,v) && !beatsUsual(c, fitAlg(c,v))){ m.className='msg err'; m.textContent=`That works, but it doesn't beat the usual way.`; return; }
-    if(validAlg(c,v)){ const w=fitAlg(c,v); D.custom[c.id]=w; save(); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent=AlgFix.said('Saved', v, w); }
+    if(validAlg(c,v)){ const r=saveOwn(c, fitAlg(c,v), v, false); if (!r.err) $('#cus3').value=''; renderCasePage(); const m2=$('#cusMsg'); m2.className='msg '+(r.err?'err':'ok'); m2.textContent=r.err||r.ok; }
     else { const fx = AlgFix.find(v, a=>validAlg(c,a), ['R','U','F','L','D','B','r','l','u','f','M','S']);
       m.className='msg err'; m.textContent = fx.length ? "That doesn't solve this case." : "That doesn't solve this case. Check the notation (R U R' U2, M, r, x…)."; fixBox(fx); } }
-  if (b.dataset.act==='resetalg'){ const was = D.custom[c.id]; delete D.custom[c.id]; save(); renderCasePage(); Toast.show('Removed your alg', ()=>{ D.custom[c.id] = was; save(); if(!$('#v-case').hidden) renderCasePage(); }); }
   if (b.dataset.act==='drillit'){ drillCase(caseId); location.hash = '#timer'; return; }
   if (b.dataset.act==='parts'){ AlgParts.setOn(!AlgParts.on); D.prefs.parts = AlgParts.on; shareSet('parts'); renderCasePage(); const t=$('#caseBody [data-act="parts"]'); if(t) t.focus({preventScroll:true}); }
   if (b.dataset.act==='savenote'){ const v=$('#cnote3').value.trim().slice(0,400); if(v) D.notes[c.id]=v; else delete D.notes[c.id]; save(); const m=$('#noteMsg'); m.className='msg ok'; m.textContent=v?'Saved.':'Notes cleared.'; }
@@ -7885,7 +7931,7 @@ let bkArmed=false;
 const bkReset=()=>{ bkArmed=false; $('#bkRestore').textContent='Restore'; };
 $('#bkIn,#bkIn3').addEventListener('input', ()=>{ bkReset(); $('#bkMsg').textContent=''; });
 function restoreFrom(obj){ Tabs.take(); const keepStamp = D.stamp; for (const k of Object.keys(D)) delete D[k];
-  Object.assign(D, {status:{},lrn:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},rev:{},daily:null,prefs:{},recent:[],sessions:[],cur:null}, blankSave(), JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
+  Object.assign(D, {status:{},lrn:{},times:{},cards:{},custom:{},also:{},own:{},cstat:{},recog:{},notes:{},atimes:{},rev:{},daily:null,prefs:{},recent:[],sessions:[],cur:null}, blankSave(), JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn,#bkIn3').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
   const says = CubeLab.backupSays(parts);
@@ -9259,18 +9305,18 @@ const Viewer = (() => {
     theta=0.62; phi=0.5; load(idx||0); if(ok){ cancelAnimationFrame(raf); loop(); }
     $('#vClose').focus();
   }
-  function caseOpts(c){ const l=algList(c).map((x,i)=>{ const a = fitAlg(c, x.alg); return {src:`Alg ${x.n} · ${x.src}`, alg:a, state:c.state, setup:setupFor(c, a), from: setupBase(c, a), li:i}; });
-    if (D.custom[c.id] && mineIdx(c)<0){ const a=fitAlg(c, D.custom[c.id]); l.unshift({src:'Your own', alg:a, state:c.state, setup:setupFor(c, a), from: setupBase(c, a), li:-1}); }
+  function caseOpts(c){ const l=algList(c).map((x,i)=>{ const a = fitAlg(c, x.alg); return {src:`Alg ${x.n} · ${x.src}`, alg:a, state:c.state, setup:setupFor(c, a), from: setupBase(c, a), li:i, raw:x.alg}; });
+    ownOf(c).forEach((o, i, all)=>{ const a=fitAlg(c, o); l.push({src:ownName(all, i), alg:a, state:c.state, setup:setupFor(c, a), from: setupBase(c, a), li:o, raw:o}); });
     refsOf(c).forEach(r=>l.push({src:r.src, alg:r.alg, state:c.state, setup:setupFor(c, r.alg), from: setupBase(c, r.alg), li:'ref'}));   // to compare
     return l; }
   // the cube a setup starts from: solved, or for steps that don't care about the rest, the rest as the case shows it
   function setupBase(c, a){ if (c.pre) return S0; const b = recolor(Cube.apply(c.state, isAF(c) ? c.alg : a)); return b; }
-  function renderOpts(){ const mi = curCase ? mineIdx(curCase) : null;
-    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && (o.li===mi && (o.li>=0 || D.custom[curCase.id])); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
+  function renderOpts(){ const mi = curCase ? algOf(curCase) : null;
+    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && o.raw===mi; return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
     $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
-    if (curCase){ const o=opts[curIdx], me = o.li===mi && (o.li>=0 || !!D.custom[curCase.id]); $('#vMine').hidden = me || o.li==='ref'; $('#vMineMsg').textContent = o.li==='ref' ? `Here to compare. ${trickSays(curCase)}` : me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
-  function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.li===mineIdx(c) && (o.li>=0 || D.custom[c.id]))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
+    if (curCase){ const o=opts[curIdx], me = o.raw===mi; $('#vMine').hidden = me || o.li==='ref'; $('#vMineMsg').textContent = o.li==='ref' ? `Here to compare. ${trickSays(curCase)}` : me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : ''; } }
+  function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.raw===algOf(c))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
   let after = null;   // where closing goes back to (a guide)
   function openSolve(title, group, st, steps, hint, more){ const hd = CubeLab.solveHead(title, group); title = hd.title; group = hd.group; showing = hd.scr; curCase=null; after = more && more.then || null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
     const ss = steps.map(x=>{ const t = x.moves ? Cube.fmt(Cube.parse(x.moves)).split(' ').filter(Boolean) : []; return {...x, n:t.length, cnt:t.filter(m=>!'xyz'.includes(m[0])).length}; });
@@ -9279,7 +9325,7 @@ const Viewer = (() => {
   $('#vClose').addEventListener('click', close);
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });
   $('#vAlgSel').addEventListener('click', e=>{ const b=e.target.closest('[data-ai]'); if(!b) return; curIdx=+b.dataset.ai; renderOpts(); load(curIdx); });
-  $('#vMine').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(o.li>=0) setMine(curCase, o.li); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase); if(!$('#v-case').hidden) renderCasePage(); });
+  $('#vMine').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(o.raw) setMine(curCase, o.raw); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase); if(!$('#v-case').hidden) renderCasePage(); });
   $('#vSetupBtn').addEventListener('click', setupFromSolved);
   $('#vReset').addEventListener('click', ()=>{ playing=false; queue=[]; settingUp=false; const wait=()=>{ if(busy) return setTimeout(wait,30); state=base.slice(); pos=0; off=0; if(inited) paint(); renderToks(); }; wait(); });
   $('#vFwd').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos>=toks.length) return; if(!ok){ pos++; renderToks(); return; } playing=false; const t=toks[pos]; pos++; queue.push([t,speed()]); run(); });
@@ -9695,7 +9741,7 @@ const HELP = {
     ['The colored dot',['Once a case has some practice, a dot shows how it compares with your other cases: <b style="color:var(--good)">green</b> strong, <b style="color:var(--warn)">yellow</b> about your usual, <b style="color:var(--bad)">red</b> a weak spot.','It combines your recognition (timed flashcards and the recognition drill), how fast you execute the alg (turns per second in the Case timer), DNFs and misses. Alg length does not count against a case. If a weak case has a shorter listed alg, its details say so. Open a case\'s details to see the main reason.']],
     ['Suggested order',['[[New to CFOP? Start with <b>2-look</b>: ten algs that solve the last layer in four steps.||New to Roux? Build two blocks, one on each side, solve the top corners with <b>CMLL</b> (42 algs), then finish the last six edges (<b>LSE</b>) with only M and U turns.||New to ZZ? Orient every edge while you build the cross (<b>EOCross</b>). After that you never need an F or B turn or a cube rotation to put the pairs in.]]','[[Then the full <b>PLL</b> (21 algs, usually learned first since they come up every solve), then <b>OLL</b> (57). Learn <b>F2L</b> cases as you meet them: most people solve F2L intuitively first.||Know 2x2 CLL? CMLL has the same 42 cases, so you can already recognize them. Only the algs change.||Learn <b>ZZ F2L</b> first: Both on top, Edge in slot, Corner in slot and Both in slot are just 20 cases. The other sets have a piece stuck in another slot, so save those for later. Then <b>COLL</b> (40 algs) solves the top corners and <b>EPLL</b> (the U, H and Z perms) finishes the cube.]]','[[Already orient edges before the last layer (ZZ, or edge control)? <b>ZBLL</b> solves the whole last layer in one alg. Turn it on in Settings, then learn it a group of 12 at a time.||For LSE, start with the EO cases (4a). Then 4b solves the UL and UR edges, and 4c finishes the middle slice.||Edges are always oriented in ZZ, so <b>ZBLL</b> can solve the whole last layer in one alg. Turn it on in Settings, then learn it a group of 12 at a time. Knowing COLL first helps.]]','[[Comfortable with regular F2L? Turn on <b>Advanced F2L</b> under Extra sets in Settings: keyhole, pseudoslotting, multislotting, edge control and back-slot inserts, each shown on real positions next to the usual way and how many turns it saves.||Comfortable with LSE? Turn on <b>EOLR and EOLRb drills</b> in Settings to practice orienting the edges and placing UL and UR together.||Want the last slot to do more? Extra sets in Settings has <b>Winter Variation</b>, <b>ZZ-C</b> (orient the corners as the last pair goes in, then PLL), <b>ZZ-D</b> (put the corners in order, then 2GLL) and <b>ZZ-CT</b> (last edge and corners oriented, then TTLL). Pick one, and learn COLL first.]]','[[Orienting edges in the last slot? <b>COLL</b> (40 algs) solves the top corners so only an edges PLL is left, and <b>Winter Variation</b> (27) orients the top corners as the last pair goes in. Both are under Extra sets in Settings.||||]]','[[Planning in inspection? The Cross drill has an <b>X-cross</b> switch: plan the cross plus one pair, then see the shortest X-cross.||Planning in inspection? The <b>FB</b> drill times your first block, then shows the shortest one.||Planning in inspection? The <b>EOCross</b> drill times yours, then shows the shortest one.]]']],
     ['Reading a case',['Diagrams show the cube yellow on top, green in front. Gray stickers don\'t matter for that case.','<b>Spot it</b> describes the starting view: <b>headlights</b> are two matching corners on a side, a <b>bar</b> is a full matching row.','Details also shows each last-layer case as you\'ll see it mid-solve: the top plus two sides.']],
-    ['Make it yours',['Open a case\'s Details to pick an alternate as <b>Mine</b>, type your own alg (its first U turn is fixed if needed, so it works from the picture), see fingertrick hints and add notes. Every alg here was checked on a simulated cube. <b>Show parts</b> splits an alg into the triggers and algs you already know, and the buttons under your own alg insert Sexy, Sledge and the rest.']]]},
+    ['Make it yours',['Open a case\'s Details to pick an alternate as <b>Mine</b>, type your own algs (the first U turn is fixed if needed, so they work from the picture), see fingertrick hints and add notes. Your own algs stay in the list until you tap Delete, even when another one is Mine. Every alg here was checked on a simulated cube. <b>Show parts</b> splits an alg into the triggers and algs you already know, and the buttons under your own alg insert Sexy, Sledge and the rest.']]]},
   cards:{t:'Flashcards', s:[
     ['Modes',['<b>Self-check</b>: name the case, reveal, then mark Got it or Missed it. Tapped the wrong one? Undo next to the session count takes it back.','<b>Timed</b>: tap Start (or space) to show the case and start the clock; it runs until you tap I know it. Times are only saved when you got it right.','Your last few timed cards show under the card. Tap ✕ on one to delete its time and take back the Got it or Missed it.','<b>Pick the case</b>: tap Start, then pick the case from a list as fast as you can.[[ PLL shows all 21 names; other sets show six options.|| You get six options.|| You pick from up to six options.]] Cases you mix up come up more, and show under <b>Mixed up most</b>.','<b>Top</b>, <b>Two sides</b> or <b>3D</b> under Options sets how the case is shown. 3D is a whole cube at a random angle: drag to turn it and find the case, like mid-solve.[[ F2L has no top view.||]]']],
     ['What comes up',['Pick the set, any mix of its subsets, and which cases (by Learning status) under <b>Options</b>.','Cases you miss, are slow on or are still Learning come up more often.','Cards you keep getting right wait longer before coming back (1 day, then 2, 4, 8…), so old cases still get reviewed now and then.']],
@@ -13365,7 +13411,7 @@ const models = {};
 const model = ev => models[ev] || (models[ev] = ev==='222' ? E.cube(2) : ev==='333' ? E.cube(3) : EV[ev].make());
 
 // ---- data ----
-const K = 'cube-lab-more-v1';
+const K = 'cube-lab-more-v1', OWN_MAX = 12;   // how many algs of your own a case keeps
 const D = {v:1, ev:'444', events:{}, prefs:{}, act:{}, status:{}, times:{}, prac:{}};
 let raw0 = null; try { const r = raw0 = localStorage.getItem(K); if (r){ try { Object.assign(D, JSON.parse(r)); } catch(e){ try { localStorage.setItem(K+'-unreadable', r); } catch(e2){} } } } catch(e){}
 // repair anything malformed (a damaged save or a hand-edited backup): saved values go into the page, so their types and shapes are checked first
@@ -13381,7 +13427,7 @@ const fixData = () => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.pref
   if (isObj(D.prefs.goals)) for (const [k,v] of Object.entries(D.prefs.goals)) if (!num(v) || v <= 0) delete D.prefs.goals[k];
   if (BLIND[D.ev] && !D.prefs.blind) D.ev = '444';
   // one you've already worked on starts turned on, here and after restoring an older backup
-  for (const [ev, l] of Object.entries(XTRA)) for (const x of l) if (typeof D.prefs['x_' + x] !== 'boolean' && ['status','times','notes','custom','cstat','recog','pick','also'].some(f => isObj(D[f]) && Object.keys(D[f]).some(k => k.startsWith(`${ev}-${x}-`)))) D.prefs['x_' + x] = true;
+  for (const [ev, l] of Object.entries(XTRA)) for (const x of l) if (typeof D.prefs['x_' + x] !== 'boolean' && ['status','times','notes','custom','cstat','recog','pick','also','own'].some(f => isObj(D[f]) && Object.keys(D[f]).some(k => k.startsWith(`${ev}-${x}-`)))) D.prefs['x_' + x] = true;
   // Learn and Drill data: only known cases, statuses, times and short texts get through
   const okId = k => /^[a-z0-9]{2,8}-[a-z0-9]{2,8}-\d{1,3}$/.test(k), keep = (k, f) => { const o = isObj(D[k]) ? D[k] : {}, n = {}; for (const [i, v] of Object.entries(o)){ const w = okId(i) ? f(v) : undefined; if (w !== undefined) n[i] = w; } if (Object.keys(n).length || ['status','times'].includes(k)) D[k] = n; else delete D[k]; };
   keep('status', v => ['learning','learned','mastered'].includes(v) ? v : undefined); keep('times', v => Array.isArray(v) ? v.filter(x => num(x) && x >= 0).slice(-50) : undefined); keep('lrn', v => Array.isArray(v) && num(v[0]) ? v.slice(0, 2).filter(num) : undefined);
@@ -13390,7 +13436,7 @@ const fixData = () => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.pref
   if (!D.prefs.innerR){ const big = k => /^[4-7]{3}-/.test(k), up = a => a.replace(/(^|[\s(])([rufldb])(?=[2'\s)]|$)/g, (_, p, f) => p + f.toUpperCase() + 'w').replace(/(^|[\s(])([2-7])([RUFLDB])(?=[2'\s)]|$)/g, (_, p, k, f) => p + (k === '2' ? '' : k) + f.toLowerCase()), ent = k => Object.entries(isObj(D[k]) ? D[k] : {}).filter(([c]) => big(c));
     for (const [k, v] of ent('custom')) if (typeof v==='string') D.custom[k] = up(v); for (const [k, v] of ent('also')) if (Array.isArray(v)) D.also[k] = v.map(a => typeof a==='string' ? up(a) : a);
     for (const [k, v] of ent('algt')) if (isObj(v)) D.algt[k] = Object.fromEntries(Object.entries(v).map(([a, l]) => [up(a), l])); D.prefs.innerR = true; }
-  { const txt = a => typeof a==='string' && /^[A-Za-z0-9' ()\/,-]{1,300}$/.test(a); keep('also', v => { const l = Array.isArray(v) ? v.filter(txt).slice(0, 6) : []; return l.length ? l : undefined; }); keep('algt', v => { const o = {}; if (isObj(v)) for (const [a, l] of Object.entries(v)) if (txt(a) && Array.isArray(l)){ const t = l.filter(x => num(x) && x >= 0).slice(-50); if (t.length) o[a] = t; } return Object.keys(o).length ? o : undefined; }); }
+  { const txt = a => typeof a==='string' && /^[A-Za-z0-9' ()\/,-]{1,300}$/.test(a); keep('also', v => { const l = Array.isArray(v) ? v.filter(txt).slice(0, 6) : []; return l.length ? l : undefined; }); keep('own', v => { const l = Array.isArray(v) ? [...new Set(v.filter(txt))].slice(0, OWN_MAX) : []; return l.length ? l : undefined; }); keep('algt', v => { const o = {}; if (isObj(v)) for (const [a, l] of Object.entries(v)) if (txt(a) && Array.isArray(l)){ const t = l.filter(x => num(x) && x >= 0).slice(-50); if (t.length) o[a] = t; } return Object.keys(o).length ? o : undefined; }); }
   AlgFix.saved(D, fitSavedAlg);
   { const o = isObj(D.ol) ? D.ol : {}, n = {}; for (const [ev, v] of Object.entries(o)) if (EV[ev] && isObj(v)) n[ev] = {n:num(v.n) ? v.n : 0, c:num(v.c) ? v.c : 0, miss:Object.fromEntries(Object.entries(isObj(v.miss) ? v.miss : {}).filter(([k, x]) => okId(k) && num(x) && x > 0)), ...(Array.isArray(v.look) ? {look:v.look.filter(x => Array.isArray(x) && x.every(num)).slice(-100)} : {})}; if (Object.keys(n).length) D.ol = n; else delete D.ol; } keep('recog', v => Array.isArray(v) ? v.filter(x => num(x) && x >= 0).slice(-20) : undefined);
   { const o = isObj(D.prac) ? D.prac : {}, n = {}; for (const [k, l] of Object.entries(o)) if (/^[a-z0-9]{2,8}-[a-z0-9]{1,8}$/.test(k) && Array.isArray(l)) n[k] = l.filter(x => Array.isArray(x) && num(x[0]) && x[0] >= 0 && num(x[1])).map(x => [x[0], x[1], typeof x[2]==='string' ? x[2].slice(0, 2000) : '']).slice(-500); D.prac = n; }
@@ -13797,7 +13843,9 @@ const Lab = (() => {
   const setSt = (id, v) => { D.status = D.status || {}; if (v === 'new') delete D.status[id]; else D.status[id] = v; if (v === 'new'){ if (D.rev) delete D.rev[id]; } else practiced(id); if ((v === 'learned' || v === 'mastered') && !(D.lrn = D.lrn || {})[id]) D.lrn[id] = [Date.now()]; if (v === 'mastered' && D.lrn[id].length < 2) D.lrn[id] = [D.lrn[id][0], Date.now()]; save();  overall(); };
   function overall(){ const el = $('#mOverall'); el.hidden = !has(); if (el.hidden){ el.innerHTML = ''; return; } const l = allCases(D.ev), n = l.filter(c => on(c.id)).length, b0 = el.querySelector('b'), was = el.dataset.ev === D.ev && b0 ? +b0.textContent : null; el.dataset.ev = D.ev; el.innerHTML = `<b>${n}</b> / ${l.length} learned`; if (was !== null && n > was){ const b = el.querySelector('b'); requestAnimationFrame(() => { b.classList.add('bump'); setTimeout(() => b.classList.remove('bump'), 320); }); } }
   const timesOf = id => (D.times || {})[id] || [], mean = l => l.length ? l.reduce((a, b) => a + b, 0)/l.length : null, f2 = v => fmtTime(v === null || v === undefined ? null : v*1000);
-  const algsOf = c => (D.custom || {})[c.id] ? [...c.algs, D.custom[c.id]] : c.algs, algOf = c => { const l = algsOf(c), k = (D.pick || {})[c.id]; return l[k > 0 && k < l.length ? k : 0]; };
+  // Algs you typed in yourself stay on the case until you delete them, whichever one is Mine: D.own has them all. D.pick says which alg is Mine, and past the listed ones it means D.custom
+  const ownOf = c => [...new Set([...((D.own || {})[c.id] || []), ...((D.custom || {})[c.id] ? [D.custom[c.id]] : []), ...((D.also || {})[c.id] || [])])].filter(a => !c.algs.includes(a)), algsOf = c => [...c.algs, ...ownOf(c)], ownName = (c, i) => { const n = ownOf(c).length; return n > 1 ? `Your own ${i - c.algs.length + 1}` : 'Your own'; };
+  const algOf = c => { const k = (D.pick || {})[c.id]; return k > 0 && k < c.algs.length ? c.algs[k] : k >= c.algs.length && (D.custom || {})[c.id] || c.algs[0]; };
   const pref = (k, d) => { const v = (D.prefs || {})[k + '_' + D.ev]; return v === undefined ? d : v; }, setPref = (k, v) => { D.prefs[k + '_' + D.ev] = v; save(); };
   // ---- pictures ----
   const GREYS = {minx:'#343945', fto:'#343945'}, colOf = (ev, m = INFO.cols(ev)) => { const z = INFO.q(ev), pal = z.P.colors; return s => i => pal[m[z.face[s[i]]]]; };
@@ -13867,7 +13915,17 @@ const Lab = (() => {
     return x.pcs.map(p => { const pl = p.map(v => s.indexOf(v)).sort((a, b) => z.face[a] - z.face[b]), cs = pl.map(i => x.cols[z.face[s[i]]]), k = Math.max(0, cs.indexOf(0)); return `${p.length > 2 ? 'Corner' : 'Edge'}: ${list(pl.map(i => on(z.face[i])))}, ${cName(cs[k]).toLowerCase()} facing ${on(z.face[pl[k]])}`; }).reverse().join(' · '); }
   const q0 = (n, k) => n[k] > .99, cName = f => ({cube:['White','Red','Green','Yellow','Orange','Blue'], minx:['White','Green','Red','Blue','Yellow','Purple','Orange','Light green','Pink','Light blue','Cream','Gray'], fto:['White','Green','Red','Purple','Blue','Orange','Gray','Yellow']})[D.ev === 'minx' || D.ev === 'fto' ? D.ev : 'cube'][f];
   const spotLine = (c, mid) => { const t = spotOf(c); return t ? `<p class="spot"${mid ? ' style="text-align:center"' : ''}><span class="tl${mid ? ' mid' : ''}">${t.split(' · ').map((x, i) => `<span>${i ? '' : '<b>Spot it:</b> '}${esc(x)}</span>`).join('')}</span></p>` : ''; };
-  const setMineM = (c, i) => { (D.pick = D.pick || {})[c.id] = i; if (!i) delete D.pick[c.id]; save(); };
+  const put = (f, id, v) => { if (v === undefined || v === 0 || Array.isArray(v) && !v.length){ if (D[f]) delete D[f][id]; } else (D[f] = D[f] || {})[id] = v; };
+  const setMineM = (c, i) => { const l = algsOf(c), a = l[i]; if (!a) return; put('own', c.id, ownOf(c)); if (i >= c.algs.length) put('custom', c.id, a); put('pick', c.id, Math.min(i, c.algs.length)); put('also', c.id, ((D.also || {})[c.id] || []).filter(x => x !== a)); save(); };
+  const ALSO_FULL = 'A case can have up to 6 marked Also. Turn one off first.', toggleAlsoM = (c, a) => { const l = ((D.also || {})[c.id] || []).slice(), i = l.indexOf(a), full = i < 0 && l.length >= 6; put('own', c.id, ownOf(c)); if (i >= 0) l.splice(i, 1); else if (!full) l.push(a); put('also', c.id, l); save(); return !full; };
+  // what Save and Add as another do with an alg that works. Returns what to say, or an error to show
+  function saveOwnM(c, a, typed, more){ const at = c.algs.indexOf(a), have = ownOf(c); if (at < 0 && !have.includes(a)){ if (have.length >= OWN_MAX) return {err:`A case keeps up to ${OWN_MAX} of your own algs. Delete one first.`}; }
+    if (more && a === algOf(c)) return {err:'That one is already Mine.'}; if (more && !alsoOf(c).includes(a) && ((D.also || {})[c.id] || []).length >= 6) return {err:ALSO_FULL};
+    if (at < 0 && !have.includes(a)) put('own', c.id, [...have, a]); if (!more){ setMineM(c, algsOf(c).indexOf(a)); return {ok:at >= 0 ? `That's Alg ${at + 1}, so it's set as Mine.` : AlgFix.said('Saved', typed, a)}; }
+    if (!alsoOf(c).includes(a)) toggleAlsoM(c, a); return {ok:at >= 0 ? `That's Alg ${at + 1}, so it's marked Also.` : AlgFix.said('Added', typed, a)}; }
+  function delOwnM(c, a){ const F = ['own', 'custom', 'also', 'pick'], was = F.map(f => { const v = (D[f] || {})[c.id]; return Array.isArray(v) ? v.slice() : v; }), mine = algOf(c) === a, l = ownOf(c).filter(x => x !== a), redraw = () => { if (caseId === c.id && view === 'case') renderCase(c.id); };
+    if (mine) put('pick', c.id); if ((D.custom || {})[c.id] === a) put('custom', c.id); put('also', c.id, ((D.also || {})[c.id] || []).filter(x => x !== a)); put('own', c.id, l); save(); redraw();
+    Toast.show(mine ? 'Deleted your alg. Alg 1 is Mine again' : 'Deleted your alg', () => { F.forEach((f, i) => put(f, c.id, was[i])); save(); redraw(); }); }
 
   // ---- 3D viewer: the same one as on the 2x2 and 3x3 ----
   const V = (() => { const sh = $('#mvSheet'); let cur = null, at = 0, playing = false, busy = 0, then = null, opts = [], oi = 0, off = 0, free = null, queue = [], turning = false, mod = '', tab = 'algs', stopAt = null, setting = false; const z = () => INFO.q(cur.ev);
@@ -13951,7 +14009,7 @@ const Lab = (() => {
   // a case in 3D: the turn that may be needed first is added, so the alg always lines up
   function open3D(c, a){ const mk = a => { const o = {steps:[{k:'Alg', w:words(c.ev, a)}]}; if (c.ev === 'sq1') o.scr = sq.inv(a); else { const s = startOf(c), u = INFO.solves(c.ev, c.set, s, a); o.st = u ? INFO.q(c.ev).apply(s, u) : s; } return o; }, l = algsOf(c);
     const full = ['all','cmll'].includes(c.d[3]) ? (c.d[3] === 'cmll' ? 'Step done.' : c.ev === 'sq1' || c.d[5].length < 2 ? 'Solved.' : 'Solved (up to a final U turn).') : 'Step done.';
-    V.open({ev:c.ev, c:parseId(c.id) || c, title:nameOf(c), group:[c.d[1], gNm(c.set, c.grp, 1) || EV[c.ev].name].join(' · '), hint:`${holdOf(c)} Drag to look around.`, map:c.ev === 'sq1' ? null : mapOf(c), su:slotC(c) && C.toks(slotC(c).setup), end:full, at:Math.max(0, l.indexOf(a || algOf(c))), list:l.map((x, i) => ({a:x, src:i >= c.algs.length ? 'Your own' : `Alg ${i + 1}`, o:mk(x)}))}); }
+    V.open({ev:c.ev, c:parseId(c.id) || c, title:nameOf(c), group:[c.d[1], gNm(c.set, c.grp, 1) || EV[c.ev].name].join(' · '), hint:`${holdOf(c)} Drag to look around.`, map:c.ev === 'sq1' ? null : mapOf(c), su:slotC(c) && C.toks(slotC(c).setup), end:full, at:Math.max(0, l.indexOf(a || algOf(c))), list:l.map((x, i) => ({a:x, src:i >= c.algs.length ? ownName(c, i) : `Alg ${i + 1}`, o:mk(x)}))}); }
   const P3 = ev => `${PZ[ev].hold} Drag to look around.`;
 
   // ---- the worker: auto solves and step drills ----
@@ -14080,20 +14138,19 @@ const Lab = (() => {
   function renderCase(id){ const c = parseId(id); if (!c) return false; caseId = id; const l = algsOf(c), cur = algOf(c), t = timesOf(id), s = st(id), cs = cases(c.ev, c.set), pv = cs[c.i-1], nx = cs[c.i+1], cd = (D.cstat || {})[id] || {}, at = (D.algt || {})[id] || {}; freshUse();
     KM = knownM(c.ev); AlgParts.setExtra('appM', () => KM); AlgParts.setToks(v => mvs(D.ev, v)); const nd = needM(c), sg = KM.length ? AlgParts.suggest(l.map((a, i) => ({n:i+1, alg:mvs(c.ev, a)})), mvs(c.ev, cur), a => a.filter(x => !/^[xyz]/.test(x)).length, id, KM) : null;
     const hasP = a => partOn(c, a) || !!nearM(c, a), mainP = hasP(cur), anyP = mainP || l.some(hasP), togB = anyP ? `<button class="chip apt" data-lparts="1" aria-pressed="${AlgParts.on}">${AlgParts.on ? 'Hide parts' : 'Show parts'}</button>` : '', aavg = a => { const x = at[a]; return x && x.length ? `<span class="altt">Your avg: <b>${f2(mean(x.slice(-12)))}s</b> (${x.length} ${x.length === 1 ? 'try' : 'tries'})</span>` : ''; };
-    const oh = c.ev === '333oh' ? like3(c) : null, stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v === '–' ? 'mut' : ''}">${v}</b></div>`, sec = v => v === '–' ? v : v + 's', mid = oh ? oh.iso() : c.ev !== 'sq1' && c.d[4] === 'top' && c.d[3] !== 'cen' ? picMid(c) : '', own = l.length > c.algs.length;
+    const oh = c.ev === '333oh' ? like3(c) : null, stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v === '–' ? 'mut' : ''}">${v}</b></div>`, sec = v => v === '–' ? v : v + 's', mid = oh ? oh.iso() : c.ev !== 'sq1' && c.d[4] === 'top' && c.d[3] !== 'cen' ? picMid(c) : '', box = $('#lkNew'), draft = box && $('#lkBody').dataset.for === id ? box.value : ''; $('#lkBody').dataset.for = id;   // what you've typed stays when the page redraws
     $('#lkBody').innerHTML = `<div class="chero">${picBtn(c)}<div class="chead"><div class="ctitle"><h2>${dotOf(c)}${esc(nameOf(c))}</h2><button class="status ${s}" data-mst="${id}" aria-label="Status for ${esc(nameOf(c))}: ${s}">${s}</button></div><span class="gbadge">${esc([c.d[1], gNm(c.set, c.grp)].filter(Boolean).join(' · ') || EV[c.ev].name)}</span>${oh && oh.freq ? `<span class="stats cfreq">${oh.freq}</span>` : ''}${mainP && nearM(c, cur) ? '' : hint(c)}${myTag(c)}${algBox(c, cur, 'alg')}<div class="row"><button class="btn sm" data-lone="${id}">Drill it</button>${mainP ? togB : ''}</div><p class="rec setup">Setup: <code>${esc(exact(c))}</code></p>${suggBoxM(c)}</div></div>
       ${spotLine(c)}
       ${mid ? `<div class="setgroup cs-iso"><span class="glabel">As you'll see it mid-solve</span><div class="row" style="justify-content:center"><div style="width:min(180px,48vw)">${mid}</div></div></div>` : ''}
       <div class="setgroup cs-stats"><span class="glabel">Your stats</span>${nd.tier ? `<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER[nd.tier]}</b>${nd.why ? ' · ' + esc(nd.why) : ''}</span>` : ''}${statGrid(`${stat('Case avg', sec(f2(mean(t.slice(-12)))))}${stat('Solves', cd.n || t.length || '–')}${stat('DNF', cd.n ? Math.round(100*(cd.d || 0)/cd.n) + '%' : '–')}${stat('Recognition', sec(f2(recOf(id))))}${stat('Alg TPS', tpsM(c) ? tpsM(c).toFixed(1) : '–')}${stat('Flashcards', cd.g || cd.m ? `${cd.g || 0} / ${(cd.g || 0) + (cd.m || 0)}` : '–')}`)}${listOf(t, 'ltd', ctOpen, '', 'Your times', "Newest first. DNFs aren't listed. Case avg uses your last 12.")}${listOf((D.recog || {})[id] || [], 'lrd', rtOpen, ' rtimes', 'Recognition times', 'Newest first. From timed flashcards and Pick the case. Recognition uses your last 10.')}</div>
       <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">Tap Mine on the alg you use. It replaces the default everywhere.</span>${!mainP ? togB : ''}
-        <div>${c.algs.map((a, i) => `<div class="altitem"><div class="althead"><b>Alg ${i + 1}</b><span class="altsrc">${i ? '' : 'Default'}</span><button data-lwatch="${i}" aria-label="Alg ${i + 1} in 3D">3D</button><button data-lpick="${i}" class="${a === cur ? 'mine' : ''}" aria-pressed="${a === cur}">${a === cur ? '✓ Mine' : 'Mine'}</button>${D.prefs.multi && a !== cur ? `<button data-lalso="${i}" class="${alsoOf(c).includes(a) ? 'also' : ''}" aria-pressed="${alsoOf(c).includes(a)}">${alsoOf(c).includes(a) ? '✓ Also' : 'Also'}</button>` : ''}</div>${algBox(c, a)}${sg && sg.n === i + 1 ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${aavg(a)}</div>`).join('')}</div>
-        ${own ? `<div class="altitem"><div class="althead"><b>Your own</b><span class="altsrc"></span><button data-lwatch="${c.algs.length}" aria-label="Your alg in 3D">3D</button><button data-lpick="${c.algs.length}" class="${l[c.algs.length] === cur ? 'mine' : ''}" aria-pressed="${l[c.algs.length] === cur}">${l[c.algs.length] === cur ? '✓ Mine' : 'Mine'}</button>${D.prefs.multi && l[c.algs.length] !== cur ? `<button data-lalso="${c.algs.length}" class="${alsoOf(c).includes(l[c.algs.length]) ? 'also' : ''}" aria-pressed="${alsoOf(c).includes(l[c.algs.length])}">${alsoOf(c).includes(l[c.algs.length]) ? '✓ Also' : 'Also'}</button>` : ''}</div>${algBox(c, l[c.algs.length])}${aavg(l[c.algs.length])}</div>` : ''}
-        ${(o => o.length ? `<div class="altitem"><div class="althead"><b>Also yours</b></div>${o.map(a => `<div class="altrow"><code>${esc(a)}</code><button data-lalsodel="${esc(a)}" aria-label="Remove ${esc(a)}">Remove</button></div>`).join('')}</div>` : '')(alsoOf(c).filter(a => !l.includes(a)))}
-        <div class="srow"><label class="slabel" for="lkNew">Your own algorithm</label><input id="lkNew" class="textin mono" autocomplete="off" autocapitalize="off" spellcheck="false" value="${own ? esc(l[c.algs.length]) : ''}" placeholder="${esc(c.algs[0])}">${AlgParts.editorHTML(knownList(c.ev), c.id, TRG[c.ev])}<div class="row"><button class="btn alt sm" data-lsave="1">Save</button>${D.prefs.multi ? '<button class="btn alt sm" data-lsavealso="1">Add as another</button>' : ''}${own ? '<button class="btn alt sm" data-lcdel="1">Reset to default</button>' : ''}<span class="msg" id="lkMsg" aria-live="polite"></span></div><div id="lkFix"></div></div></div>
+        <div>${l.map((a, i, _, mine = i >= c.algs.length, n = mine ? ownName(c, i) : `Alg ${i + 1}`) => `<div class="altitem"><div class="althead"><b>${n}</b><span class="altsrc">${i ? '' : 'Default'}</span><button data-lwatch="${i}" aria-label="${n} in 3D">3D</button><button data-lpick="${i}" class="${a === cur ? 'mine' : ''}" aria-pressed="${a === cur}">${a === cur ? '✓ Mine' : 'Mine'}</button>${D.prefs.multi && a !== cur ? `<button data-lalso="${i}" class="${alsoOf(c).includes(a) ? 'also' : ''}" aria-pressed="${alsoOf(c).includes(a)}">${alsoOf(c).includes(a) ? '✓ Also' : 'Also'}</button>` : ''}${mine ? `<button data-lowndel="${i}" aria-label="Delete ${n}">Delete</button>` : ''}</div>${algBox(c, a)}${sg && sg.n === i + 1 ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${aavg(a)}</div>`).join('')}</div>
+        <div class="srow"><label class="slabel" for="lkNew">Your own algorithm</label><input id="lkNew" class="textin mono" autocomplete="off" autocapitalize="off" spellcheck="false" autocorrect="off" enterkeyhint="done" value="${esc(draft)}" placeholder="${esc(c.algs[0])}">${AlgParts.editorHTML(knownList(c.ev), c.id, TRG[c.ev])}<div class="row"><button class="btn alt sm" data-lsave="1">Save</button>${D.prefs.multi ? '<button class="btn alt sm" data-lsavealso="1">Add as another</button>' : ''}<span class="msg" id="lkMsg" aria-live="polite"></span></div><div id="lkFix"></div></div></div>
       <div class="setgroup"><span class="glabel">Fingertricks for your alg</span>${ftOf(c.ev, cur)}</div>
       <div class="setgroup"><label class="glabel" for="lkNote">Your notes</label><textarea id="lkNote" class="textin" rows="3" maxlength="400" placeholder="Fingertricks, regrips, what to look for…">${esc((D.notes || {})[id] || '')}</textarea><div class="row"><button class="btn alt sm" data-lnote="1">Save notes</button><span class="msg" id="lkNoteMsg" aria-live="polite"></span></div></div>
       <div class="row" style="justify-content:space-between">${pv ? `<a class="linkbtn" href="#case-${pv.id}">‹ ${esc(nameOf(pv))}</a>` : '<span></span>'}${nx ? `<a class="linkbtn" href="#case-${nx.id}">${esc(nameOf(nx))} ›</a>` : ''}</div>`; { const i = $('#lkNew'); if (i.value) AlgParts.preview(i); } return true; }
   const saveNote = v => { v = v.trim().slice(0, 400); D.notes = D.notes || {}; if (v) D.notes[caseId] = v; else delete D.notes[caseId]; save(); return v; };
+  $('#lkBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'lkNew'){ e.preventDefault(); $('#lkBody [data-lsave]').click(); } });
   $('#lkBody').addEventListener('change', e => { if (e.target.id === 'lkNote') saveNote(e.target.value); });
   // taking one time off a case, with undo
   function delTime(c, i, rec){ const box = rec ? (D.recog || {}) : (D.times || {}), l = (box[c.id] || []).slice(), v = l[i]; if (v === undefined) return; const old = box[c.id], ak = rec ? null : Object.keys((D.algt || {})[c.id] || {}).find(k => D.algt[c.id][k].includes(v)), oa = ak && D.algt[c.id][ak]; l.splice(i, 1); if (l.length) box[c.id] = l; else delete box[c.id]; if (ak){ const m = oa.slice(); m.splice(m.lastIndexOf(v), 1); if (m.length) D.algt[c.id][ak] = m; else delete D.algt[c.id][ak]; } if (!rec) bump(c.id, -1, 0);
@@ -14103,16 +14160,15 @@ const Lab = (() => {
   $('#lkBody').addEventListener('click', e => { const c = parseId(caseId), b = k => e.target.closest(`[data-${k}]`); if (!c) return; let x;
     if (b('lparts')){ AlgParts.setOn(!AlgParts.on); D.prefs.parts = AlgParts.on; shareSet('parts'); renderCase(c.id); const t = $('#lkBody [data-lparts]'); if (t) t.focus({preventScroll:true}); }
     else if (x = b('ltd')) delTime(c, +x.dataset.ltd, false); else if (x = b('lrd')) delTime(c, +x.dataset.lrd, true);
-    else if (x = b('lalso')){ const a = algsOf(c)[+x.dataset.lalso], l = ((D.also = D.also || {})[c.id] || []).slice(), i = l.indexOf(a); if (i >= 0) l.splice(i, 1); else if (l.length < 6) l.push(a); if (l.length) D.also[c.id] = l; else delete D.also[c.id]; save(); renderCase(c.id); }
+    else if (x = b('lalso')){ if (!toggleAlsoM(c, algsOf(c)[+x.dataset.lalso])) Toast.show(ALSO_FULL); renderCase(c.id); }
     else if (b('lnote')){ const v = saveNote($('#lkNote').value), m = $('#lkNoteMsg'); m.className = 'msg ok'; m.textContent = v ? 'Saved.' : 'Notes cleared.'; } });
   // the case as it sits in your hands, with what doesn't matter yet in gray
   const picMid = c => { try { return picState(c.ev, c.d[3], 'iso', startOf(c), nameOf(c) + ' in your hands'); } catch(e){ return ''; } };
   $('#lkBody').addEventListener('click', e => { const c = parseId(caseId); if (!c) return; const b = k => e.target.closest(`[data-${k}]`); let x;
-    if (x = b('lwatch')) open3D(c, algsOf(c)[+x.dataset.lwatch]); else if (x = b('lpick')){ (D.pick = D.pick || {})[c.id] = +x.dataset.lpick; if (!D.pick[c.id]) delete D.pick[c.id]; save(); renderCase(c.id); const f = $(`#lkBody [data-lpick="${x.dataset.lpick}"]`); if (f) f.focus({preventScroll:true}); }
-    else if (x = b('lalsodel')){ const was = D.also[c.id].slice(), n = was.filter(a => a !== x.dataset.lalsodel); if (n.length) D.also[c.id] = n; else delete D.also[c.id]; save(); renderCase(c.id); Toast.show('Removed that alg', () => { (D.also = D.also || {})[c.id] = was; save(); if (caseId === c.id && view === 'case') renderCase(c.id); }); }
-    else if (b('lcdel')){ const was = D.custom[c.id], pk = (D.pick || {})[c.id]; delete D.custom[c.id]; if (D.pick) delete D.pick[c.id]; save(); renderCase(c.id); Toast.show('Removed your alg', () => { (D.custom = D.custom || {})[c.id] = was; if (pk) (D.pick = D.pick || {})[c.id] = pk; save(); if (caseId === c.id && view === 'case') renderCase(c.id); }); }
-    else if (b('lone')){ focus = c.id; kind = 'algs'; if (tk() === 'atk') D.prefs.dKind = 'scr'; go('timer'); } else if (b('lsave') || b('lsavealso')){ const more = !!b('lsavealso'), m = $('#lkMsg'), v = $('#lkNew').value.replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').trim(), bad = t => { m.className = 'msg err'; m.textContent = t; $('#lkFix').innerHTML = ''; }; if (!v) return bad('Type an algorithm first.'); if (v.length > 300 || !(words(c.ev, v) || []).length) return bad("I can't read that. Use the same letters as the algs above.");
-      if (c.algs.includes(v)) return bad('That one is already listed.'); const r = c.ev === 'sq1' ? INFO.solves(c.ev, c.set, startOf(c), v) : INFO.q(c.ev).alg(v) ? INFO.solves(c.ev, c.set, startOf(c), v) : undefined; if (r === undefined) return bad("I can't read that. Use the same letters as the algs above."); if (r === null){ const F = c.ev === 'sq1' ? null : PZ[c.ev].n ? ['R','U','F','L','D','B','M'].slice(0, PZ[c.ev].n === 3 ? 7 : 6) : {pyram:['R','U','L','B'], skewb:['R','F','L','B'], minx:['R','U','F','L','BR','BL'], fto:['R','U','F','L','BR','BL','B','D']}[c.ev], fx = F ? AlgFix.find(mvs(c.ev, v), a => INFO.q(c.ev).alg(a) && INFO.solves(c.ev, c.set, startOf(c), a) !== null, F) : []; bad("That doesn't solve this case." + (fx.length ? '' : ' Check the setup and try again.')); $('#lkFix').innerHTML = AlgFix.html(fx); return; } const w = INFO.fit(c.ev, c.set, startOf(c), v); if (c.algs.includes(w)) return bad('That one is already listed, with its first U turn matched to the picture.'); if (more){ const o = ((D.also = D.also || {})[c.id] || []).slice(); if (w !== algOf(c) && !o.includes(w) && o.length < 6) o.push(w); if (o.length) D.also[c.id] = o; } else { (D.custom = D.custom || {})[c.id] = w; (D.pick = D.pick || {})[c.id] = c.algs.length; } save(); renderCase(c.id); $('#lkMsg').className = 'msg ok'; $('#lkMsg').textContent = AlgFix.said(more ? 'Added' : 'Saved', v, w); } });
+    if (x = b('lwatch')) open3D(c, algsOf(c)[+x.dataset.lwatch]); else if (x = b('lpick')){ setMineM(c, +x.dataset.lpick); renderCase(c.id); const f = $(`#lkBody [data-lpick="${x.dataset.lpick}"]`); if (f) f.focus({preventScroll:true}); }
+    else if (x = b('lowndel')) delOwnM(c, algsOf(c)[+x.dataset.lowndel]);
+    else if (b('lone')){ focus = c.id; kind = 'algs'; if (tk() === 'atk') D.prefs.dKind = 'scr'; go('timer'); } else if (b('lsave') || b('lsavealso')){ const more = !!b('lsavealso'), m = $('#lkMsg'), v = AlgFix.tidy($('#lkNew').value), bad = t => { m.className = 'msg err'; m.textContent = t; $('#lkFix').innerHTML = ''; }; if (!v) return bad('Type an algorithm first.'); if (v.length > 300 || !(words(c.ev, v) || []).length) return bad("I can't read that. Use the same letters as the algs above.");
+      const r = c.ev === 'sq1' ? INFO.solves(c.ev, c.set, startOf(c), v) : INFO.q(c.ev).alg(v) ? INFO.solves(c.ev, c.set, startOf(c), v) : undefined; if (r === undefined) return bad("I can't read that. Use the same letters as the algs above."); if (r === null){ const F = c.ev === 'sq1' ? null : PZ[c.ev].n ? ['R','U','F','L','D','B','M'].slice(0, PZ[c.ev].n === 3 ? 7 : 6) : {pyram:['R','U','L','B'], skewb:['R','F','L','B'], minx:['R','U','F','L','BR','BL'], fto:['R','U','F','L','BR','BL','B','D']}[c.ev], fx = F ? AlgFix.find(mvs(c.ev, v), a => INFO.q(c.ev).alg(a) && INFO.solves(c.ev, c.set, startOf(c), a) !== null, F) : []; bad("That doesn't solve this case." + (fx.length ? '' : ' Check the setup and try again.')); $('#lkFix').innerHTML = AlgFix.html(fx); return; } const w = INFO.fit(c.ev, c.set, startOf(c), v); const res = saveOwnM(c, w, v, more); if (!res.err) $('#lkNew').value = ''; renderCase(c.id); $('#lkMsg').className = 'msg ' + (res.err ? 'err' : 'ok'); $('#lkMsg').textContent = res.err || res.ok; } });
   $('#lkBack').addEventListener('click', () => { const y = back, c = parseId(caseId); if (c){ grp = c.set; } go('learn'); if (y) scrollTo(0, y); back = 0; });
 
   // ---- which cases to practice ----
@@ -14698,7 +14754,7 @@ const Eraser = (() => {
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), S = JSON.stringify, copy = o => JSON.parse(S(o));
   const len = o => Object.keys(o || {}).length, sum = (o, f) => Object.values(o || {}).reduce((n, x) => n + f(x), 0);
   // which saved fields belong to which choice. Settings are handled on their own, below
-  const FIELDS = {solves: ['sessions', 'cur', 'rp'], learned: ['status', 'lrn', 'rev'], drills: ['times', 'atimes', 'algt', 'cstat', 'prac', 'atk', 'srec', 'crs', 'recent', 'daily'], cards: ['cards', 'recog', 'rd', 'ol'], algs: ['custom', 'also', 'pick', 'notes']};
+  const FIELDS = {solves: ['sessions', 'cur', 'rp'], learned: ['status', 'lrn', 'rev'], drills: ['times', 'atimes', 'algt', 'cstat', 'prac', 'atk', 'srec', 'crs', 'recent', 'daily'], cards: ['cards', 'recog', 'rd', 'ol'], algs: ['custom', 'also', 'own', 'pick', 'notes']};
   const CATS = ['solves', 'learned', 'drills', 'cards', 'algs', 'settings'], DATA = CATS.slice(0, 5);
   // the other puzzles keep flashcard and drill counts of a case together: these are the flashcard ones
   const CARD_C = ['g', 'm', 's', 't', 'x', 'pn', 'pc', 'cl'];
@@ -14750,7 +14806,7 @@ const Eraser = (() => {
     if (top === 'notes' && typeof now === 'string') return now === old || now.includes(old) ? now : old + '\n' + now;
     if (one && top === 'rev') return Math.max(now, old);
     if (path[path.length - 1] === 'sessions') return sessions(now, old);
-    if (Array.isArray(now) && Array.isArray(old)){ if (top === 'also') return [...new Set([...now, ...old])]; if (top === 'recent') return now.concat(old); if (starts(now, old)) return now;
+    if (Array.isArray(now) && Array.isArray(old)){ if (top === 'also' || top === 'own') return [...new Set([...now, ...old])]; if (top === 'recent') return now.concat(old); if (starts(now, old)) return now;
       const dated = top === 'prac' || top === 'atk'; if (!dated) return old.concat(now); const got = new Set(old.map(x => S(x))); return old.concat(now.filter(x => !got.has(S(x)))); }
     if (isObj(now) && isObj(old)){ if (top === 'daily') return now; const out = {...old}; for (const k of Object.keys(now)) out[k] = join(now[k], old[k], path.concat(k)); return out; }
     if (typeof now === 'number' && typeof old === 'number' && COUNT.includes(top) && !['t', 's', 'x', 'sx'].includes(path[path.length - 1])) return now + old;
@@ -14775,7 +14831,7 @@ const Eraser = (() => {
     const L = one('learned'); T.learned = Object.values(L.status || {}).filter(x => x === 'learned' || x === 'mastered').length; T.learning = Object.values(L.status || {}).filter(x => x === 'learning').length; T.dates = len(L.rev);
     const dr = one('drills'); T.drills = sum(dr.times, a => a.length) + sum(dr.prac, a => a.length) + sum(dr.atk, a => a.length); T.otherDrill = len(dr.cstat) + len(dr.crs) + len(dr.srec);
     const cd = one('cards'); T.cards = app === 'm' ? sum(cd.cstat, x => (x.g || 0) + (x.m || 0)) : sum(cd.cards, x => (x.h || 0) + (x.m || 0)) + ((cd.rd || {}).n || 0); T.looks = app === 'm' ? sum(cd.ol, x => x.n || 0) : (cd.ol || {}).n || 0; T.otherCard = sum(cd.recog, a => a.length);
-    const al = one('algs'); T.algs = len(al.custom) + sum(al.also, a => a.length) + len(al.pick); T.notes = len(al.notes); return T; }
+    const al = one('algs'); T.algs = [...new Set(['custom', 'also', 'own', 'pick'].flatMap(f => Object.keys(al[f] || {})))].reduce((n, id) => { const l = new Set([...((al.own || {})[id] || []), ...((al.also || {})[id] || []), ...((al.custom || {})[id] ? [al.custom[id]] : [])]); return n + Math.max(1, l.size); }, 0); T.notes = len(al.notes); return T; }
   function tally(list){ const t = {}; for (const [app, l] of byApp(list)){ const c = count(CubeLab.dataOf(app), app, l); for (const k of Object.keys(c)) t[k] = (t[k] || 0) + +c[k]; } return t; }
   const byApp = list => { const m = new Map(); for (const p of list) m.set(p.app, (m.get(p.app) || []).concat(p)); return m; };
   const n = (k, one, many) => k ? k.toLocaleString() + ' ' + (k === 1 ? one : many || one + 's') : '';

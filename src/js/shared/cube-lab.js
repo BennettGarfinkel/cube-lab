@@ -298,7 +298,7 @@ const CubeLab = (() => {
   // a "__proto__" key in a restored code would swap out the prototype of the data it's merged into, so it's dropped
   // what a backup holds, in names: the puzzles with any progress or solves in it
   function backupSays(parts){ const has = o => !!o && Object.keys(o).length > 0, l = []; for (const pz of ['2', '3']) if (parts[pz]) l.push(pz + 'x' + pz);
-    const m = parts.m; if (m) for (const e of events()) if (((m.events || {})[e.id] || {sessions:[]}).sessions?.some(s => (s.solves || []).length) || ['status','times','cstat','notes','custom','prac'].some(f => has(m[f]) && Object.keys(m[f]).some(k => k.startsWith(e.id + '-')))) l.push(e.name);
+    const m = parts.m; if (m) for (const e of events()) if (((m.events || {})[e.id] || {sessions:[]}).sessions?.some(s => (s.solves || []).length) || ['status','times','cstat','notes','custom','own','prac'].some(f => has(m[f]) && Object.keys(m[f]).some(k => k.startsWith(e.id + '-')))) l.push(e.name);
     const n = l.length > 6 ? `${l.slice(0, 5).join(', ')} and ${l.length - 5} more puzzles` : l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length-1] : l[0] || 'no progress yet', whole = parts['2'] && parts['3'] && m;
     return {ask: whole ? `This backup has ${n}. Restoring it replaces everything on this device, for every puzzle.` : `This replaces ${m ? `your progress on ${n}${l.length ? ', and any other puzzle except 2x2 and 3x3,' : ''}` : `your ${n} progress`} on this device.`, done:`Restored ${n}.`}; }
   const clean = o => JSON.parse(JSON.stringify(o), (k, v) => k === '__proto__' ? undefined : v);

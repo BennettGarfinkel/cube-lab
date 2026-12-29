@@ -10,8 +10,6 @@ AlgParts.setKnown('2', v => ALL_CASES2.filter(c=>isOn(status(c.id)) && knowsAlg(
 // the alt that reuses algs you've learned (in either puzzle), if one stands out
 const algSugg = c => D.prefs.hints===false || status(c.id)==='mastered' ? null : AlgParts.suggest(algList(c), algOf(c), moveCount, c.id, '2');
 // Learn cards: at a glance, which algs you know are inside this one
-// your other algs that aren't in the list (typed in with Add as another)
-const otherMine = c => { const l = alsoOf(c).filter(a=>!algList(c).some(x=>x.alg===a)); return l.length ? `<div class="altitem"><div class="althead"><b>Also yours</b></div>${l.map(a=>`<div class="altrow"><code>${esc(a)}</code><button data-alsodel="${esc(a)}" aria-label="Remove ${esc(a)}">Remove</button></div>`).join('')}</div>` : ''; };
 const knowLine = (c, full) => { if (D.prefs.hints===false || status(c.id)==='mastered') return ''; const o = {}, t = AlgParts.glance(c, algOf(c), algList(c), moveCount, '2', o); return t ? `<span class="apin">${esc(t)}</span>${full && o.near ? AlgParts.nearHTML(o.near, '2', AlgParts.on) : ''}` : ''; };
 // shows the Did you mean fixes under the Save row (or clears them)
 const fixBox = fx => { const row = $('#cusMsg') && $('#cusMsg').closest('.row'); if (!row) return; let el = row.parentNode.querySelector('.apfixwrap');

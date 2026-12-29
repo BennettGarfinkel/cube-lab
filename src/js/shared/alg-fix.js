@@ -29,10 +29,12 @@ const AlgFix = (() => {
   // fit(case id, alg) gives the alg as it's written now. Two that end up the same share their times
   function saved(o, fit){ const obj = x => !!x && typeof x === 'object' && !Array.isArray(x), f = (id, a) => typeof a === 'string' ? fit(id, a) : a;
     if (obj(o.custom)) for (const id of Object.keys(o.custom)) o.custom[id] = f(id, o.custom[id]);
-    if (obj(o.also)) for (const id of Object.keys(o.also)) if (Array.isArray(o.also[id])) o.also[id] = [...new Set(o.also[id].map(a => f(id, a)))];
+    for (const k of ['also', 'own']) if (obj(o[k])) for (const id of Object.keys(o[k])) if (Array.isArray(o[k][id])) o[k][id] = [...new Set(o[k][id].map(a => f(id, a)))];
     if (obj(o.algt)) for (const id of Object.keys(o.algt)){ const m = o.algt[id]; if (!obj(m)) continue; for (const a of Object.keys(m)){ const b = f(id, a); if (b === a) continue; m[b] = [...(m[a] || []), ...(m[b] || [])]; delete m[a]; } }
     if (Array.isArray(o.recent)) for (const r of o.recent) if (r && r.ak) r.ak = f(r.id, r.ak); }
   // what to say after saving an alg
+  // phones type curly quotes for ', and pasted algs can have odd spaces
+  const tidy = v => v.replace(/[’‘`´′]/g, "'").replace(/\s+/g, ' ').trim();
   const said = (word, typed, kept) => `${word}. It solves this case.${kept === typed ? '' : ' Its first U turn was changed so it works from the picture.'}`;
-  return { find, html, saved, said };
+  return { find, html, saved, said, tidy };
 })();

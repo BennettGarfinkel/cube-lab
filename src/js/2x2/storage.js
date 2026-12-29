@@ -1,11 +1,12 @@
 // storage (+ migrate v1 ids)
 const K='cll-lab-v1';
-const D = {v:2,status:{},times:{},cards:{},custom:{},also:{},cstat:{},recog:{},notes:{},atimes:{},ol:{n:0,c:0},rd:{n:0,c:0}};
+const OWN_MAX = 12;   // how many algs of your own a case keeps
+const D = {v:2,status:{},times:{},cards:{},custom:{},also:{},own:{},cstat:{},recog:{},notes:{},atimes:{},ol:{n:0,c:0},rd:{n:0,c:0}};
 // what differs in an empty save, for restoring a backup into
 const blankSave = () => ({v:2, ol:{n:0,c:0}, rd:{n:0,c:0}});
 // repair anything malformed (a bad restore, an old version, a half-written save) instead of letting it break the page
 function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.isArray(x);
-  for (const f of ['status','times','cards','custom','also','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev']) if (!isObj(o[f])) o[f] = {};
+  for (const f of ['status','times','cards','custom','also','own','cstat','recog','notes','atimes','algt','act','atk','crs','prac','rev']) if (!isObj(o[f])) o[f] = {};
   // a few algs used to be stored with a doubled turn (U U, U' U'): move saved choices and per-alg times to the fixed text
   { const FIX = {"F' U' F U U F' U' F U F' U' F": "F' U' F U2 F' U' F U F' U' F", "y' R' U' R U U R' U' R U R' U' R": "y' R' U' R U2 R' U' R U R' U' R", "R U R' U' U' R U R' U' R U R'": "R U R' U2 R U R' U' R U R'"};
     for (const [id, a] of Object.entries(o.custom)) if (FIX[a]) o.custom[id] = FIX[a];
@@ -31,8 +32,8 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   const counts = (v, keys) => { for (const a of Object.keys(v)) if (!num(v[a])) delete v[a]; for (const a of keys) if (!num(v[a])) v[a] = 0; };
   for (const [k,v] of Object.entries(o.status)) if (!['new','learning','learned','mastered'].includes(v)) delete o.status[k];
   for (const [k,v] of Object.entries(o.custom)){ let ok = v.length <= 300; if (ok) try { Cube.parse(v); } catch(e){ ok = false; } if (!ok) delete o.custom[k]; }
-  for (const [k,v] of Object.entries(o.also)){ if (!Array.isArray(v)){ delete o.also[k]; continue; }
-    o.also[k] = [...new Set(v.filter(a=>{ if (typeof a!=='string' || a.length > 300) return false; try { Cube.parse(a); return true; } catch(e){ return false; } }))].slice(0, 6); if (!o.also[k].length) delete o.also[k]; }
+  for (const f of ['also','own']) for (const [k,v] of Object.entries(o[f])){ if (!Array.isArray(v)){ delete o[f][k]; continue; }
+    o[f][k] = [...new Set(v.filter(a=>{ if (typeof a!=='string' || a.length > 300) return false; try { Cube.parse(a); return true; } catch(e){ return false; } }))].slice(0, f==='own' ? OWN_MAX : 6); if (!o[f][k].length) delete o[f][k]; }
   for (const [k,v] of Object.entries(o.notes)) if (v.length > 2000) o.notes[k] = v.slice(0, 2000);
   for (const v of Object.values(o.cstat)) counts(v, ['n','d']);
   if (!isObj(o.prefs)) o.prefs = {};

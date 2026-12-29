@@ -1,6 +1,7 @@
 // ---- case page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
-function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
+function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const box = $('#cus3'), draft = box && $('#caseBody').dataset.for===c.id ? box.value : ''; $('#caseBody').dataset.for = c.id;   // what you've typed stays when the page redraws
+  const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
   const algAvg = alg => { const t=at[alg]; return t && t.length ? `<span class="altt">Your avg: <b>${(t.slice(-12).reduce((x,y)=>x+y,0)/Math.min(12,t.length)).toFixed(2)}s</b> (${t.length} ${t.length===1?'try':'tries'})</span>` : ''; };
   const stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
   const sg = algSugg(c), X = partsX(), hasP = a => AlgParts.has(a, X, false, canon(c)) || !!AlgParts.nearIn(a, X, canon(c), '3'), mainP = hasP(algOf(c)), anyP = mainP || algList(c).some(x=>hasP(x.alg));
@@ -25,13 +26,11 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const st = st
       ${nd.tier?`<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER_NAME[nd.tier]}</b>${nd.why?' · '+esc(nd.why):''}${esc(shortHint(c, nd))}</span>`:''}
       ${statGrid(`${stat('Case avg', a?a.toFixed(2)+'s':'–')}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}`)}${ctimesHTML(c)}${rtimesHTML(c)}</div>
     <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">${isAF(c) ? 'The usual way is here to compare. If you have your own trick, it has to beat it.' : 'Tap Mine on the alg you use. It replaces the default everywhere.'}</span>${!mainP ? togB : ''}
-      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-also="${i}" class="${alsoOf(c).includes(x.alg)?'also':''}" aria-pressed="${alsoOf(c).includes(x.alg)}">${alsoOf(c).includes(x.alg)?'✓ Also':'Also'}</button>` : ''}</div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}${refsOf(c).map(r=>`<div class="altitem"><div class="althead"><b>Compare</b><span class="altsrc">${esc(r.src)}</span><button data-ref aria-label="The usual way in 3D">3D</button></div><code>${esc(r.alg)}</code><span class="altt">${esc(trickSays(c))}</span></div>`).join('')}</div>
-      ${otherMine(c)}
+      <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-also="${i}" class="${alsoOf(c).includes(x.alg)?'also':''}" aria-pressed="${alsoOf(c).includes(x.alg)}">${alsoOf(c).includes(x.alg)?'✓ Also':'Also'}</button>` : ''}</div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}${ownRows(c, pv, algAvg)}${refsOf(c).map(r=>`<div class="altitem"><div class="althead"><b>Compare</b><span class="altsrc">${esc(r.src)}</span><button data-ref aria-label="The usual way in 3D">3D</button></div><code>${esc(r.alg)}</code><span class="altt">${esc(trickSays(c))}</span></div>`).join('')}</div>
       <div class="srow"><label class="slabel" for="cus3">Your own algorithm</label>
-        <input id="cus3" class="textin mono" value="${esc(D.custom[c.id] && mineIdx(c)<0 ? D.custom[c.id] : '')}" placeholder="${esc(c.alg)}" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <input id="cus3" class="textin mono" value="${esc(draft)}" autocorrect="off" enterkeyhint="done" placeholder="${esc(c.alg)}" autocomplete="off" autocapitalize="off" spellcheck="false">
         ${AlgParts.editorHTML(knownAlgs(), canon(c))}
-        ${D.custom[c.id] && mineIdx(c)<0 && at[D.custom[c.id]] ? algAvg(D.custom[c.id]) : ''}
-        <div class="row"><button class="btn alt sm" data-act="savealg">Save</button>${D.prefs.multi?'<button class="btn alt sm" data-act="savealso">Add as another</button>':''}${D.custom[c.id]?'<button class="btn alt sm" data-act="resetalg">Reset to default</button>':''}<span class="msg" id="cusMsg" aria-live="polite"></span></div></div></div>
+        <div class="row"><button class="btn alt sm" data-act="savealg">Save</button>${D.prefs.multi?'<button class="btn alt sm" data-act="savealso">Add as another</button>':''}<span class="msg" id="cusMsg" aria-live="polite"></span></div></div></div>
     <div class="setgroup"><span class="glabel">Fingertricks for your alg</span>${ftHTML(algOf(c))}</div>
     <div class="setgroup"><label class="glabel" for="cnote3">Your notes</label>
       <textarea id="cnote3" class="textin" rows="3" maxlength="400" placeholder="Fingertricks, regrips, what to look for…">${esc(D.notes[c.id]||'')}</textarea>
@@ -49,29 +48,29 @@ function delRecog(c, i){ const r = D.recog[c.id]; if (!r || i<0 || i>=r.length) 
   Toast.show(`Deleted ${v.toFixed(2)}s`, ()=>{ const a = D.recog[c.id]||(D.recog[c.id]=[]); a.splice(Math.min(i,a.length),0,v); if (e) e.kept = true; save(); if (caseId===c.id) renderCasePage(); }); }
 $('#caseBack').addEventListener('click', ()=>{ if (caseFromLearn){ caseFromLearn = false; history.back(); } else location.hash = '#learn'; });
 $('#caseBody').addEventListener('change', e=>{ if (e.target.id==='cnote3'){ const v=e.target.value.trim().slice(0,400); if(v) D.notes[caseId]=v; else delete D.notes[caseId]; save(); } });
+$('#caseBody').addEventListener('keydown', e=>{ if (e.key==='Enter' && e.target.id==='cus3'){ e.preventDefault(); $('#caseBody [data-act="savealg"]').click(); } });
 $('#caseBody').addEventListener('toggle', e=>{ if (e.target.classList && e.target.classList.contains('ctimes')){ if (e.target.classList.contains('rtimes')) rtOpen = e.target.open; else ctOpen = e.target.open; } }, true);
 $('#caseBody').addEventListener('click', e=>{ const c = BYID[caseId]; if (!c) return;
   const al=e.target.closest('[data-alt]'); if(al){ Viewer.open(c, +al.dataset.alt); return; }
   if (e.target.closest('[data-ref]')){ Viewer.open(c, 'ref'); return; }
-  const mn=e.target.closest('[data-mine]'); if(mn){ setMine(c, +mn.dataset.mine); renderCasePage(); return; }
-  const ao=e.target.closest('[data-also]'); if(ao){ toggleAlso(c, algList(c)[+ao.dataset.also].alg); renderCasePage(); return; }
-  const ad=e.target.closest('[data-alsodel]'); if(ad){ const was=(D.also[c.id]||[]).slice(); dropAlso(c, ad.dataset.alsodel); save(); renderCasePage(); Toast.show('Removed that alg', ()=>{ D.also[c.id]=was; save(); if(!$('#v-case').hidden) renderCasePage(); }); return; }
+  const mn=e.target.closest('[data-mine]'); if(mn){ setMine(c, algList(c)[+mn.dataset.mine].alg); renderCasePage(); return; }
+  const ao=e.target.closest('[data-also]'); if(ao){ if (!toggleAlso(c, algList(c)[+ao.dataset.also].alg)) Toast.show(ALSO_FULL); renderCasePage(); return; }
+  if (ownTap(c, e)) return;
   const rdl=e.target.closest('[data-rdel]'); if(rdl){ delRecog(c, +rdl.dataset.rdel); const nb=$(`#caseBody [data-rdel="${Math.max(0,+rdl.dataset.rdel-1)}"]`)||$('#caseBody .rtimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const td=e.target.closest('[data-tdel]'); if(td){ delCaseTime(c, +td.dataset.tdel); const nb=$(`#caseBody [data-tdel="${Math.max(0,+td.dataset.tdel-1)}"]`)||$('#caseBody .ctimes summary'); if(nb) nb.focus({preventScroll:true}); return; }
   const b=e.target.closest('[data-act]'); if(!b) return;
   if (b.dataset.act==='status'){ const nx=NEXT_ST[status(c.id)]; D.status[c.id]=nx; stChanged(c.id); save(); b.className='status '+nx; b.textContent=nx; renderProgress(); }
-  if (b.dataset.act==='savealso'){ const v=$('#cus3').value.trim(), m=$('#cusMsg');
+  if (b.dataset.act==='savealso'){ const v=AlgFix.tidy($('#cus3').value), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
     if(validAlg(c,v) && !beatsUsual(c, fitAlg(c,v))){ m.className='msg err'; m.textContent=`That works, but it doesn't beat the usual way.`; return; }
-    if(validAlg(c,v)){ const w=fitAlg(c,v); if (w!==algOf(c) && !alsoOf(c).includes(w)) toggleAlso(c, w); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent=AlgFix.said('Added', v, w); }
+    if(validAlg(c,v)){ const r=saveOwn(c, fitAlg(c,v), v, true); if (!r.err) $('#cus3').value=''; renderCasePage(); const m2=$('#cusMsg'); m2.className='msg '+(r.err?'err':'ok'); m2.textContent=r.err||r.ok; }
     else { const fx = AlgFix.find(v, a=>validAlg(c,a), ['R','U','F','L','D','B','r','l','u','f','M','S']); m.className='msg err'; m.textContent="That doesn't solve this case."; fixBox(fx); } }
-  if (b.dataset.act==='savealg'){ const v=$('#cus3').value.trim(), m=$('#cusMsg');
+  if (b.dataset.act==='savealg'){ const v=AlgFix.tidy($('#cus3').value), m=$('#cusMsg');
     if(!v){ m.className='msg err'; m.textContent='Type an algorithm first.'; return; }
     if(validAlg(c,v) && !beatsUsual(c, fitAlg(c,v))){ m.className='msg err'; m.textContent=`That works, but it doesn't beat the usual way.`; return; }
-    if(validAlg(c,v)){ const w=fitAlg(c,v); D.custom[c.id]=w; save(); renderCasePage(); const m2=$('#cusMsg'); m2.className='msg ok'; m2.textContent=AlgFix.said('Saved', v, w); }
+    if(validAlg(c,v)){ const r=saveOwn(c, fitAlg(c,v), v, false); if (!r.err) $('#cus3').value=''; renderCasePage(); const m2=$('#cusMsg'); m2.className='msg '+(r.err?'err':'ok'); m2.textContent=r.err||r.ok; }
     else { const fx = AlgFix.find(v, a=>validAlg(c,a), ['R','U','F','L','D','B','r','l','u','f','M','S']);
       m.className='msg err'; m.textContent = fx.length ? "That doesn't solve this case." : "That doesn't solve this case. Check the notation (R U R' U2, M, r, x…)."; fixBox(fx); } }
-  if (b.dataset.act==='resetalg'){ const was = D.custom[c.id]; delete D.custom[c.id]; save(); renderCasePage(); Toast.show('Removed your alg', ()=>{ D.custom[c.id] = was; save(); if(!$('#v-case').hidden) renderCasePage(); }); }
   if (b.dataset.act==='drillit'){ drillCase(caseId); location.hash = '#timer'; return; }
   if (b.dataset.act==='parts'){ AlgParts.setOn(!AlgParts.on); D.prefs.parts = AlgParts.on; shareSet('parts'); renderCasePage(); const t=$('#caseBody [data-act="parts"]'); if(t) t.focus({preventScroll:true}); }
   if (b.dataset.act==='savenote'){ const v=$('#cnote3').value.trim().slice(0,400); if(v) D.notes[c.id]=v; else delete D.notes[c.id]; save(); const m=$('#noteMsg'); m.className='msg ok'; m.textContent=v?'Saved.':'Notes cleared.'; }

@@ -4,7 +4,7 @@ const Eraser = (() => {
   const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), S = JSON.stringify, copy = o => JSON.parse(S(o));
   const len = o => Object.keys(o || {}).length, sum = (o, f) => Object.values(o || {}).reduce((n, x) => n + f(x), 0);
   // which saved fields belong to which choice. Settings are handled on their own, below
-  const FIELDS = {solves: ['sessions', 'cur', 'rp'], learned: ['status', 'lrn', 'rev'], drills: ['times', 'atimes', 'algt', 'cstat', 'prac', 'atk', 'srec', 'crs', 'recent', 'daily'], cards: ['cards', 'recog', 'rd', 'ol'], algs: ['custom', 'also', 'pick', 'notes']};
+  const FIELDS = {solves: ['sessions', 'cur', 'rp'], learned: ['status', 'lrn', 'rev'], drills: ['times', 'atimes', 'algt', 'cstat', 'prac', 'atk', 'srec', 'crs', 'recent', 'daily'], cards: ['cards', 'recog', 'rd', 'ol'], algs: ['custom', 'also', 'own', 'pick', 'notes']};
   const CATS = ['solves', 'learned', 'drills', 'cards', 'algs', 'settings'], DATA = CATS.slice(0, 5);
   // the other puzzles keep flashcard and drill counts of a case together: these are the flashcard ones
   const CARD_C = ['g', 'm', 's', 't', 'x', 'pn', 'pc', 'cl'];
@@ -56,7 +56,7 @@ const Eraser = (() => {
     if (top === 'notes' && typeof now === 'string') return now === old || now.includes(old) ? now : old + '\n' + now;
     if (one && top === 'rev') return Math.max(now, old);
     if (path[path.length - 1] === 'sessions') return sessions(now, old);
-    if (Array.isArray(now) && Array.isArray(old)){ if (top === 'also') return [...new Set([...now, ...old])]; if (top === 'recent') return now.concat(old); if (starts(now, old)) return now;
+    if (Array.isArray(now) && Array.isArray(old)){ if (top === 'also' || top === 'own') return [...new Set([...now, ...old])]; if (top === 'recent') return now.concat(old); if (starts(now, old)) return now;
       const dated = top === 'prac' || top === 'atk'; if (!dated) return old.concat(now); const got = new Set(old.map(x => S(x))); return old.concat(now.filter(x => !got.has(S(x)))); }
     if (isObj(now) && isObj(old)){ if (top === 'daily') return now; const out = {...old}; for (const k of Object.keys(now)) out[k] = join(now[k], old[k], path.concat(k)); return out; }
     if (typeof now === 'number' && typeof old === 'number' && COUNT.includes(top) && !['t', 's', 'x', 'sx'].includes(path[path.length - 1])) return now + old;
@@ -81,7 +81,7 @@ const Eraser = (() => {
     const L = one('learned'); T.learned = Object.values(L.status || {}).filter(x => x === 'learned' || x === 'mastered').length; T.learning = Object.values(L.status || {}).filter(x => x === 'learning').length; T.dates = len(L.rev);
     const dr = one('drills'); T.drills = sum(dr.times, a => a.length) + sum(dr.prac, a => a.length) + sum(dr.atk, a => a.length); T.otherDrill = len(dr.cstat) + len(dr.crs) + len(dr.srec);
     const cd = one('cards'); T.cards = app === 'm' ? sum(cd.cstat, x => (x.g || 0) + (x.m || 0)) : sum(cd.cards, x => (x.h || 0) + (x.m || 0)) + ((cd.rd || {}).n || 0); T.looks = app === 'm' ? sum(cd.ol, x => x.n || 0) : (cd.ol || {}).n || 0; T.otherCard = sum(cd.recog, a => a.length);
-    const al = one('algs'); T.algs = len(al.custom) + sum(al.also, a => a.length) + len(al.pick); T.notes = len(al.notes); return T; }
+    const al = one('algs'); T.algs = [...new Set(['custom', 'also', 'own', 'pick'].flatMap(f => Object.keys(al[f] || {})))].reduce((n, id) => { const l = new Set([...((al.own || {})[id] || []), ...((al.also || {})[id] || []), ...((al.custom || {})[id] ? [al.custom[id]] : [])]); return n + Math.max(1, l.size); }, 0); T.notes = len(al.notes); return T; }
   function tally(list){ const t = {}; for (const [app, l] of byApp(list)){ const c = count(CubeLab.dataOf(app), app, l); for (const k of Object.keys(c)) t[k] = (t[k] || 0) + +c[k]; } return t; }
   const byApp = list => { const m = new Map(); for (const p of list) m.set(p.app, (m.get(p.app) || []).concat(p)); return m; };
   const n = (k, one, many) => k ? k.toLocaleString() + ' ' + (k === 1 ? one : many || one + 's') : '';
