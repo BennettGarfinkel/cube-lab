@@ -13,7 +13,7 @@ Cube Lab is a trainer for the 2x2, the 3x3 and the other WCA puzzles, plus FTO. 
 - Flashcards for recognition, either self-graded or timed, as a diagram or a 3D cube you turn.
 - Case timer with three modes. Scramble times a real scramble into the case, Alg only times the algorithm from a short setup, and Attack times every algorithm in your chosen sets back to back. The list fills the screen while the clock runs, and you can scroll it without stopping the clock.
 - First side practice times a random scramble through the first face or layer and then shows the shortest one. Your times are listed with their scrambles and shortest solutions, so you can replay or delete any of them.
-- One-look drill for reading the case before you start, or Lookahead: real solves that time your first side and how long you take to recognize the case.
+- One-look drill for reading the case before you start, or Lookahead: real solves that time your first side and how long you take to recognize the case. Every round and Lookahead solve is listed with its time, on every puzzle.
 
 ### 3x3
 

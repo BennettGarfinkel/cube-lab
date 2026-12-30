@@ -241,6 +241,32 @@ def main():
             check(wait_js(p2, "[...document.querySelectorAll('#bkMsg')].find(m => m.offsetParent)?.textContent || ''", lambda t: '24 hours' in t, 15), 'unknown code should explain that codes run out')
             check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
 
+        def t_look_times():
+            """One-look keeps every round's time and Lookahead's, lists them on every puzzle, and a delete (with Undo) reaches the averages"""
+            ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; now = int(time.time()) - 500; KEY = {'2': 'cll-lab-v1', '3': 'cube-lab-333-v1'}
+            get = lambda ev: (lambda o: o if ev in '23' else o[ev])(json.loads(J('k => localStorage.getItem(k)', KEY.get(ev, 'cube-lab-more-v1')))['ol'])
+            KIND = {'2': 'easy', '3': 'oll', '444': 'b4ll p4ll', 'pyram': 'start l4e', 'skewb': 'start sint', 'minx': 'meo mco', 'sq1': 'scp sep', 'fto': 'fpf ftc'}; IDS = {'2': 'CLL-Sune-1', '3': 'OLL-27', '444': '444-p4ll-1', 'pyram': 'pyram-l4e-1', 'skewb': 'skewb-sint-1', 'minx': 'minx-mco-1', 'sq1': 'sq1-sep-1', 'fto': 'fto-ftc-1'}
+            for ev, k in KIND.items():
+                s = ev in '23'; root = '#app' + (ev if s else 'M') + ' '; box = pg.locator(root + ('#olTimes' if ev == '2' else '#o3Times' if s else '#loTimes')); look = 'hon' if s else 'look'
+                J("e => { e === '2' || e === '3' ? CubeLab.go(e) : CubeLab.go('m', e); location.hash = '#learn'; }", ev); time.sleep(0.4)
+                o = {'n': 7, 'c': 6, 'miss': {}, 'rounds': [[4 + i, 0 if i == 6 else 1, IDS[ev], now + i, k] for i in range(7)] + [['x'], [1, 1, '<b>', now, k]], look: [[9.5, 1.25] + ([1] if s else []) + [now], [8.5, 0.75] + ([1] if s else []) + [now + 5]]}
+                if s: o['by'] = {k: {'n': 7, 'c': 6}}
+                J("([pz, ev, o]) => { const d = CubeLab.dataOf(pz); d.prefs = {...d.prefs, olMode: '', o3Mode: 'oll', o3Algs: 'full'}; if (pz === 'm') d.ol = {[ev]: o}; else d.ol = o; CubeLab.setData({[pz]: d}); }", [ev if s else 'm', ev, o]); time.sleep(0.5)
+                pg.goto(site.url + '#onelook'); pg.reload(); time.sleep(1.2); J("e => { e === '2' || e === '3' ? CubeLab.go(e) : CubeLab.go('m', e); location.hash = '#onelook'; }", ev); time.sleep(0.6)
+                pg.locator(root + 'section:not([hidden]) details.drawer > summary').click(); time.sleep(0.2)
+                if s and ev == '2': pg.locator(root + '#olMode button', has_text='Predict').click(); time.sleep(0.2)
+                t = box.inner_text(); check('Average 6.5s when right (last 6)' in t and 'best 4.0s' in t and box.locator('.crow').count() == 5 and 'Wrong' in t, f'{ev}: rounds are listed: {t!r}')
+                box.locator('[data-lta]').click(); check(box.locator('.crow').count() == 7, f'{ev}: Show all'); box.locator('.cdel').first.click(); time.sleep(0.6); g = get(ev); check((g['n'], g['c'], len(g['rounds'])) == (6, 6, 6), f"{ev}: a deleted round leaves the counts: {g['n']}, {g['c']}")
+                pg.locator('.toast button', has_text='Undo').first.click(); time.sleep(0.6); g = get(ev); check((g['n'], g['c'], len(g['rounds'])) == (7, 6, 7), f'{ev}: Undo'); box.locator('[data-lta]').click()
+                pg.locator(root + 'section:not([hidden]) .drawer .seg button', has_text='Lookahead').click(); time.sleep(0.4); t = box.inner_text(); st = pg.locator(root + ('#olStats' if ev == '2' else '#o3Stats' if s else '#loStats')).inner_text()
+                check(box.locator('.crow').count() == 2 and '8.50s' in t and '0.75s' in t and 'Last 2 lookahead solves' in st and '9.00s' in st and '1.00s' in st, f'{ev}: lookahead times: {t!r} {st!r}')
+                box.locator('.cdel').first.click(); time.sleep(0.6); check(len(get(ev)[look]) == 1 and 'Last 1 lookahead solve:' in pg.locator(root + ('#olStats' if ev == '2' else '#o3Stats' if s else '#loStats')).inner_text(), f'{ev}: a lookahead time can be deleted'); pg.locator('.toast button', has_text='Undo').first.click(); time.sleep(0.4)
+                check(J('document.documentElement.scrollWidth <= innerWidth'), f'{ev}: fits a phone')
+            # a real round is kept with its time
+            J("CubeLab.go('m', 'skewb'); location.hash = '#onelook'"); time.sleep(0.4); pg.locator('#loMode button').first.click(); time.sleep(0.2); n = 0; pg.locator('#loStage [data-lox="go"]').click(); time.sleep(0.4); pg.locator('#loStage [data-lox="arm"]').click(); time.sleep(0.6); pg.locator('#loStage [data-lop]').first.click(); time.sleep(0.5)
+            l = get('skewb')['rounds']; check(len(l) == n + 1 and 0.5 < l[-1][0] < 5 and l[-1][4] == 'start sint', f'a real round is kept: {l[-1]}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_merge():
             """Phone into computer with Merge, then back the other way: both end up with everything, nothing twice, and Undo works."""
             m = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_merge.js')], capture_output=True, text=True).stdout.strip().split('\n')[-1]); check(not m['bad'], f"merge rules: {m['bad']}")
@@ -3042,6 +3068,7 @@ def main():
                          ('3x3 Details names the algs you know', t_details_known),
                          ('stats: every number against a separate calculation', t_stats), ('stats: folding, live updates, sessions, drills, algs learned', t_stats_use),
                          ('One-look buttons match the site and work', t_onelook_look),
+                         ('One-look times: kept, listed, deleted, on every puzzle', t_look_times),
                          ('merge a backup: both ways, repeats, undo, wrong codes', t_merge),
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
                          ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('consistent: Settings, auto solve, guides and stats match on every puzzle', t_consistent), ('polish: loading cube, Advanced F2L compare, setups, scramble lines', t_polish_dec), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),

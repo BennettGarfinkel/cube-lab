@@ -62,7 +62,7 @@ function renderFsRes(){ const box = $('#tResult'), r = fsLast;
     <p class="stats rscr">Scramble you solved: <span class="mono">${esc(r.scr)}</span></p>
     <span class="label">Shortest ${w} · ${n} move${n===1?'':'s'} · ${col}</span><div class="alg">${esc(r.sol || 'Already done')}</div>
     <p class="rec">${r.rot ? `From the scramble hold, turn the cube ${r.rot} first. The ${col} ${w} ends up on the bottom.` : `No turn first: the ${col} ${w} ends up on the bottom.`}</p>
-    ${r.rated ? '' : `<div class="ractions" style="flex-wrap:wrap"><span class="stats">Did you find a ${n}-move ${w}?</span><span class="row"><button class="btn good sm" data-pr="1">Yes</button><button class="btn alt sm" data-pr="0">Longer</button></span></div>`}
+    ${r.rated ? '' : `<div class="ractions" style="flex-wrap:wrap"><span class="stats">Did you find ${n===8 || n===11 || n===18 ? 'an' : 'a'} ${n}-move ${w}?</span><span class="row"><button class="btn good sm" data-pr="1">Yes</button><button class="btn alt sm" data-pr="0">Longer</button></span></div>`}
     <div class="ractions"><button class="linkbtn" data-pv3="1">Watch it in 3D</button><button class="linkbtn ghost" data-pdel="1">Delete</button></div>`; }
 $('#tResult').addEventListener('click', e=>{ const r = fsLast; if (tPrac==='algs' || !r) return;
   const h = e.target.closest('[data-pr]'); if (h && !r.rated){ r.rated = true; const m = D.crs[r.key] || (D.crs[r.key] = {n:0, c:0}); m.n++; if (h.dataset.pr==='1') m.c++; save(); renderFsRes(); return; }

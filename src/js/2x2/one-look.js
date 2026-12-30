@@ -191,7 +191,7 @@ $('#olStage').addEventListener('click', e=>{ if(olMode==='look') return LK.click
   const v=e.target.closest('[data-olv]'); if(v){ olView=v.dataset.olv; D.prefs.olView=olView; save(); renderOl(); return; }
   const g=e.target.closest('[data-pg]'); if(g){ ol.pickG=g.dataset.pg; ol.pickSet=null; renderOl(); return; }
   const s=e.target.closest('[data-ps]'); if(s){ ol.pickSet=s.dataset.ps; renderOl(); return; }
-  const p=e.target.closest('[data-pick]'); if(p){ ol.answer=p.dataset.pick; ol.done=true; ol.tEnd=performance.now(); ol.botGuess=BYID[ol.answer].g; const hit=ol.ids.includes(ol.answer); touchDay(); D.ol.n++; if(hit) D.ol.c++; olSess.n++; if(hit) olSess.c++; D.ol.by=D.ol.by||{}; const bt=D.ol.by[ol.tier]=D.ol.by[ol.tier]||{n:0,c:0}; bt.n++; if(hit) bt.c++;
+  const p=e.target.closest('[data-pick]'); if(p){ ol.answer=p.dataset.pick; ol.done=true; ol.tEnd=performance.now(); ol.botGuess=BYID[ol.answer].g; const hit=ol.ids.includes(ol.answer); touchDay(); LookTimes.add(D.ol, (ol.tEnd-ol.t0)/1000, hit, hit?ol.answer:ol.ids[0], ol.tier); D.ol.n++; if(hit) D.ol.c++; olSess.n++; if(hit) olSess.c++; D.ol.by=D.ol.by||{}; const bt=D.ol.by[ol.tier]=D.ol.by[ol.tier]||{n:0,c:0}; bt.n++; if(hit) bt.c++;
     if(ol.face){ D.ol.bot=D.ol.bot||{n:0,c:0}; D.ol.bot.n++; if(ol.ids.some(i=>BYID[i].g===ol.botGuess)) D.ol.bot.c++; }
     D.ol.miss=D.ol.miss||{}; D.ol.missN=D.ol.missN||{};
     if(!hit){ const t=ol.ids[0]; D.ol.miss[t]=Math.min(5,(D.ol.miss[t]||0)+2); D.ol.missN[t]=(D.ol.missN[t]||0)+1; }
@@ -203,7 +203,8 @@ document.addEventListener('keydown', e=>{ if($('#v-onelook').hidden || !$('#shee
   if(e.key==='Escape'){ if(ol){ e.preventDefault(); olEnd(); } return; }
   if(e.code!=='Space') return; e.preventDefault(); const a=document.activeElement; if(a && a!==document.body && a.blur) a.blur();
   if(!ol){ olSess={n:0,c:0,s:0}; olNew(); } else if(!ol.armed && !ol.done) olArm(); else if(ol.done) olNew(); });
-function olStats(){ if(olMode==='look') return LK.stats(); const by=D.ol.by||{}, pc=(x)=>`${x.c}/${x.n} (${Math.round(x.c/x.n*100)}%)`;
+function olTimes(){ const look=olMode==='look'; LookTimes.draw({box:$('#olTimes'), store:()=>D.ol, solves:look?'hon':'', at:3, start:'First side', kind:null, name:id=>BYID[id]?BYID[id].full:id, kindOf:(S,x)=>(S.by||{})[x[4]], save, redraw:olStats, toast:Toast.show}); }
+function olStats(){ olTimes(); if(olMode==='look') return LK.stats(); const by=D.ol.by||{}, pc=(x)=>`${x.c}/${x.n} (${Math.round(x.c/x.n*100)}%)`;
   const parts=Object.keys(OL_TIERS).filter(t=>by[t]&&by[t].n).map(t=>`${OL_TIERS[t].name} ${pc(by[t])}`);
   if(D.ol.bot&&D.ol.bot.n) parts.push(`Bottom calls ${pc(D.ol.bot)}`);
   $('#olStats').textContent = D.ol.n ? (parts.length?parts.join(' · ')+' · ':'') + `All rounds ${pc(D.ol)}` : '';

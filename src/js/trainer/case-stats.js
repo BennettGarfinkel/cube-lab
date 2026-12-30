@@ -10,7 +10,7 @@ function csRow(c){ const t=D.times[c.id]||[], cs=D.cstat[c.id], n=cs?cs.n:t.leng
 function renderCaseStats(){ const g=$('#csGroup').value, all=$('#csAll').checked;
   let rows=(g==='all'?CASES:CASES.filter(c=>c.g===g)).map(csRow);
   { const tp=rows.map(r=>r.tps).filter(x=>x!==null), el=$('#csTps'); el.hidden=!tp.length;
-    if(tp.length) el.innerHTML=`Your usual TPS: <b>${median(tp).toFixed(1)}</b> across ${tp.length} ${tp.length===1?'case':'cases'}${g==='all'?'':' in '+esc(g)}`; }
+    if(tp.length) el.innerHTML=`Your usual TPS: <b>${median(tp).toFixed(1)}</b> across ${tp.length} ${tp.length===1?'case':'cases'}${g==='all'?'':' in '+esc(gLab(g))}`; }
   if(!all) rows=rows.filter(r=>r.n||r.rec!==null||r.tps!==null);
   const {k,dir}=csSort;
   rows.sort((a,b)=>{ if(k==='name') return dir*(CASES.indexOf(a.c)-CASES.indexOf(b.c)); const x=a[k], y=b[k]; if(x===null&&y===null) return 0; if(x===null) return 1; if(y===null) return -1; return dir*(x-y); });

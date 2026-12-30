@@ -51,6 +51,7 @@ function sanitize(o){ const isObj = x => !!x && typeof x==='object' && !Array.is
   for (const k of Object.keys(o.rev)) if (!num(o.rev[k])) delete o.rev[k];
   for (const k of Object.keys(o.atk)) o.atk[k] = o.atk[k].filter(x=>x.every(num));
   for (const f of ['ol','rd']){ const v = o[f]; if (!isObj(v)) continue; for (const a of ['n','c']) if (!num(v[a])) v[a] = 0;
+    if (v.rounds!==undefined){ v.rounds = lookOk(v.rounds); if (!v.rounds.length) delete v.rounds; }
     if (v.miss!==undefined){ if (!isObj(v.miss)) delete v.miss; else for (const a of Object.keys(v.miss)) if (!num(v.miss[a])) delete v.miss[a]; }
     if (v.bot!==undefined){ if (!isObj(v.bot)) delete v.bot; else counts(v.bot, ['n','c']); }
     if (v.by!==undefined){ if (!isObj(v.by)) delete v.by; else for (const a of Object.keys(v.by)){ if (!isObj(v.by[a])) delete v.by[a]; else counts(v.by[a], ['n','c']); } }

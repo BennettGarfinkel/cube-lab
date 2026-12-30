@@ -18,6 +18,8 @@ const MergeSaves = (() => {
     const list = [...more, ...last].slice(-cap); return {list, added: Math.max(0, list.length - last.length)}; }
   const dated = (mine, theirs, i, cap) => { const more = extra(mine, theirs, S); return more.length ? [...mine, ...more].sort((a, b) => (a[i] || 0) - (b[i] || 0)).slice(-cap) : mine; };
   const larger = (a, b) => (b.n || 0) > (a.n || 0) ? b : a;
+  // One-look: the larger totals, and every kept time
+  const looks = (a, b) => { const r = {...larger(a, b)}; for (const [k, i] of [['rounds', 3], ['hon', 3], ['look', 2]]) if (a[k] || b[k]) r[k] = dated(a[k] || [], b[k] || [], i, 100); return r; };
 
   // ---- solves ----
   const solveKey = x => x[2] ? x[0] + '|' + x[2] + '|' + x[3] : S(x);
@@ -72,7 +74,7 @@ const MergeSaves = (() => {
     f('cards', (a, b) => ({...((b.t || 0) > (a.t || 0) ? b : a), h: Math.max(a.h || 0, b.h || 0), m: Math.max(a.m || 0, b.m || 0)}));
     f('prac', (a, b) => dated(a, b, 1, more ? 500 : 200)); f('atk', (a, b) => dated(a, b, 2, 50)); f('crs', larger);
     // One-look and Pick the case totals
-    if (more) f('ol', larger); else for (const k of ['ol', 'rd']) if (isObj(m[k]) && isObj(t[k])) out[k] = copy(larger(m[k], t[k])); else if (isObj(t[k])) out[k] = copy(t[k]);
+    if (more) f('ol', looks); else for (const k of ['ol', 'rd']) if (isObj(m[k]) && isObj(t[k])) out[k] = copy((k === 'ol' ? looks : larger)(m[k], t[k])); else if (isObj(t[k])) out[k] = copy(t[k]);
     // your algs: this device's pick for a case stays, and the other one's joins your own algs for it
     for (const id of keys(m.custom, m.pick)) if (more && at(m.pick, id) !== undefined && at(m.custom, id) === undefined && at(t.custom, id) !== undefined) (added.own = added.own || {})[id] = at(t.custom, id);
     f('also', (a, b) => [...new Set([...a, ...b])].slice(0, 6)); f('own', (a, b) => [...new Set([...a, ...b])].slice(0, o.own));

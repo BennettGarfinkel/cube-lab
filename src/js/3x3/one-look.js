@@ -203,6 +203,7 @@ const O3 = (() => {
   function answer(id){ if (!ol || ol.done) return; ol.answer = id; ol.done = true; ol.tEnd = performance.now(); stop();
     const S = store(), hit = ol.ids.includes(id); touchDay(); S.n = (S.n||0)+1; if (hit) S.c = (S.c||0)+1; sess.n++; if (hit) sess.c++;
     S.by = S.by || {}; const bk = S.by[ol.k] = S.by[ol.k] || {n:0, c:0}; bk.n++; if (hit) bk.c++;
+    LookTimes.add(S, (ol.tEnd-ol.t0)/1000, hit, hit ? id : ol.right, ol.k);
     S.miss = S.miss || {}; S.missN = S.missN || {};
     if (!hit){ const t = ol.right; S.miss[t] = Math.min(5, (S.miss[t]||0)+2); S.missN[t] = (S.missN[t]||0)+1; }
     else ol.ids.forEach(i=>{ if (S.miss[i]){ S.miss[i]--; if (!S.miss[i]) delete S.miss[i]; } });
@@ -256,13 +257,16 @@ const O3 = (() => {
 
   // ---- stats ----
   const NAMES = {oll:'Pair → OLL', oll2:'Pair → edges', pll:'OLL → PLL', pll2:'Corners → swap', zb:'Pair → ZBLL', coll:'Pair → COLL', cmll:'Pair → CMLL', cmll2:'Pair → top corners'};
-  function stats(){ const S = store(), by = S.by || {}, pc = x => `${x.c}/${x.n} (${Math.round(x.c/x.n*100)}%)`;
+  // what this method has: the counts and misses of the others wait until you switch back
+  const mine = k => MODES.some(([m])=>m===k || m+'2'===k);
+  function times(){ LookTimes.draw({box:$('#o3Times'), store, solves:mode==='solve' ? 'hon' : '', at:3, start:'F2L', kind:kindOf(), name:nameOf, kindOf:(S, x)=>(S.by||{})[x[4]], save, redraw:stats, toast:Toast.show}); }
+  function stats(){ times(); const S = store(), by = S.by || {}, pc = x => `${x.c}/${x.n} (${Math.round(x.c/x.n*100)}%)`;
     let t = '';
     if (mode==='solve'){ const h = (S.hon||[]).slice(-12), m = i => h.reduce((a,x)=>a+x[i],0)/h.length;
       t = h.length ? `Last ${h.length} lookahead solve${h.length>1?'s':''}: F2L ${m(0).toFixed(2)}s · ${m(1).toFixed(2)}s to recognize each case` : ''; }
-    else { const parts = Object.keys(NAMES).filter(k=>by[k] && by[k].n).map(k=>`${NAMES[k]} ${pc(by[k])}`); t = parts.join(' · '); }
+    else { const parts = Object.keys(NAMES).filter(k=>mine(k) && by[k] && by[k].n).map(k=>`${NAMES[k]} ${pc(by[k])}`); t = parts.join(' · '); }
     $('#o3Stats').textContent = t;
-    const mn = S.missN || {}, miss = S.miss || {}, top = mode==='solve' ? [] : Object.keys(mn).filter(i=>BYID[i]).sort((a,b)=>mn[b]-mn[a]).slice(0,5), box = $('#o3Missed');
+    const mn = S.missN || {}, miss = S.miss || {}, top = mode==='solve' ? [] : Object.keys(mn).filter(i=>BYID[i] && groupOn(BYID[i].g)).sort((a,b)=>mn[b]-mn[a]).slice(0,5), box = $('#o3Missed');
     box.hidden = !top.length; if (!top.length) return;
     box.innerHTML = `<div class="row" style="justify-content:space-between"><span class="label">Most missed</span><button class="linkbtn" id="o3MissClear">Clear</button></div>
       <p class="stats">Missed cases come up more often until you get them right again.</p>
