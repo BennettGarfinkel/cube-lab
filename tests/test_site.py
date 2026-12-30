@@ -241,6 +241,44 @@ def main():
             check(wait_js(p2, "[...document.querySelectorAll('#bkMsg')].find(m => m.offsetParent)?.textContent || ''", lambda t: '24 hours' in t, 15), 'unknown code should explain that codes run out')
             check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
 
+        def t_merge():
+            """Phone into computer with Merge, then back the other way: both end up with everything, nothing twice, and Undo works."""
+            m = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_merge.js')], capture_output=True, text=True).stdout.strip().split('\n')[-1]); check(not m['bad'], f"merge rules: {m['bad']}")
+            fs = FakeFirestore(); K = {'2': 'cll-lab-v1', '3': 'cube-lab-333-v1', 'm': 'cube-lab-more-v1'}; now = int(time.time()) - 9000
+            sv = lambda i, p=0: [10000 + i * 10, p, now + i, f"R U{'2' if i % 2 else ''}"]
+            def device(seed, **k):
+                c = r.context(**k); c.route('https://firestore.googleapis.com/**', fs.handle); p = r.page(c, site.url); time.sleep(0.5); p.evaluate('d => CubeLab.restoreBackup(d)', seed); time.sleep(0.8); p.goto(site.url + '#prefs'); p.reload(); time.sleep(1.2)
+                d = visible(p, '#backup'); d.locator('> summary').click(); time.sleep(0.3); return c, p, d
+            get = lambda p: {z: p.evaluate('k => JSON.parse(localStorage.getItem(k))', k) for z, k in K.items()}
+            nums = lambda d: (sorted(x[0] for q in d['3']['sessions'] for x in q['solves']), sorted(x[0] for q in d['m']['events']['skewb']['sessions'] for x in q['solves']), d['3']['status'].get('PLL-T'), d['3']['status'].get('OLL-27'), d['2']['status'].get('ORT-OLL-1'), sorted(d['3']['times'].get('PLL-T', [])), d['3']['cstat']['PLL-T']['n'])
+            def code(p, d):
+                d.locator('.bkShort').click(); d.locator('.bkCode').wait_for(state='visible'); time.sleep(0.3); return d.locator('.bkCode').inner_text()
+            def merge(p, d, c, want):
+                d.locator('textarea:not([readonly])').fill(c); d.locator('.bkMerge').click(); got = wait_js(p, "[...document.querySelectorAll('#bkMsg')].find(m => m.offsetParent)?.textContent || ''", lambda t: t and 'Checking' not in t, 15); time.sleep(0.8)
+                t = d.locator('#bkMsg').inner_text(); check(want in t, f'merge says {t!r}, not {want!r}')
+            ses = lambda i, l: {'sessions': [{'id': i, 'name': 'Session 1', 'solves': l}], 'cur': i}
+            phone = {'2': {'status': {'ORT-OLL-1': 'mastered'}, 'prefs': {}}, '3': {'status': {'PLL-T': 'mastered', 'OLL-27': 'mastered'}, 'times': {'PLL-T': [1.1, 1.2]}, 'cstat': {'PLL-T': {'n': 2, 'd': 0}}, 'prefs': {'coll': True, 'theme': 'dark'}, **ses('ph', [sv(1), sv(3)])}, 'm': {'events': {'skewb': ses('ps', [sv(5)])}, 'prefs': {}}}
+            comp = {'2': {'status': {}, 'prefs': {}}, '3': {'status': {'PLL-T': 'learning'}, 'times': {'PLL-T': [2.5]}, 'cstat': {'PLL-T': {'n': 1, 'd': 0}}, 'prefs': {'method': 'cfop'}, **ses('co', [sv(2)])}, 'm': {'events': {'skewb': ses('cs', [sv(6)])}, 'prefs': {}}}
+            c1, p1, d1 = device(phone, viewport={'width': 390, 'height': 844}); c2, p2, d2 = device(comp); before = nums(get(p2)); own = lambda p: {z: {k: v for k, v in d['prefs'].items() if k != 'coll'} for z, d in get(p).items()}; set1, set2 = own(p1), own(p2); every = ([10010, 10020, 10030], [10050, 10060], 'mastered', 'mastered', 'mastered', [1.1, 1.2, 2.5], 3)
+            check(p1.evaluate('document.documentElement.scrollWidth') <= 390, 'the backup box fits a phone')
+            k = code(p1, d1); merge(p2, d2, k, 'Added 3 solves and 2 drill times'); got = get(p2); check(nums(got) == every, f'phone into computer: {nums(got)}')
+            check(len(got['3']['sessions']) == 1 and got['3']['cur'] == 'co' and got['3']['prefs'].get('coll') is True and own(p2) == set2, f"one session, own settings, sets on: {got['3']['prefs']}")
+            merge(p2, d2, k, 'Nothing new'); check(nums(get(p2)) == every, 'the same code again changes nothing')
+            merge(p1, d1, code(p2, d2), 'Added 2 solves and 1 drill time'); check(nums(get(p1)) == every, f'computer into phone: {nums(get(p1))}'); check(own(p1) == set1, f'the phone keeps its settings: {set1} {own(p1)}')
+            merge(p2, d2, code(p1, d1), 'Nothing new')
+            # Undo puts the phone back and keeps a solve made since. A bad code changes nothing
+            merge(p1, d1, code(p2, d2), 'Nothing new'); c3, p3, d3 = device(comp); merge(p3, d3, k, 'Added'); p3.evaluate("s => { const d = CubeLab.dataOf('3'); d.sessions[0].solves.push(s); CubeLab.setData({3: d}); }", sv(9)); time.sleep(0.6)
+            d3.locator('.bkUndo').click(); time.sleep(0.9); u = nums(get(p3)); check(u == ([10020, 10090],) + before[1:], f'undo keeps what came after: {u}, before {before}')
+            merge(p3, d3, 'ZZZ-ZZZ', '24 hours'); check(nums(get(p3)) == u, 'a wrong code changes nothing')
+            # a backup from before Roux had its own 2-look has no C2 cases: bringing it in either way keeps the cases it's linked to
+            old = {'2': {'status': {'ORT-OLL-1': 'learned'}, 'prefs': {}}, '3': {'status': {'OLL-27': 'learned', '2LK-CO-sune': 'learned'}, 'prefs': {}}}; want = ['learned'] * 4
+            for how in ('restoreBackup', 'mergeBackup'):
+                c = r.context(); p = r.page(c, site.url); time.sleep(0.5); p.evaluate('([h, d]) => { CubeLab[h](d); }', [how, old]); time.sleep(0.8); p.reload(); time.sleep(1)
+                g = p.evaluate("(() => { const a = CubeLab.dataOf('2').status, b = CubeLab.dataOf('3').status; return [a['ORT-OLL-1'], b['OLL-27'], b['2LK-CO-sune'], b['C2-CO-Sune']]; })()"); check(g == want, f'{how} with an older backup: {g}'); c.close()
+            # a reload keeps it, and Restore still replaces after a Merge
+            p2.reload(); time.sleep(1.2); check(nums(get(p2)) == every, 'still merged after a reload')
+            for c in (c1, c2, c3): check(not c.errors, f'page errors: {c.errors}'); c.close()
+
         def t_backup_file():
             ctx, pg = seeded(r, site); orig = pg.evaluate(SNAP)
             pg.goto(site.url + '#prefs'); time.sleep(0.8)
@@ -2227,33 +2265,35 @@ def main():
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_hostile_backup():
-            # a restored backup is untrusted: bad shapes are repaired and nothing in it can run as code
-            ctx = r.context(); pg = r.page(ctx, site.url)
-            evil = {'v': 1, 'pm': {'ev': '444', 'prefs': {'theme': {'x': 1}, 'insp': True}, 'act': {'2026-11-01': 'x'}, 'events': {
-                '444': {'cur': 'ok1', 'sessions': [
-                    {'id': '"><img src=x onerror="window.__x=1">', 'name': 'bad id', 'solves': [[1000, 0, 0, '']]},
-                    {'id': 'ok1', 'name': '<img src=x onerror="window.__x=2">', 'solves': [[1234, 0, 1764000000, 'R U'], ['bad'], [-5, 0, 0, ''], [2000, 7, 'x', {'a': 1}]]}]},
-                'nope': {'sessions': []}}}}
-            parts = pg.evaluate("""async o => { const t = JSON.stringify(o); const code = 'CUBELAB1:' + btoa(unescape(encodeURIComponent(t)));
-              const p = await CubeLab.parseBackup(code); CubeLab.restoreBackup(p); return Object.keys(p); }""", evil)
-            check('m' in parts, f'More part should parse: {parts}')
-            open_puzzle(pg, 'm'); time.sleep(0.6)
-            check(pg.evaluate('window.__x') is None, 'nothing from the backup ran')
-            check(pg.locator('#appM img:not(#mShareImg)').count() == 0, 'no markup from the backup reached the page')
-            d = json.loads(pg.evaluate("localStorage.getItem('cube-lab-more-v1')"))
-            ss = d['events']['444']['sessions']
-            check([x['id'] for x in ss] == ['ok1'], f'the session with a bad id is dropped: {[x["id"] for x in ss]}')
-            check(ss[0]['solves'] == [[1234, 0, 1764000000, 'R U'], [2000, 0, 0, '']], f'bad solves are dropped or repaired: {ss[0]["solves"]}')
-            check('nope' not in d['events'] and 'theme' not in d['prefs'] and d['act'] == {}, f'other fields are checked: {d}')
-            # a "__proto__" key in a code is dropped instead of becoming the data's prototype
-            ok = pg.evaluate("""async () => { const t = '{"v":1,"p2":{"__proto__":{"polluted":1},"status":{"CLL-Sune-1":"learned"}}}';
-              const p = await CubeLab.parseBackup('CUBELAB1:' + btoa(t)); CubeLab.restoreBackup(p); await new Promise(r => setTimeout(r, 900));
-              const d = JSON.parse(localStorage.getItem('cll-lab-v1')); return d.status['CLL-Sune-1'] === 'learned' && !('polluted' in d) && ({}).polluted === undefined; }""")
-            check(ok, 'a __proto__ key in a backup is ignored')
-            # junk and truncated codes are refused, not thrown
-            for junk in ['CUBELAB3:AAAA', 'CUBELAB2:' + 'A' * 40, 'CUBELAB1:%%%', 'hello']:
-                check(pg.evaluate('async c => (await CubeLab.parseBackup(c)) === null', junk), f'junk code {junk[:12]} should be refused')
-            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+            # and the same when it's merged in
+            for how in ('restoreBackup', 'mergeBackup'):
+                # a restored backup is untrusted: bad shapes are repaired and nothing in it can run as code
+                ctx = r.context(); pg = r.page(ctx, site.url)
+                evil = {'v': 1, 'pm': {'ev': '444', 'prefs': {'theme': {'x': 1}, 'insp': True}, 'act': {'2026-11-01': 'x'}, 'events': {
+                    '444': {'cur': 'ok1', 'sessions': [
+                        {'id': '"><img src=x onerror="window.__x=1">', 'name': 'bad id', 'solves': [[1000, 0, 0, '']]},
+                        {'id': 'ok1', 'name': '<img src=x onerror="window.__x=2">', 'solves': [[1234, 0, 1764000000, 'R U'], ['bad'], [-5, 0, 0, ''], [2000, 7, 'x', {'a': 1}]]}]},
+                    'nope': {'sessions': []}}}}
+                parts = pg.evaluate("""async ([o, h]) => { const t = JSON.stringify(o); const code = 'CUBELAB1:' + btoa(unescape(encodeURIComponent(t)));
+                  const p = await CubeLab.parseBackup(code); CubeLab[h](p); return Object.keys(p); }""", [evil, how])
+                check('m' in parts, f'More part should parse: {parts}')
+                open_puzzle(pg, 'm'); time.sleep(0.6)
+                check(pg.evaluate('window.__x') is None, 'nothing from the backup ran')
+                check(pg.locator('#appM img:not(#mShareImg)').count() == 0, 'no markup from the backup reached the page')
+                d = json.loads(pg.evaluate("localStorage.getItem('cube-lab-more-v1')"))
+                ss = d['events']['444']['sessions']
+                check([x['id'] for x in ss] == ['ok1'], f'the session with a bad id is dropped: {[x["id"] for x in ss]}')
+                check(ss[0]['solves'] == [[1234, 0, 1764000000, 'R U'], [2000, 0, 0, '']], f'bad solves are dropped or repaired: {ss[0]["solves"]}')
+                check('nope' not in d['events'] and 'theme' not in d['prefs'] and d['act'] == {}, f'other fields are checked: {d}')
+                # a "__proto__" key in a code is dropped instead of becoming the data's prototype
+                ok = pg.evaluate("""async h => { const t = '{"v":1,"p2":{"lrn":{"CLL-Sune-1":null,"x":[{}]},"notes":{"CLL-Sune-1":{}},"cstat":{"constructor":{"n":"x"}},"__proto__":{"polluted":1},"status":{"CLL-Sune-1":"learned"}}}';
+                  const p = await CubeLab.parseBackup('CUBELAB1:' + btoa(t)); CubeLab[h](p); await new Promise(r => setTimeout(r, 900));
+                  const d = JSON.parse(localStorage.getItem('cll-lab-v1')); return d.status['CLL-Sune-1'] === 'learned' && !('polluted' in d) && ({}).polluted === undefined; }""", how)
+                check(ok, 'a __proto__ key in a backup is ignored')
+                # junk and truncated codes are refused, not thrown
+                for junk in ['CUBELAB3:AAAA', 'CUBELAB2:' + 'A' * 40, 'CUBELAB1:%%%', 'hello']:
+                    check(pg.evaluate('async c => (await CubeLab.parseBackup(c)) === null', junk), f'junk code {junk[:12]} should be refused')
+                check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_premium():
             ctx = r.context(); pg = r.page(ctx, site.url + '#timer')
@@ -3002,6 +3042,7 @@ def main():
                          ('3x3 Details names the algs you know', t_details_known),
                          ('stats: every number against a separate calculation', t_stats), ('stats: folding, live updates, sessions, drills, algs learned', t_stats_use),
                          ('One-look buttons match the site and work', t_onelook_look),
+                         ('merge a backup: both ways, repeats, undo, wrong codes', t_merge),
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
                          ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('consistent: Settings, auto solve, guides and stats match on every puzzle', t_consistent), ('polish: loading cube, Advanced F2L compare, setups, scramble lines', t_polish_dec), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
                          ('same everywhere: after a solve or drill, on every puzzle', t_same_practice),

@@ -1,0 +1,34 @@
+// Merging two devices' saves: nothing lost, nothing counted twice, and merging again (either way) changes nothing
+const fs = require('fs'), h = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+const a = h.indexOf('const MergeSaves = (() => {'), M = new Function(h.slice(a, h.indexOf('</script>', a)).split('// ---------- ')[0].split('/* @include')[0].replace(/\}\)\(\);[\s\S]*$/, '})();') + '; return MergeSaves;')();
+const bad = [], S = JSON.stringify, copy = x => JSON.parse(S(x)), o = {cap: 1500, own: 12}, is = (g, w, n) => { if (S(g) !== S(w)) bad.push(`${n}: got ${S(g)}, want ${S(w)}`); };
+const base = () => ({status: {}, times: {}, cstat: {}, prefs: {}, rev: {}}), mg = (p, x, y) => { const x0 = S(x), y0 = S(y), r = M.merge(p, x, y, o); if (S(x) !== x0 || S(y) !== y0) bad.push('merge changed what it was given'); return r; };
+const sv = (i, p = 0) => [1000 + i, p, 100 + i, 'R' + i], se = (id, name, l, k) => ({id, name, solves: l, ...k});
+// solves
+{ const A = {...base(), sessions: [se('a', 'Session 1', [sv(1), sv(3)])], cur: 'a'}, B = {...base(), sessions: [se('b', 'Session 1', [sv(2)]), se('c', 'Comp', [sv(4)], {comp: true})], cur: 'c'}, r = mg('3', A, B);
+  is(r.sessions, [se('a', 'Session 1', [sv(1), sv(2), sv(3)]), se('c', 'Comp', [sv(4)], {comp: true})], 'each device\'s Session 1 joins in date order'); is(r.cur, 'a', 'the open session stays');
+  is(mg('3', r, B).sessions, r.sessions, 'the same backup again'); is(mg('3', B, r).sessions.map(s => s.solves.length), [3, 1], 'and back the other way');
+  is(mg('3', {...base(), sessions: [se('n', 'Session 1', [])], cur: 'n'}, B), {...base(), sessions: [se('n', 'Session 1', [sv(2)]), B.sessions[1]], cur: 'n'}, 'into an empty device');
+  is(mg('3', {...base(), sessions: [se('n', 'Session 1', [])], cur: 'n'}, {...base(), sessions: [B.sessions[1]], cur: 'c'}).sessions, [B.sessions[1]], 'the empty Session 1 goes');
+  is(mg('3', A, {...base(), sessions: [se('z', 'Moved', [sv(1, 2)])]}).sessions, [se('a', 'Session 1', [sv(1, 2), sv(3)])], 'a shared solve in another session counts once and takes the penalty');
+  is(mg('3', {...base(), sessions: [se('a', 'X', [[900, 0, 0, '']])]}, {...base(), sessions: [se('a', 'X', [[900, 0, 0, ''], [900, 0, 0, '']])]}).sessions[0].solves.length, 2, 'two equal undated solves are two');
+  const full = se('a', 'Session 1', Array.from({length: 1500}, (_, i) => sv(i))); is(mg('3', {...base(), sessions: [full]}, {...base(), sessions: [se('b', 'Session 1', [sv(2000)])]}).sessions.length, 2, 'a full session isn\'t joined'); }
+// drill times and counts
+{ const A = {...base(), times: {x: [1, 2, 3]}, cstat: {x: {n: 4, d: 1}}, rev: {x: 10}}, B = {...base(), times: {x: [1, 2, 4, 5]}, cstat: {x: {n: 4, d: 0}}, rev: {x: 20}}, r = mg('3', A, B);
+  is(r.times.x, [3, 1, 2, 4, 5], 'the later device\'s times stay last'); is(r.cstat.x, {n: 6, d: 1}, 'tries add up'); is(mg('3', r, B), r, 'times twice'); is(mg('3', r, A), r, 'times twice, other device');
+  const L = Array.from({length: 50}, (_, i) => i), c = mg('3', {...base(), times: {x: L}, cstat: {x: {n: 80, d: 0}}, rev: {x: 5}}, B); is([c.times.x.length, c.cstat.x.n], [50, 80], 'still at most 50'); is(mg('3', c, B), c, 'capped twice'); }
+// statuses, algs, notes, settings
+{ const A = {...base(), status: {p: 'mastered', q: 'learning'}, lrn: {p: [5, 9]}, custom: {p: 'R', z: 'L'}, notes: {p: 'a'}, prefs: {theme: 'dark', coll: false}}, B = {...base(), status: {p: 'learned', q: 'learned', constructor: 'learned'}, lrn: {p: [3, 0], q: [7, 0]}, custom: {p: 'U', q: 'F'}, notes: {p: 'b'}, prefs: {theme: 'light', coll: true, wv: false}}, r = mg('3', A, B);
+  is([r.status.p, r.status.q], ['mastered', 'learned'], 'further-along status'); is(r.lrn, {p: [3, 9], q: [7, 0]}, 'first learned dates'); is([r.custom, r.own], [{p: 'R', z: 'L', q: 'F'}, {p: ['U']}], 'your algs'); is(r.notes.p, 'a\nb', 'both notes'); is(r.prefs, {theme: 'dark', coll: true}, 'settings stay, sets turn on'); is(mg('3', r, B), r, 'details twice'); }
+// the other puzzles
+{ const A = {...base(), events: {skewb: {sessions: [se('a', 'Session 1', [sv(1)])], cur: 'a'}}, pick: {'skewb-x-1': 1}, cstat: {'skewb-x-1': {g: 3, m: 1, s: 2, t: 50, n: 2}}, ol: {skewb: {n: 5, c: 4, miss: {}}}}, B = {...base(), events: {skewb: {sessions: [se('b', 'Session 1', [sv(2)])], cur: 'b'}, pyram: {sessions: [se('p', 'Session 1', [sv(3)])], cur: 'p'}}, pick: {'skewb-x-1': 9, 'skewb-x-2': 9}, custom: {'skewb-x-1': 'R', 'skewb-x-2': 'L'}, cstat: {'skewb-x-1': {g: 1, m: 4, s: 0, t: 90, cl: 'm'}}, prefs: {x_sadv: true}}, r = mg('m', A, B);
+  is([r.events.skewb.sessions[0].solves.length, r.events.pyram.cur, r.pick, r.custom, r.own], [2, 'p', {'skewb-x-1': 1, 'skewb-x-2': 9}, {'skewb-x-2': 'L'}, {'skewb-x-1': ['R']}], 'the other puzzles'); is(r.cstat['skewb-x-1'], {g: 3, m: 4, s: 0, t: 90, n: 2, cl: 'm'}, 'their flashcards'); if (!M.same(mg('m', r, B), r)) bad.push('the other puzzles twice'); }
+// random devices that share some history: every solve and time is there, both devices agree, and it settles
+let seed = 11; const rnd = n => { seed = seed * 16807 % 2147483647; return seed % n; }; let n = 0;
+for (let i = 0; i < 400; i++){ const mk = (from, k) => { const d = copy(from); for (let j = 0; j < k; j++){ const id = 'c' + rnd(4), t = rnd(900) / 100 + 1, now = ++n; (d.times[id] = d.times[id] || []).push(t); const c = d.cstat[id] = d.cstat[id] || {n: 0, d: 0}; c.n++; if (!rnd(5)){ c.n++; c.d++; } d.rev[id] = now; d.status[id] = ['learning', 'learned', 'mastered'][rnd(3)]; d.sessions[rnd(d.sessions.length)].solves.push([rnd(9999), rnd(3), now, 'S' + now]); (d.prac.cross = d.prac.cross || []).push([t, now]); } return d; };
+  const all = mk({...base(), prac: {}, sessions: [se('s', 'Session 1', [])], cur: 's'}, rnd(8)), A = mk(all, rnd(8)), B0 = rnd(2) ? copy(all) : {...base(), prac: {}, sessions: [se('t', 'Session 1', []), se('u', 'Other', [])], cur: 't'}, B = mk(B0, rnd(8)), r = mg('3', A, B), q = mg('3', B, r);
+  const sol = d => d.sessions.flatMap(s => s.solves.map(x => x[3])).sort(), want = [...new Set([...sol(A), ...sol(B)])].sort(); is(sol(r), want, 'random solves'); is(sol(q), want, 'random solves back');
+  for (const id of Object.keys(r.times)){ const c = {}; for (const t of r.times[id]) c[t] = (c[t] || 0) + 1; for (const d of [A, B]){ const k = {}; for (const t of d.times[id] || []) k[t] = (k[t] || 0) + 1; for (const t in k) if (!(c[t] >= k[t])) bad.push('a time went missing'); } if (r.cstat[id].n - r.cstat[id].d < r.times[id].length) bad.push('fewer tries than times'); is([...q.times[id]].sort(), [...r.times[id]].sort(), 'both devices agree'); is(q.cstat[id].n, r.cstat[id].n, 'on tries too'); }
+  if (!M.same(mg('3', r, B), r) || !M.same(mg('3', r, q), r)) bad.push('merging again changed something ' + i); if (bad.length > 5) break; }
+console.log(JSON.stringify({bad: bad.slice(0, 6), n: 400}));
+if (bad.length) process.exitCode = 1;

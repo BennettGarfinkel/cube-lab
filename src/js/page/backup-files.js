@@ -15,7 +15,23 @@
   function remind() { const t = CubeLab.backupDue(); document.querySelectorAll('.bkRem').forEach(r => { r.hidden = !t; if (t) r.firstChild.textContent = t; }); }
   remind(); addEventListener('hashchange', remind);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') remind(); });
+  // Merge: one tap, since nothing here is replaced, and Undo stays next to the result
+  let undo = null, merging = false;
+  async function merge(d) { if (merging) return; merging = true; const ta = d.querySelector('textarea:not([readonly])'), m = d.querySelector('#bkMsg'), put = (t, cls) => { m.className = 'msg' + (cls ? ' ' + cls : ''); m.textContent = t; };
+    ta.dispatchEvent(new Event('input', { bubbles: true })); put('Checking...'); undo = null;
+    try { const parts = await CubeLab.parseBackup(ta.value);
+      if (!parts) { put(CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB).", 'err'); return; }
+      const got = CubeLab.mergeBackup(parts), n = (k, w) => k ? k.toLocaleString() + ' ' + w + (k === 1 ? '' : 's') : ''; ta.value = '';
+      if (!got) { put('Nothing new. This device already has everything in that backup.', 'ok'); return; }
+      const added = [n(got.solves, 'solve'), n(got.drills, 'drill time')].filter(Boolean).join(' and ');
+      put('Merged. ' + (added ? 'Added ' + added + (got.learned ? ', and updated your learned cases.' : '.') : got.learned ? 'Updated your learned cases.' : 'Updated the smaller details.') + ' ', 'ok');
+      undo = got.undo; const b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn bkUndo'; b.textContent = 'Undo'; m.appendChild(b);
+      d.querySelector('#bkOut').value = await CubeLab.backupCode(); }
+    catch (err) { console.error(err); put("Couldn't merge that backup.", 'err'); }
+    finally { merging = false; } }
   document.addEventListener('click', async e => {
+    const mb = e.target.closest('.bkMerge'), ub = e.target.closest('.bkUndo'); if (mb) return merge(box(mb));
+    if (ub && undo) { const f = undo, d = box(ub), m = d.querySelector('#bkMsg'); undo = null; f(); m.className = 'msg ok'; m.textContent = 'Undone. Anything you did since the merge is still here.'; d.querySelector('#bkOut').value = await CubeLab.backupCode(); return; }
     const sb = e.target.closest('.bkShort'), fb = e.target.closest('.bkFile');
     if (sb) { const d = box(sb); sb.disabled = true; d.querySelector('.bkCodeBox').hidden = true; say(d, 'Making a code...');
       const r = await CubeLab.shortCode(); sb.disabled = false;

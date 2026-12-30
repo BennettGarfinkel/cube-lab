@@ -3,8 +3,8 @@ const LINK2 = {'OLL-27':'ORT-OLL-1','OLL-26':'ORT-OLL-2','OLL-21':'ORT-OLL-3','O
 { const PAIRS = Object.entries(CANON), TO2 = LINK2;
   const ids = [...new Set([...PAIRS.flat(), ...Object.keys(TO2)])]; let snap = {};
   const rootOf = id => CANON[id] || id, twinsOf = id => ids.filter(x=>x!==id && rootOf(x)===rootOf(id));
-  // the first time: if the two disagree, the further-along status wins
-  let fixed = false; for (const [a, b] of [...PAIRS, ...PAIRS]){ const [src, dst] = ST_RANK[status(a)] >= ST_RANK[status(b)] ? [a, b] : [b, a]; if (status(dst)!==status(src)){ fixed = true; setSt(dst, status(src), stFrom(src)); } }
+  // on opening, and after a restore or merge: if they disagree, the further-along status wins. (A backup from before a linked case was added doesn't have it, and that mustn't clear the others)
+  let fixed = false; const even = () => { for (const [a, b] of [...PAIRS, ...PAIRS]){ const [src, dst] = ST_RANK[status(a)] >= ST_RANK[status(b)] ? [a, b] : [b, a]; if (status(dst)!==status(src)){ fixed = true; setSt(dst, status(src), stFrom(src)); } } }; even(); onRestore = even;
   for (const id of ids) snap[id] = status(id);
   if (fixed) setTimeout(save, 0);
   onSave = () => { for (const id of ids){ const st = status(id); if (st === snap[id]) continue; snap[id] = st;

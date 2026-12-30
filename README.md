@@ -66,7 +66,7 @@ Cube Lab is a trainer for the 2x2, the 3x3 and the other WCA puzzles, plus FTO. 
 - Suggested alts: when a listed alg is mostly made of algs you've learned (in either puzzle), it gets a Suggested tag, and a weak case's tip points to it first. For example, once Shoelaces is learned, Spotted chameleon suggests S' (Shoelaces) U S.
 - Status filters in the case timer, flashcards, and recognition drill, so you can train any mix of unlearned, learning, learned, and mastered cases.
 - Color neutral mode, which uses every color in case scrambles and practice modes.
-- Backup and restore that moves all of your progress to another device: a 6-character code that lasts 24 hours, a backup file to send by AirDrop or Messages, or a full code to copy (the file and full code work offline).
+- Backup and restore that moves all of your progress to another device: a 6-character code that lasts 24 hours, a backup file to send by AirDrop or Messages, or a full code to copy (the file and full code work offline). On the other device, Merge keeps what's on both (shared solves count once, the further-along status wins, settings stay as they are there), and Restore replaces everything.
 - Reset data, in Settings: pick any puzzles, then what to erase (solves, learned cases, drill times, flashcards and One-look, algs and notes, settings). It says what will go and takes two taps. Erased data stays under Recently erased on this device for 7 days, so it can be put back
 - Import from and export to csTimer. One file brings in every puzzle at once, from any puzzle's Settings: each session is matched to its puzzle, and you can change that or skip it first. Importing the same file again only adds solves that aren't already here.
 - Dark mode.

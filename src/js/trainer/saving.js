@@ -19,6 +19,7 @@ function flushSave(){ clearTimeout(saveT); saveT = 0; if (!saveDirty) return; sa
   const now = Date.now(); D.updatedAt = now; const cur = keysOf(D);
   for (const k of new Set([...Object.keys(cur), ...Object.keys(lastSeen)])) if (cur[k] !== lastSeen[k]) D.stamp[k] = now;
   lastSeen = cur; writeLocal(); }
+let onRestore = null;   // evens out linked cases in a save that's just been brought in
 let onSave = null;  // keeps linked cases' statuses together (set up once the cases are known)
 const save = () => { if (onSave) onSave(); NEED = null; saveDirty = true; clearTimeout(saveT); saveT = setTimeout(flushSave, 350); };
 window.addEventListener('pagehide', flushSave);

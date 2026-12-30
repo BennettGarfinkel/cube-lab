@@ -8,7 +8,7 @@ const isObj = x => !!x && typeof x==='object' && !Array.isArray(x), num = v => t
 const XTRA = {'333oh':['ocm'], '444':['opa4'], skewb:['sadv','seg2'], sq1:['obl','csp'], minx:['moll','mpll'], fto:['f3t']};
 // a saved alg with the top turn it needs to work from its picture, worked out once each
 const fitSeen = new Map(), fitSavedAlg = (id, a) => { const k = id + '|' + a; if (!fitSeen.has(k)){ let v = a; try { const [ev, set, n] = id.split('-'), I = CubeLab.lab.info, c = MORE_SETS[set][n - 1]; v = I.fit(ev, set, I.start(ev, set, c[2], n - 1), a) || a; } catch(e){} fitSeen.set(k, v); } return fitSeen.get(k); };
-const fixData = () => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.prefs = {}; if (!isObj(D.act)) D.act = {};
+const SAVE = D, fixData = (D = SAVE) => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.prefs = {}; if (!isObj(D.act)) D.act = {};
   for (const [k,v] of Object.entries(D.act)) if (!num(v)) delete D.act[k];
   for (const [k,v] of Object.entries(D.prefs)) if (k==='sharedT' || k==='goals' ? !isObj(v) : (v!==null && !(typeof v==='string' && v.length <= (/^[cdo]Gr_/.test(k) ? 6000 : /^(dly_|spotOpen$|[cdo]Sets_)/.test(k) ? 2000 : 100)) && typeof v!=='number' && typeof v!=='boolean')) delete D.prefs[k];
   if (isObj(D.prefs.sharedT)) for (const [k,v] of Object.entries(D.prefs.sharedT)) if (!num(v)) delete D.prefs.sharedT[k];

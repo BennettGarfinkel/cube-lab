@@ -1446,10 +1446,11 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
       <details class="bkFull"><summary class="rec" style="cursor:pointer">Or copy the full code (works offline)</summary><div style="display:flex;flex-direction:column;gap:8px;padding-top:8px">
       <textarea id="bkOut" readonly rows="3" aria-label="Your backup code"></textarea>
       <div class="row"><button class="btn alt sm" id="bkCopy">Copy code</button><span class="msg" id="bkCopyMsg" aria-live="polite"></span></div></div></details>
-      <h3 style="padding-top:6px">Restore on this device</h3>
+      <h3 style="padding-top:6px">Bring in on this device</h3>
       <label class="label" for="bkIn">Enter a short code, or paste a full code</label>
       <textarea id="bkIn" autocapitalize="characters" autocorrect="off" rows="2" placeholder="K7Q-M2X" autocomplete="off" spellcheck="false"></textarea>
-      <div class="row"><button class="btn" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
+      <p class="stats"><b>Merge</b> keeps what's on both devices and counts anything they share once. <b>Restore</b> replaces what's here.</p>
+      <div class="row"><button type="button" class="btn bkMerge">Merge</button><button class="btn alt" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
       <p class="msg" id="bkMsg" aria-live="polite"></p>
     </details>
     <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary></details>
@@ -1730,10 +1731,11 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
       <details class="bkFull"><summary class="rec" style="cursor:pointer">Or copy the full code (works offline)</summary><div style="display:flex;flex-direction:column;gap:8px;padding-top:8px">
       <textarea id="bkOut" readonly rows="3" aria-label="Your backup code"></textarea>
       <div class="row"><button class="btn alt sm" id="bkCopy">Copy code</button><span class="msg" id="bkCopyMsg" aria-live="polite"></span></div></div></details>
-      <h3 style="padding-top:6px">Restore on this device</h3>
+      <h3 style="padding-top:6px">Bring in on this device</h3>
       <label class="label" for="bkIn3">Enter a short code, or paste a full code</label>
       <textarea id="bkIn3" autocapitalize="characters" autocorrect="off" rows="2" placeholder="K7Q-M2X" autocomplete="off" spellcheck="false"></textarea>
-      <div class="row"><button class="btn" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
+      <p class="stats"><b>Merge</b> keeps what's on both devices and counts anything they share once. <b>Restore</b> replaces what's here.</p>
+      <div class="row"><button type="button" class="btn bkMerge">Merge</button><button class="btn alt" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
       <p class="msg" id="bkMsg" aria-live="polite"></p>
     </details>
     <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary></details>
@@ -1997,10 +1999,11 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
       <details class="bkFull"><summary class="rec" style="cursor:pointer">Or copy the full code (works offline)</summary><div style="display:flex;flex-direction:column;gap:8px;padding-top:8px">
       <textarea id="bkOut" readonly rows="3" aria-label="Your backup code"></textarea>
       <div class="row"><button class="btn alt sm" id="bkCopy">Copy code</button><span class="msg" id="bkCopyMsg" aria-live="polite"></span></div></div></details>
-      <h3 style="padding-top:6px">Restore on this device</h3>
+      <h3 style="padding-top:6px">Bring in on this device</h3>
       <label class="label" for="bkInM">Enter a short code, or paste a full code</label>
       <textarea id="bkInM" autocapitalize="characters" autocorrect="off" rows="2" placeholder="K7Q-M2X" autocomplete="off" spellcheck="false"></textarea>
-      <div class="row"><button class="btn" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
+      <p class="stats"><b>Merge</b> keeps what's on both devices and counts anything they share once. <b>Restore</b> replaces what's here.</p>
+      <div class="row"><button type="button" class="btn bkMerge">Merge</button><button class="btn alt" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
       <p class="msg" id="bkMsg" aria-live="polite"></p>
     </details>
     <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary></details>
@@ -2640,9 +2643,16 @@ const CubeLab = (() => {
   function backupSays(parts){ const has = o => !!o && Object.keys(o).length > 0, l = []; for (const pz of ['2', '3']) if (parts[pz]) l.push(pz + 'x' + pz);
     const m = parts.m; if (m) for (const e of events()) if (((m.events || {})[e.id] || {sessions:[]}).sessions?.some(s => (s.solves || []).length) || ['status','times','cstat','notes','custom','own','prac'].some(f => has(m[f]) && Object.keys(m[f]).some(k => k.startsWith(e.id + '-')))) l.push(e.name);
     const n = l.length > 6 ? `${l.slice(0, 5).join(', ')} and ${l.length - 5} more puzzles` : l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length-1] : l[0] || 'no progress yet', whole = parts['2'] && parts['3'] && m;
-    return {ask: whole ? `This backup has ${n}. Restoring it replaces everything on this device, for every puzzle.` : `This replaces ${m ? `your progress on ${n}${l.length ? ', and any other puzzle except 2x2 and 3x3,' : ''}` : `your ${n} progress`} on this device.`, done:`Restored ${n}.`}; }
+    return {ask: whole ? `This backup has ${n}. Restoring it replaces everything on this device, for every puzzle. To keep both, tap Merge instead.` : `This replaces ${m ? `your progress on ${n}${l.length ? ', and any other puzzle except 2x2 and 3x3,' : ''}` : `your ${n} progress`} on this device.` + ' To keep both, tap Merge instead.', done:`Restored ${n}.`}; }
   const clean = o => JSON.parse(JSON.stringify(o), (k, v) => k === '__proto__' ? undefined : v);
   function restoreBackup(parts){ for (const [pz, d] of Object.entries(parts)) if (apps[pz]) apps[pz].importData(clean(d)); }
+  // Merge adds a backup to what's here (js/shared/merge-saves.js). Gives back what came in, and undo(), which keeps anything done since. Nothing new: null
+  function mergeBackup(parts){ const was = {}, now = {}, count = d => { const l = d.events ? Object.values(d.events).flatMap(e => e.sessions || []) : d.sessions || [], len = o => Object.values(o || {}).reduce((n, a) => n + a.length, 0);
+      return {solves: l.reduce((n, s) => n + s.solves.length, 0), drills: len(d.times) + len(d.prac) + len(d.atk), learned: Object.entries(d.status || {}).sort().join()}; }, got = {solves: 0, drills: 0, learned: false};
+    for (const [pz, d] of Object.entries(parts)) if (apps[pz]){ const a = apps[pz], mine = a.exportData(), theirs = a.clean(Object.assign({prefs: {}}, clean(d))), out = a.clean(MergeSaves.merge(pz, mine, theirs, {cap: SESS_CAP, own: a.ownMax}));
+      if (MergeSaves.same(out, a.clean(JSON.parse(JSON.stringify(mine))))) continue; const x = count(mine), y = count(out); was[pz] = mine; now[pz] = out; got.solves += Math.max(0, y.solves - x.solves); got.drills += Math.max(0, y.drills - x.drills); got.learned = got.learned || x.learned !== y.learned; }
+    if (!Object.keys(now).length) return null; setData(now); const after = {}; for (const pz of Object.keys(now)) after[pz] = apps[pz].exportData();
+    return {...got, undo(){ const back = {}; for (const pz of Object.keys(was)) back[pz] = apps[pz].merge(after[pz], apps[pz].exportData(), was[pz]); setData(back); }}; }
   // when this device last saved a backup file (kept out of the backup itself, since it's about this device)
   const BK = 'cube-lab-backup-v1', bkGet = () => { try { const o = JSON.parse(localStorage.getItem(BK)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
   const bkSet = o => { try { localStorage.setItem(BK, JSON.stringify(Object.assign(bkGet(), o))); } catch (e) {} };
@@ -2678,7 +2688,7 @@ const CubeLab = (() => {
   function showScr(el, scr){ el.hidden = !scr; if (!scr) return; const t = scr.replace(/\s+/g, ' ').trim(); el.innerHTML = `<span class="label">Scramble</span><code>${escN(t)}</code><button class="linkbtn" hidden>Show all</button>`; const c = el.querySelector('code'), b = el.querySelector('button');
     requestAnimationFrame(() => { b.hidden = c.scrollHeight <= c.clientHeight + 2; }); b.addEventListener('click', () => { b.textContent = el.classList.toggle('open') ? 'Show less' : 'Show all'; }); el.classList.remove('open'); }
   const stepNow = (steps, k, off) => { const s = steps && steps[k]; return !s || steps.length < 2 && !s.why || off ? '' : `<span class="stats">Step ${k+1} of ${steps.length}</span><b>${escN(s.label || s.k)}</b>${s.why ? `<span>${escN(s.why)}</span>` : ''}`; };
-  return { stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
+  return { stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, mergeBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
 })();
 
 // ---------- full solves: one timer, stats and sessions for both puzzles; each puzzle hands in what differs ----------
@@ -2899,6 +2909,101 @@ function consistHTML(v, fmt, W){
   return {sum:`σ ${fmt(sd)}`, html}; }
 // most solves one session holds (keeps Solve quick on a phone); a full session carries on in a new one
 const SESS_CAP = 1500;
+// ---------- merging a backup into this device ----------
+// Two saves of one puzzle become one. Nothing here is lost, and merging the same backup again changes nothing, so it's safe both ways:
+// phone into computer, then computer into phone, and both have the same progress. There's no shared copy to compare with, so something
+// deleted on one device but still on the other comes back, and running totals with no list behind them keep the larger one.
+// mine and theirs are whole saves that have been checked already; pz is '2', '3' or 'm' (every other puzzle)
+const MergeSaves = (() => {
+  const S = JSON.stringify, isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), copy = v => JSON.parse(S(v));
+  const has = (o, k) => isObj(o) && Object.prototype.hasOwnProperty.call(o, k), at = (o, k) => has(o, k) ? o[k] : undefined;
+  const RANK = {new: 0, learning: 1, learned: 2, mastered: 3}, rank = s => RANK[s] || 0;
+  const keys = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])];
+  // join two maps key by key; f gets two values that are both there
+  const maps = (a, b, f) => { const out = {}; for (const k of keys(a, b)){ const x = at(a, k), y = at(b, k); out[k] = x === undefined ? y : y === undefined ? x : f(x, y, k); } return out; };
+  // what `from` has that `base` doesn't. The same thing twice in one list counts as two
+  function extra(base, from, key){ const n = new Map(); for (const x of base){ const k = key(x); n.set(k, (n.get(k) || 0) + 1); }
+    return from.filter(x => { const k = key(x), c = n.get(k) || 0; if (c) n.set(k, c - 1); return !c; }); }
+  // lists with no dates: the device that practiced last goes last, since averages use the end of the list
+  function undated(mine, theirs, theirsLast, cap){ const last = theirsLast ? theirs : mine, first = theirsLast ? mine : theirs, more = extra(last, first, S);
+    const list = [...more, ...last].slice(-cap); return {list, added: Math.max(0, list.length - last.length)}; }
+  const dated = (mine, theirs, i, cap) => { const more = extra(mine, theirs, S); return more.length ? [...mine, ...more].sort((a, b) => (a[i] || 0) - (b[i] || 0)).slice(-cap) : mine; };
+  const larger = (a, b) => (b.n || 0) > (a.n || 0) ? b : a;
+
+  // ---- solves ----
+  const solveKey = x => x[2] ? x[0] + '|' + x[2] + '|' + x[3] : S(x);
+  // solves go in date order; ones with no date (some imports) go first
+  function add(list, x){ let i = list.length; if (x[2]) while (i > 0 && list[i-1][2] > x[2]) i--; else i = 0; list.splice(i, 0, x); }
+  const spare = s => !s.solves.length && s.name === 'Session 1' && !s.comp;   // the empty one everyone starts with
+  function sessions(mine, theirs, cap){ const out = copy(mine || []), here = new Map(), ids = new Set((theirs || []).map(s => s.id)), used = new Set();
+    for (const s of out) for (const x of s.solves){ const k = solveKey(x); if (!here.has(k)) here.set(k, []); here.get(k).push(x); }
+    for (const t of theirs || []){
+      // a solve that's already here, in any session, isn't added again. A +2 or DNF given on either device stays
+      const more = t.solves.filter(x => { const l = here.get(solveKey(x)); if (!l || !l.length) return true; const y = l.shift(); if (x[1] && !y[1]) y[1] = x[1]; return false; });
+      // the same session, or one with the same name and kind (each device starts with its own Session 1)
+      let to = out.find(s => s.id === t.id);
+      if (!to){ if (!more.length && (t.solves.length || spare(t))) continue;
+        to = out.find(s => !ids.has(s.id) && !used.has(s.id) && s.name === t.name && !!s.comp === !!t.comp && S(s.rl || 0) === S(t.rl || 0) && s.solves.length + more.length <= cap); }
+      if (to){ used.add(to.id); for (const x of more) add(to.solves, copy(x)); }
+      else { const s = copy(t); s.solves = copy(more); out.push(s); } }
+    return out.some(s => !spare(s)) && theirs && theirs.length ? out.filter(s => !spare(s) || (mine || []).length > 1) : out; }
+  const curOf = (list, a, b) => (list.find(s => s.id === a) || list.find(s => s.id === b) || list[list.length-1] || {id: null}).id;
+
+  // sets that are off until you turn them on: on here too if they're on there, or their progress would be hidden
+  const SWITCH = {2: ['tcll', 'leg'], 3: ['zbll', 'coll', 'wv', 'sv', 'zbls', 'af2l', 'eolr', 'zzC', 'zzD', 'zzCT'], m: ['blind']};
+  const READ = /^(gLetters|gStart.*|gStep.*|g[a-z0-9]+_.*)$/;   // guides you've read
+  function prefs(pz, a, b){ const out = copy(a || {}); b = b || {};
+    for (const k of Object.keys(b)) if (b[k] === true && (SWITCH[pz].includes(k) || (pz === 'm' && k.startsWith('x_')))) out[k] = true; else if (READ.test(k) && !has(out, k)) out[k] = b[k];
+    if (isObj(b.goals)) out.goals = {...b.goals, ...(out.goals || {})};
+    return out; }
+
+  const dates = o => isObj(o) ? Object.fromEntries(Object.entries(o).filter(([, r]) => Array.isArray(r) && r.slice(0, 2).every(x => typeof x === 'number' && isFinite(x)) && r.length > 0)) : {};
+  function merge(pz, mine, theirs, o){ const m = mine.lrn === undefined ? mine : {...mine, lrn: dates(mine.lrn)}, t = theirs.lrn === undefined ? theirs : {...theirs, lrn: dates(theirs.lrn)}, more = pz === 'm', out = copy(m), cap = o.cap;
+    const f = (k, fn) => { if (isObj(m[k]) || isObj(t[k])) out[k] = copy(maps(m[k], t[k], fn)); };
+    // when a case was last practiced, and whose practice of it is newer
+    const when = (d, id) => Math.max((more ? 0 : (at(d.cstat, id) || {}).t || 0) * 1000, at(d.rev, id) || 0), tries = (d, id) => (at(d.cstat, id) || {}).n || 0;
+    const newer = id => { const a = when(m, id), b = when(t, id); return b !== a ? b > a : tries(t, id) > tries(m, id); };
+    // learned cases: the further-along status, with the dates that go with it
+    out.status = {}; for (const id of keys(m.status, t.status)){ const a = at(m.status, id), b = at(t.status, id); out.status[id] = rank(b) > rank(a) ? b : a || b; }
+    f('lrn', (a, b) => a[0] <= b[0] ? [a[0], a[1] && b[1] ? Math.min(a[1], b[1]) : a[1] || b[1] || 0, ...a.slice(2)] : [b[0], a[1] && b[1] ? Math.min(a[1], b[1]) : a[1] || b[1] || 0, ...b.slice(2)]);
+    f('stamp', (a, b, k) => { if (!k.startsWith('status:')) return Math.max(a, b); const id = k.slice(7); return rank(at(t.status, id)) > rank(at(m.status, id)) ? b : a; });
+    f('rev', (a, b) => Math.max(a, b)); f('act', (a, b) => Math.max(a, b));
+    // drill times and how many tries there were
+    const added = {}; f('times', (a, b, id) => { const r = undated(a, b, newer(id), 50); added[id] = r.added; return r.list; });
+    f('algt', (a, b, id) => maps(a, b, (x, y) => undated(x, y, newer(id), more ? 50 : 30).list));
+    f('recog', (a, b, id) => undated(a, b, newer(id), 20).list); f('srec', (a, b, id) => undated(a, b, newer(id), 30).list);
+    f('cstat', (a, b, id) => { const last = newer(id) ? b : a, first = last === a ? b : a, r = {...last}, ok = x => (x.n || 0) - (x.d || 0);
+      for (const k of ['n', 'd']) if (a[k] === undefined && b[k] === undefined) delete r[k];
+      if (a.n !== undefined || b.n !== undefined){ r.d = Math.max(a.d || 0, b.d || 0); r.n = Math.max(ok(last) + (added[id] || 0), ok(first)) + r.d; if (!r.d && a.d === undefined && b.d === undefined) delete r.d; }
+      // the other puzzles keep flashcard counts here too
+      if (more){ const cl = (b.t || 0) > (a.t || 0) ? b : a; for (const k of ['s', 't', 'x', 'cl']) if (cl[k] !== undefined) r[k] = cl[k]; else delete r[k];
+        for (const k of ['g', 'm', 'pn', 'pc']) if (a[k] !== undefined || b[k] !== undefined) r[k] = Math.max(a[k] || 0, b[k] || 0);
+        for (const k of ['l', 'sx']) if (r[k] === undefined && first[k] !== undefined) r[k] = first[k]; }
+      return r; });
+    f('cards', (a, b) => ({...((b.t || 0) > (a.t || 0) ? b : a), h: Math.max(a.h || 0, b.h || 0), m: Math.max(a.m || 0, b.m || 0)}));
+    f('prac', (a, b) => dated(a, b, 1, more ? 500 : 200)); f('atk', (a, b) => dated(a, b, 2, 50)); f('crs', larger);
+    // One-look and Pick the case totals
+    if (more) f('ol', larger); else for (const k of ['ol', 'rd']) if (isObj(m[k]) && isObj(t[k])) out[k] = copy(larger(m[k], t[k])); else if (isObj(t[k])) out[k] = copy(t[k]);
+    // your algs: this device's pick for a case stays, and the other one's joins your own algs for it
+    for (const id of keys(m.custom, m.pick)) if (more && at(m.pick, id) !== undefined && at(m.custom, id) === undefined && at(t.custom, id) !== undefined) (added.own = added.own || {})[id] = at(t.custom, id);
+    f('also', (a, b) => [...new Set([...a, ...b])].slice(0, 6)); f('own', (a, b) => [...new Set([...a, ...b])].slice(0, o.own));
+    const keepOwn = (id, a) => { out.own = out.own || {}; const l = at(out.own, id) || []; if (!l.includes(a) && l.length < o.own) out.own[id] = [...l, a]; };
+    f('custom', (a, b, id) => { if (a !== b) keepOwn(id, b); return a; });
+    if (more){ f('pick', a => a); for (const [id, a] of Object.entries(added.own || {})){ delete out.custom[id]; keepOwn(id, a); }
+      for (const id of Object.keys(m.custom || {})) if (at(m.pick, id) === undefined && at(t.pick, id) !== undefined && at(t.custom, id) !== undefined){ out.custom[id] = t.custom[id]; if (m.custom[id] !== t.custom[id]) keepOwn(id, m.custom[id]); } }
+    f('notes', (a, b) => a === b || a.includes(b) ? a : b.includes(a) ? b : a + '\n' + b);
+    // today's review, when both devices have the same one
+    if (m.daily && t.daily && m.daily.date === t.daily.date && S(m.daily.ids) === S(t.daily.ids)) out.daily.done = [...new Set([...(m.daily.done || []), ...(t.daily.done || [])])];
+    if (more){ out.events = copy(m.events || {}); for (const [ev, e] of Object.entries(t.events || {})){ const a = at(m.events, ev), l = sessions(a && a.sessions, e.sessions, cap); if (l.length) out.events[ev] = {...(a || {}), sessions: l, cur: curOf(l, a && a.cur, e.cur)}; } }
+    else { f('rp', a => a); const l = sessions(m.sessions, t.sessions, cap); if (l.length){ out.sessions = l; out.cur = curOf(l, m.cur, t.cur); }
+      if (out.rp){ const live = Object.keys(out.rp).sort((a, b) => +a.split('_')[0] - +b.split('_')[0]); for (const k of live.slice(0, Math.max(0, live.length - 100))) delete out.rp[k]; } }
+    out.prefs = prefs(pz, m.prefs, t.prefs);
+    return out; }
+
+  // the same save, whatever order its fields are in and whenever they were saved
+  const flat = v => Array.isArray(v) ? v.map(flat) : isObj(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, flat(v[k])])) : v;
+  const same = (a, b) => { const g = d => { const {updatedAt, stamp, ...r} = d; return S(flat(r)); }; return g(a) === g(b); };
+  return {merge, same}; })();
 // What the letters mean: a small cube per move, the turning part in yellow and an arrow for which way it goes. n: 2 or 3
 function moveSVG(n, m){ const c30 = Math.cos(Math.PI/6), sc = 30, P = (x,y,z) => [60 + (x-z)*c30*sc, 62 + (-y + (x+z)/2)*sc], h = 2/n, at = k => -1 + h*(k+.5), last = n-1;
   const inL = {R:(x)=>x===last, L:(x)=>x===0, U:(x,y)=>y===last, D:(x,y)=>y===0, F:(x,y,z)=>z===last, B:(x,y,z)=>z===0, M:(x)=>x===1, r:(x)=>x>0, x:()=>true, y:()=>true, z:()=>true}[m];
@@ -4028,6 +4133,7 @@ function flushSave(){ clearTimeout(saveT); saveT = 0; if (!saveDirty) return; sa
   const now = Date.now(); D.updatedAt = now; const cur = keysOf(D);
   for (const k of new Set([...Object.keys(cur), ...Object.keys(lastSeen)])) if (cur[k] !== lastSeen[k]) D.stamp[k] = now;
   lastSeen = cur; writeLocal(); }
+let onRestore = null;   // evens out linked cases in a save that's just been brought in
 let onSave = null;  // keeps linked cases' statuses together (set up once the cases are known)
 const save = () => { if (onSave) onSave(); NEED = null; saveDirty = true; clearTimeout(saveT); saveT = setTimeout(flushSave, 350); };
 window.addEventListener('pagehide', flushSave);
@@ -4568,7 +4674,7 @@ let bkArmed=false;
 const bkReset=()=>{ bkArmed=false; $('#bkRestore').textContent='Restore'; };
 $('#bkIn,#bkIn3').addEventListener('input', ()=>{ bkReset(); $('#bkMsg').textContent=''; });
 function restoreFrom(obj){ Tabs.take(); const keepStamp = D.stamp; for (const k of Object.keys(D)) delete D[k];
-  Object.assign(D, {status:{},lrn:{},times:{},cards:{},custom:{},also:{},own:{},cstat:{},recog:{},notes:{},atimes:{},rev:{},daily:null,prefs:{},recent:[],sessions:[],cur:null}, blankSave(), JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
+  Object.assign(D, {status:{},lrn:{},times:{},cards:{},custom:{},also:{},own:{},cstat:{},recog:{},notes:{},atimes:{},rev:{},daily:null,prefs:{},recent:[],sessions:[],cur:null}, blankSave(), JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); if (onRestore) onRestore(); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn,#bkIn3').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
   const says = CubeLab.backupSays(parts);
@@ -5834,7 +5940,7 @@ function refreshAll(){ AlgParts.fresh(); apply2();
 // don't redraw under someone mid-solve
 const busy = () => (tState!=='idle' && tState!=='stopped') || SV.busy();
 renderTSets(); renderTMode(); renderTKind(); renderOlGroups(); renderOlDiff(); syncCN(); startBuild(); whenReady(() => { const go = () => { SV.warm(); setTimeout(warmKeys, 500); }; 'requestIdleCallback' in window ? requestIdleCallback(go, {timeout:3000}) : setTimeout(go, 1200); }); renderTRes(); $('#tResult').hidden=true;
-CubeLab.register('2', {exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, importData:restoreFrom, cstSessions:()=>SV.cst('222so'), cstIn:SV.cstIn, days:actDays, leave:()=>leaveRun(''), prefs:()=>D.prefs, save, afterShared(){ applyTheme(); CubeLab.applyAnim(); if(!$('#v-prefs').hidden) renderSettings(); syncCN(); if(!$('#v-solve').hidden) SV.render(); if(!$('#v-stats').hidden) SV.stats(); }, show(){ route(); }, prewarm(){ route(); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
+CubeLab.register('2', {exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, clean:o => sanitize(o), ownMax:OWN_MAX, importData:restoreFrom, cstSessions:()=>SV.cst('222so'), cstIn:SV.cstIn, days:actDays, leave:()=>leaveRun(''), prefs:()=>D.prefs, save, afterShared(){ applyTheme(); CubeLab.applyAnim(); if(!$('#v-prefs').hidden) renderSettings(); syncCN(); if(!$('#v-solve').hidden) SV.render(); if(!$('#v-stats').hidden) SV.stats(); }, show(){ route(); }, prewarm(){ route(); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
 })();
 
 })();
@@ -7629,6 +7735,7 @@ function flushSave(){ clearTimeout(saveT); saveT = 0; if (!saveDirty) return; sa
   const now = Date.now(); D.updatedAt = now; const cur = keysOf(D);
   for (const k of new Set([...Object.keys(cur), ...Object.keys(lastSeen)])) if (cur[k] !== lastSeen[k]) D.stamp[k] = now;
   lastSeen = cur; writeLocal(); }
+let onRestore = null;   // evens out linked cases in a save that's just been brought in
 let onSave = null;  // keeps linked cases' statuses together (set up once the cases are known)
 const save = () => { if (onSave) onSave(); NEED = null; saveDirty = true; clearTimeout(saveT); saveT = setTimeout(flushSave, 350); };
 window.addEventListener('pagehide', flushSave);
@@ -8146,8 +8253,8 @@ const LINK2 = {'OLL-27':'ORT-OLL-1','OLL-26':'ORT-OLL-2','OLL-21':'ORT-OLL-3','O
 { const PAIRS = Object.entries(CANON), TO2 = LINK2;
   const ids = [...new Set([...PAIRS.flat(), ...Object.keys(TO2)])]; let snap = {};
   const rootOf = id => CANON[id] || id, twinsOf = id => ids.filter(x=>x!==id && rootOf(x)===rootOf(id));
-  // the first time: if the two disagree, the further-along status wins
-  let fixed = false; for (const [a, b] of [...PAIRS, ...PAIRS]){ const [src, dst] = ST_RANK[status(a)] >= ST_RANK[status(b)] ? [a, b] : [b, a]; if (status(dst)!==status(src)){ fixed = true; setSt(dst, status(src), stFrom(src)); } }
+  // on opening, and after a restore or merge: if they disagree, the further-along status wins. (A backup from before a linked case was added doesn't have it, and that mustn't clear the others)
+  let fixed = false; const even = () => { for (const [a, b] of [...PAIRS, ...PAIRS]){ const [src, dst] = ST_RANK[status(a)] >= ST_RANK[status(b)] ? [a, b] : [b, a]; if (status(dst)!==status(src)){ fixed = true; setSt(dst, status(src), stFrom(src)); } } }; even(); onRestore = even;
   for (const id of ids) snap[id] = status(id);
   if (fixed) setTimeout(save, 0);
   onSave = () => { for (const id of ids){ const st = status(id); if (st === snap[id]) continue; snap[id] = st;
@@ -8324,7 +8431,7 @@ let bkArmed=false;
 const bkReset=()=>{ bkArmed=false; $('#bkRestore').textContent='Restore'; };
 $('#bkIn,#bkIn3').addEventListener('input', ()=>{ bkReset(); $('#bkMsg').textContent=''; });
 function restoreFrom(obj){ Tabs.take(); const keepStamp = D.stamp; for (const k of Object.keys(D)) delete D[k];
-  Object.assign(D, {status:{},lrn:{},times:{},cards:{},custom:{},also:{},own:{},cstat:{},recog:{},notes:{},atimes:{},rev:{},daily:null,prefs:{},recent:[],sessions:[],cur:null}, blankSave(), JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
+  Object.assign(D, {status:{},lrn:{},times:{},cards:{},custom:{},also:{},own:{},cstat:{},recog:{},notes:{},atimes:{},rev:{},daily:null,prefs:{},recent:[],sessions:[],cur:null}, blankSave(), JSON.parse(JSON.stringify(obj))); D.stamp = Object.assign({}, keepStamp||{}, obj.stamp||{}); sanitize(D); if (typeof D.prefs.parts==='boolean') AlgParts.setOn(D.prefs.parts); if (onRestore) onRestore(); trackLearned(D, true); if(!D.stamp) D.stamp={}; save(); refreshAll(); }
 $('#bkRestore').addEventListener('click', async ()=>{ const m=$('#bkMsg'); m.className='msg'; m.textContent='Checking...'; const parts=await CubeLab.parseBackup($('#bkIn,#bkIn3').value);
   if(!parts){ m.className='msg err'; m.textContent=CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB)."; bkReset(); return; }
   const says = CubeLab.backupSays(parts);
@@ -10250,7 +10357,7 @@ renderTSets(); renderTMode(); renderTKind();
 // the scramble worker starts the first time the 3x3 is on screen
 let started = false; const start = () => { if (started) return; started = true; Scr.start(); (window.requestIdleCallback || ((f)=>setTimeout(f, 1200)))(()=>SV.warm(), {timeout:3000}); };
 renderTRes(); $('#tResult').hidden=true;
-CubeLab.register('3', {exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, importData:restoreFrom, cstSessions:()=>SV.cst('333'), cstIn:SV.cstIn, days:actDays, leave:()=>leaveRun(''), prefs:()=>D.prefs, save, afterShared(){ applyTheme(); CubeLab.applyAnim(); if(!$('#v-prefs').hidden) renderSettings(); if(!$('#v-solve').hidden) SV.render(); if(!$('#v-stats').hidden) SV.stats(); }, show(){ start(); route(); }, prewarm(){ route(); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
+CubeLab.register('3', {exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, clean:o => sanitize(o), ownMax:OWN_MAX, importData:restoreFrom, cstSessions:()=>SV.cst('333'), cstIn:SV.cstIn, days:actDays, leave:()=>leaveRun(''), prefs:()=>D.prefs, save, afterShared(){ applyTheme(); CubeLab.applyAnim(); if(!$('#v-prefs').hidden) renderSettings(); if(!$('#v-solve').hidden) SV.render(); if(!$('#v-stats').hidden) SV.stats(); }, show(){ start(); route(); }, prewarm(){ route(); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
 })();
 
 
@@ -13846,7 +13953,7 @@ const isObj = x => !!x && typeof x==='object' && !Array.isArray(x), num = v => t
 const XTRA = {'333oh':['ocm'], '444':['opa4'], skewb:['sadv','seg2'], sq1:['obl','csp'], minx:['moll','mpll'], fto:['f3t']};
 // a saved alg with the top turn it needs to work from its picture, worked out once each
 const fitSeen = new Map(), fitSavedAlg = (id, a) => { const k = id + '|' + a; if (!fitSeen.has(k)){ let v = a; try { const [ev, set, n] = id.split('-'), I = CubeLab.lab.info, c = MORE_SETS[set][n - 1]; v = I.fit(ev, set, I.start(ev, set, c[2], n - 1), a) || a; } catch(e){} fitSeen.set(k, v); } return fitSeen.get(k); };
-const fixData = () => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.prefs = {}; if (!isObj(D.act)) D.act = {};
+const SAVE = D, fixData = (D = SAVE) => { if (!EV[D.ev]) D.ev = '444'; if (!isObj(D.prefs)) D.prefs = {}; if (!isObj(D.act)) D.act = {};
   for (const [k,v] of Object.entries(D.act)) if (!num(v)) delete D.act[k];
   for (const [k,v] of Object.entries(D.prefs)) if (k==='sharedT' || k==='goals' ? !isObj(v) : (v!==null && !(typeof v==='string' && v.length <= (/^[cdo]Gr_/.test(k) ? 6000 : /^(dly_|spotOpen$|[cdo]Sets_)/.test(k) ? 2000 : 100)) && typeof v!=='number' && typeof v!=='boolean')) delete D.prefs[k];
   if (isObj(D.prefs.sharedT)) for (const [k,v] of Object.entries(D.prefs.sharedT)) if (!num(v)) delete D.prefs.sharedT[k];
@@ -15003,7 +15110,7 @@ const cstIn = {sessions:ev=>D.events[ev] ? D.events[ev].sessions : [], add(list)
 const days = () => { const set = new Set(Object.keys(D.act||{})); for (const e of Object.values(D.events||{})) for (const s of (e.sessions||[])) for (const x of (s.solves||[])) if (x[2]) set.add(dayKey(x[2]*1000)); return [...set]; };
 let started = false;
 function start(){ if (started) return; started = true; render(false); newScramble(); }
-CubeLab.register('m', {events:()=>EVENTS.map(([id, name, cst])=>({id, name, cst, kind: id in RELAY ? 'relay' : BLIND[id] ? 'blind' : Lab.has(id) ? 'full' : 'solves'})), extras:()=>XTRA, event:id=>{ if (D.ev !== id) pickEv(id); }, getEvent:()=>D.ev, eventName:()=>rel() ? 'Relays' : EV[D.ev].name, blindOn:()=>!!D.prefs.blind, relay:()=>D.prefs.relay in RELAY ? D.prefs.relay : 'rminic', exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, importData, cstSessions, cstIn, days, leave(){ if (state==='running') stop(); cancelInsp(); cancelHold(); Lab.stop(); Lab.closeAll(); Wake.set(false); }, prefs:()=>D.prefs, save,
+CubeLab.register('m', {events:()=>EVENTS.map(([id, name, cst])=>({id, name, cst, kind: id in RELAY ? 'relay' : BLIND[id] ? 'blind' : Lab.has(id) ? 'full' : 'solves'})), extras:()=>XTRA, event:id=>{ if (D.ev !== id) pickEv(id); }, getEvent:()=>D.ev, eventName:()=>rel() ? 'Relays' : EV[D.ev].name, blindOn:()=>!!D.prefs.blind, relay:()=>D.prefs.relay in RELAY ? D.prefs.relay : 'rminic', exportData:()=>{ Tabs.take(); return JSON.parse(JSON.stringify(D)); }, merge:Tabs.merge, clean:o => { fixData(o); return o; }, ownMax:OWN_MAX, importData, cstSessions, cstIn, days, leave(){ if (state==='running') stop(); cancelInsp(); cancelHold(); Lab.stop(); Lab.closeAll(); Wake.set(false); }, prefs:()=>D.prefs, save,
   afterShared(){ applyTheme(); CubeLab.applyAnim(); if (started){ renderEntry(); if (view==='prefs') renderSettings(); else renderSessions(); } }, show(){ start(); route(); if (state==='idle') setS('idle'); }, applyTheme, getTheme:()=>D.prefs.theme, setTheme:t=>{ D.prefs.theme=t; save(); applyTheme(); }});
 })();
 </script>
@@ -15092,7 +15199,23 @@ CubeLab.ready(); if (document.documentElement.dataset.first) Welcome.open(true);
   function remind() { const t = CubeLab.backupDue(); document.querySelectorAll('.bkRem').forEach(r => { r.hidden = !t; if (t) r.firstChild.textContent = t; }); }
   remind(); addEventListener('hashchange', remind);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') remind(); });
+  // Merge: one tap, since nothing here is replaced, and Undo stays next to the result
+  let undo = null, merging = false;
+  async function merge(d) { if (merging) return; merging = true; const ta = d.querySelector('textarea:not([readonly])'), m = d.querySelector('#bkMsg'), put = (t, cls) => { m.className = 'msg' + (cls ? ' ' + cls : ''); m.textContent = t; };
+    ta.dispatchEvent(new Event('input', { bubbles: true })); put('Checking...'); undo = null;
+    try { const parts = await CubeLab.parseBackup(ta.value);
+      if (!parts) { put(CubeLab.backupError() || "That code isn't valid. Enter the 6-character short code, or paste the whole full code (it starts with CUBELAB).", 'err'); return; }
+      const got = CubeLab.mergeBackup(parts), n = (k, w) => k ? k.toLocaleString() + ' ' + w + (k === 1 ? '' : 's') : ''; ta.value = '';
+      if (!got) { put('Nothing new. This device already has everything in that backup.', 'ok'); return; }
+      const added = [n(got.solves, 'solve'), n(got.drills, 'drill time')].filter(Boolean).join(' and ');
+      put('Merged. ' + (added ? 'Added ' + added + (got.learned ? ', and updated your learned cases.' : '.') : got.learned ? 'Updated your learned cases.' : 'Updated the smaller details.') + ' ', 'ok');
+      undo = got.undo; const b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn bkUndo'; b.textContent = 'Undo'; m.appendChild(b);
+      d.querySelector('#bkOut').value = await CubeLab.backupCode(); }
+    catch (err) { console.error(err); put("Couldn't merge that backup.", 'err'); }
+    finally { merging = false; } }
   document.addEventListener('click', async e => {
+    const mb = e.target.closest('.bkMerge'), ub = e.target.closest('.bkUndo'); if (mb) return merge(box(mb));
+    if (ub && undo) { const f = undo, d = box(ub), m = d.querySelector('#bkMsg'); undo = null; f(); m.className = 'msg ok'; m.textContent = 'Undone. Anything you did since the merge is still here.'; d.querySelector('#bkOut').value = await CubeLab.backupCode(); return; }
     const sb = e.target.closest('.bkShort'), fb = e.target.closest('.bkFile');
     if (sb) { const d = box(sb); sb.disabled = true; d.querySelector('.bkCodeBox').hidden = true; say(d, 'Making a code...');
       const r = await CubeLab.shortCode(); sb.disabled = false;

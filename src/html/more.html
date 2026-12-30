@@ -192,10 +192,11 @@
       <details class="bkFull"><summary class="rec" style="cursor:pointer">Or copy the full code (works offline)</summary><div style="display:flex;flex-direction:column;gap:8px;padding-top:8px">
       <textarea id="bkOut" readonly rows="3" aria-label="Your backup code"></textarea>
       <div class="row"><button class="btn alt sm" id="bkCopy">Copy code</button><span class="msg" id="bkCopyMsg" aria-live="polite"></span></div></div></details>
-      <h3 style="padding-top:6px">Restore on this device</h3>
+      <h3 style="padding-top:6px">Bring in on this device</h3>
       <label class="label" for="bkInM">Enter a short code, or paste a full code</label>
       <textarea id="bkInM" autocapitalize="characters" autocorrect="off" rows="2" placeholder="K7Q-M2X" autocomplete="off" spellcheck="false"></textarea>
-      <div class="row"><button class="btn" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
+      <p class="stats"><b>Merge</b> keeps what's on both devices and counts anything they share once. <b>Restore</b> replaces what's here.</p>
+      <div class="row"><button type="button" class="btn bkMerge">Merge</button><button class="btn alt" id="bkRestore">Restore</button><label class="btn alt" style="cursor:pointer">Open backup file<input type="file" class="bkOpen" accept=".txt,text/plain" hidden></label></div>
       <p class="msg" id="bkMsg" aria-live="polite"></p>
     </details>
     <details class="sdrop" id="ctBox"><summary>csTimer import and export</summary></details>
