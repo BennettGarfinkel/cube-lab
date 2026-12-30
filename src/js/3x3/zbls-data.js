@@ -294,7 +294,7 @@ const ZS_DATA = [
 [37,0,"R U2 R' U R' F R2 U R' U' R' F' R"],
 [37,0,"R U' R' U R U2 R2 F R F'"],
 [37,0,"R U2 R' r U' r' U M' U2 R U r'","r' U' R2 U' R2 U2 r F' r' F2 r F","R U R D r' U r D' R2 U2 R U R'"],
-[38,2,"R U' R' U' R U R' U' R U2 R'","U2 R2 U2 R' U' R U' R' U2 R'","R2 U2 R' U' R U' R' U2 R'"],
+[38,2,"R U' R' U' R U R' U' R U2 R'","U2 R2 U2 R' U' R U' R' U2 R'"],
 [38,0,"U R U' R' U' R U R' U R' F R F'","R' F R U R U' R2 F' R U' R U2 R'"],
 [38,0,"F R' F' R2 U2 R' U' R U R'"],
 [38,0,"M' U R U' R' U' R U' r' U2 r U' r'","R U' R' U' r U' r' U2 r U r' R U2 R'","R U2 B2 r' U' r B' R2 F R F'","R U' R' U2 R2 D r' U' r D' R' U' R'"],

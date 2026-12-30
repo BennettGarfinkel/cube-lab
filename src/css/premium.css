@@ -38,7 +38,7 @@ section.view.vin .grid>.case:nth-child(7){animation-delay:150ms}section.view.vin
   --sh-btn:0 1px 0 rgba(255,255,255,.5) inset,0 6px 16px -8px rgba(0,0,0,.7);
 }
 /* cards sit on soft, layered shadows */
-.nextup,.stage,.sethead,.oitem{border-radius:var(--r-card);box-shadow:var(--sh-1)}
+.nextup,.stage,.oitem{border-radius:var(--r-card);box-shadow:var(--sh-1)}
 .case{border-radius:16px;box-shadow:var(--sh-1)}
 .spotbox{border-radius:var(--r-card)}
 /* type */
@@ -78,6 +78,12 @@ html{scrollbar-gutter:stable}
 .groups{padding:0;gap:8px;margin-inline:-2px}button.gsum{margin:0}
 .gsum[aria-pressed="true"] .bar{background:color-mix(in srgb,var(--ink) 15%,transparent)}
 @media (max-width:460px){.groups{gap:4px}button.gsum{padding:8px 7px}}
+/* "learned" after the count: on a phone the 2x2 and 3x3 have four to a row, so big sets leave it off, and the smallest phones leave it off everywhere. It never wraps */
+.gsum .lw{font-style:normal}.gsum span{white-space:nowrap}
+@media (max-width:600px){#app2 .gsum .lw.big,#app3 .gsum .lw.big{display:none}}
+@media (max-width:385px){#app2 .gsum .lw,#app3 .gsum .lw{display:none}}
+/* Stats: no line under an empty page */
+.tsecs:not(:has(> .tsec:not([hidden]))){display:none}
 .lothers{display:contents}.lothers .linkbtn{align-self:flex-start}
 /* Spot it: the rule between two parts sits at the start of the second one and is cut off when that part starts a line */
 .spot{overflow:hidden}.spot .tl{display:flex;flex-wrap:wrap;margin-left:calc(-1.1em - 1px)}

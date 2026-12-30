@@ -237,8 +237,8 @@ def main():
             d2.locator('#bkRestore').click(); p2.wait_for_function("() => [...document.querySelectorAll('#bkRestore')].some(b => b.offsetParent && /again/i.test(b.textContent))", timeout=20000)
             d2.locator('#bkRestore').click(); p2.wait_for_function("() => [...document.querySelectorAll('#bkMsg')].some(m => m.offsetParent && /Restored/.test(m.textContent))", timeout=20000); time.sleep(1)
             check(snap_when_saved(p2, orig) == orig, 'short code restore did not bring back the same data')
-            d2.locator('textarea:not([readonly])').fill('ZZZ-ZZZ'); d2.locator('#bkRestore').click(); time.sleep(1.5)
-            check('24 hours' in d2.locator('#bkMsg').text_content(), 'unknown code should explain that codes run out')
+            d2.locator('textarea:not([readonly])').fill('ZZZ-ZZZ'); d2.locator('#bkRestore').click()
+            check(wait_js(p2, "[...document.querySelectorAll('#bkMsg')].find(m => m.offsetParent)?.textContent || ''", lambda t: '24 hours' in t, 15), 'unknown code should explain that codes run out')
             check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
 
         def t_backup_file():
@@ -2057,7 +2057,7 @@ def main():
 
         def t_zbls():
             """ZBLS: off until it's turned on, only with CFOP, grouped by F2L case, and it works in Learn, the case page, 3D, Cards, Drill and Stats, with a guide"""
-            out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_zbls.js')], capture_output=True, text=True, check=True).stdout); check(out['n'] == 302 and out['groups'] == 41 and out['algs'] == 700 and not out['bad'], f'ZBLS algs: {out}')
+            out = json.loads(subprocess.run(['node', os.path.join(ROOT, 'tests', 'check_zbls.js')], capture_output=True, text=True, check=True).stdout); check(out['n'] == 302 and out['groups'] == 41 and out['algs'] == 699 and not out['bad'], f'ZBLS algs: {out}')
             ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; open_puzzle(pg, '3'); go = lambda h: (J('h => { location.hash = h; }', h), time.sleep(0.8)); on = lambda: pg.locator('#app3 #learnGroup [data-g="ZBLS"]').count()
             go('#learn'); check(on() == 0, 'hidden until it is turned on'); go('#prefs'); visible(pg, '#gZS').check(); time.sleep(0.4); go('#learn'); check(on() == 1, 'shows on Learn'); visible(pg, '#learnGroup [data-g="ZBLS"], #groups [data-g="ZBLS"]').click(); time.sleep(1)
             check(pg.locator('#app3 #learnSets .case').count() == 302 and pg.locator('#app3 #learnSets .zbsub').count() == 41, '302 cases in 41 groups'); check(pg.locator('#app3 .zbhead h3').first.text_content() == 'F2L 1', 'named after the F2L case')
@@ -2842,7 +2842,7 @@ def main():
                 return hits
             allh = verify(K, 'all known'); base = {i: v for i, v in sets.items() if i.startswith(('OLL', 'PLL'))}; some = verify(count(base), 'OLL and PLL known'); print(f'      near matches with every set known {allh}, with OLL and PLL known {some}')
             check(some.get('ZB', 0) >= 30 and some.get('PLL', 0) >= 2 and some.get('COLL', 0) >= 4, f'finds them in ZBLL, PLL and COLL: {some}')
-            got = body('ZB-Pi-49', {'OLL-27': 'learned'}, None, {'zbll': True}); b = boxes('.chero .aparts'); check(got.startswith('box: Sune') and b == ["[R U R' U R U2 | Sune ✓ without its last R'] R2 F' r U R U' r' F"], f'a Sune with its last move merged, in ZBLL: {got} {b}')
+            got = body('ZB-Pi-49', {'OLL-27': 'learned'}, None, {'zbll': True}); b = boxes('.chero .aparts'); check(got.startswith('box: Sune') and b == ["U' [R U R' U R U2 | Sune ✓ without its last R'] R2 F' r U R U' r' F"], f'a Sune with its last move merged, in ZBLL: {got} {b}')
             ms = pg.evaluate("s => { CubeLab.restoreBackup({'3': {status: s, prefs: {zbll: true, learnGroup: 'ZBLL'}}}); location.hash = 'learn'; const t = performance.now(); const K = AlgParts.known('3'); for (let i = 0; i < 5; i++) for (const e of K) AlgParts.near(e.t.join(' '), '3', e.id); return (performance.now() - t) / 5; }", sets); print(f'      {ms:.0f} ms to check all {len(K)} algs'); check(ms < 400, f'{ms} ms')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
@@ -2941,7 +2941,42 @@ def main():
             pg.locator('#app3 #v-solve [data-help]').first.click(); pg.keyboard.press('Escape'); check(pg.locator('#app3 #helpSheet').is_hidden(), 'help closes at once')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
-        tests = [('3D viewer: tabs, Play in reach, Details button', t_viewer), ('animations: folding, closing, redraws, and off', t_motion), ('settings and help follow the 3x3 method', t_method_words),
+        def t_case_pics():
+            """On a phone every kind of case page has its picture, ZBLS cases carry their set's name, and Learn's counts stay on one line."""
+            ctx = r.context(viewport={'width': 360, 'height': 740}); pg = r.page(ctx, site.url)
+            pg.evaluate("() => { const k = 'cube-lab-333-v1', d = JSON.parse(localStorage.getItem(k)) || {}; d.prefs = {...d.prefs, zbll: true, zbls: true, coll: true, wv: true}; addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); }"); pg.reload(); time.sleep(1.5)
+            WIDE = "() => { const s = [...document.querySelectorAll('.chero svg')].find(e => e.checkVisibility()); return s ? s.getBoundingClientRect().width : 0; }"
+            for pz, ev, ids in (('2', None, ['CLL-Sune-1', 'ORT-OLL-1', 'ORT-OLL-7', 'ORT-PBL-1']), ('3', None, ['PLL-T', 'OLL-1', 'F2L-1', 'ZB-T-13', 'ZBLS-3-2']), ('m', '333oh', ['333oh-ocm-9']), ('m', '444', ['444-c4-1']), ('m', 'pyram', ['pyram-l4e-1']),
+                                ('m', 'skewb', ['skewb-sint-1']), ('m', 'minx', ['minx-moll-1']), ('m', 'sq1', ['sq1-scs-1']), ('m', 'fto', ['fto-fpf-1'])):
+                pg.evaluate("([p, e]) => e ? CubeLab.go(p, e) : CubeLab.go(p)", [pz, ev]); time.sleep(0.5)
+                for i in ids:
+                    pg.evaluate("i => { location.hash = '#case-' + i; }", i); w = wait_js(pg, WIDE, lambda v: v >= 100); check(w >= 100, f'{i}: its picture is {w} wide')
+                    if i == 'ZBLS-3-2': check(visible(pg, '#caseBody h2').text_content() == 'ZBLS 3-2', 'a ZBLS case says its set')
+                pg.evaluate("() => { location.hash = '#learn'; }"); time.sleep(0.5)
+                tall = pg.evaluate("() => [...document.querySelectorAll('.gsum > span')].filter(e => e.checkVisibility()).map(e => Math.round(e.getBoundingClientRect().height)).filter(h => h > 26)"); check(not tall, f'{ev or pz}: counts wrap {tall}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_share_all():
+            """Share stats on every puzzle: the image is drawn with that puzzle's logo, has the right numbers on it, and saves."""
+            ctx = r.context(accept_downloads=True)
+            ctx.add_init_script("{ const f = CanvasRenderingContext2D.prototype.fillText, d = CanvasRenderingContext2D.prototype.drawImage; window.drawn = []; window.logos = 0; CanvasRenderingContext2D.prototype.fillText = function(t, ...a){ window.drawn.push(String(t)); return f.call(this, t, ...a); }; CanvasRenderingContext2D.prototype.drawImage = function(...a){ window.logos++; return d.apply(this, a); }; }")
+            ctx, pg = seeded(r, site, ctx); evs = {'333oh': 25, '444': 55, '555': 100, '666': 190, '777': 300, 'pyram': 5, 'skewb': 5, 'minx': 70, 'sq1': 18, 'fto': 40, 'clock': 7, '333bf': 150, '444bf': 900, 'rminic': 400}
+            solves = lambda sec: [[round(sec * 1000 * (1 + 0.1 * ((i * 7) % 5))), 0, 1790000000 + i * 60, 'R U'] for i in range(6)]
+            fmt = lambda ms: (lambda c: f'{c // 6000}:{c % 6000 // 100:02d}.{c % 100:02d}' if c >= 6000 else f'{c // 100}.{c % 100:02d}')(int(ms // 10))
+            data = {ev: {'sessions': [{'id': 'a', 'name': 'Mine', 'solves': solves(x)}], 'cur': 'a'} for ev, x in evs.items()}
+            open_puzzle(pg, 'm'); pg.evaluate("ev => { const k = 'cube-lab-more-v1', d = JSON.parse(localStorage.getItem(k)) || {}; d.events = ev; d.prefs = {...d.prefs, blind: true, x_seg2: true}; addEventListener('pagehide', () => localStorage.setItem(k, JSON.stringify(d))); }", data); pg.reload(); time.sleep(1.5)
+            for ev in ['2', '3', *evs]:
+                pg.evaluate("e => /^[23]$/.test(e) ? CubeLab.go(e) : CubeLab.go('m', e)", ev); time.sleep(0.3); pg.evaluate("() => { location.hash = '#solve'; window.drawn = []; window.logos = 0; }"); time.sleep(0.5)
+                visible(pg, '#sShare:visible, #mShare').click(); got = wait_js(pg, "() => { const i = [...document.querySelectorAll('#shareImg, #mShareImg')].find(e => e.checkVisibility()); return [i ? i.naturalWidth : 0, window.logos, window.drawn]; }", lambda v: v[0] == 1080 and v[1])
+                check(got[0] == 1080 and got[1] == 1, f'{ev}: an image with its logo {got[:2]}')
+                if ev in evs:
+                    best = fmt(min(x[0] for x in solves(evs[ev]))); check(got[2].count(best) >= 2, f'{ev}: its best single, {best}, for the session and all time {got[2]}')
+                    check(('MO3' in got[2]) == ev.endswith('bf') and ('6 successful (100%)' in ' '.join(got[2])) == ev.endswith('bf'), f'{ev}: mean of 3 and successes, on blind only {got[2]}'); check('EG2' not in got[2], "an extra set you haven't started isn't listed")
+                with pg.expect_download() as dl: visible(pg, '#shareSave:visible, #mShareSave').click()
+                check(re.fullmatch(r'cubelab-\w+-stats-\d{8}\.png', dl.value.suggested_filename), f'{ev}: saves as {dl.value.suggested_filename}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        tests = [('share stats on every puzzle', t_share_all), ('case pages have their pictures on a phone', t_case_pics), ('3D viewer: tabs, Play in reach, Details button', t_viewer), ('animations: folding, closing, redraws, and off', t_motion), ('settings and help follow the 3x3 method', t_method_words),
                          ('Alg hints setting', t_hints_setting),
                          ('one button style on every tab, puzzle and theme', t_buttons),
                          ('almost a whole alg you know, in every set', t_near),

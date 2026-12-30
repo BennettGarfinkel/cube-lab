@@ -1,6 +1,6 @@
 # Cube Lab
 
-Cube Lab is a trainer for the 2x2 and 3x3 Rubik's Cube, with a scrambler and timer for other puzzles. A switch at the top changes between 2x2, 3x3, and More.
+Cube Lab is a trainer for the 2x2, the 3x3 and the other WCA puzzles, plus FTO. Tap the logo at the top to change puzzles.
 
 ## Features
 

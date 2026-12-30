@@ -629,7 +629,7 @@ function makeSV(X){
   const cstIn = {sessions, add([[, list]]){ for (const z of list){ sessions().push({id:z.id, name:z.name, solves:z.solves.map(fromCst)}); D.cur = z.id; } pbNote = ''; sOpen = null; save(); render(false); }};
   // ---- share card ----
   let shareBlob = null;
-  function drawCard(){
+  function drawCard(mark){
     const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
     const C = {bg:v('--bg'), surf:v('--surface'), ink:v('--ink'), mut:v('--muted'), line:v('--line'), chip:v('--chip'), good:v('--good'), mast:v('--mast'), warn:v('--warn'), F:v('--s-F'), B:v('--s-B'), R:v('--s-R'), L:v('--s-L'), U:v('--s-U')};
     // cases learned: the main groups always; an optional set (ZBLL, Advanced F2L...) only once something in it is started. Four to a row.
@@ -641,9 +641,8 @@ function makeSV(X){
     const text = (t,x,y,font,col,align) => { g.font = font; g.fillStyle = col; g.textAlign = align||'left'; g.fillText(t,x,y); };
     g.fillStyle = C.bg; g.fillRect(0,0,W,H);
     // header
-    if (P2) [[0,0,C.U],[1,0,C.L],[0,1,C.F],[1,1,C.U]].forEach(([cx,cy,col])=>{ g.fillStyle = col; rr(P+cx*30, 70+cy*30, 27, 27, 6); g.fill(); });
-    else [C.U,C.L,C.U,C.F,C.U,C.R,C.U,C.B,C.U].forEach((col,k)=>{ g.fillStyle = col; rr(P+(k%3)*21, 70+Math.floor(k/3)*21, 19, 19, 4); g.fill(); });
-    text('Cube Lab', P+(P2?78:84), 117, `700 52px ${DISP}`, C.ink);
+    if (mark) g.drawImage(mark, P, 69, 62, 62);
+    text('Cube Lab', P+(mark?84:0), 117, `700 52px ${DISP}`, C.ink);
     const d = new Date(); text(d.toLocaleDateString(undefined,{month:'short', day:'numeric', year:'numeric'}), W-P, 112, `500 28px ${DISP}`, C.mut, 'right');
     const s = cur(), so = shown(), ab = allBest(), mf = mFilt();
     // parts split by a thin rule, like the rest of the site (no dots)
@@ -653,7 +652,7 @@ function makeSV(X){
     const tiles = (y, title, items) => { text(title, P, y, `700 34px ${DISP}`, C.ink);
       const n = items.length, gap = 18, w = (W-2*P-gap*(n-1))/n;
       items.forEach(([l,val],i)=>{ const x = P+i*(w+gap); g.fillStyle = C.surf; rr(x, y+24, w, 150, 20); g.fill(); g.strokeStyle = C.line; g.lineWidth = 2; g.stroke();
-        text(l, x+24, y+68, `600 22px ${DISP}`, C.mut); text(fmt(val), x+24, y+140, `600 ${n>3?44:54}px ${MONO}`, val===null?C.mut:C.ink); }); };
+        text(l, x+24, y+68, `600 22px ${DISP}`, C.mut); const t = fmt(val); text(t, x+24, y+140, `600 ${Math.min(n>3?44:54, Math.floor((w-44)/(t.length*.6)))}px ${MONO}`, val===null?C.mut:C.ink); }); };
     tiles(262, 'This session', [['SINGLE', bestSingle(so)], ['AO5', bestAo(so,5)], ['AO12', bestAo(so,12)]]);
     tiles(500, 'All-time best', [['SINGLE', ab.s], ['AO5', ab[5]], ['AO12', ab[12]], ['AO100', ab[100]]]);
     // chart
@@ -662,8 +661,9 @@ function makeSV(X){
     const start = Math.max(0, so.length-100), pts = []; for (let i=start;i<so.length;i++) pts.push({v:val(so[i]), a:aoAt(so,i,5)});
     const fin = pts.filter(p=>isFinite(p.v)).map(p=>p.v).concat(pts.filter(p=>p.a!==null&&isFinite(p.a)).map(p=>p.a));
     if (pts.length >= 2 && fin.length){ let lo = Math.min(...fin), hi = Math.max(...fin); if (hi-lo < 500){ lo -= 250; hi += 250; } const pad=(hi-lo)*.1; lo=Math.max(0,lo-pad); hi+=pad;
-      const L = P+110, R = W-P-30, T = cy+54, B = cy+24+ch-36, x = k => L + k*(R-L)/(pts.length-1), y = vv => T + (1-(vv-lo)/(hi-lo))*(B-T);
-      g.strokeStyle = C.line; g.lineWidth = 2; gridAt(lo, hi).forEach(vv=>{ g.beginPath(); g.moveTo(L,y(vv)); g.lineTo(R,y(vv)); g.stroke(); text(fmt(vv), L-16, y(vv)+8, `400 22px ${MONO}`, C.mut, 'right'); });
+      const gr = gridAt(lo, hi); g.font = `400 22px ${MONO}`;
+      const L = P+Math.max(110, 40+Math.max(0, ...gr.map(u => g.measureText(fmt(u)).width))), R = W-P-30, T = cy+54, B = cy+24+ch-36, x = k => L + k*(R-L)/(pts.length-1), y = vv => T + (1-(vv-lo)/(hi-lo))*(B-T);
+      g.strokeStyle = C.line; g.lineWidth = 2; gr.forEach(vv=>{ g.beginPath(); g.moveTo(L,y(vv)); g.lineTo(R,y(vv)); g.stroke(); text(fmt(vv), L-16, y(vv)+8, `400 22px ${MONO}`, C.mut, 'right'); });
       pts.forEach((p,k)=>{ if (!isFinite(p.v)) return; g.fillStyle = C.mut; g.beginPath(); g.arc(x(k), y(p.v), pts.length>50?4:6, 0, Math.PI*2); g.fill(); });
       g.strokeStyle = C.ink; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath(); let pen = false;
       pts.forEach((p,k)=>{ if (p.a!==null && isFinite(p.a)){ if (pen) g.lineTo(x(k), y(p.a)); else g.moveTo(x(k), y(p.a)); pen = true; } else pen = false; }); g.stroke();
@@ -685,7 +685,7 @@ function makeSV(X){
     let lx = P; for (const [lab, col] of [['Mastered', C.mast], ['Learned', C.good], ['Learning', C.warn]]){ g.fillStyle = col; rr(lx, py+120, 16, 16, 4); g.fill(); text(lab, lx+26, py+135, `500 22px ${DISP}`, C.mut); g.font = `500 22px ${DISP}`; lx += 26 + g.measureText(lab).width + 34; }
     return cv; }
   async function openShare(){ const box = $('#shareBox'); $('#shareMsg').textContent = ''; try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch(e){}
-    const cv = drawCard(); $('#shareImg').src = cv.toDataURL('image/png'); box.hidden = false;
+    const cv = drawCard(await CubeMark.image(''+PZ)); $('#shareImg').src = cv.toDataURL('image/png'); box.hidden = false;
     shareBlob = await new Promise(res => cv.toBlob(res, 'image/png')); box.scrollIntoView({behavior:'smooth', block:'nearest'}); }
   $('#sShare').addEventListener('click', openShare);
   $('#shareClose').addEventListener('click', ()=>{ $('#shareBox').hidden = true; });

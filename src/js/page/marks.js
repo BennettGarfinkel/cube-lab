@@ -26,4 +26,8 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
     relay:() => [...grid(2, .8, .8, 12.8, 'ULFU').map(p => (p[1] = p[1].replace(/rx="[^"]*"/, 'rx="1.3"'), p)), ...tri([22.7,.3], [15.1,13.8], [30.3,13.8], 3, 'LFUBRULUF', .5, .24), ...mega(7.3, 23.2, 7.7, .5, .22), ...grid(3, 16.2, 16.2, 13, 'ULUFURUBU')]};
   const get = id => { const k = /^r/.test(id) ? 'relay' : N[id] ? String(N[id]) : id; return S[k] || (S[k] = MAKE[k] ? MAKE[k]() : grid(N[id] || 4, 1, 1, 28)); };
   const one = p => !p[0] ? p[1] : `${p[1]} fill="var(--s-${p[0]})"${p[1].startsWith('<path') ? ` stroke="var(--s-${p[0]})"` : ''}/>`;
-  return {get, one, html:id => get(id).map(one).join('')}; })();
+  const html = id => get(id).map(one).join('');
+  // the same picture as an image, for the share cards (null if the browser can't draw it)
+  const image = id => new Promise(done => { const cs = getComputedStyle(document.documentElement), i = new Image(); i.onload = () => done(i); i.onerror = () => done(null);
+    i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="248" height="248" viewBox="0 0 30 30">${html(id).replace(/var\((--s-\w)\)/g, (_, n) => cs.getPropertyValue(n).trim())}</svg>`); });
+  return {get, one, html, image}; })();

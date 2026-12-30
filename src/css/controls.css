@@ -247,6 +247,7 @@ a.morelink:hover{color:var(--ink)}
 .cpage{display:flex;flex-direction:column;gap:16px}
 .chero{display:grid;grid-template-columns:minmax(110px,160px) 1fr;gap:16px;align-items:start}
 .chero .dbtn{position:relative}
+.chero .dbtn svg.ori{width:150px;max-width:100%}   /* Ortega's yellow-only pictures have no size of their own, so a phone drew them 0 wide */
 .chead{display:flex;flex-direction:column;gap:8px;min-width:0}
 .ctitle{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ctitle h2{font-size:20px;margin:0}

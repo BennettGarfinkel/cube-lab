@@ -21,7 +21,7 @@ const FACEWORD = {U:'up',R:'right',F:'front',D:'down',L:'left',B:'back'};
 function f2lTip(s){ const ci = CF.findIndex(f=>f.map(i=>s[i]).sort().join('')==='DFR'), ei = EF.findIndex(f=>f.map(i=>s[i]).sort().join('')==='FR');
   const wf = Cube.ST[CF[ci].find(i=>s[i]==='D')].f;
   const cs = ci===4 ? (wf==='D' ? 'Corner in the slot, solved' : `Corner in the slot, white facing ${FACEWORD[wf]}`) : `Corner on top (${CNAME_POS[ci].replace(' top','')}), white facing ${FACEWORD[wf]}`;
-  const es = ei===8 ? (s[EF[8][0]]==='F' ? 'edge in the slot, solved' : 'edge in the slot, flipped') : `edge on top (${ENAME_POS[ei].replace('top ','')})`;
+  const es = ei===8 ? (s[EF[8][0]]==='F' ? 'Edge in the slot, solved' : 'Edge in the slot, flipped') : `Edge on top (${ENAME_POS[ei].replace('top ','')})`;
   return cs+' · '+es; }
 const SLOTWORD = ['front-right','front-left','back-left','back-right'];
 function zfTip(s){ const c = cornerAt(s, 'DFR'), e = edgeAt(s, 'FR'), w = FACEWORD[Cube.ST[CF[c].find(i=>s[i]==='D')].f];
