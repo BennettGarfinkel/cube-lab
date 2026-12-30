@@ -113,12 +113,18 @@ const CubeLab = (() => {
   const noScrollKey = e => { if (document.body.classList.contains('focus') && ['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(e.key)) e.preventDefault(); };
   function scrollLock(on){ const f = on ? addEventListener : removeEventListener;
     f('wheel', noScroll, {passive:false}); f('touchmove', noScroll, {passive:false}); f('keydown', noScrollKey, true); }
-  function focusMode(on, timerEl){ const was = document.body.classList.contains('focus'); document.body.classList.toggle('focus', !!on);
+  // the clock always sits in the middle of the screen while inspecting or solving, however tall the scramble above it is
+  function midClock(el){ const st = el.closest('.stage'), t = el.querySelector('.t'); if (!st || !t) return; st.style.transition = 'none'; st.style.setProperty('--fy', '0px'); const r = t.getBoundingClientRect(), y = Math.round(innerHeight/2 - r.top - r.height/2); void st.offsetWidth; st.style.transition = ''; st.style.setProperty('--fy', y + 'px'); }
+  addEventListener('resize', () => { if (focusMode.el && document.body.classList.contains('focus')) midClock(focusMode.el); });
+  function focusMode(on, timerEl){ const was = document.body.classList.contains('focus');
+    // another tab's timer getting its next scramble mustn't bring the page back while this one runs
+    if (!on && was && timerEl && focusMode.el && focusMode.el !== timerEl) return;
+    document.body.classList.toggle('focus', !!on);
     if (!!on !== was) scrollLock(!!on);
     clearTimeout(focusMode.t); document.body.classList.remove('focusdone');
     if (on) focusMode.t = setTimeout(()=>{ if (document.body.classList.contains('focus')) document.body.classList.add('focusdone'); }, 260);
     if (!on || was || !timerEl) return; const r = timerEl.getBoundingClientRect(), top = 70, bottom = innerHeight - 20;
-    if (r.top < top || r.bottom > bottom) window.scrollBy(0, r.top + r.height/2 - innerHeight/2); }
+    if (r.top < top || r.bottom > bottom) window.scrollBy(0, r.top + r.height/2 - innerHeight/2); focusMode.el = timerEl; midClock(timerEl); }
   // the tab underline glides to the active tab; the view fades up
   // on a sideways phone, a tab with a timer opens at its scramble and timer. The tabs and options are a swipe up
   let toStage = 0; function showTimer(nav){ cancelAnimationFrame(toStage); if (innerHeight > 500 || innerWidth < 600 || !matchMedia('(pointer:coarse)').matches) return;

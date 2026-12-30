@@ -100,6 +100,10 @@ body.focus.focusdone header.top,body.focus.focusdone nav.tabs,body.focus.focusdo
 body.focus header.top,body.focus nav.tabs,body.focus section.view>:not(.stage),body.focus .scrbox{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility 0s linear .2s}
 body.focus .stage{border-color:transparent;box-shadow:none;background:transparent}
 body.focus .stage .timer{border-top-color:transparent}
+/* --fy is set when the clock starts (midClock in cube-lab.js). Attack fills the screen itself */
+.stage{transition:translate .32s ease}body.focus:not(.atkrun) .stage{translate:0 var(--fy,0px)}
+body.noanim .stage,body.atkrun .stage{transition:none}
+@media (prefers-reduced-motion:reduce){.stage{transition:none}}
 /* learn */
 .groups{gap:14px}.gsum strong{font-size:16px}
 .bar{height:5px}

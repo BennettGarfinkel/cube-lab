@@ -241,6 +241,26 @@ def main():
             check(wait_js(p2, "[...document.querySelectorAll('#bkMsg')].find(m => m.offsetParent)?.textContent || ''", lambda t: '24 hours' in t, 15), 'unknown code should explain that codes run out')
             check(not ctx.errors and not c2.errors, f'page errors: {ctx.errors + c2.errors}'); ctx.close(); c2.close()
 
+        def t_mid_clock():
+            """The inspection countdown and the running time sit in the same place, mid-screen, on every puzzle, with the scramble's picture open or not"""
+            for w, h in ((393, 852), (1280, 900), (844, 390)):
+                ctx = r.context(viewport={'width': w, 'height': h}, has_touch=w < 900, is_mobile=w < 900); pg = r.page(ctx, site.url); J = pg.evaluate; seen = {}
+                J("() => { for (const z of ['2', '3', 'm']) { const d = CubeLab.dataOf(z); d.prefs = {...d.prefs, insp: true}; CubeLab.setData({[z]: d}); } }")
+                at = lambda s: J("s => { const t = [...document.querySelectorAll(s + 'section:not([hidden]) .timer .t')].find(x => x.offsetParent), b = t.getBoundingClientRect(); return Math.round(b.top + b.height / 2 - innerHeight / 2); }", s)
+                for ev in (['2', '3', '444', 'pyram', '777', 'minx'] if w == 393 else ['3', 'minx']):
+                    root = '#app' + (ev if ev in '23' else 'M') + ' '
+                    for open_ in (False, True):
+                        J("([e, t]) => { e === '2' || e === '3' ? CubeLab.go(e) : CubeLab.go('m', e); location.hash = '#solve'; }", [ev, 0]); time.sleep(0.4)
+                        pg.wait_for_function("s => { const e = [...document.querySelectorAll(s + 'section:not([hidden]) .scramble')].find(x => x.offsetParent); return e && !e.querySelector('.loading') && e.textContent.trim().length > 5; }", arg=root, timeout=90000)
+                        J("([s, o]) => document.querySelectorAll(s + '#sPrevWrap,' + s + '#mPrevWrap').forEach(d => { d.open = o; })", [root, open_]); time.sleep(0.5); J('scrollTo(0, 0)')
+                        pg.keyboard.press('Space'); time.sleep(0.8); a = at(root); check(J("document.body.classList.contains('focus')"), f'{ev}: inspecting')
+                        pg.keyboard.down('Space'); time.sleep(0.7); pg.keyboard.up('Space'); time.sleep(0.8); b = at(root); check(abs(a) <= 3 and abs(b) <= 14, f'{ev} at {w}x{h}, picture {open_}: countdown {a}px and time {b}px from the middle')
+                        pg.keyboard.press('KeyA'); time.sleep(0.6); check(J("s => { const e = [...document.querySelectorAll(s + 'section:not([hidden]) .stage')].find(x => x.offsetParent); return getComputedStyle(e).translate; }", root) in ('none', '0px'), f'{ev}: the timer goes back to its place')
+                # a drill's timer going idle in the background leaves a running inspection alone; its own timer still ends it
+                J("CubeLab.go('m', 'skewb'); location.hash = '#solve'"); time.sleep(0.6); pg.wait_for_function("() => !document.querySelector('#mScr .loading')", timeout=60000); pg.keyboard.press('Space'); time.sleep(0.4)
+                got = J("() => { const f = () => document.body.classList.contains('focus'), a = f(); CubeLab.focusMode(false, document.querySelector('#ldBox')); const b = f(); CubeLab.focusMode(false, document.querySelector('#mBox')); return [a, b, f()]; }"); check(got == [True, True, False], f'only its own timer ends focus mode: {got}'); pg.keyboard.press('Escape')
+                check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_look_times():
             """One-look keeps every round's time and Lookahead's, lists them on every puzzle, and a delete (with Undo) reaches the averages"""
             ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; now = int(time.time()) - 500; KEY = {'2': 'cll-lab-v1', '3': 'cube-lab-333-v1'}
@@ -3069,6 +3089,7 @@ def main():
                          ('stats: every number against a separate calculation', t_stats), ('stats: folding, live updates, sessions, drills, algs learned', t_stats_use),
                          ('One-look buttons match the site and work', t_onelook_look),
                          ('One-look times: kept, listed, deleted, on every puzzle', t_look_times),
+                         ('the clock sits mid-screen on every puzzle', t_mid_clock),
                          ('merge a backup: both ways, repeats, undo, wrong codes', t_merge),
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
                          ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('consistent: Settings, auto solve, guides and stats match on every puzzle', t_consistent), ('polish: loading cube, Advanced F2L compare, setups, scramble lines', t_polish_dec), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),
