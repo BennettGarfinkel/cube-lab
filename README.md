@@ -48,7 +48,7 @@ Cube Lab is a trainer for the 2x2, the 3x3 and the other WCA puzzles, plus FTO. 
 - Consistency (in Stats): the mean, spread (σ) and middle 80% of your last 100 solves in the session, a histogram of them, and whether your recent solves are steadier than the ones before.
 - A session holds 1,500 solves. When one fills up, the next solve starts a new session of the same type and target, so no solve is ever deleted.
 - On the 3x3, each solve keeps the method it was timed with (CFOP, Roux or ZZ). Sessions hold them all; once you use a second method, a switch (All, CFOP, Roux, ZZ) picks which solves the stats, charts and list count, and the method goes into the csTimer comment and comes back on import.
-- An auto solver that shows a step-by-step solution for any scramble.
+- An auto solver that shows a step-by-step solution for any scramble. In CFOP it also looks for an X-cross (the cross plus one pair) and starts with that when it saves moves.
 - A start card on Learn walks someone new to a puzzle or method through the first few guides and algs. It goes away once they finish it, tap I know this, learn a case or time 10 solves.
 - Beginner guides, behind the Guides button on Learn: a whole solve from start to finish, what the letters mean (R, U', M and the rest), then a guide to each step of your method, with pictures and example solves that play in 3D with a reason for each step. They cover both 2x2 methods and CFOP, Roux and ZZ on the 3x3. The matching drills link to them until you've read them or timed a few.
 - The same pages and tools on every puzzle: Learn with spotting help, Cards, Drill, Solve with splits, One-look and Stats, plus a 3D viewer with fingertricks and turns of your own

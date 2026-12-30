@@ -21,8 +21,11 @@ const Lab = (() => {
   const GREYS = {minx:'#343945', fto:'#343945'}, colOf = (ev, m = INFO.cols(ev)) => { const z = INFO.q(ev), pal = z.P.colors; return s => i => pal[m[z.face[s[i]]]]; };
   // Megaminx F2L and S2L cases are held in different ways, so white isn't always on the bottom
   const slotC = c => INFO.slot(c.set, c.i), mapOf = c => (slotC(c) || {}).cols || INFO.cols(c.ev), WHITE = {DFR:'White on the lower right side, next to the front.', DBR:'White on the lower side at the back right.', DFL:'White on the lower left side, next to the front.', F:'White in front.', R:'White on the right.'}, holdOf = c => { const x = slotC(c); return x ? WHITE[x.white] || 'White on the bottom, gray on top.' : PZ[c.ev].hold; };
-  // Megaminx F2L and S2L: only the pair and its centers have color, in the picture and in 3D
-  function litOf(c){ const x = slotC(c); if (!x) return null; const z = INFO.q(c.ev), on = new Set(x.pcs.flat()); for (const i of INFO.centers(z)) if (x.sides.has(z.face[i])) on.add(i); return on; }
+  // which pieces keep their color in 3D, where the rest would only get in the way (null: all of them). Megaminx F2L and S2L: the pair and its centers.
+  // Big cubes: the centers. FTO: the pieces of this step and what's solved. OH CMLL: the blocks and the top corners
+  const LIT = {cen:1, fpf:1, flb:1, fl2:1, cmll:1}, litMem = new Map();
+  function litOf(c){ const x = slotC(c); if (!x){ const k = c.ev !== 'sq1' && c.d[3]; if (!LIT[k]) return null; const id = c.ev + k; if (!litMem.has(id)){ const z = INFO.q(c.ev), on = new Set(INFO.mask(c.ev, k)); if (k === 'cmll') for (const i of INFO.centers(z)) on.add(i); if (k === 'flb'){ const T = S.ftoPlan(z).T[0]; for (const i of [...T.c, ...T.ord]) on.add(i); } litMem.set(id, on); } return litMem.get(id); }
+    const z = INFO.q(c.ev), on = new Set(x.pcs.flat()); for (const i of INFO.centers(z)) if (x.sides.has(z.face[i])) on.add(i); return on; }
   function slotPic(c){ const z = INFO.q(c.ev), s = startOf(c), col = colOf(c.ev, slotC(c).cols)(s), on = litOf(c); return Dr.isoPic(z.P, i => on.has(s[i]) ? col(i) : GREYS.minx, c.name, .42, .5); }
   const starts = new Map(), startOf = c => { const k = c.id; if (!starts.has(k)) starts.set(k, INFO.start(c.ev, c.set, c.algs[0], c.i)); return starts.get(k); };
   function sqPic(str, kind, label){ let s; try { s = E.sq1Apply(str); } catch(e){ return ''; } const X = p => p.sides.map(() => 'X'), corner = p => p.w === 60, g = {shape:p => ({...p, c:'X', sides:X(p)}), co:p => ({...p, c:corner(p) ? p.c : 'X', sides:X(p)}), ob:p => ({...p, sides:X(p)}), cp:p => corner(p) ? p : {...p, sides:X(p)}}[kind] || (p => p); return Dr.sq1Net({top:s.top.map(g), bot:s.bot.map(g), mid:s.mid}).replace('class="mnet"', 'class="lpic"').replaceAll(`fill="${E.SQ_COL.X}"`, 'fill="var(--s-X)"'); }
@@ -101,7 +104,7 @@ const Lab = (() => {
 
   // ---- 3D viewer: the same one as on the 2x2 and 3x3 ----
   const V = (() => { const sh = $('#mvSheet'); let cur = null, at = 0, playing = false, busy = 0, then = null, opts = [], oi = 0, off = 0, free = null, queue = [], turning = false, mod = '', tab = 'algs', stopAt = null, setting = false; const z = () => INFO.q(cur.ev);
-    const cols = s => { const pal = z().P.colors; return Array.from(s, i => cur.lit && !cur.lit.has(i) ? GREYS.minx : pal[cur.map[z().face[i]]]); };
+    const cols = s => { const pal = z().P.colors; return Array.from(s, i => cur.lit && !cur.lit.has(i) ? GREYS[cur.ev] || '#9AA1AD' : pal[cur.map[z().face[i]]]); };
     const polys = s => cur.ev === 'sq1' ? Dr.sq1Polys(s) : Dr.whole(z().P, cols(s));
     const sqE = i => E.sq1Apply([cur.scr, ...cur.toks.slice(0, i)].filter(Boolean).join(' '));
     const state = i => free ? (cur.ev === 'sq1' ? E.sq1Apply(free) : free) : cur.ev === 'sq1' ? sqE(i) : cur.states[i];

@@ -84,7 +84,7 @@ const Viewer = (() => {
     $('#sheet').querySelectorAll('[data-vp]').forEach(p=>{ p.hidden = p.dataset.vp!==now; }); }
   $('#vTabs').addEventListener('click', e=>{ const b = e.target.closest('[data-vt]'); if (!b) return; vTab = b.dataset.vt; renderTabs(); CubeLab.fade($('#sheet [data-vp="'+vTab+'"]')); });
   function setupFromSolved(){ if(!ok||settingUp||!setupToks.length) return; playing=false; queue=[];
-    const go=()=>{ if(busy) return setTimeout(go,30); state=opts[curIdx].from ? opts[curIdx].from.slice() : S0.slice(); paint(); settingUp=true; pos=0; off=0; renderToks();
+    const go=()=>{ if(busy) return setTimeout(go,30); state=base.includes('X') ? Cube.apply(base, Cube.invert(setupToks.join(' '))) : opts[curIdx].from ? opts[curIdx].from.slice() : S0.slice(); paint(); settingUp=true; pos=0; off=0; renderToks();
       setupToks.forEach((t,i)=>queue.push([t,speed(), i===setupToks.length-1 ? ()=>{ settingUp=false; state=base.slice(); paint(); pos=0; off=0; } : null])); run(); };
     go(); }
   function show(title, group, list, idx){ stopAt = null; if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
@@ -100,7 +100,7 @@ const Viewer = (() => {
     theta=0.62; phi=0.5; load(idx||0); if(ok){ cancelAnimationFrame(raf); loop(); }
     $('#vClose').focus();
   }
-  function caseOpts(c){ const l=algList(c).map((x,i)=>{ const a = fitAlg(c, x.alg); return {src:`Alg ${x.n} · ${x.src}`, alg:a, state:c.state, setup:setupFor(c, a), from: setupBase(c, a), li:i, raw:x.alg}; });
+  function caseOpts(c){ const l=algList(c).map((x,i)=>{ const a = fitAlg(c, x.alg); return {src:`Alg ${x.n} · ${x.src}`, alg:a, state:greyed(c, c.state), setup:setupFor(c, a), from: setupBase(c, a), li:i, raw:x.alg}; });
     ownOf(c).forEach((o, i, all)=>{ const a=fitAlg(c, o); l.push({src:ownName(all, i), alg:a, state:c.state, setup:setupFor(c, a), from: setupBase(c, a), li:o, raw:o}); });
     refsOf(c).forEach(r=>l.push({src:r.src, alg:r.alg, state:c.state, setup:setupFor(c, r.alg), from: setupBase(c, r.alg), li:'ref'}));   // to compare
     return l; }

@@ -68,23 +68,25 @@ function makeAutoSolve(Cube, cases){
     if (!pk) return null;
     const steps = [{label:pk.name, moves:pk.mv + (pk.rot ? ' ' + pk.rot : ''), kind:'zbll'}]; if (pk.post) steps.push({label:'Last U turn', moves:pk.post, kind:'auf'});
     return {steps, s:pk.t, n:pk.n}; }
-  function solve(start, opts){
-    opts = opts || {};
+  // with opts.xc (the X-cross finder), it also tries starting with the shortest cross plus one pair, and keeps that when F2L is done in fewer moves
+  function solve(start, opts){ opts = opts || {}; const r = solveFrom(start, opts); if (!opts.xc) return r;
+    const x = solveFrom(start, {...opts, x:true}), f2l = r => stepMoves(r.steps.filter(s=>['cross','f2l','free'].includes(s.kind))); return x && (!r || f2l(x) < f2l(r)) ? x : r; }
+  function solveFrom(start, opts){
     const steps = [];
     // pick the bottom color: the one with the shortest cross (or white unless color neutral)
     const ORIENT = { D:'', U:'x2', F:"x'", B:"x", R:"z", L:"z'" };   // the turn that puts that face on the bottom
     let best = null;
     for (const [f, rot] of Object.entries(ORIENT)){
       const col = start[CENTER[f]]; if (!opts.any && col!=='D') continue;
-      const s = rot ? Cube.apply(start, rot) : start.slice(); const c = crossSearch(s, 8); if (c===null) continue;
-      const n = c ? c.split(' ').length : 0; if (!best || n < best.n) best = {rot, s, c, n, col}; }
+      const s = rot ? Cube.apply(start, rot) : start.slice(); const q = opts.x ? opts.xc(s) : null, c = opts.x ? q && q.sol : crossSearch(s, 8); if (c===null) continue;
+      const n = c ? c.split(' ').length : 0; if (!best || n < best.n) best = {rot, s, c, n, col, pair:q && q.pair}; }
     if (!best) return null;
     let s = best.s;
     if (best.rot) steps.push({label:`Hold ${NAMES[best.col]} on the bottom`, moves:best.rot, kind:'rot'});
-    s = best.c ? Cube.apply(s, best.c) : s; steps.push({label:`Cross (${NAMES[best.col]})`, moves:best.c || '', kind:'cross'});
+    s = best.c ? Cube.apply(s, best.c) : s; steps.push({label:best.pair ? `X-cross (${NAMES[best.col]}, with the ${NAMES[best.pair[0]]}-${NAMES[best.pair[1]]} pair)` : `Cross (${NAMES[best.col]})`, moves:best.c || '', kind:'cross'});
     // F2L, one pair at a time: try every slot, every top turn and every pair alg, take the shortest that keeps everything else
     const F2L = cases().filter(c=>c.g==='F2L');
-    let guard = 0, pairN = 0;
+    let guard = 0, pairN = best.pair ? 1 : 0;
     while (!SLOTS.every(k=>slotOK(s,k)) && guard++ < 12){
       const solvedNow = SLOTS.filter(k=>slotOK(s,k));
       let pick = null;

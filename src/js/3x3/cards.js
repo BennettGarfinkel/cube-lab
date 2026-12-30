@@ -72,7 +72,7 @@ function renderCard(){
     : cardMode==='timed'
       ? `<div class="recog" id="cardClock" aria-live="off">0.00</div><p class="lede" style="text-align:center">Tap as soon as you know which case it is<span class="kb"> (or press space)</span>. The top may be turned.</p><button class="btn" data-g="show">I know it</button>`
       : `<p class="lede" style="text-align:center">Name the case and say the algorithm in your head. The top may be turned; find the angle you'd start from.</p><button class="btn" data-g="show">Show answer</button>`}</div>`;
-  if (view==='3d'){ if (!card3d) card3d = variant(c).map(v=>cardMap ? cardMap[v] : v); Cube3D.mount($('#card3d'), card3d, card3dFresh); card3dFresh = false; }
+  if (view==='3d'){ if (!card3d) card3d = greyed(c, variant(c)).map(v=>cardMap && v!=='X' ? cardMap[v] : v); Cube3D.mount($('#card3d'), card3d, card3dFresh); card3dFresh = false; }
   if (!cardShown && cardMode==='timed'){ cardT0=performance.now(); cancelAnimationFrame(cardRaf); cardRaf=requestAnimationFrame(cardTick); }
 }
 $('#cardStage').addEventListener('click', e=>{ const b=e.target.closest('[data-g]'); if(!b) return;

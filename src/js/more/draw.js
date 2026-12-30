@@ -30,7 +30,7 @@ const MoreDraw = (() => { const E = MoreEngine;
   const shrink = (pts, k) => { const c = pts.reduce((a,p)=>E.add(a,p),[0,0,0]).map(v=>v/pts.length); return pts.map(p => E.add(c, E.mul(E.sub(p,c), k))); };
   const ST3 = (pts, g = .84) => round(shrink(pts, g), .107);
   function twisty3D(P, st){ const out = P.faces.map(f => ({pts:f.poly, n:f.n, fill:'var(--s-edge)', k:0}));
-    P.stickers.forEach((s, i) => out.push({pts: ST3(s.pts).map(p => E.add(p, E.mul(s.n, .003))), n:s.n, fill:st[i] < 0 ? '#343945' : P.colors[st[i]], k:1}));   // -1: a piece that isn't part of the case
+    P.stickers.forEach((s, i) => out.push({pts: ST3(s.pts).map(p => E.add(p, E.mul(s.n, .003))), n:s.n, fill:st[i] < 0 ? (P.faces.length > 6 ? '#343945' : '#9AA1AD') : P.colors[st[i]], k:1}));   // -1: a piece that isn't part of the case
     return out; }
 
   // ---- Square-1 ----

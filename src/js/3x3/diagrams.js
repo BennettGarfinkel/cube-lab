@@ -56,18 +56,29 @@ const ISO = (() => { const c30 = Math.cos(Math.PI/6), s30 = 0.5;
     for (let r=0;r<3;r++) for (let k=0;k<3;k++){ const i = Cube.FACES.indexOf(f)*9 + r*3+k, p = Cube.ST[i].p, h = .92;
       quads[i] = [[-h,-h],[h,-h],[h,h],[-h,h]].map(([a,b])=>P(p[0]+u[0]*a+v[0]*b, p[1]+u[1]*a+v[1]*b, p[2]+u[2]*a+v[2]*b)); } }
   return quads; })();
-function isoSVG(c, s, opts={}){
-  const mode = opts.mode || (c ? ((c.goal==='eo' && c.g==='Adv F2L') || c.g==='WV' || c.g==='SV' ? 'f2leo' : c.g==='ZBLS' ? 'zbls' : c.g==='ZZ F2L' ? 'zz' : c.g==='OCLS' ? 'f2leo' : c.g==='CPLS' ? 'cpls' : c.g==='TSLE' ? 'tsle' : c.g==='TTLL' ? 'all' : isF2Lg(c) ? 'f2l' : modeOf(c)) : 'pll');
-  let f; const cm = opts.cmap, C = v => COL(cm ? cm[v] : v);
-  if (mode==='f2l') f = i => PIECE[i].some(j=>s[j]==='U') ? COL('X') : C(s[i]);
+const isoMode = c => (c.goal==='eo' && c.g==='Adv F2L') || c.g==='WV' || c.g==='SV' ? 'f2leo' : c.g==='ZBLS' ? 'zbls' : c.g==='ZZ F2L' ? 'zz' : c.g==='OCLS' ? 'f2leo' : c.g==='CPLS' ? 'cpls' : c.g==='TSLE' ? 'tsle' : c.g==='TTLL' ? 'all' : isF2Lg(c) ? 'f2l' : modeOf(c);
+// which stickers don't matter for a case, so they're gray in its picture and on the 3D cube
+const isTopP = (s, i) => PIECE[i].some(j=>s[j]==='U');
+const HIDE = {
+  f2l: (s, i) => isTopP(s, i),
   // ZZ F2L: only what's solved and the front-right pair; the pieces of a slot that's still open are gray
-  else if (mode==='zz') f = i => { const l = PIECE[i], k = l.map(j=>s[j]).sort().join(''); return k==='DFR' || k==='FR' || (!k.includes('U') && l.every(j=>s[j]===S0[j])) || i%9===4 ? C(s[i]) : COL('X'); };
-  // CPLS: corners in full color, top edges gray. TSLE: which way yellow or white faces on every loose corner, drawn as yellow
-  else if (mode==='cpls') f = i => PIECE[i].length===2 && PIECE[i].some(j=>s[j]==='U') ? COL('X') : C(s[i]);
-  else if (mode==='tsle') f = i => PIECE[i].some(j=>s[j]==='U') || PIECE[i].map(j=>s[j]).sort().join('')==='DFR' ? (isUD(s[i]) ? C('U') : COL('X')) : C(s[i]);
+  zz: (s, i) => { const l = PIECE[i], k = l.map(j=>s[j]).sort().join(''); return !(k==='DFR' || k==='FR' || (!k.includes('U') && l.every(j=>s[j]===S0[j])) || i%9===4); },
+  // CPLS: corners in full color, top edges gray. TSLE: which way yellow or white faces on every loose corner
+  cpls: (s, i) => PIECE[i].length===2 && isTopP(s, i),
+  tsle: (s, i) => (isTopP(s, i) || PIECE[i].map(j=>s[j]).sort().join('')==='DFR') && !isUD(s[i]),
   // ZBLS: on top, only which edges show yellow. The corners don't matter yet, so they're all gray
-  else if (mode==='zbls') f = i => PIECE[i].some(j=>s[j]==='U') ? (s[i]==='U' && PIECE[i].length < 3 ? C('U') : COL('X')) : C(s[i]);
-  else if (mode==='f2leo') f = i => PIECE[i].some(j=>s[j]==='U') ? (s[i]==='U' ? C('U') : COL('X')) : C(s[i]);   // edge control: only yellow shows on top pieces
+  zbls: (s, i) => isTopP(s, i) && !(s[i]==='U' && PIECE[i].length < 3),
+  f2leo: (s, i) => isTopP(s, i) && s[i]!=='U',   // edge control, WV, SV: only yellow shows on top pieces
+  // Roux corners: the six edges that come later are gray. While you only turn the corners up, so are their sides
+  cmll: (s, i) => PIECE[i].length===2 && (PIECE[i].some(j=>j < 9) || INM[i]) && i%9!==4,
+  cmo: (s, i) => HIDE.cmll(s, i) || (PIECE[i].length===3 && isTopP(s, i) && s[i]!=='U') };
+// a case's stickers with those as X, for the 3D cube. The Xs move with their pieces
+const greyed = (c, s) => { const h = HIDE[isoMode(c)]; return h ? s.map((v, i)=>h(s, i) ? 'X' : v) : s; };
+function isoSVG(c, s, opts={}){
+  const mode = opts.mode || (c ? isoMode(c) : 'pll');
+  let f; const cm = opts.cmap, C = v => COL(cm ? cm[v] : v);
+  // TSLE draws white as yellow too, since either one can face up
+  if (HIDE[mode] && mode!=='cmll' && mode!=='cmo') f = i => HIDE[mode](s, i) ? COL('X') : C(mode==='tsle' && isUD(s[i]) && (isTopP(s, i) || PIECE[i].map(j=>s[j]).sort().join('')==='DFR') ? 'U' : s[i]);
   else if (mode==='all') f = i => C(s[i]);
   else { const tc = topColor(c, s, mode, cm); f = i => (Math.floor(i/9)===0 || i%9<3) ? tc(i) : (mode==='oll'||mode==='eo'||mode==='cp' || ((mode==='cmll' || mode==='cmo') && INM[i]) ? COL('X') : C(s[i])); }
   const sc = 11.5, ox = 60, oy = 60;

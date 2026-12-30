@@ -7,7 +7,7 @@ function pickOpts(c){ if (c.g==='PLL') return null;
   return sh([c, ...sh(same).slice(0,5), ...sh(grp)].slice(0,6)); }
 const pickView = rd => { const v = cardViewOf(isF2Lg(rd.c)); return v==='3d' && rd.done ? (isF2Lg(rd.c) ? 'iso' : 'top') : v; };
 const pickPic = rd => { const v = pickView(rd); return v==='3d' ? stage3dHTML('rd3d') : `<div class="big">${v==='iso' ? isoSVG(rd.c, rd.st, {cmap:rd.cmap}) : topSVG(rd.c, rd.st, {arrows:[], cmap:rd.cmap})}</div>`; };
-const pickMount = rd => { if (pickView(rd)==='3d'){ Cube3D.mount($('#rd3d'), rd.st.map(v=>rd.cmap[v]), rd.fresh3d); rd.fresh3d = false; } };
+const pickMount = rd => { if (pickView(rd)==='3d'){ Cube3D.mount($('#rd3d'), greyed(rd.c, rd.st).map(v=>v==='X' ? v : rd.cmap[v]), rd.fresh3d); rd.fresh3d = false; } };
 const pickBlank = c => cardViewOf(isF2Lg(c))!=='top' ? isoSVG(null, blankState(), {mode:'all'}) : topSVG(c, blankState(), {mode:'pll', arrows:[]});
 const pickAsk = c => `${c.g==='PLL' ? 'Which PLL is it?' : 'Which case is it?'} The top may be turned, and any side may be in front.`;
 const pickChoices = rd => rd.opts ? `<div class="pick">${rd.opts.map(o=>`<button data-ans="${o.id}">${isF2Lg(o) ? isoSVG(o, o.state) : topSVG(o, o.state, {arrows:[]})}<span>${esc(o.name)}</span></button>`).join('')}</div>`
