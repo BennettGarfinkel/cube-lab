@@ -7,14 +7,14 @@ const O3 = (() => {
   const SB_INS = ["R U R'","R U' R'","R' U R","R' U' R","R U2 R'","R' U2 R","r U r'","r U' r'","r' U r","r' U' r","U R U' R'","U' R' U R","R U R' U' R U R'","R' U' R U R' U' R","r U2 r'","M' U R U' r'"]
     .map((alg,i)=>({id:'sbp-'+i, g:'SB', set:'SB', name:'Last pair', full:'Last pair: '+alg, nick:'', alg, src:'', alts:[], goal:'blk', state:Cube.apply(S0, Cube.invert(alg))}));
   const MODES_CFOP = [['oll','Pair → OLL'],['pll','OLL → PLL'],['zb','Pair → ZBLL'],['solve','Lookahead']], MODES_ROUX = [['cmll','Pair → CMLL']], MODES_ZZ = [['coll','Pair → COLL'],['zb','Pair → ZBLL']];
-  const modesNow = () => isRoux() ? MODES_ROUX : isZZ() ? MODES_ZZ : MODES_CFOP, ONE = ['zb','cmll','coll'];   // ONE: no 2-look version
+  const modesNow = () => isRoux() ? MODES_ROUX : isZZ() ? MODES_ZZ : MODES_CFOP, ONE = ['zb','coll'];   // ONE: no 2-look version
   let MODES = modesNow();
   const NOTE = {
     oll: a => a==='2lk' ? 'F2L is done but the last pair. Plan the insert and predict the edge shape it leaves.' : 'F2L is done but the last pair. Plan the insert and predict the OLL it leaves.',
     pll: a => a==='2lk' ? 'Edges are oriented. Predict the corner swap your corner alg leaves.' : 'An OLL case on a solved F2L. Predict the PLL your OLL alg leaves.',
     zb: () => 'The last pair goes in with the edges already oriented. Predict the ZBLL case.',
     coll: () => 'ZZ: F2L is done but the last pair, with every edge oriented. Plan the insert and predict the COLL it leaves.',
-    cmll: () => 'Roux: both blocks are done but the last second-block pair. Plan the insert and predict the CMLL it leaves.',
+    cmll: a => 'Roux: both blocks are done but the last second-block pair. Plan the insert and predict ' + (a==='2lk' ? 'which way it leaves the top corners.' : 'the CMLL it leaves.'),
     solve: () => 'Real solves on your own cube. Tap when F2L is done, then pick each case as you reach it. It times F2L and your recognition.'};
   const sk = (id, name, test) => ({id, name, test});
   // what each round asks you to name, and how to tell which one a position is
@@ -26,6 +26,7 @@ const O3 = (() => {
     zb:   {cases:()=>CASES.filter(c=>c.g==='ZBLL'), q:'Which ZBLL?'},
     coll: {cases:()=>CASES.filter(c=>c.g==='COLL'), skip:sk('skip-coll','COLL skip', cpDone), q:'Which COLL?'},
     cmll: {cases:()=>CASES.filter(c=>c.g==='CMLL'), skip:sk('skip-cmll','CMLL skip', s=>cmllDone(s)), q:'Which CMLL?'},
+    cmll2:{cases:()=>CASES.filter(c=>c.set==='C2 orient'), skip:sk('skip-cmo','Corners already up', s=>cmoDone(s)), q:'Which corner case?'},
     // lookahead solves also ask for the steps 2-look skips over
     oc:   {cases:()=>CASES.filter(c=>c.set==='Orient corners'), skip:sk('skip-oc','Corners already oriented', ollDone), q:'Which corner case?'},
     ep:   {cases:()=>CASES.filter(c=>c.set==='Permute edges'), skip:sk('skip-ep','Already solved', fullDone), q:'Which edge swap?'}};
@@ -43,7 +44,7 @@ const O3 = (() => {
     view = ['scramble','net','3d'].includes(p.o3View) ? p.o3View : 'scramble'; }
   load();
   const store = () => { if (!D.ol || typeof D.ol!=='object') D.ol = {n:0, c:0}; return D.ol; };
-  const kindOf = () => mode==='cmll' || mode==='coll' ? mode : mode==='solve' ? 'solve' : mode==='zb' ? 'zb' : mode + (algs==='2lk' ? '2' : '');
+  const kindOf = () => mode==='coll' ? mode : mode==='solve' ? 'solve' : mode==='zb' ? 'zb' : mode + (algs==='2lk' ? '2' : '');
   const savePrefs = () => { Object.assign(D.prefs, {o3Mode:mode==='cmll' || (mode==='coll' && D.prefs.o3Mode!=='zb') ? (D.prefs.o3Mode || 'oll') : mode==='coll' ? 'oll' : mode, o3Algs:algs, o3Diff:diff, o3Start:from, o3St:stF, o3View:view}); save(); };
 
   // ---- options ----
@@ -86,8 +87,8 @@ const O3 = (() => {
       return {n:a.n, alg:a.alg, mine:a.alg===algOf(c), id:classify(Cube.apply(Cube.apply(st, pre), a.alg), k)}; }).filter(x=>x && x.id); }
   function newPredict(k){
     const tier = pickTier(), pair = k==='oll' || k==='oll2' || k==='zb' || k==='coll', A = ANS[k];
-    if (k==='cmll') for (let tries=0; tries<12; tries++){ const targets = A.cases().filter(c=>stPass(c.id, stF)); if (!targets.length) return null;
-      const from_ = pickOne(byTier(SB_INS, CUT.sbp, tier)), base = Math.random() < 1/12 ? lseVariantSolved() : variant(pickMissed(targets)), st = setupFrom(base, from_); if (!st) continue;
+    if (k==='cmll' || k==='cmll2') for (let tries=0; tries<12; tries++){ const targets = k==='cmll2' ? A.cases() : A.cases().filter(c=>stPass(c.id, stF)); if (!targets.length) return null;
+      const from_ = pickOne(byTier(SB_INS, CUT.sbp, tier)), base = Math.random() < 1/12 ? (k==='cmll2' ? variant(pickOne(CASES.filter(c=>c.set==='C2 permute'))) : lseVariantSolved()) : variant(pickMissed(targets)), st = setupFrom(base, from_); if (!st) continue;
       const outs = outcomes(st, from_, k), mine = outs.find(o=>o.mine); if (!mine) continue;
       return {k, tier, st, from:from_, outs, ids:[...new Set(outs.map(o=>o.id))], right:mine.id, cm: cnOn() ? pickOne(CN_MAPS) : CN_MAPS[0]}; }
     for (let tries=0; tries<12; tries++){
@@ -135,7 +136,7 @@ const O3 = (() => {
   const preStart = () => ol && !ol.armed && !ol.done;
   const shownNow = () => preStart() ? Array(54).fill('X') : ol.st.map(v=>ol.cm[v]);
   function cubeHTML(){ const shown = shownNow(), scr = ol.scr===null ? 'Building a scramble…' : (ol.scr || 'Couldn\'t build a scramble. Use the net or 3D view.');
-    const what = ol.k==='cmll' ? 'Both blocks are done but the last pair on the right.' : ol.k==='pll' || ol.k==='pll2' ? 'F2L is solved; the top is the case.' : 'The last pair goes in the front-right slot.';
+    const what = ol.k==='cmll' || ol.k==='cmll2' ? 'Both blocks are done but the last pair on the right.' : ol.k==='pll' || ol.k==='pll2' ? 'F2L is solved; the top is the case.' : 'The last pair goes in the front-right slot.';
     if (view==='scramble') return `<div class="olscrbox"><span class="label">${holdLine(ol.cm).replace(/\.$/, '')}</span><div class="scramble o3Scr">${esc(scr)}</div><span class="stats">${what}</span></div>${ol.done ? `<div class="netwrap">${netSVG(shown)}</div>` : ''}`;
     if (view==='net') return `<div class="netwrap"${preStart() ? ' style="opacity:.55"' : ''}>${netSVG(shown)}</div><p class="stats" style="text-align:center">${cap(CNAME[ol.cm.U])} on top, ${CNAME[ol.cm.F]} in front. ${what}</p>`;
     return `<div class="stage3d" id="o33d" aria-label="3D cube, drag to turn it"></div><p class="stats" style="text-align:center">Drag to turn it. ${what}</p>`; }
@@ -183,7 +184,7 @@ const O3 = (() => {
     if (!ol.done) h += picker(ol.k, ol);
     else { const shown = !!ol.revealed, ok = !shown && ol.ids.includes(ol.answer), right = ok ? ol.answer : ol.right, rc = BYID[right], f = ol.from;
       const mine = ol.outs.find(o=>o.mine), others = ol.outs.filter(o=>!o.mine && o.id!==mine.id);
-      const step = ol.k==='cmll' ? 'last-pair' : ol.k==='pll' || ol.k==='pll2' ? (ol.k==='pll' ? 'OLL' : 'corner') : 'F2L';
+      const step = ol.k==='cmll' || ol.k==='cmll2' ? 'last-pair' : ol.k==='pll' || ol.k==='pll2' ? (ol.k==='pll' ? 'OLL' : 'corner') : 'F2L';
       h += `<div class="verdict ${shown ? '' : ok?'ok':'no'}">${shown ? (ol.revealed==='end' ? 'Ended' : 'Skipped') : ok ? 'Correct' : 'Not quite'}</div>
         <div class="result">${rc ? diagBtn(rc) : ''}<div><span class="label">${ok ? 'You called it' : 'It was'}</span><h2>${esc(nameOf(right))}</h2>${rc ? `<div class="alg">${esc(algOf(rc))}</div>` : ''}
         <span class="stats">${esc(f.full)}, your ${step} alg: <span class="mono">${esc(fitAlg(f, mine.alg))}</span> leaves ${esc(nameOf(mine.id))}.</span>
@@ -254,7 +255,7 @@ const O3 = (() => {
     if (!ol.armed) arm(); else if (ol.done) start(); });
 
   // ---- stats ----
-  const NAMES = {oll:'Pair → OLL', oll2:'Pair → edges', pll:'OLL → PLL', pll2:'Corners → swap', zb:'Pair → ZBLL'};
+  const NAMES = {oll:'Pair → OLL', oll2:'Pair → edges', pll:'OLL → PLL', pll2:'Corners → swap', zb:'Pair → ZBLL', coll:'Pair → COLL', cmll:'Pair → CMLL', cmll2:'Pair → top corners'};
   function stats(){ const S = store(), by = S.by || {}, pc = x => `${x.c}/${x.n} (${Math.round(x.c/x.n*100)}%)`;
     let t = '';
     if (mode==='solve'){ const h = (S.hon||[]).slice(-12), m = i => h.reduce((a,x)=>a+x[i],0)/h.length;

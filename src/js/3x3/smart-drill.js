@@ -1,7 +1,7 @@
 // ---- smart cube in the Drill (Algs): once the case is on your cube, your first turn starts the clock and finishing the case stops it.
 // The wait between the case appearing and that first turn is your recognition, kept apart from the time. ----
 let dr = null;
-const SM_GOALS = ['cpls','tsle','full','oll','f2l','f2l3','wv','eo','cp','cmll'];
+const SM_GOALS = ['cpls','tsle','full','oll','f2l','f2l3','wv','eo','cp','cmll','cmo'];
 // which way of holding the cube shows this case (null if none): the alg must finish it from there, and it isn't finished already
 function smCaseRot(st, c, alg){ if (!SM_GOALS.includes(c.goal) && !c.goal.startsWith('zf')) return null;
   for (const r of Cube.ROTS){ const t = recolor(r ? Cube.apply(st, r) : st); if (!GOAL[c.goal](t) && preFor(t, alg, c.goal)!==null) return r; } return null; }

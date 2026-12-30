@@ -80,7 +80,7 @@ html{scrollbar-gutter:stable}
 @media (max-width:460px){.groups{gap:4px}button.gsum{padding:8px 7px}}
 /* "learned" after the count: on a phone the 2x2 and 3x3 have four to a row, so big sets leave it off, and the smallest phones leave it off everywhere. It never wraps */
 .gsum .lw{font-style:normal}.gsum span{white-space:nowrap}
-@media (max-width:600px){#app2 .gsum .lw.big,#app3 .gsum .lw.big{display:none}}
+@media (max-width:600px){#app2 .gsum .lw.n100,#app3 .gsum .lw.n100{display:none}}
 @media (max-width:385px){#app2 .gsum .lw,#app3 .gsum .lw{display:none}}
 /* Stats: no line under an empty page */
 .tsecs:not(:has(> .tsec:not([hidden]))){display:none}

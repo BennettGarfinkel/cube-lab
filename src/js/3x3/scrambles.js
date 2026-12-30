@@ -35,6 +35,7 @@ function noiseFor(c){ const al = x => x ? x.alg : '', maybe = (l, p) => Math.ran
   if (c.goal==='oll') return [al(maybe(PLLS(), .95)), pickOne(AUF)];
   if (c.goal==='eo') return [al(maybe(PLLS(), .95)), al(maybe(OCLLS(), .9)), pickOne(AUF)];
   if (c.goal==='cmll') return [lseNoise(), pickOne(AUF)];
+  if (c.goal==='cmo') return [lseNoise(), pickOne(AUF), al(pickOne([null, ...Array(4).fill(BYID['CMLL-O-1']), BYID['CMLL-O-2']])), pickOne(AUF)];   // turned up, the corners can be in any order
   // ZZ F2L: any last layer with its edges oriented, and any slot the pair is sitting in mixed up too
   if (c.goal.startsWith('zf')) return [al(maybe(PLLS(), .95)), al(maybe(OCLLS(), .95)), pickOne(AUF), ...c.goal.slice(2).split('').filter(Boolean).flatMap(k=>[pickOne(ZF_MIX[k]), pickOne(AUF)])];
   if (c.goal==='cpls') return [al(maybe(TWOS(), .95)), al(maybe(EPS(), .5)), pickOne(AUF)];

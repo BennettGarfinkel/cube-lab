@@ -538,7 +538,26 @@ def main():
             pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '[data-gm="roux"]').click(); time.sleep(0.6)
             pg.goto(site.url + '#learn'); time.sleep(0.8)
             groups = pg.evaluate("[...document.querySelectorAll('#groups [data-g]')].filter(b => b.offsetParent).map(b => b.dataset.g)")
-            check(groups == ['CMLL', 'LSE'], f'Roux Learn should show CMLL and LSE only: {groups}')
+            check(groups == ['CMLL', 'LSE', '2-look CMLL'], f'Roux Learn should show CMLL, LSE and its own 2-look: {groups}')
+            wide = pg.viewport_size; pg.set_viewport_size({'width': 1280, 'height': 900}); time.sleep(0.4)
+            sizes = pg.evaluate("[...document.querySelectorAll('#app3 .gsum .lw')].filter(x => x.offsetParent).map(x => [getComputedStyle(x).fontSize, getComputedStyle(x.parentElement).fontSize])")
+            check(sizes and all(a == b for a, b in sizes), f"'learned' is the size of its count, in big sets too: {sizes}"); pg.set_viewport_size(wide); time.sleep(0.3)
+            # 2-look CMLL: 9 cases, and marking one marks its twins (Sune: OLL 27 and 2-look OLL; Headlights: CMLL O 1)
+            visible(pg, '#groups [data-g="2-look CMLL"]').click(); time.sleep(0.8)
+            check(pg.locator('#app3 #learnSets .case').count() == 9, '2-look CMLL shows its 9 cases')
+            check('2-look CMLL' not in visible(pg, '#v-learn').inner_text(), 'on screen the Roux set is just called 2-look')
+            # every Drill setup plus its alg keeps both blocks and turns the corners up (or solves them)
+            pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prefs.tKind = 'alg'; d.prefs.tG = ['2-look CMLL']; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
+            pg.reload(); time.sleep(1.2); pg.goto(site.url + '#timer'); time.sleep(1.5); seen = set()
+            for _ in range(20):
+                pg.wait_for_function("() => (document.querySelector('#app3 #tHold code')||{}).textContent", timeout=20000)
+                setup = pg.evaluate("document.querySelector('#app3 #tScr').textContent.trim()"); alg = pg.evaluate("document.querySelector('#app3 #tHold code').textContent.trim()")
+                done = pg.evaluate("""([a, b]) => { const Cube = new Function(CubeLab.src('engine3') + '; return Cube;')(), S0 = Cube.solved(), s = Cube.apply(Cube.apply(S0, a), b), xyz = Cube.ST.map(t => t.p.map((v, i) => Math.round((v - t.n[i]) / 2)));
+                    return xyz.every((p, i) => p[0] === 0 || p[1] === 1 || s[i] === S0[i]) && [0,2,6,8].every(i => s[i] === 'U'); }""", [setup, alg])
+                check(done, f'2-look CMLL drill: {setup!r} then {alg!r} should keep both blocks and turn the corners up')
+                seen.add(alg); pg.keyboard.press('n'); time.sleep(0.3)
+            check(len(seen) >= 5, f'the 2-look drill should move through its cases: {len(seen)}')
+            pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); delete d.prefs.tKind; delete d.prefs.tG; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }"); pg.reload(); time.sleep(1.2)
             pg.goto(site.url + '#timer'); time.sleep(3)
             kinds = pg.evaluate("[...document.querySelectorAll('#tPrac [data-tp]')].filter(x => x.closest('#app3')).map(x => x.dataset.tp)")
             check(kinds == ['algs', 'fb', 'sb', 'f2b'], f'Roux Drill should offer Algs, FB, SB and F2B (not Cross and F2L): {kinds}')
@@ -658,7 +677,7 @@ def main():
               return out; }""", rows)
             check(not bad, f"ZZ F2L cases that don't check out: {bad}")
             pg.goto(site.url + '#prefs'); time.sleep(0.5); visible(pg, '[data-gm="zz"]').click(); time.sleep(0.6)
-            check(pg.evaluate("[...document.querySelectorAll('#app3 #gXSets .srow')].filter(x => x.offsetParent).length") == 5, 'ZZ Extra sets should offer ZBLL, WV, ZZ-C, ZZ-D and ZZ-CT')
+            check(pg.evaluate("[...document.querySelectorAll('#app3 #gXSets .srow')].filter(x => x.offsetParent).length") == 6, 'ZZ Extra sets should offer ZBLL, WV, SV, ZZ-C, ZZ-D and ZZ-CT')
             pg.goto(site.url + '#learn'); time.sleep(0.8)
             groups = pg.evaluate("[...document.querySelectorAll('#groups [data-g]')].filter(b => b.offsetParent).map(b => b.querySelector('strong').textContent + ' ' + b.querySelector('span').textContent)")
             check([g.split('/')[1] for g in groups] == ['83 learned', '40 learned', '4 learned'] and groups[2].startswith('EPLL'), f'ZZ Learn should show ZZ F2L, COLL and EPLL: {groups}')
@@ -727,7 +746,7 @@ def main():
                 for i in ids: visible(pg, i).click(); time.sleep(0.4)
             toggle('#gZD'); got = groups(); check(got == ['ZZ F2L', 'COLL', 'EPLL', '2GLL', 'CPLS'], f'ZZ-D sets: {got}')
             toggle('#gZB'); got = groups(); check(got == ['ZZ F2L', 'COLL', 'EPLL', 'ZBLL', 'CPLS'], f'ZZ-D with ZBLL on: {got}')
-            toggle('#gZB', '#gZC', '#gZT', '#gWV'); got = groups(); check(got == ['ZZ F2L', 'COLL', 'PLL', '2GLL', 'WV', 'OCLS', 'CPLS', 'TSLE', 'TTLL'], f'every ZZ set on: {got}')
+            toggle('#gZB', '#gZC', '#gZT', '#gWV', '#gSV'); got = groups(); check(got == ['ZZ F2L', 'COLL', 'PLL', '2GLL', 'WV', 'SV', 'OCLS', 'CPLS', 'TSLE', 'TTLL'], f'every ZZ set on: {got}')
             # every set opens in Learn, and a scramble lands on the case: its alg (after a top turn, if any) finishes it
             read = "(() => { const e = [...document.querySelectorAll('#tScr')].find(x => x.closest('#app3')); return e.querySelector('.loading') ? '' : e.textContent; })()"
             JS = """([scr, alg, g]) => { const Cube = new Function(CubeLab.src('moves') + '; ' + CubeLab.src('engine3') + '; return Cube;')(), S0 = Cube.solved(), ud = c => 'UD'.includes(c), ok = (s, l) => l.every(i => s[i] === S0[i]);
@@ -1478,20 +1497,20 @@ def main():
                 check(res['cross'] and res['slots'] >= 3 and res['bslots'] < res['slots'], f'Drill setup {setup!r} then {alg!r} should finish F2L: {res}')
                 seen.add(alg); pg.keyboard.press('n'); time.sleep(0.3)
             check(len(seen) >= 10, f'the Drill should move through different examples: {len(seen)}')
-            # COLL and Winter Variation: off until turned on, then every Drill setup plus its alg finishes the case
-            pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gCOLL').check(); visible(pg, '#gWV').check(); time.sleep(0.4)
+            # COLL, Winter Variation and Summer Variation: off until turned on, then every Drill setup plus its alg finishes the case
+            pg.goto(site.url + '#prefs'); time.sleep(0.4); visible(pg, '#gCOLL').check(); visible(pg, '#gWV').check(); visible(pg, '#gSV').check(); time.sleep(0.4)
             pg.goto(site.url + '#learn'); time.sleep(0.8)
-            for g, n in [('COLL', 40), ('WV', 27)]:
+            for g, n in [('COLL', 40), ('WV', 27), ('SV', 27)]:
                 visible(pg, f'#learnGroup [data-g="{g}"], #groups [data-g="{g}"]').click(); time.sleep(0.8)
                 check(pg.locator('#app3 #learnSets .case').count() == n, f'{g} shows all {n} cases on Learn')
-            pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prefs.tKind = 'alg'; d.prefs.tG = ['COLL', 'WV']; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
+            pg.evaluate("() => { const d = JSON.parse(localStorage.getItem('cube-lab-333-v1')); d.prefs.tKind = 'alg'; d.prefs.tG = ['COLL', 'WV', 'SV']; localStorage.setItem('cube-lab-333-v1', JSON.stringify(d)); }")
             pg.reload(); time.sleep(1.2); pg.goto(site.url + '#timer'); time.sleep(1.5)
             for _ in range(20):
                 pg.wait_for_function("() => (document.querySelector('#app3 #tHold code')||{}).textContent", timeout=20000)
                 setup = pg.evaluate("document.querySelector('#app3 #tScr').textContent.trim()"); alg = pg.evaluate("document.querySelector('#app3 #tHold code').textContent.trim()")
                 done = pg.evaluate("""([a, b]) => { const H = 'URFDLB', s = CubeLab.cube3.apply(CubeLab.cube3.apply(CubeLab.cube3.solved(), a), b), ok = i => s[i] === H[Math.floor(i/9)];
                     return [27,28,29,30,31,32,33,34,35].every(ok) && [1,2,4,5].every(f => [3,4,5,6,7,8].every(k => ok(f*9+k))) && [0,2,6,8].every(i => s[i] === 'U'); }""", [setup, alg])
-                check(done, f'COLL/WV drill: {setup!r} then {alg!r} should leave F2L done and every top corner yellow up')
+                check(done, f'COLL/WV/SV drill: {setup!r} then {alg!r} should leave F2L done and every top corner yellow up')
                 pg.keyboard.press('n'); time.sleep(0.3)
             # X-cross switch in the Cross drill
             pg.goto(site.url + '#timer'); time.sleep(0.8); visible(pg, '[data-tp="cross"]').click(); time.sleep(0.6); visible(pg, '#crKind [data-ck="x"]').click()
@@ -2725,7 +2744,7 @@ def main():
             pg.evaluate('d => CubeLab.restoreBackup(d)', {'3': {'status': {'OLL-27': 'learned', 'PLL-T': 'mastered', 'PLL-Y': 'learning', 'F2L-1': 'learned'}, 'lrn': {'PLL-T': [ms - 9 * day, ms - 2 * day], 'F2L-1': [ms - 4 * day, 0]}, 'sessions': [{'id': 'a', 'name': 'Main', 'solves': [[20000 + i * 100, 0, now - (6 - i) * 86400, 'R U'] for i in range(6)]}, {'id': 'b', 'name': 'Comp 1', 'comp': True, 'solves': [[15000, 0, now, 'R U']]}], 'cur': 'a',
               'prac': {'cross-any': [[4, now - 2 * 86400], [2, now - 2 * 86400], [2.5, now]], 'f2l': [[8, now]]}, 'prefs': {}}}); time.sleep(0.8)
             tx = lambda s: pg.locator(f'#app3 {s}').inner_text()
-            twins = [k for k in get()['status'] if get()['status'][k] in ('learned', 'mastered')]; check(len(twins) == 4, f'OLL 27 brings its 2-look twin: {twins}')
+            twins = [k for k in get()['status'] if get()['status'][k] in ('learned', 'mastered')]; check(len(twins) == 5, f'OLL 27 brings its CFOP and Roux 2-look twins: {twins}')
             check(tx('#sLearnSum') == '3 learned, 1 mastered', f"twins count once: {tx('#sLearnSum')}")
             check('went from 3.00 to 2.50' in tx('#sDrillNote'), tx('#sDrillNote')); pg.locator('#app3 #sDrillPick button', has_text='F2L').click(); time.sleep(0.2); check('F2L: 1 solve so far' in tx('#sDrillNote'), tx('#sDrillNote'))
             # sessions: picking the competition one switches what the page counts, and Solve follows
@@ -2908,7 +2927,7 @@ def main():
 
         def t_method_words():
             # nothing on 3x3 talks about the other method: help, Settings, and which solver and drill it picks
-            cf = r'CFOP|\bOLL\b|\bPLL\b|F2L|\b[Cc]ross\b|2-look|ZBLL|COLL|Winter|Lookahead</b>'; rx = r'Roux|CMLL|\bLSE\b|\bblock\b|\bFB\b|\bSB\b|EOLR'
+            cf = r'CFOP|\bOLL\b|\bPLL\b|F2L|\b[Cc]ross\b|ZBLL|COLL|Winter|Summer|Lookahead</b>'; rx = r'Roux|CMLL|\bLSE\b|\bblock\b|\bFB\b|\bSB\b|EOLR'
             ctx, pg = seeded(r, site); open_puzzle(pg, '3')
             pg.goto(site.url + '#timer'); time.sleep(0.6)
             for m, bad in (('roux', cf), ('cfop', rx)):

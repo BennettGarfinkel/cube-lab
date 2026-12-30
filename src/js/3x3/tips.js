@@ -38,7 +38,9 @@ function lsTip(c){ const s = c.state;
 // ZBLS: where the pair is, then which edges still need flipping
 function zsTip(s){ const at = [0,1,2,3].filter(i=>EF[i].map(x=>s[x]).includes('U')), off = at.filter(i=>s[EF[i][0]]!=='U').map(i=>ENAME_POS[i].replace('top ','')), l = EF[8], slot = l.some(i=>s[i]==='U');
   return f2lTip(s) + ' · ' + (!off.length ? 'Every edge on top is yellow' : off.length===at.length && at.length > 1 ? `All ${at.length} top edges are flipped` : `Flipped on top: ${off.length > 1 ? off.slice(0,-1).join(', ')+' and '+off[off.length-1] : off[0]}`) + (slot ? ` · Edge in the slot has yellow facing ${s[l[0]]==='U' ? FACEWORD[Cube.ST[l[0]].f] : FACEWORD[Cube.ST[l[1]].f]}` : ''); }
-function autoTip(c){ const s=c.state; if (c.g==='ZBLS') return zsTip(s); if (isLS(c.g)) return lsTip(c); if (c.g==='ZZ F2L') return zfTip(s); if (c.g==='PLL' || c.set==='Permute edges') return pllTip(s); if (c.set==='Permute corners') return pllTip(s).replace(/Two-color block[^·]*·?\s?/,'').trim().replace(/·$/,'') || 'No headlights on any side';
+// Winter and Summer Variation: where yellow faces on each of the three corners that aren't in the pair
+function wvTip(s){ return [0,1,2,3].filter(i=>CF[i].some(x=>s[x]==='U')).map(i=>{ const f = Cube.ST[CF[i].find(x=>s[x]==='U')].f, n = CNAME_POS[i].replace(' top',''); return `${n[0].toUpperCase()+n.slice(1)} corner: yellow ${f==='U' ? 'up' : f==='F' ? 'in front' : f==='B' ? 'at the back' : 'on the '+FACEWORD[f]}`; }).join(' · '); }
+function autoTip(c){ const s=c.state; if (c.g==='WV' || c.g==='SV') return wvTip(s); if (c.g==='ZBLS') return zsTip(s); if (isLS(c.g)) return lsTip(c); if (c.g==='ZZ F2L') return zfTip(s); if (c.g==='PLL' || c.set==='Permute edges') return pllTip(s); if (c.set==='Permute corners') return pllTip(s).replace(/Two-color block[^·]*·?\s?/,'').trim().replace(/·$/,'') || 'No headlights on any side';
   if (c.g==='F2L') return f2lTip(s);
   if (c.g==='ZBLL' || c.g==='COLL'){ const up = [0,2,6,8].filter(i=>s[i]==='U').length; return `${up} yellow corner${up===1?'':'s'} up · ` + pllTip(s); }
   return ollTip(s); }

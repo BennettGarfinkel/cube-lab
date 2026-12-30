@@ -15,6 +15,7 @@ const XYZ = CUBIE.map(k=>k.split(',').map(Number)), INM = XYZ.map(p=>p[0]===0), 
 const BLOCKS = XYZ.map((_,i)=>i).filter(i=>!INM[i] && !INU[i]), TOPC = XYZ.map((_,i)=>i).filter(i=>INU[i] && !INM[i] && XYZ[i][2]!==0);
 const blocksDone = s => BLOCKS.every(i=>s[i]===S0[i]);
 const cmllDone = s => blocksDone(s) && AUF.some(a=>{ const t = a ? Cube.apply(s,a) : s; return TOPC.every(i=>t[i]===S0[i]); });
+const cmoDone = s => blocksDone(s) && [0,2,6,8].every(i=>s[i]==='U');   // the corners only have to face up
 // LSE goals: both blocks untouched and the six edges read as an LSE position
 const lseAt = s => blocksDone(s) ? LSEK.read(s) : null;
 const lseGoal = g => s => { const x = lseAt(s); return !!x && LSEK.GOALS[g](x); };
@@ -22,7 +23,7 @@ const lseGoal = g => s => { const x = lseAt(s); return !!x && LSEK.GOALS[g](x); 
 const SLOT_ST = [[12,15,23,26,29],[21,24,27,41,44],[14,17,35,48,51],[33,39,42,50,53]], CROSS_ST = [16,25,28,30,32,34,43,52,31];
 const f2l3Done = s => CROSS_ST.every(i=>s[i]===HOME[Math.floor(i/9)]) && SLOT_ST.filter(l=>l.every(i=>s[i]===HOME[Math.floor(i/9)])).length >= 3;
 const wvDone = s => f2lSolved(s) && [0,2,6,8].every(i=>s[i]==='U');   // Winter Variation: pair in, top corners all yellow up
-const GOAL = {wv:wvDone, f2l3:f2l3Done, blk:blocksDone, full:fullDone, oll:ollDone, f2l:f2lSolved, eo:eoDone, cp:cpDone, cmll:cmllDone, leo:lseGoal('eo'), llr:lseGoal('lr'), ldone:lseGoal('done')};
+const GOAL = {wv:wvDone, f2l3:f2l3Done, blk:blocksDone, full:fullDone, oll:ollDone, f2l:f2lSolved, eo:eoDone, cp:cpDone, cmll:cmllDone, cmo:cmoDone, leo:lseGoal('eo'), llr:lseGoal('lr'), ldone:lseGoal('done')};
 // ZZ: every edge oriented (an F or B quarter turn is the only thing that flips one). Goals: the cross and the front-right slot solved with
 // every edge oriented, plus each other slot except the ones the pair started in (their numbers follow zf)
 const isUD = c => c==='U' || c==='D', eoAll = s => EF.every(([p, q])=>isUD(s[p]) || ((s[p]==='F' || s[p]==='B') && !isUD(s[q])));
@@ -31,7 +32,7 @@ GOAL.cpls = s => f2lSolved(s) && [1,3,5,7].every(i=>s[i]==='U') && cornersInOrde
 GOAL.tsle = s => CROSS_ST.every(i=>s[i]===S0[i]) && [1,2,3].every(k=>[...CF[4+k], ...EF[8+k]].every(i=>s[i]===S0[i])) && s[23]==='F' && s[12]==='R' && [0,1,2,3,5,6,7,8,29].every(i=>isUD(s[i]));
 for (const o of ['','1','2','3','12','13','23']) GOAL['zf'+o] = s => CROSS_ST.every(i=>s[i]===S0[i]) && [0,1,2,3].every(k=>o.includes(String(k)) || [...CF[4+k], ...EF[8+k]].every(i=>s[i]===S0[i])) && eoAll(s);
 // the top turn (if any) an alg needs first to reach its goal from this state; null if it doesn't
-function preFor(state, alg, goal){ try { Cube.parse(alg); } catch(e){ return null; } for (const a of AUF){ const s = Cube.apply(Cube.apply(state,a),alg); if (goal[0]==='l' || goal==='cmll'){ if (GOAL[goal](s)) return a; if (goal[0]==='l') continue; }
+function preFor(state, alg, goal){ try { Cube.parse(alg); } catch(e){ return null; } for (const a of AUF){ const s = Cube.apply(Cube.apply(state,a),alg); if (goal[0]==='l' || goal==='cmll' || goal==='cmo'){ if (GOAL[goal](s)) return a; if (goal[0]==='l') continue; }
   // CMLL first counts as the cube is held: an alg may leave the middle slice, and its centers, turned
   if (GOAL[goal](recolor(Cube.reorient(s).s))) return a; } return null; }
 const validAlg = (c, alg) => preFor(c.state, alg, c.goal) !== null;

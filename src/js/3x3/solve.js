@@ -7,7 +7,7 @@ function slowCases(){ const by = {}, seen = new Set(), out = []; for (const c of
   return out.sort((x,y)=>y.cost-x.cost).filter(x=>!seen.has(x.key) && seen.add(x.key)).slice(0, 5); }
 // a last-layer case by its real odds; the rest count as equally likely in their set, with four F2L pairs a solve
 const ZZ_X = [['#gZC','zzC'],['#gZD','zzD'],['#gZT','zzCT']];   // ZZ's own extra sets: checkbox and setting
-const slowOdds = c => { const f = freqOf(c); return f ? {p:f.n/f.t, text:`1 in ${f.one} solves`} : {p:(isF2Lg(c) && !isLS(c.g) && c.g!=='WV' && c.g!=='ZBLS' ? 4 : 1)/CASES.filter(x=>x.g===c.g).length, text:''}; };
+const slowOdds = c => { const f = freqOf(c); return f ? {p:f.n/f.t, text:`1 in ${f.one} solves`} : {p:(isF2Lg(c) && !isLS(c.g) && c.g!=='WV' && c.g!=='SV' && c.g!=='ZBLS' ? 4 : 1)/CASES.filter(x=>x.g===c.g).length, text:''}; };
 // ---------- full solves ----------
 const SPLIT_STEPS = ['Cross','F2L','OLL','PLL'], SPLIT_SAY = ['the cross','F2L','OLL','PLL'];
 const SV = makeSV({pz:'3', sfx:'3', canonId:id=>CANON[id] || id, document, window, $, D, save, esc, Cube, S0, smart:SC, smSteps, keepReplay, readReplay,

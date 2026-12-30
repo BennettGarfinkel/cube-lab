@@ -18,8 +18,8 @@ function renderLearn(){
   $('#learnFilter').innerHTML = chip('All') + `<button class="chip" aria-pressed="${learnFilter==='known'}" data-set="known">Builds on what you know</button>` + sets.map(chip).join('');
   if (learnFilter==='known' && !learnQ.trim()){ renderKnown(); renderProgress(); return; }
   const show = learnFilter==='All' || learnQ.trim() ? sets : [learnFilter];
-  const gi = GROUP_INFO[gLab(learnGroup)];
-  $('#learnSets').innerHTML = spotPanel(D, learnGroup, learnGroup==='2-look'?'2-look cases':gLab(learnGroup), gi) + show.map(set=>{
+  const gi = GROUP_INFO[learnGroup===C2 ? C2 : gLab(learnGroup)];
+  $('#learnSets').innerHTML = spotPanel(D, learnGroup, gLab(learnGroup)==='2-look'?'2-look cases':gLab(learnGroup), gi) + show.map(set=>{
     const si = SET_INFO[set] || {spot:'',hold:''};
     return `<div class="setblock"><div class="sethead"><div><h2>${learnGroup==='2-look'?'2-look · ':gLab(learnGroup)+' · '}${esc(setLabel(set))}</h2><p><b>${learnGroup==='Adv F2L' ? 'When' : 'Spot the set'}:</b> ${si.spot}</p><p><b>${learnGroup==='Adv F2L' ? 'How' : 'Hold'}:</b> ${si.hold}</p></div></div>
       ${learnGroup==='ZBLL' || learnGroup==='ZBLS' ? zbGrid(set) : `<div class="grid">${CASES.filter(c=>c.set===set).map(caseCard).join('')}</div>`}</div>`;

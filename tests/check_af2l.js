@@ -5,7 +5,7 @@ const split = html.match(/const splitMoves = [^\n]*\n/)[0];
 const eng = html.slice(html.indexOf('/*<engine3*/'), html.indexOf('/*engine3>*/'));
 const Cube = new Function(split + eng.replace(/if \(typeof module[^\n]*\n/, '') + '; return Cube;')();
 const data = JSON.parse(html.match(/const AF2L_DATA = (\[.*?\]);\n/)[1]);
-const coll = JSON.parse(html.match(/const COLL_DATA = (\[.*?\]);\n/)[1]), wv = JSON.parse(html.match(/const WV_DATA = (\[.*?\]);\n/)[1]);
+const coll = JSON.parse(html.match(/const COLL_DATA = (\[.*?\]);\n/)[1]), wv = JSON.parse(html.match(/const WV_DATA = (\[.*?\]);\n/)[1]), sv = JSON.parse(html.match(/const SV_DATA = (\[.*?\]);\n/)[1]);
 const HOME = ['U','R','F','D','L','B'];
 const SLOT_ST = [[12,15,23,26,29],[21,24,27,41,44],[14,17,35,48,51],[33,39,42,50,53]], CROSS_ST = [16,25,28,30,32,34,43,52,31];
 const ok = (s, l) => l.every(i => s[i] === HOME[Math.floor(i/9)]);
@@ -28,11 +28,11 @@ for (const c of data){
   if (!new RegExp(`[( ]${u} turns\\)`).test(c.alts[0].src)) bad.push(c.id + ': usual-way turn count is off');
   if (c.pre){ const s0 = Cube.apply(Cube.solved(), c.pre + ' ' + Cube.invert(c.alg)); if (s0.join('') !== c.state) bad.push(c.id + ': setup from solved misses the position'); }
 }
-// COLL and Winter Variation: every alg listed finishes its case from the position shown (after a top turn, if it needs one)
+// COLL, Winter Variation and Summer Variation: every alg listed finishes its case from the position shown (after a top turn, if it needs one)
 const AUF = ['', 'U', 'U2', "U'"];
 const topU = s => s.slice(0, 9).every(c => c === 'U'), home = s => [1,2,4,5].every(f => s[f*9] === s[f*9+4] && s[f*9+2] === s[f*9+4]);
 const g2 = {cp: s => goal.f2l(s) && topU(s) && AUF.some(a => home(Cube.apply(s, a))), wv: s => goal.f2l(s) && [0,2,6,8].every(i => s[i] === 'U')};
-for (const c of [...coll, ...wv]){ const st = c.state.split('');
+for (const c of [...coll, ...wv, ...sv]){ const st = c.state.split('');
   if (g2[c.goal](st)) bad.push(c.id + ': already done');
   for (const a of [c.alg, ...c.alts.map(x => x.alg)]) if (!AUF.some(p => g2[c.goal](norm(Cube.apply(Cube.apply(st, p), a))))) bad.push(`${c.id}: ${a} does not finish`); }
 // X-cross: on random scrambles the solver's line really solves the cross and a pair
@@ -44,4 +44,4 @@ for (let i = 0; i < 25; i++){ const mv = []; let last = -1; while (mv.length < 2
   const st = Cube.apply(Cube.solved(), mv.join(' ')), b = XC.best(st), f = Cube.apply(st, b.sol);
   if (!(ok(f, CROSS_ST) && SLOT_ST.some(l => ok(f, l)))) bad.push('X-cross does not finish: ' + mv.join(' '));
   xs.push(b.n); }
-console.log(JSON.stringify({n: data.length, coll: coll.length, wv: wv.length, sets, xcross: xs.join(','), bad}));
+console.log(JSON.stringify({n: data.length, coll: coll.length, wv: wv.length, sv: sv.length, sets, xcross: xs.join(','), bad}));

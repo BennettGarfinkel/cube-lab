@@ -4,16 +4,17 @@
 // and the ones that help your other algs most, with the set you're working on and the usual order (PLL, OLL) or the shortest alg breaking ties.
 let nxNew = false;
 const XSETS = () => { const ZB = {box:'#gZB', pref:'zbll', g:'ZBLL', name:'ZBLL', what:'472 algs for the whole last layer when the edges are already oriented. Go one set at a time.'},
-    WV = {box:'#gWV', pref:'wv', g:'WV', name:'Winter Variation', what:'27 last-slot algs that orient the top corners as the pair goes in, when the edges are already oriented.'};
+    WV = {box:'#gWV', pref:'wv', g:'WV', name:'Winter Variation', what:'27 last-slot algs that orient the top corners as the pair goes in, when the edges are already oriented.'},
+    SV = {box:'#gSV', pref:'sv', g:'SV', name:'Summer Variation', what:'27 more last-slot algs like Winter Variation, for the pair that goes in with R U R\'.'};
   if (isRoux()) return [{box:'#gEOLR', pref:'eolr', name:'EOLR and EOLRb drills', need:['LSE'], why:'You know every LSE case', what:'Drills for the last six edges: a random case, then the shortest solution.'}];
-  if (isZZ()) return [{...ZB, need:['COLL','PLL'], why:'You know COLL and EPLL'}, {...WV, need:['ZZ F2L','COLL'], why:'You know ZZ F2L and COLL'},
+  if (isZZ()) return [{...ZB, need:['COLL','PLL'], why:'You know COLL and EPLL'}, {...WV, need:['ZZ F2L','COLL'], why:'You know ZZ F2L and COLL'}, {...SV, need:['ZZ F2L','COLL','WV'], why:'You know Winter Variation'},
     // three ways to do the last slot: once one is on, the other two aren't offered
     ...(['zzC','zzD','zzCT'].some(k=>D.prefs[k]) ? [] : [
     {box:'#gZD', pref:'zzD', g:'CPLS', name:'ZZ-D', need:['ZZ F2L','COLL'], why:'You know ZZ F2L and COLL', what:'CPLS: 114 last-slot algs that put the pair in and get the top corners in order, then 2GLL, 80 algs with only R and U turns.'},
     {box:'#gZT', pref:'zzCT', g:'TSLE', name:'ZZ-CT', need:['ZZ F2L','COLL'], why:'You know ZZ F2L and COLL', what:'TSLE: 98 algs that put the last edge in and orient the corners, then TTLL, 72 algs for the last corner and the top.'},
     {box:'#gZC', pref:'zzC', g:'OCLS', name:'ZZ-C', need:['ZZ F2L','COLL'], why:'You know ZZ F2L and COLL', what:'OCLS: 502 last-slot algs that put the pair in and orient the top corners, then a PLL.'}])];
   return [{box:'#gCOLL', pref:'coll', g:'COLL', name:'COLL', need:['OLL','PLL'], why:'You know OLL and PLL', what:'40 algs that solve the top corners when the edges are already oriented, leaving an edges-only PLL.'},
-    {...WV, need:['F2L','OLL','PLL'], why:'You know F2L, OLL and PLL'}, {box:'#gAF', pref:'af2l', g:'Adv F2L', name:'Advanced F2L', need:['F2L'], why:'You know every F2L case', what:'Keyhole, pseudoslotting, multislotting, edge control and back-slot inserts, shown on real positions.'},
+    {...WV, need:['F2L','OLL','PLL'], why:'You know F2L, OLL and PLL'}, {...SV, need:['F2L','OLL','PLL','WV'], why:'You know Winter Variation'}, {box:'#gAF', pref:'af2l', g:'Adv F2L', name:'Advanced F2L', need:['F2L'], why:'You know every F2L case', what:'Keyhole, pseudoslotting, multislotting, edge control and back-slot inserts, shown on real positions.'},
     {...ZB, need:['OLL','PLL','COLL'], why:'You know OLL, PLL and COLL'},
     {box:'#gZS', pref:'zbls', g:'ZBLS', name:'ZBLS', need:['F2L','OLL','PLL','COLL'], why:'You know F2L, OLL, PLL and COLL', what:'302 last-slot algs that put the pair in and orient the top edges, so ZBLL or COLL comes next. Go one F2L case at a time.'}]; };
 // how often a last-layer case comes up: count the distinct ways it can look with a U turn before and after,
@@ -21,7 +22,7 @@ const XSETS = () => { const ZB = {box:'#gZB', pref:'zbll', g:'ZBLL', name:'ZBLL'
 // ZBLL and COLL leave out the states where the corners are already oriented (those are PLLs), so their odds are out of
 // everything that can come up: 27 corner twists x 288 arrangements with edges oriented, or 27 x 24 corner states for COLL
 const FREQ_ALL = {'ZBLL|zb': 7776, 'COLL|coll': 648};
-const FREQ_G = ['PLL','OLL','2-look','ZBLL','COLL','CMLL'], freqC = new Map(), freqT = new Map(), freqM = new Map(), AUF4 = ['', 'U', 'U2', "U'"];
+const FREQ_G = ['PLL','OLL','2-look','ZBLL','COLL','CMLL',C2], freqC = new Map(), freqT = new Map(), freqM = new Map(), AUF4 = ['', 'U', 'U2', "U'"];
 const TOPI = Cube.ST.map((_,i)=>i).filter(i=>{ const f = Math.floor(i/9); return f===0 || ([1,2,4,5].includes(f) && i%9 < 3); });
 // from the case as stored: turning the whole cube (and renaming the colors back) gives the other angles, a U turn the other AUFs
 const Y4 = ['', 'y', 'y2', "y'"];
@@ -139,7 +140,7 @@ function renderProgress(){ renderStart();
   const sk = CubeLab.streak(); $('#progtxt').textContent = (sk.n ? `${sk.n}-day streak · ` : '') + `${CASES.filter(c=>status(c.id)==='learning').length} learning`; $('#progtxt').title = sk.n ? (sk.today ? 'Days in a row with practice on either puzzle.' : 'Practice today to keep your streak going.') : '';
   { const gs = [$('#groups'), $('#prog')], old = gs.map(barsOf); queueMicrotask(()=>gs.forEach((g,i)=>growBars(g, old[i]))); }
   $('#groups').innerHTML = GROUPS.map(g=>{ const cs=CASES.filter(c=>c.g===g), n=cs.length, a=cs.filter(c=>isOn(status(c.id))).length, b=cs.filter(c=>status(c.id)==='learning').length;
-    return `<button class="gsum" data-g="${g}" aria-pressed="${g===learnGroup}" title="${a}/${n} learned, ${mOf(cs)} mastered, ${b} learning"><strong>${gLab(g)}</strong><div class="bar"><i style="width:${mOf(cs)/n*100}%"></i><b style="width:${(a-mOf(cs))/n*100}%"></b><em style="width:${b/n*100}%"></em></div><span>${a}/${n}<i class="lw${n>99 ? ' big' : ''}"> learned</i></span></button>`; }).join('');
+    return `<button class="gsum" data-g="${g}" aria-pressed="${g===learnGroup}" title="${a}/${n} learned, ${mOf(cs)} mastered, ${b} learning"><strong>${gLab(g)}</strong><div class="bar"><i style="width:${mOf(cs)/n*100}%"></i><b style="width:${(a-mOf(cs))/n*100}%"></b><em style="width:${b/n*100}%"></em></div><span>${a}/${n}<i class="lw${n>99 ? ' n100' : ''}"> learned</i></span></button>`; }).join('');
   renderNext();   // after the groups: it offers the next one of them
   $('#prog').innerHTML = `<span class="label psethead">${esc(gLab(learnGroup))} sets</span>` + GSETS[learnGroup].filter(set=>learnGroup!=='OCLS' || set===learnFilter || CASES.some(c=>c.set===set && status(c.id)!=='new')).map(set=>{ const cs=CASES.filter(c=>c.set===set), n=cs.length;
     const a=cs.filter(c=>isOn(status(c.id))).length, b=cs.filter(c=>status(c.id)==='learning').length;

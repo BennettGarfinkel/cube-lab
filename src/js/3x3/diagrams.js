@@ -7,11 +7,12 @@ function topColor(c, s, mode, cmap){ const C = v => COL(cmap ? cmap[v] : v);
   return i => { const v = s[i], f = Math.floor(i/9), k = i%9;
     if (mode==='coll') return isEdgeIdx(k) && f && k===1 ? COL('X') : C(v);   // the edges on top are always yellow here, so only their sides are gray
     if (mode==='cmll') return (f===0 && k===4) || (isEdgeIdx(k) && (f===0 || k===1)) ? COL('X') : C(v);
+    if (mode==='cmo') return v==='U' && !isEdgeIdx(k) && k!==4 ? C('U') : COL('X');   // only which way the corners face
     if (mode==='oll') return v==='U' ? C('U') : COL('X');
     if (mode==='eo') return isEdgeIdx(k) && v==='U' ? C('U') : COL('X');
     if (mode==='cp') return f===0 ? (v==='U'?C('U'):COL('X')) : (k===0||k===2 ? C(v) : COL('X'));
     return C(v); }; }
-const modeOf = c => c.g==='ZBLL' || c.g==='COLL' ? 'zb' : c.g==='CMLL' ? 'cmll' : c.g==='LSE' ? 'lse' : c.g==='OLL' || c.set==='Orient corners' ? 'oll' : c.set==='Orient edges' ? 'eo' : c.set==='Permute corners' ? 'cp' : 'pll';
+const modeOf = c => c.g==='ZBLL' || c.g==='COLL' ? 'zb' : c.g==='CMLL' || c.set==='C2 permute' ? 'cmll' : c.g===C2 ? 'cmo' : c.g==='LSE' ? 'lse' : c.g==='OLL' || c.set==='Orient corners' ? 'oll' : c.set==='Orient edges' ? 'eo' : c.set==='Permute corners' ? 'cp' : 'pll';
 // arrows: where each top piece goes when the alg runs
 function arrowsOf(c, alg, s){ try {
   let lab = Cube.apply(Cube.ST.map((_,i)=>i), alg); let st = Cube.apply(s, alg);
@@ -56,7 +57,7 @@ const ISO = (() => { const c30 = Math.cos(Math.PI/6), s30 = 0.5;
       quads[i] = [[-h,-h],[h,-h],[h,h],[-h,h]].map(([a,b])=>P(p[0]+u[0]*a+v[0]*b, p[1]+u[1]*a+v[1]*b, p[2]+u[2]*a+v[2]*b)); } }
   return quads; })();
 function isoSVG(c, s, opts={}){
-  const mode = opts.mode || (c ? ((c.goal==='eo' && c.g==='Adv F2L') || c.g==='WV' ? 'f2leo' : c.g==='ZBLS' ? 'zbls' : c.g==='ZZ F2L' ? 'zz' : c.g==='OCLS' ? 'f2leo' : c.g==='CPLS' ? 'cpls' : c.g==='TSLE' ? 'tsle' : c.g==='TTLL' ? 'all' : isF2Lg(c) ? 'f2l' : modeOf(c)) : 'pll');
+  const mode = opts.mode || (c ? ((c.goal==='eo' && c.g==='Adv F2L') || c.g==='WV' || c.g==='SV' ? 'f2leo' : c.g==='ZBLS' ? 'zbls' : c.g==='ZZ F2L' ? 'zz' : c.g==='OCLS' ? 'f2leo' : c.g==='CPLS' ? 'cpls' : c.g==='TSLE' ? 'tsle' : c.g==='TTLL' ? 'all' : isF2Lg(c) ? 'f2l' : modeOf(c)) : 'pll');
   let f; const cm = opts.cmap, C = v => COL(cm ? cm[v] : v);
   if (mode==='f2l') f = i => PIECE[i].some(j=>s[j]==='U') ? COL('X') : C(s[i]);
   // ZZ F2L: only what's solved and the front-right pair; the pieces of a slot that's still open are gray
@@ -68,7 +69,7 @@ function isoSVG(c, s, opts={}){
   else if (mode==='zbls') f = i => PIECE[i].some(j=>s[j]==='U') ? (s[i]==='U' && PIECE[i].length < 3 ? C('U') : COL('X')) : C(s[i]);
   else if (mode==='f2leo') f = i => PIECE[i].some(j=>s[j]==='U') ? (s[i]==='U' ? C('U') : COL('X')) : C(s[i]);   // edge control: only yellow shows on top pieces
   else if (mode==='all') f = i => C(s[i]);
-  else { const tc = topColor(c, s, mode, cm); f = i => (Math.floor(i/9)===0 || i%9<3) ? tc(i) : (mode==='oll'||mode==='eo'||mode==='cp' || (mode==='cmll' && INM[i]) ? COL('X') : C(s[i])); }
+  else { const tc = topColor(c, s, mode, cm); f = i => (Math.floor(i/9)===0 || i%9<3) ? tc(i) : (mode==='oll'||mode==='eo'||mode==='cp' || ((mode==='cmll' || mode==='cmo') && INM[i]) ? COL('X') : C(s[i])); }
   const sc = 11.5, ox = 60, oy = 60;
   // a piece of the pair in another slot can be out of sight, so a small cube beside this one shows it from behind
   if (opts.stickers) f = i => COL(opts.stickers[i]);

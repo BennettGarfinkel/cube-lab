@@ -633,7 +633,7 @@ function makeSV(X){
     const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
     const C = {bg:v('--bg'), surf:v('--surface'), ink:v('--ink'), mut:v('--muted'), line:v('--line'), chip:v('--chip'), good:v('--good'), mast:v('--mast'), warn:v('--warn'), F:v('--s-F'), B:v('--s-B'), R:v('--s-R'), L:v('--s-L'), U:v('--s-U')};
     // cases learned: the main groups always; an optional set (ZBLL, Advanced F2L...) only once something in it is started. Four to a row.
-    const BASE_G = ['CLL','EG-1','EG-2','Ortega','PLL','OLL','F2L','2-look','CMLL','LSE','ZZ F2L','COLL'];
+    const BASE_G = ['CLL','EG-1','EG-2','Ortega','PLL','OLL','F2L','2-look','CMLL','LSE','2-look CMLL','ZZ F2L','COLL'];
     const GR = X.GROUPS.filter(gr => BASE_G.includes(gr) || X.CASES.some(c => c.g===gr && X.status(c.id)!=='new')), PER = 4, ROWS = Math.max(1, Math.ceil(GR.length/PER));
     const W = 1080, H = 1350 + (ROWS-1)*96, P = 72, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
     const DISP = '"Familjen Grotesk", "Helvetica Neue", Arial, sans-serif', MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
