@@ -261,6 +261,26 @@ def main():
                 got = J("() => { const f = () => document.body.classList.contains('focus'), a = f(); CubeLab.focusMode(false, document.querySelector('#ldBox')); const b = f(); CubeLab.focusMode(false, document.querySelector('#mBox')); return [a, b, f()]; }"); check(got == [True, True, False], f'only its own timer ends focus mode: {got}'); pg.keyboard.press('Escape')
                 check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_case_back():
+            """The Learn arrow on a case page goes to Learn, however many cases you've stepped through, and so does the phone's own back"""
+            ctx = r.context(viewport={'width': 390, 'height': 844}); pg = r.page(ctx, site.url); J = pg.evaluate
+            for ev, cid in (('3', 'PLL-Ga'), ('2', 'CLL-Sune-2'), ('444', '444-p4ll-1')):
+                s = ev in '23'; root = '#app' + (ev if s else 'M') + ' '; learn = root + ('#v-learn' if s else '#v-mlearn'); arrow = root + ('#caseBack' if s else '#lkBack')
+                J("e => { e === '2' || e === '3' ? CubeLab.go(e) : CubeLab.go('m', e); location.hash = '#learn'; }", ev); time.sleep(0.7)
+                def into():
+                    if s: pg.locator(root + f'#groups [data-g="{cid.split("-")[0]}"]').first.click(); time.sleep(0.4); pg.locator(root + f'#learnSets [data-id="{cid}"] .morelink, ' + root + f'#learnSets [data-open="{cid}"]').first.click()
+                    else: J("h => { location.hash = '#case-' + h; }", cid)
+                    time.sleep(0.8); check(J('location.hash') == '#case-' + cid, f"{ev}: the case opens: {J('location.hash')}")
+                def step(n):
+                    for _ in range(n):
+                        was = J('location.hash'); pg.locator(root + 'section:not([hidden]) .linkbtn[href^="#case-"]').last.click(); time.sleep(0.6); check(J('location.hash') != was and '#case-' in J('location.hash'), f'{ev}: the link at the bottom goes to the next case')
+                for n in (0, 1, 3):
+                    into(); step(n); pg.locator(arrow).click(); time.sleep(0.9); check(pg.locator(learn).is_visible(), f"{ev}: the arrow after {n} steps goes to Learn, not {J('location.hash')}")
+                into(); step(2); J('history.back()'); time.sleep(0.9); check(pg.locator(learn).is_visible(), f"{ev}: the phone's back after 2 steps goes to Learn, not {J('location.hash')}")
+                # a case, then another tab, then a case opened from there
+                into(); J("location.hash = '#cards'"); time.sleep(0.7); J("h => { location.hash = '#case-' + h; }", cid); time.sleep(0.7); pg.locator(arrow).click(); time.sleep(0.9); check(pg.locator(learn).is_visible(), f"{ev}: from Cards, the arrow still goes to Learn, not {J('location.hash')}")
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_look_times():
             """One-look keeps every round's time and Lookahead's, lists them on every puzzle, and a delete (with Undo) reaches the averages"""
             ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; now = int(time.time()) - 500; KEY = {'2': 'cll-lab-v1', '3': 'cube-lab-333-v1'}
@@ -3090,6 +3110,7 @@ def main():
                          ('One-look buttons match the site and work', t_onelook_look),
                          ('One-look times: kept, listed, deleted, on every puzzle', t_look_times),
                          ('the clock sits mid-screen on every puzzle', t_mid_clock),
+                         ('the arrow on a case page goes to Learn', t_case_back),
                          ('merge a backup: both ways, repeats, undo, wrong codes', t_merge),
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
                          ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('consistent: Settings, auto solve, guides and stats match on every puzzle', t_consistent), ('polish: loading cube, Advanced F2L compare, setups, scramble lines', t_polish_dec), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),

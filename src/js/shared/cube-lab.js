@@ -88,6 +88,9 @@ const CubeLab = (() => {
   // when going back, the case page would jump down to Learn's spot for a moment before Learn showed up.
   try { history.scrollRestoration = 'manual'; } catch(e){}
   let vtLast = null;
+  // from one case page to another (the links at the bottom, Details in 3D), the new case takes the old one's place, so going back still leads to Learn
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="#case-"]'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !/^#case-/.test(location.hash)) return;
+    e.preventDefault(); location.replace(a.getAttribute('href')); });
   function navigate(route, root, $){ const to = location.hash.slice(1), toCase = /^case-/.test(to);
     const from = root && !root.hidden ? (root.querySelector('section.view:not([hidden])') || {}).id : null;
     // from the 3D viewer's Details button, the cube itself flies to the diagram on the case page

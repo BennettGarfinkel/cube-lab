@@ -5,7 +5,7 @@ let lastTab = 'learn', shownV = '';
 function route(){ if(location.hash==='#cross'){ setPrac('cross'); location.replace('#timer'); return; }
   // the Recognition drill moved into Cards as Pick the case
   if(location.hash==='#recog'){ cardMode='pick'; D.prefs.cardMode='pick'; save(); renderCardMode(); location.replace('#cards'); return; } leaveRun(location.hash.slice(1)); if(!$('#sheet').hidden) Viewer.close(true); const h=location.hash.slice(1), cm=h.match(/^case-(.+)$/);
-  let v = cm && BYID[cm[1]] ? 'case' : VIEWS_.includes(h) && h!=='case' ? h : 'learn'; if (v==='case') caseId = cm[1];
+  let v = cm && BYID[cm[1]] ? 'case' : VIEWS_.includes(h) && h!=='case' ? h : 'learn'; if (v==='case') caseId = cm[1]; else caseFromLearn = false;   // the case page's arrow steps back only when Learn is right behind it
   VIEWS_.forEach(x=>{ $('#v-'+x).hidden = x!==v; });
   // a different tab opens at its top (a case page goes back to your place on Learn, below)
   if (v!==shownV){ if (shownV && !$('#v-learn').closest('#app2,#app3').hidden) window.scrollTo(0,0); shownV = v; }

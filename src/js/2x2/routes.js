@@ -3,7 +3,7 @@ function leaveRun(keep){ if(keep!=='timer'){ if(tState==='running'){ stopTimer()
 const VIEWS_=['learn','cards','timer','solve','onelook','stats','prefs','case'];
 let lastTab = 'learn', shownV = '';
 function route(){ leaveRun(location.hash.slice(1)); if(!$('#sheet').hidden) Viewer.close(); if (location.hash==='#ortega'){ learnGroup='Ortega'; D.prefs.learnGroup='Ortega'; history.replaceState(null,'','#learn'); } const h=location.hash.slice(1), cm=h.match(/^case-(.+)$/);
-  let v = cm && BYID[cm[1]] ? 'case' : VIEWS_.includes(h) && h!=='case' ? h : 'learn'; if (v==='case') caseId = cm[1];
+  let v = cm && BYID[cm[1]] ? 'case' : VIEWS_.includes(h) && h!=='case' ? h : 'learn'; if (v==='case') caseId = cm[1]; else caseFromLearn = false;   // the case page's arrow steps back only when Learn is right behind it
   VIEWS_.forEach(x=>{ $('#v-'+x).hidden = x!==v; });
   // a different tab opens at its top (a case page goes back to your place on Learn, below)
   if (v!==shownV){ if (shownV && !$('#v-learn').closest('#app2,#app3').hidden) window.scrollTo(0,0); shownV = v; }

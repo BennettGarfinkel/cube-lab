@@ -16,4 +16,4 @@ function delCaseTime(c, i){ const t = D.times[c.id]; if (!t || i<0 || i>=t.lengt
     save(); if (caseId===c.id) renderCasePage(); }); }
 // deleting here also stops the session's recent-cards list from removing the same time again
 const unkeep = (list, id, v) => { const e = list.find(x=>x.id===id && x.kept && +x.t.toFixed(2)===v); if (e) e.kept = false; return e; };
-function openCase(id){ if (!$('#v-learn').hidden){ learnScroll = window.scrollY; caseFromLearn = true; } location.hash = '#case-' + id; }
+function openCase(id){ if (!$('#v-learn').hidden){ learnScroll = window.scrollY; caseFromLearn = true; } if (!$('#v-case').hidden) location.replace('#case-' + id); else location.hash = '#case-' + id; }

@@ -2438,6 +2438,9 @@ const CubeLab = (() => {
   // when going back, the case page would jump down to Learn's spot for a moment before Learn showed up.
   try { history.scrollRestoration = 'manual'; } catch(e){}
   let vtLast = null;
+  // from one case page to another (the links at the bottom, Details in 3D), the new case takes the old one's place, so going back still leads to Learn
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="#case-"]'); if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !/^#case-/.test(location.hash)) return;
+    e.preventDefault(); location.replace(a.getAttribute('href')); });
   function navigate(route, root, $){ const to = location.hash.slice(1), toCase = /^case-/.test(to);
     const from = root && !root.hidden ? (root.querySelector('section.view:not([hidden])') || {}).id : null;
     // from the 3D viewer's Details button, the cube itself flies to the diagram on the case page
@@ -4588,7 +4591,7 @@ function delCaseTime(c, i){ const t = D.times[c.id]; if (!t || i<0 || i>=t.lengt
     save(); if (caseId===c.id) renderCasePage(); }); }
 // deleting here also stops the session's recent-cards list from removing the same time again
 const unkeep = (list, id, v) => { const e = list.find(x=>x.id===id && x.kept && +x.t.toFixed(2)===v); if (e) e.kept = false; return e; };
-function openCase(id){ if (!$('#v-learn').hidden){ learnScroll = window.scrollY; caseFromLearn = true; } location.hash = '#case-' + id; }
+function openCase(id){ if (!$('#v-learn').hidden){ learnScroll = window.scrollY; caseFromLearn = true; } if (!$('#v-case').hidden) location.replace('#case-' + id); else location.hash = '#case-' + id; }
 // ---- case page: everything about one case, on its own page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const box = $('#cus'), draft = box && $('#caseBody').dataset.for===c.id ? box.value : ''; $('#caseBody').dataset.for = c.id;   // what you've typed stays when the page redraws
@@ -5803,7 +5806,7 @@ function leaveRun(keep){ if(keep!=='timer'){ if(tState==='running'){ stopTimer()
 const VIEWS_=['learn','cards','timer','solve','onelook','stats','prefs','case'];
 let lastTab = 'learn', shownV = '';
 function route(){ leaveRun(location.hash.slice(1)); if(!$('#sheet').hidden) Viewer.close(); if (location.hash==='#ortega'){ learnGroup='Ortega'; D.prefs.learnGroup='Ortega'; history.replaceState(null,'','#learn'); } const h=location.hash.slice(1), cm=h.match(/^case-(.+)$/);
-  let v = cm && BYID[cm[1]] ? 'case' : VIEWS_.includes(h) && h!=='case' ? h : 'learn'; if (v==='case') caseId = cm[1];
+  let v = cm && BYID[cm[1]] ? 'case' : VIEWS_.includes(h) && h!=='case' ? h : 'learn'; if (v==='case') caseId = cm[1]; else caseFromLearn = false;   // the case page's arrow steps back only when Learn is right behind it
   VIEWS_.forEach(x=>{ $('#v-'+x).hidden = x!==v; });
   // a different tab opens at its top (a case page goes back to your place on Learn, below)
   if (v!==shownV){ if (shownV && !$('#v-learn').closest('#app2,#app3').hidden) window.scrollTo(0,0); shownV = v; }
@@ -8350,7 +8353,7 @@ function delCaseTime(c, i){ const t = D.times[c.id]; if (!t || i<0 || i>=t.lengt
     save(); if (caseId===c.id) renderCasePage(); }); }
 // deleting here also stops the session's recent-cards list from removing the same time again
 const unkeep = (list, id, v) => { const e = list.find(x=>x.id===id && x.kept && +x.t.toFixed(2)===v); if (e) e.kept = false; return e; };
-function openCase(id){ if (!$('#v-learn').hidden){ learnScroll = window.scrollY; caseFromLearn = true; } location.hash = '#case-' + id; }
+function openCase(id){ if (!$('#v-learn').hidden){ learnScroll = window.scrollY; caseFromLearn = true; } if (!$('#v-case').hidden) location.replace('#case-' + id); else location.hash = '#case-' + id; }
 // ---- case page ----
 let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const box = $('#cus3'), draft = box && $('#caseBody').dataset.for===c.id ? box.value : ''; $('#caseBody').dataset.for = c.id;   // what you've typed stays when the page redraws
@@ -10062,7 +10065,7 @@ let lastTab = 'learn', shownV = '';
 function route(){ if(location.hash==='#cross'){ setPrac('cross'); location.replace('#timer'); return; }
   // the Recognition drill moved into Cards as Pick the case
   if(location.hash==='#recog'){ cardMode='pick'; D.prefs.cardMode='pick'; save(); renderCardMode(); location.replace('#cards'); return; } leaveRun(location.hash.slice(1)); if(!$('#sheet').hidden) Viewer.close(true); const h=location.hash.slice(1), cm=h.match(/^case-(.+)$/);
-  let v = cm && BYID[cm[1]] ? 'case' : VIEWS_.includes(h) && h!=='case' ? h : 'learn'; if (v==='case') caseId = cm[1];
+  let v = cm && BYID[cm[1]] ? 'case' : VIEWS_.includes(h) && h!=='case' ? h : 'learn'; if (v==='case') caseId = cm[1]; else caseFromLearn = false;   // the case page's arrow steps back only when Learn is right behind it
   VIEWS_.forEach(x=>{ $('#v-'+x).hidden = x!==v; });
   // a different tab opens at its top (a case page goes back to your place on Learn, below)
   if (v!==shownV){ if (shownV && !$('#v-learn').closest('#app2,#app3').hidden) window.scrollTo(0,0); shownV = v; }
