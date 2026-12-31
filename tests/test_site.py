@@ -135,7 +135,7 @@ class Runner:
 
 # SHARD="2/8" runs the second of 8 parts, so GitHub can run them all at the same time. Every test lands in exactly one part.
 # The longest tests are dealt out first, by about how many seconds each takes, to keep the parts even. A test not listed counts as 17.
-SECS = {'smart cubes:': 126, 'Yau on big cubes': 150, 'stats: every number': 64, 'Guides:': 46, 'Roux:': 39, 'skips: chips': 39, 'extra sets:': 39, 'alg parts: Y perm': 39, 'ZZ:': 39, 'ZZ extra sets': 37, 'one button style': 36,
+SECS = {'smart cubes:': 126, 'Yau on big cubes': 150, 'Backspace deletes': 70, 'stats: every number': 64, 'Guides:': 46, 'Roux:': 39, 'skips: chips': 39, 'extra sets:': 39, 'alg parts: Y perm': 39, 'ZZ:': 39, 'ZZ extra sets': 37, 'one button style': 36,
         'start learning': 26, 'Alg hints': 25, 'Builds on': 30, 'More sets': 90, 'More pages': 90}
 def pick_shard(tests, shard):
     if not shard: return tests
@@ -315,6 +315,36 @@ def main():
                 for i, sel in ((2, '#mhBody section:nth-of-type(4)'), (3, '#mhBody section:nth-of-type(6)'), (4, '#mhEx')): J("s => document.querySelector(s).scrollIntoView()", sel); time.sleep(0.2); shot(f'guide{i}')
                 pg.locator('#mhEx [data-lex]').nth(2).click(); time.sleep(0.6); pg.locator('#mvStep').click(); time.sleep(1.2); pg.locator('#mvStep').click(); time.sleep(1.2); shot('example'); pg.locator('#mvClose').click(); time.sleep(0.4)
                 J("document.querySelector('#mhClose').click()"); time.sleep(0.4); go('#stats'); shot('stats'); fits('stats'); check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_backspace():
+            """Backspace deletes the last time in every drill on every puzzle: right after stopping with the key still down, with a dropdown focused, and never from the slap that stops the clock"""
+            ctx = r.context(viewport={'width': 1200, 'height': 900}); pg = r.page(ctx, site.url); J = pg.evaluate
+            K = {'2': 'cll-lab-v1', '3': 'cube-lab-333-v1', 'm': 'cube-lab-more-v1'}
+            count = lambda p: J("k => { const d = JSON.parse(localStorage.getItem(k)) || {}; const n = o => Object.values(o || {}).reduce((a, l) => a + l.length, 0); return n(d.times) + n(d.prac) + n(d.atk); }", K[p])
+            def is_(app, want):   # saving to storage comes a moment after the page changes
+                time.sleep(0.6); return any(count(app) == want or time.sleep(0.2) for _ in range(8))
+            def run(app, stop, hold=False):
+                box = f'#app{app.upper() if app == "m" else app} ' + ('#ldBox' if app == 'm' else '#tBox')
+                pg.wait_for_function("([b, s]) => { const e = document.querySelector(s); return e.textContent.trim() && !e.querySelector('.loading'); }", arg=[box, box.split()[0] + (' #ldScr' if app == 'm' else ' #tScr')], timeout=60000)
+                pg.keyboard.down(' '); time.sleep(0.45); pg.keyboard.up(' '); time.sleep(0.4); pg.keyboard.down(stop)
+                if not hold: pg.keyboard.up(stop)
+            def each(app, what, reset=True):
+                n = count(app); run(app, 'j'); time.sleep(0.4); check(is_(app, n + 1), f'{what}: the time is saved'); pg.keyboard.press('Backspace'); time.sleep(0.4); check(is_(app, n), f'{what}: Backspace deletes it')
+                run(app, 'j', True); time.sleep(0.5); pg.keyboard.press('Backspace'); time.sleep(0.4); check(is_(app, n), f'{what}: with the stopping key still down'); pg.keyboard.up('j')
+                run(app, 'j', True); pg.keyboard.press('Backspace'); time.sleep(0.3); check(is_(app, n + 1), f'{what}: a slap across the keyboard keeps the time'); pg.keyboard.up('j'); time.sleep(0.1); pg.keyboard.press('Backspace'); time.sleep(0.3); check(is_(app, n), f'{what}: and Backspace after it deletes it')
+            for app, drills in (('2', ['algs', 'first']), ('3', ['algs', 'cross', 'f2l'])):
+                J("p => CubeLab.go(p)", app); time.sleep(0.6); J("location.hash = '#timer'"); time.sleep(0.6); root = f'#app{app} '
+                for d in drills: pg.locator(root + f'#tPrac [data-tp="{d}"]').click(); time.sleep(0.5); each(app, f'{app} {d}')
+                pg.locator(root + '#tPrac [data-tp="algs"]').click(); time.sleep(0.4)
+                # a dropdown still focused after you picked something from it
+                n = count(app); run(app, 'j'); time.sleep(0.4); J("r => { const s = [...document.querySelectorAll(r + '#v-timer select')].find(x => x.offsetParent) || (() => { const x = document.createElement('select'); document.querySelector(r + '#v-timer').append(x); return x; })(); s.focus(); }", root); pg.keyboard.press('Backspace'); time.sleep(0.3); check(is_(app, n), f'{app}: with a dropdown focused')
+                pg.locator(root + '#tKind [data-tk="atk"]').click(); time.sleep(0.5); each(app, f'{app} attack'); pg.locator(root + '#tKind [data-tk="scr"]').click(); time.sleep(0.4)
+            for ev, drills in (('444', ['algs', 'cen']), ('pyram', ['algs', 'v'])):
+                J("e => CubeLab.go('m', e)", ev); time.sleep(0.6); J("location.hash = '#timer'"); time.sleep(0.6)
+                for d in drills: pg.locator(f'#ldKind [data-lk="{d}"]').click(); time.sleep(0.4); each('m', f'{ev} {d}')
+                pg.locator('#ldKind [data-lk="algs"]').click(); time.sleep(0.4); run('m', 'j'); time.sleep(0.4); pg.keyboard.press('3'); time.sleep(0.3); check('DNF' in pg.locator('#ldResult').inner_text(), f'{ev}: 3 makes it a DNF'); pg.keyboard.press('1'); time.sleep(0.3); check('DNF (' not in pg.locator('#ldResult').inner_text(), f'{ev}: 1 makes it OK'); pg.keyboard.press('Backspace'); time.sleep(0.3)
+            pg.locator('#ldTk [data-ltk="atk"]').click(); time.sleep(0.4); each('m', 'pyram attack')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_look_times():
             """One-look keeps every round's time and Lookahead's, lists them on every puzzle, and a delete (with Undo) reaches the averages"""
@@ -3147,6 +3177,7 @@ def main():
                          ('the clock sits mid-screen on every puzzle', t_mid_clock),
                          ('the arrow on a case page goes to Learn', t_case_back),
                          ('Yau on big cubes', t_yau),
+                         ('Backspace deletes the last time everywhere', t_backspace),
                          ('merge a backup: both ways, repeats, undo, wrong codes', t_merge),
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
                          ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('consistent: Settings, auto solve, guides and stats match on every puzzle', t_consistent), ('polish: loading cube, Advanced F2L compare, setups, scramble lines', t_polish_dec), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),

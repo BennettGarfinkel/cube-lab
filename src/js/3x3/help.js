@@ -39,7 +39,7 @@ const HELP = {
     ['Comparing algs',['Times are also saved per alg. Set an alternate as <b>Mine</b> in Learn, time it, and both averages show next to each alg in the case\'s details.']],
     ['Case stats',['Tap a column to sort, or a case to drill just that one.','<b>Avg</b> is your last 12 solves. <b>Recog</b> comes from timed flashcards and Pick the case. <b>TPS</b> is your alg\'s moves over your average with it.']],
     ['Typing times',['To use your own timer, set <b>How to record times</b> to <b>Type</b> in Settings. A box takes the place of the clock: 123 is 1.23, add + for a +2, or type DNF with the time (DNF 1.85).']],
-    ['Keyboard',['N new scramble · 1 / 2 / 3 sets the last solve to OK / +2 / DNF · Backspace deletes it (with Undo).']]]},
+    ['Keyboard',['N new scramble · 1 / 2 / 3 sets the last solve to OK / +2 / DNF · Backspace deletes it (with Undo).','Backspace also deletes the last time in Attack and the other drills.']]]},
   solve:{t:'Solve', s:[
     ['Each solve',['Hold <b>white on top, green in front</b>, then scramble. Scrambles are random-state, like WCA.','With inspection on (Settings), you get 15 seconds: +2 after 15, DNF after 17. With inspection calls on, it beeps once at 8 seconds and twice at 12. Esc or <b>Cancel inspection</b> throws the attempt away.']],
     ['Practice vs competition',['<b>Practice</b> sessions leave DNFs out: ao5 is your last 5 non-DNF solves, best and worst dropped.','<b>Competition</b> sessions follow WCA rules: DNFs count, inspection is always on, and solves come in rounds of 5 with results. Records are kept separately.','Switch type, rename or start a session from the <b>Session</b> panel.']],

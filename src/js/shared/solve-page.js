@@ -195,7 +195,8 @@ function makeSV(X){
   renderPrevSeg();
   // timer state machine: idle → (armed → inspecting →) holding → ready → running → stopped → idle
   const HINT = { armed:'Let go to start inspection', inspecting:'Hold until green, then let go', holding:HOLD_SAY, ready:'Let go to start · slide off to cancel', running:STOP_SAY, stopped:'Let go' };
-  function setS(s){ state = s; CubeLab.focusMode(s==='running' || (inInsp && ['inspecting','holding','ready'].includes(s)), $('#v-solve .stage .timer'));
+  let stopAt = -1e9;
+  function setS(s){ if (s==='stopped' && state!=='stopped') stopAt = performance.now(); state = s; CubeLab.focusMode(s==='running' || (inInsp && ['inspecting','holding','ready'].includes(s)), $('#v-solve .stage .timer'));
     ['holding','ready','running'].forEach(k=>box.classList.toggle(k, s===k || (k==='ready' && s==='cubeReady')));
     box.classList.toggle('insp', inInsp && s!=='running');
     if (s!=='running') $('#sTime').classList.remove('hidet');
@@ -576,7 +577,7 @@ function makeSV(X){
   box.addEventListener('contextmenu', e=>e.preventDefault());
   // while the timer runs the rest of the page is hidden, so a tap anywhere counts
   document.addEventListener('pointerdown', e=>{ if (state!=='running' || $('#v-solve').hidden || box.contains(e.target)) return; e.preventDefault(); CubeLab.eatClick(); tapRun(); if (state==='stopped') setS('idle'); });
-  const keysOn = e => !$('#v-solve').hidden && $('#sheet').hidden && !e.target.matches('input:not([type=checkbox]), select, textarea');
+  const keysOn = e => !$('#v-solve').hidden && $('#sheet').hidden && keyFree(e);
   document.addEventListener('keydown', e=>{ if (!keysOn(e)) return;
     if (e.key==='Escape' && cancelHold()){ e.preventDefault(); return; }
     if (e.key==='Escape' && (inInsp || state==='armed') && state!=='running'){ e.preventDefault(); cancelInsp(); return; }
@@ -585,11 +586,11 @@ function makeSV(X){
     // on a keyboard, inspection starts the moment space goes down (a touch still starts it on lift, so a scroll that begins on the timer can't)
     if (!e.repeat){ press(); if (state==='armed') release(); } return; }
     // shortcuts: N new scramble, 1/2/3 OK/+2/DNF on the last solve, Backspace deletes it
-    if (state!=='idle' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (!['idle','stopped','cubeReady'].includes(state) || !afterStop(stopAt) || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; if (state==='stopped') setS('idle');
     const k = e.key.toLowerCase(), n = cur().solves.length;
     if (k==='n'){ e.preventDefault(); newScramble(); }
     else if (['1','2','3'].includes(k) && n){ e.preventDefault(); setPen(+k-1); }
-    else if ((k==='backspace' || k==='delete') && n){ e.preventDefault(); del(n-1); } });
+    else if (isDel(e) && n){ e.preventDefault(); del(n-1); } });
   document.addEventListener('keyup', e=>{ if (!keysOn(e)) return; if (e.code==='Space'){ e.preventDefault(); release(); } else if (state==='stopped') setS('idle'); });
   $('#sLast').addEventListener('click', e=>{ scrAction(e); });
   $('#sLast').addEventListener('click', e=>{ const p = e.target.closest('[data-spen]'); if (p){ setPen(+p.dataset.spen); return; } const k = e.target.closest('[data-sski]'); if (k){ setSkipAt(+k.dataset.sski, +k.dataset.sk); return; } const d = e.target.closest('[data-sdel]'); if (d) del(+d.dataset.sdel); });

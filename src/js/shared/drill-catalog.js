@@ -9,6 +9,14 @@ const drillTable = (rows, esc, fmt = x => fmtTime(x*1000)) => { const f = v => v
   return !rows.length ? '<tbody><tr><td class="mut" style="font-family:var(--f-body);text-align:left">No drill times yet.</td></tr></tbody>'
     : '<thead><tr><th>Drill</th><th>Solves</th><th>Best</th><th>ao5</th><th>ao12</th><th>Mean</th><th>Last</th></tr></thead><tbody>' + rows.map(([name, v, cur])=>{ const st = drillStats(v);
       return `<tr${cur ? ' class="cur"' : ''}><td>${esc(name)}</td><td>${st.n}</td><td>${f(st.best)}</td><td>${f(st.ao5)}</td><td>${f(st.ao12)}</td><td>${f(st.mean)}</td><td>${f(st.last)}</td></tr>`; }).join('') + '</tbody>'; };
+// ---- keyboard shortcuts on every timer ----
+// Letting go of the key (or finger) that stopped the clock normally ends 'stopped'. If that's still down, or was never seen coming up, a shortcut
+// counts anyway, once the solve has been over for a moment. Before that it's a hand slapping the keyboard to stop, which must not delete the solve
+const SLAP = 300, afterStop = at => performance.now() - at > SLAP;
+// a dropdown keeps the focus after you pick from it, and has no use for Backspace itself
+const isDel = e => e.key==='Backspace' || e.key==='Delete', keyFree = e => !e.target.matches('input:not([type=checkbox]), select, textarea') || (isDel(e) && e.target.matches('select'));
+// tapping a timer lets go of the dropdown, so the keys belong to the timer again
+document.addEventListener('pointerdown', e => { const a = document.activeElement; if (a && a.matches('select') && e.target.closest && e.target.closest('.timer')) a.blur(); }, true);
 const moreRows = (n, all, attr, max = 200) => n <= 12 ? '' : all ? `<button class="linkbtn sall" ${attr}="0">Show fewer</button>` : `<button class="linkbtn sall" ${attr}="1">Show all ${Math.min(n, max)}</button>`;
 function makePracCat(X){ const {$, D, save, esc} = X; let all = false, open = -1;
   const recs = () => D.prac[X.key()] || [];
@@ -35,9 +43,10 @@ function makePracCat(X){ const {$, D, save, esc} = X; let all = false, open = -1
     const sa = t.closest('[data-pcall]'); if (sa){ all = sa.dataset.pcall==='1'; render(); return; }
     const ag = t.closest('[data-pcagain]'); if (ag){ const r = recs()[+ag.dataset.pcagain]; if (r){ X.again(r); X.toast('Scramble loaded. Time it again.'); $('#tScr').closest('.scrbox').scrollIntoView({behavior:'smooth', block:'center'}); } return; }
     const vw = t.closest('[data-pcview]'); if (vw){ const r = recs()[+vw.dataset.pcview]; if (r) X.view(r, X.key(), vw); return; }
-    const dl = t.closest('[data-pcdel]'); if (dl){ const key = X.key(), a = D.prac[key], i = +dl.dataset.pcdel; if (!a || !a[i]) return; const [r] = a.splice(i, 1); if (!a.length) delete D.prac[key]; open = -1; save(); X.changed(r); render();
-      X.undo(`Deleted ${X.fmt(r[0])}`, ()=>{ const b = D.prac[key] || (D.prac[key] = []); b.splice(Math.min(i, b.length), 0, r); save(); X.changed(); render(); }); return; }
+    const dl = t.closest('[data-pcdel]'); if (dl){ drop(+dl.dataset.pcdel); return; }
     const row = t.closest('[data-pci]'); if (row){ const i = +row.dataset.pci; open = open===i ? -1 : i; render(); } };
+  function drop(i){ const key = X.key(), a = D.prac[key]; if (!a || !a[i]) return; const [r] = a.splice(i, 1); if (!a.length) delete D.prac[key]; open = -1; save(); X.changed(r); render();
+      X.undo(`Deleted ${X.fmt(r[0])}`, ()=>{ const b = D.prac[key] || (D.prac[key] = []); b.splice(Math.min(i, b.length), 0, r); save(); X.changed(); render(); }); }
   $('#pcList').addEventListener('click', act);
   $('#pcList').addEventListener('keydown', e=>{ if ((e.key==='Enter' || e.key===' ') && e.target.matches('[data-pci]')){ e.preventDefault(); act(e); } });
-  return { render, reset(){ open = -1; all = false; } }; }
+  return { render, dropLast:() => drop(recs().length - 1), reset(){ open = -1; all = false; } }; }

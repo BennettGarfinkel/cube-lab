@@ -20,7 +20,7 @@ function addTyped(){ const i = $('#mTypeIn'), m = $('#mTypeMsg'), v = parseTyped
   i.value = ''; m.textContent = 'Added. ' + TYPE_HOW; add(v.ms, v.pen); i.focus(); }
 $('#mTypeGo').addEventListener('click', addTyped);
 $('#mTypeIn').addEventListener('keydown', e=>{ if (e.key==='Enter'){ e.preventDefault(); addTyped(); } });
-const keysOn = e => view==='more' && !e.target.matches('input:not([type=checkbox]), select, textarea');
+const keysOn = e => view==='more' && keyFree(e);
 document.addEventListener('keydown', e=>{ if (!keysOn(e)) return;
   if (e.key==='Escape' && cancelHold()){ e.preventDefault(); return; }
   if (e.key==='Escape' && (inInsp || state==='armed') && state!=='running'){ e.preventDefault(); cancelInsp(); return; }
@@ -29,11 +29,11 @@ document.addEventListener('keydown', e=>{ if (!keysOn(e)) return;
     // on a keyboard, inspection starts the moment space goes down (a touch still starts it on lift, so a scroll that begins on the timer can't)
     if (!e.repeat){ press(); if (state==='armed') release(); } return; }
   // N new scramble, 1/2/3 OK/+2/DNF on the last solve, Backspace deletes it
-  if (state!=='idle' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if (!idle() || !afterStop(stopAt) || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; if (state==='stopped') setS('idle');
   const k = e.key.toLowerCase(), n = cur().solves.length;
   if (k==='n'){ e.preventDefault(); newScramble(); }
   else if (['1','2','3'].includes(k) && n){ e.preventDefault(); setPenAt(n-1, +k-1); }
-  else if ((k==='backspace' || k==='delete') && n){ e.preventDefault(); del(n-1); } });
+  else if (isDel(e) && n){ e.preventDefault(); del(n-1); } });
 document.addEventListener('keyup', e=>{ if (!keysOn(e)) return; if (e.code==='Space'){ e.preventDefault(); release(); } else if (state==='stopped') setS('idle'); });
 const idle = () => state==='idle' || state==='stopped';
 function pickEv(ev){ if (!idle() || !Lab.idle() || ev===D.ev) return false; D.ev = ev; if (rel()) D.prefs.relay = ev; open = null; all = false; pbNote = ''; $('#mShareBox').hidden = true; Lab.reset(); save(); render(false); newScramble(); if (/^#case-/.test(location.hash)) history.replaceState(null, '', '#learn'); if (view!=='prefs') showView(fromHash(), true); else renderSettings(); return true; }
