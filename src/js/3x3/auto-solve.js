@@ -13,7 +13,8 @@ const AutoSolve = (() => {
   return { run, engine, xc };
 })();
 // More uses this solver for one-handed solves and for the 3x3 part of big cubes
-CubeLab.solve3x3 = s => AutoSolve.engine.solve(s, {any:false, xc:AutoSolve.xc});
+// crossDone: the cross is already there (Yau), so there's no X-cross to look for
+CubeLab.solve3x3 = (s, crossDone) => AutoSolve.engine.solve(s, {any:false, xc:crossDone ? null : AutoSolve.xc});
 // 3x3 OH in More shows its cases with the same pictures, names and facts as here
 CubeLab.known3 = () => ALL_CASES.filter(c=>isOn(status(c.id)) && !['F2L','Adv F2L','ZZ F2L','LSE'].includes(c.g)).flatMap(c=>myAlgs(c).map(a=>({name:c.nick||c.full, t:AlgParts.toks(a)})));
 CubeLab.scr3 = (g, name, alg) => { const c = ALL_CASES.find(x=>x.g===g && x.name===name) || ALL_CASES.find(x=>x.g===g); return scrFor(variant(c, alg)); };

@@ -9,7 +9,7 @@ const cstSessions = () => { const out = [];
 // importing: js/page/cstimer.js reads the file; here each solve gets its memo (blind) or its splits
 function fromCst(ev, x){ const r = [x.ms, x.pen, x.at, x.scr.slice(0, ev in RELAY ? 9000 : 2000)], e = x.extra.slice().reverse();
   if (BLIND[ev]){ if (e.length===1 && e[0] > 0 && e[0] < x.ms) r.push(e[0]); }
-  else if (e.length && (ev in RELAY || (STEPS[ev] || []).length===e.length+1) && [...e, x.ms].every((v, i, l)=>v > (i ? l[i-1] : 0))) r.push([...e, x.ms]);
+  else if (e.length && (ev in RELAY || (STEPS[ev] || []).length===e.length+1 || (BIGS.includes(ev) && YSTEPS.length===e.length+1)) && [...e, x.ms].every((v, i, l)=>v > (i ? l[i-1] : 0))) r.push([...e, x.ms]);
   return r; }
 const cstIn = {sessions:ev=>D.events[ev] ? D.events[ev].sessions : [], add(list){ for (const [ev, ss] of list){ const e = evData(ev); for (const z of ss){ e.sessions.push({id:z.id, name:z.name, solves:z.solves.map(x=>fromCst(ev, x))}); e.cur = z.id; } if (BLIND[ev]) D.prefs.blind = true; }
   open = null; pbNote = ''; save(); if (started){ render(false); if (view==='prefs') renderSettings(); } }};

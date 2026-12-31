@@ -39,7 +39,7 @@ let memo = 0;
 // a relay with splits on: each tap ends one puzzle, in the order shown, and the last one ends the relay
 let laps = [];
 function splitOn(){ return D.prefs.entry==='split' && D.ev in STEPS; }
-const lapParts = t => rel() ? relParts(t) : (STEPS[D.ev] || []).map(name => ({name}));
+const lapParts = t => rel() ? relParts(t) : stepsNow().map(name => ({name}));
 const tapFlash = () => { const t = $('#mTime'); t.classList.add('tap'); setTimeout(() => t.classList.remove('tap'), 120); };
 const lapHint = () => { const ps = lapParts(scr), i = laps.length; return `${ps[i].name}, ${i+1} of ${ps.length}. ` + (i ? `${ps[i-1].name} took ${fmt(laps[i-1] - (laps[i-2] || 0))}` : 'Tap when it\'s done'); };
 function tap(){ if (relSplit()){ const el = Math.floor((performance.now()-t0)/10)*10; if (el - (laps[laps.length-1] || 0) < 500) return; laps.push(el); if (laps.length===lapParts(scr).length) stop(); else { $('#mHint').textContent = lapHint(); tapFlash(); } return; }

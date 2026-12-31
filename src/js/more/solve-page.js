@@ -1,6 +1,6 @@
 // ---- rendering ----
 // a blind solve's two halves
-const splitsOf = x => { const ps = Array.isArray(x[4]) ? lapParts(x[3]) : []; return ps.length && ps.length===x[4].length ? ps.map((p, i) => [p.name, x[4][i] - (x[4][i-1] || 0)]) : []; };
+const splitsOf = x => { const ps = !Array.isArray(x[4]) ? [] : rel() ? lapParts(x[3]) : (BIGS.includes(D.ev) && x[4].length===YSTEPS.length ? YSTEPS : STEPS[D.ev] || []).map(name => ({name})); return ps.length && ps.length===x[4].length ? ps.map((p, i) => [p.name, x[4][i] - (x[4][i-1] || 0)]) : []; };
 const halves = x => Array.isArray(x[4]) ? splitsOf(x).map(([n, v]) => `${n} ${fmt(v)}`).join(', ') : x[4] ? `Memo ${fmt(x[4])}, solving ${fmt(x[0] - x[4])}` : '';
 let open = null, all = false, delArm = null;
 // a solve's scramble: put it back up to redo it, copy it, or auto solve it (the same three, in the same order, on every puzzle)
@@ -50,7 +50,7 @@ function renderStats(){ const so = cur().solves, n = so.length, c = isComp();
     bs.innerHTML = [['Success rate', `${ok.length} of ${n} (${Math.round(100*ok.length/n)}%)`], ['Average success', fmt(mean)], ...(sp.length ? [['Average memo', fmt(av(x=>x[4]))], ['Average solving', fmt(av(x=>x[0]-x[4]))]] : [])].map(([l,v])=>`<span class="h">${l}</span><span class="v">${v}</span>`).join(''); }
   bs.classList.remove('rspl');
   // relays: how long each puzzle takes, from the solves with splits
-  if (rel() || D.ev in STEPS){ const sp = so.filter(x=>x[1]!==2 && splitsOf(x).length===(rel() ? relList().length : STEPS[D.ev].length)).map(splitsOf); bs.hidden = !sp.length; bs.classList.toggle('rspl', !!sp.length); if (sp.length) bs.innerHTML = `<span class="h">Splits</span><span class="v mut">${sp.length} solve${sp.length===1?'':'s'}</span>` + sp[sp.length-1].map(([l], i)=>{ const v = sp.map(z=>z[i][1]); return `<span class="h">${l}</span><span class="v">${fmt(v.reduce((a,b)=>a+b,0)/v.length)} average, ${fmt(Math.min(...v))} best</span>`; }).join(''); }
+  if (rel() || D.ev in STEPS){ const sp = so.filter(x=>x[1]!==2 && splitsOf(x).length===(rel() ? relList().length : stepsNow().length)).map(splitsOf); bs.hidden = !sp.length; bs.classList.toggle('rspl', !!sp.length); if (sp.length) bs.innerHTML = `<span class="h">Splits</span><span class="v mut">${sp.length} solve${sp.length===1?'':'s'}</span>` + sp[sp.length-1].map(([l], i)=>{ const v = sp.map(z=>z[i][1]); return `<span class="h">${l}</span><span class="v">${fmt(v.reduce((a,b)=>a+b,0)/v.length)} average, ${fmt(Math.min(...v))} best</span>`; }).join(''); }
   $('#mCount').textContent = n ? `${n} solve${n>1?'s':''} · mean ${fmt(mean)}${n-ok.length ? ` · ${n-ok.length} DNF` : ''}` : ''; }
 function renderList(){ const so = cur().solves, c = isComp(), el = $('#mList');
   if (!so.length){ el.innerHTML = '<p class="rec">No solves in this session yet.</p>'; return; }

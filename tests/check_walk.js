@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), cut = n => { const a = html.indexOf('/*<' + n + '*/'), b = html.indexOf('/*' + n + '>*/'); return html.slice(a, b); };
 const SETS = JSON.parse(html.slice(html.indexOf('const MORE_SETS = ') + 18, html.indexOf('};\n', html.indexOf('const MORE_SETS = ')) + 1));
 const {E, C, S, I, W} = new Function('SETS', cut('moreeng') + '\n' + cut('labcore') + '\n' + cut('walk') + '\nconst C = LabCore(MoreEngine), S = LabSolve(MoreEngine, C, SETS), I = LabInfo(MoreEngine, C, S, SETS); return {E:MoreEngine, C, S, I, W:LabWalk(MoreEngine, C, S, SETS, I)};')(SETS);
-const bad=[],N=+process.argv[2]||4;let steps=0;const T={'333oh':['ll'],'444':['cen','edges'],'555':['cen','edges'],'666':['cen','edges'],'777':['cen','edges'],pyram:['v'],skewb:['layer'],minx:['star','ll'],fto:['fcen','ftri','fc2','flbt','ll'],sq1:['shape','last']};
+const bad=[],N=+process.argv[2]||4;let steps=0;const T={'333oh':['ll'],'444':['cen','edges','yau'],'555':['cen','edges','yau'],'666':['cen','edges','yau'],'777':['cen','edges','yau'],pyram:['v'],skewb:['layer'],minx:['star','ll'],fto:['fcen','ftri','fc2','flbt','ll'],sq1:['shape','last']};
 for(const [ev,ks] of Object.entries(T))for(const k of ks){let mx=0;const M=ev==='777'||ev==='666'?Math.ceil(N/3):N;for(let i=0;i<M;i++){const t=Date.now(),r=W.walk(ev,k);if(i)mx=Math.max(mx,Date.now()-t);const say=x=>bad.push(`${ev} ${k}: ${x} | ${r&&r.scr}`);if(!r){say('none');continue}
  const z=ev==='sq1'?null:I.q(ev);let prev=null;r.parts.forEach((p,pi)=>{let s=z?(p.st||z.apply(z.id,p.scr)):C.sq.run(C.sq.solved(),p.scr);
   if(prev&&p.st&&[...prev].some((v,j)=>z.face[v]!==z.face[p.st[j]]))say('parts do not follow on');
@@ -18,7 +18,8 @@ for(const [ev,ks] of Object.entries(T))for(const k of ks){let mx=0;const M=ev===
  if(k==='ll'&&!f.every((c,j)=>{return f[s[j]]===f[s[f.indexOf(c)]]}))say('not solved');
  if(k==='star'){const P=C.pieces(z),D=f.indexOf(11);for(const p of P.filter(p=>p.length===2&&p.some(j=>f[j]===11)))for(const j of p){const mid=P.find(q=>q.length>3).find(x=>f[x]===f[j]);if(f[s[j]]!==f[s[mid]])say('the star is not done')}}
  if(k==='v'){const l=[...Array(z.N).keys()].filter(j=>f[j]===3);if(z.P.stickers.length!==36||r.parts[0].steps.length<2)say('the V')}
- if(k==='edges'){const n=+ev[0],m=new Map();z.P.stickers.forEach((x,j)=>{const b=x.c.map(v=>Math.abs(v)>1-1.5/n);if(b.filter(Boolean).length!==2)return;const key=f[j]+':'+x.c.map((v,a)=>b[a]?Math.sign(v):'').join();if(!m.has(key))m.set(key,new Set());m.get(key).add(f[s[j]])});if([...m.values()].some(x=>x.size>1))say('edges not paired')}
+ if(k==='yau'){const n=+ev[0],G=I.Y.geo(z,n),cen=G.cen.map(l=>new Set(l.map(j=>f[s[j]])));if(cen.some(x=>x.size>1))say('centers not solved');if([...cen[3]][0]!==0)say('white is not on the bottom');for(const b of [1,2,4,5])for(const [x,y] of G.P.slots[G.at(3,b)].map(p=>f[p[0]]===3?p:[p[1],p[0]]))if(f[s[x]]!==0||f[s[y]]!==[...cen[b]][0]){say('the cross is not solved');break}}
+ if(k==='edges'||k==='yau'){const n=+ev[0],m=new Map();z.P.stickers.forEach((x,j)=>{const b=x.c.map(v=>Math.abs(v)>1-1.5/n);if(b.filter(Boolean).length!==2)return;const key=f[j]+':'+x.c.map((v,a)=>b[a]?Math.sign(v):'').join();if(!m.has(key))m.set(key,new Set());m.get(key).add(f[s[j]])});if([...m.values()].some(x=>x.size>1))say('edges not paired')}
  if(k==='shape'&&S.sqx.D.get(S.sqx.cls(s.s)))say('not a cube');if(k==='last'&&!S.sqx.goal.all(s))say('not solved');}
 }
 console.log(JSON.stringify({bad:bad.slice(0, 10), steps}));

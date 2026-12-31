@@ -16,6 +16,7 @@ const LabInfo = (E, C, S, SETS) => {
     minx:{q:C.mega, cols:null, hold:'Gray on top.', sets:[['mf2l','F2L','Pairs around white, for the cases a 3x3 never has','slot','iso',NO],['ms2l','S2L stars','Edges for the next stars, once the pairs around white are in','slot','iso',NO],['meo','Edge flip','Step 1 of 4: a star on top','meo','top',U5],['mco','Corner twist','Step 2 of 4: finish the top side','oll','top',U5],['mep','Edge order','Step 3 of 4: move edges only','all','top',U5],['mcp','Corner order','Step 4 of 4: move corners only','all','top',U5],['moll','Full OLL','The whole top side in one alg','oll','top',U5],['mpll','Full PLL','Every last piece in one alg','all','top',U5]], drills:['star','ll']},
     // learned with the first center, white, on the bottom
     fto:{q:C.fto, cols:null, hold:'White on the bottom, yellow on top, with a corner facing you.', sets:[['fpf','Pairs','Step 1 of 2: pair every top corner with a top triangle','fpf','top',U3],['ftc','Finish the triples','Step 2 of 2: put the pairs and the side triangles in place','all','top',U3],['f3t','Last three triples','Both steps in one alg','all','top',U3],['flb','Last bottom triple','The last bottom corner with its two triangles, in the front right. The picture is from above, with the sides folded out flat','flb','iso',U3],['fl2','Last two centers','The edges are in and some triangles are swapped','fl2','iso',NO]], drills:['fcen','ftri','fc2','flbt','ll']}};
+  const Y = LabYau(E, C, S, SETS), YD = ['cen','ycross','ycen','yedge'];   // big cubes: the drills when the method is Yau
   const once = S.once, q = ev => once('q' + ev, () => { const z = PZ[ev].q(); z.same = true; return z; }), all = z => [...Array(z.N).keys()];
   if (true) PZ.minx.colsOf = () => { const z = q('minx'), p = S.flipHold(z, 11); return [...Array(12).keys()].map(f => S.faceIn(z, p, f)); };
   PZ.fto.colsOf = () => { const z = q('fto'), p = S.holds(z).find(h => S.faceIn(z, h, 7) === 0) || z.id; return [...Array(8).keys()].map(f => S.faceIn(z, p, f)); };
@@ -43,6 +44,7 @@ const LabInfo = (E, C, S, SETS) => {
       // FTO: M.last is what the last three triples are made of
       if (kind[0] === 'f' && ev === 'fto'){ const {H, T:R, low:lo} = S.ftoPlan(z), L = new Set([...T, ...lo]); if (kind === 'fpf') return A.filter(i => !L.has(i) || (z.face[i] === 0)); if (kind === 'flb') return A.filter(i => !L.has(i)); if (kind === 'fl2') return A.filter(i => ['D','B','L','R'].some(k => H[k].all.includes(i)) || [1, 2].some(k => R[k].c.includes(i) || R[k].ord.includes(i))); }
       if (kind === 'cmll'){ const c = z.P.stickers.map(s => s.c.map(v => Math.abs(v) > .4 ? Math.sign(v) : 0)); return A.filter(i => c[i][0] !== 0 && (c[i][1] < 0 || c[i][2] !== 0 || Math.abs(z.P.stickers[i].c[0]) > .999 && c[i][1] === 0) && !(c[i][1] > 0 && c[i][2] === 0)).filter(i => !(c[i][0] !== 0 && c[i][1] === 0 && c[i][2] === 0)); }
+      if (/^y[1234]$/.test(kind)){ const G = Y.geo(z, n), cen = A.filter(i => z.P.stickers[i].c.filter(v => Math.abs(v) > 1 - 1.5/n).length === 1), e = (kind === 'y4' ? [1,2,4,5] : [1,4,5]).flatMap(b => G.P.slots[G.at(0, b)].flat()); return kind === 'y1' ? cen.filter(i => z.face[i] === 0 || z.face[i] === 3) : (kind === 'y2' ? cen.filter(i => z.face[i] === 0 || z.face[i] === 3) : cen).concat(e); }   // Yau, step by step
       if (kind === 'cen') return A.filter(i => z.P.stickers[i].c.filter(v => Math.abs(v) > 1 - 1.5/n).length === 1);
       return A; });
   const paired = (ev, st) => { const z = q(ev), n = PZ[ev].n, P = S.bigPlan(z, n); return P.pairs.every(([a, b, x, y]) => z.face[st[a]] === z.face[st[x]] && z.face[st[b]] === z.face[st[y]]); };
@@ -98,12 +100,13 @@ const LabInfo = (E, C, S, SETS) => {
 
   // ---- step drills: a scramble for one step, and a good answer to it ----
   const ST = {ll:['Last layer','A scramble with everything done but the last layer.'], cen:['First two centers','A full scramble. Stop when white and yellow are done.'], cen2:['Last four centers','White and yellow are done. Build the other four.'], edges:['Edge pairing','All the centers are done. Pair up every edge.'],
+    ycross:['Cross edges','White and yellow are done. Pair three of the white edges and place them around the white center.'], ycen:['Last four centers (Yau)','White, yellow and three cross edges are done. Build the other four centers without breaking them.'], yedge:['Remaining edges','The centers and three cross edges are done. Finish the cross, then pair the last eight edges.'],
     v:['V','Solve two edges of one side and all four centers.'], layer:['First layer','Solve one side with its four corners.'], shape:['Cubeshape','Turn it back into a cube.'], last:['After cubeshape','It is already a cube. Solve the rest.'], star:['Star','The five edges around the bottom.'], fcen:['First center','Three edges and three triangles of one color.'], ftri:['First two triples','The first center is done. Add two corners, each with its two triangles.'], fc2:['Last three centers','One center and two triples are done. Build the other three centers.'], flbt:['Last bottom triple','Only the last bottom corner and the top are left.']};
   const rnd = (ev, n) => { const z = q(ev), g = ev === 'skewb' ? ['R','F','L','B'] : ev === 'minx' ? C.MF : C.FF, o = []; let l = ''; while (o.length < n){ const m = pick(g); if (m === l) continue; l = m; o.push(m + pick(ev === 'minx' ? ['', "'", '2', "2'"] : ['', "'"])); } return o.join(' '); };
   const algs = id => SETS[id].map(c => c[2]);
   // now and then the step is done already, so ask again
-  function drill(ev, k){ let r = null; for (let i=0;i<8;i++){ r = drill1(ev, k); if (r && r.steps.reduce((n, s) => n + s.w.length, 0) > 1) return r; } return r; }
-  function drill1(ev, k){ const P = PZ[ev], hold = P.hold;
+  function drill(ev, k, y){ let r = null; for (let i=0;i<8;i++){ r = drill1(ev, k, y); if (r && r.steps.reduce((n, s) => n + s.w.length, 0) > 1) return r; } return r; }
+  function drill1(ev, k, y){ const P = PZ[ev], hold = P.hold;
     if (ev === 'sq1'){ if (k === 'shape'){ for (;;){ const scr = E.sq1Scramble(), r = S.sq1(scr); if (r && r.steps[0].k === 'Cubeshape') return {scr, hold, steps:r.steps.slice(0, 1)}; } }
       const r = S.sq1(C.sq.inv([...Array(3)].map(() => pick(algs('sep'))).concat(pick(algs('scp')), pick(algs('obl'))).slice(0, 5).reverse().slice(0, 2).join(' '))); const scr = [pick(algs('sep')), pick(algs('scp')), pick(algs('obl'))]; let st = C.sq.solved(), out = []; for (const a of scr){ const w = C.sq.parse(C.sq.inv(a)); const z = C.sq.run(st, w); if (z){ st = z; out.push(...w); } } out = C.sq.tidy(out); const s2 = S.sq1(C.sq.str(out)); return {scr:C.sq.str(out), hold, steps:s2 ? s2.steps : []}; }
     const z = q(ev);
@@ -114,28 +117,31 @@ const LabInfo = (E, C, S, SETS) => {
     if (k === 'ftri' || k === 'fc2' || k === 'flbt'){ const W = S.ftoPlan(z).W, l = k === 'ftri' ? W.d : k === 'fc2' ? W.c1 : W.lb, o = []; let n = 0; while (o.length < (k === 'flbt' ? 16 : 26)) o.push(...pick(l)); const w = C.tidy(z, o), st = z.apply(z.id, w.join(' ')), r = S.ftoFrom(z, st, k === 'ftri' ? 1 : k === 'fc2' ? 3 : 6, k === 'ftri' ? 3 : k === 'fc2' ? 6 : 7); return r && {scr:w.join(' '), hold:HOLDF, r, steps:r.steps}; }
     if (k === 'll'){ const u = () => pick(ev === 'minx' ? U5 : ev === 'fto' ? U3 : U4), L = LLS(ev), a = L.map(id => pick(algs(id))), w = C.tidy(z, [u(), ...a.slice().reverse().flatMap(x => [...C.toks(z.inv(x)), u()])].filter(Boolean));
       return {scr:w.join(' '), hold, ll:1, steps:llSteps(ev, L, w)}; }
+    if (k === 'ycen' || k === 'yedge') return answer(ev, k, Y.scramble(z, P.n, k));
+    if (k === 'cen' && y) return answer(ev, k, z.P.scramble(), y);
     if (k === 'cen'){ const scr = z.P.scramble(), r = S.big(z, z.apply(z.id, scr), P.n, null, 1); return {scr, r, hold:'White on top, green in front.', steps:r.steps.filter(s => s.k === 'First two centers')}; }
     // cen2 and edges: shuffle with move groups that leave the finished part alone
-    const lib = k === 'cen2' ? S.bigLib(z, P.n).base : S.edgeLib(z, P.n), M = mask(ev, 'cen').filter(i => k === 'edges' || z.face[i] === 0 || z.face[i] === 3), kept = new Set(M), f = z.face, ok = once('dl' + ev + k, () => lib.filter(x => M.every(i => x.p[i] === i || (kept.has(x.p[i]) && f[x.p[i]] === f[i])))), out = []; let g = 0;
-    while (out.length < (k === 'cen2' ? 22 + 5*P.n : 20 + 6*P.n) && g++ < 400) out.push(...pick(ok).w); const w = C.tidy(z, out), scr = w.join(' '), r = S.big(z, z.apply(z.id, scr), P.n, null, 1);
+    const two = k === 'cen2' || k === 'ycross', lib = two ? S.bigLib(z, P.n).base : S.edgeLib(z, P.n), M = mask(ev, 'cen').filter(i => k === 'edges' || z.face[i] === 0 || z.face[i] === 3), kept = new Set(M), f = z.face, ok = once('dl' + ev + (two ? 'cen2' : k), () => lib.filter(x => M.every(i => x.p[i] === i || (kept.has(x.p[i]) && f[x.p[i]] === f[i])))), out = []; let g = 0;
+    while (out.length < (two ? 22 + 5*P.n : 20 + 6*P.n) && g++ < 400) out.push(...pick(ok).w); const w = C.tidy(z, out), scr = w.join(' '); if (k === 'ycross') return answer(ev, k, scr); const r = S.big(z, z.apply(z.id, scr), P.n, null, 1);
     return {scr, r, hold:'White on top, green in front.', steps:r.steps.filter(s => s.k === (k === 'cen2' ? 'Last four centers' : 'Edge pairing'))}; }
   // the auto solver's answer to a drill scramble you've already done, the same one drill() gives with a new scramble
   const HOLDK = {layer:'White on top, green in front. These are alg letters: R, F, L and B are the top corners.', star:'White on top, green in front.', fcen:'White on top and green below it, with a corner facing you.'}, HOLDF = 'White on top and green below it, with a corner facing you. Scramble it from solved.';
-  function answer(ev, k, scr){ const P = PZ[ev], hold = HOLDK[k] || (['ftri','fc2','flbt'].includes(k) ? HOLDF : ['cen','cen2','edges'].includes(k) ? 'White on top, green in front.' : P.hold); if (ev === 'sq1'){ const r = S.sq1(scr); return r && {scr, hold, steps:k === 'shape' ? r.steps.slice(0, 1) : r.steps}; }
+  function answer(ev, k, scr, y){ const P = PZ[ev], hold = HOLDK[k] || (['ftri','fc2','flbt'].includes(k) ? HOLDF : ['cen','cen2','edges',...YD].includes(k) ? 'White on top, green in front.' : P.hold); if (ev === 'sq1'){ const r = S.sq1(scr); return r && {scr, hold, steps:k === 'shape' ? r.steps.slice(0, 1) : r.steps}; }
     const z = q(ev), st = z.apply(z.id, scr), one = r => r && {scr, hold, r, steps:r.steps.slice(0, 1)};
     if (k === 'v') return one(S.pyram(z, st)); if (k === 'layer') return one(S.skewb(z, st)); if (k === 'star') return one(S.minx(z, st, 1)); if (k === 'fcen') return one(S.fto(z, st, 1));
     if (k === 'ftri' || k === 'fc2' || k === 'flbt'){ const r = S.ftoFrom(z, st, k === 'ftri' ? 1 : k === 'fc2' ? 3 : 6, k === 'ftri' ? 3 : k === 'fc2' ? 6 : 7); return r && {scr, hold, r, steps:r.steps}; }
     if (k === 'll') return {scr, hold, ll:1, steps:llSteps(ev, LLS(ev), C.toks(scr))};
+    if (k[0] === 'y' || (k === 'cen' && y)){ const r = Y.answer(z, st, P.n, k); return r && {scr, hold, r, steps:r.steps}; }
     const r = S.big(z, st, P.n, null, 1), nm = {cen:'First two centers', cen2:'Last four centers', edges:'Edge pairing'}[k]; return r && {scr, hold, r, steps:r.steps.filter(s => s.k === nm)}; }
   const LLS = ev => ev === 'minx' ? ['moll','mpll'] : ev === 'fto' ? ['f3t'] : ['ooll','opll'];
   function llSteps(ev, L, w){ const z = q(ev); let st = z.apply(z.id, w.join(' ')); const out = []; for (const id of L){ if (reached(ev, id, st)) continue; let b = null; const d = def(ev, id); for (const c of SETS[id]){ const p = z.alg(c[2]); for (const u of d[5]){ const s = z.run(u ? z.apply(st, u) : st, p); if (reached(ev, id, s)){ const n = C.toks(c[2]).length; if (!b || n < b.n) b = {n, s, w:[u, ...C.toks(c[2])].filter(Boolean), c:c[0], set:id}; break; } } } if (!b) return out; st = b.s; out.push({k:d[1], w:b.w, c:b.c, set:id}); }
     return out; }
   // ---- auto solve ----
   // the scramble is read by the same engine that draws it. Megaminx scrambles turn the whole puzzle over, so it's put back upright first
-  function solve(ev, scr){ if (ev === 'sq1') return S.sq1(scr); const z = q(ev), P = PZ[ev], M = z.P; let st = [...z.id]; for (const t of scr.trim().split(/\s+/)){ const r = M.parse(t); if (!r) return null; for (let i=0;i<r[1];i++) st = M.turn(st, r[0]); } st = Uint16Array.from(st);
+  function solve(ev, scr, y){ if (ev === 'sq1') return S.sq1(scr); const z = q(ev), P = PZ[ev], M = z.P; let st = [...z.id]; for (const t of scr.trim().split(/\s+/)){ const r = M.parse(t); if (!r) return null; for (let i=0;i<r[1];i++) st = M.turn(st, r[0]); } st = Uint16Array.from(st);
     if (ev === 'minx'){ C.pieces(z); const cen = z.pcs.find(p => p.length > 3), up = S.holds(z).find(h => { const s = z.run(st, h); return cen.every(i => s[i] === i); }), r = S.minx(z, z.run(st, up)); return r && {...r, hold:C.compose(up, r.hold)}; }
-    return ev === 'pyram' ? S.pyram(z, st) : ev === 'skewb' ? S.skewb(z, st) : ev === 'fto' ? S.fto(z, st) : P.n > 3 ? S.big(z, st, P.n) : null; }
+    return ev === 'pyram' ? S.pyram(z, st) : ev === 'skewb' ? S.skewb(z, st) : ev === 'fto' ? S.fto(z, st) : P.n > 3 ? y ? Y.solve(z, st, P.n) : S.big(z, st, P.n) : null; }
   // the colors before the first move of a solve, in the hold it's written for
   const colorsAt = (ev, scr, hold) => { const z = q(ev); return {z}; };
-  return {PZ, q, mix, slot, centers, cols, mask, def, reached, start, solves, fit, setup, drill, answer, solve, ST, paired}; };
+  return {PZ, q, mix, slot, centers, cols, mask, def, reached, start, solves, fit, setup, drill, answer, solve, ST, paired, Y, YD}; };
 /*labcore>*/

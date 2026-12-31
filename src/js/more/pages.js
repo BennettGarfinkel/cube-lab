@@ -19,10 +19,13 @@ function renderSettings(){
   $('#mInsp').checked = !!D.prefs.insp; $('#mAlerts').disabled = !D.prefs.insp; $('#mAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#mHideT').checked = !!D.prefs.hideT;
   $('#mWake').checked = D.prefs.wake!==false; $('#mAnim').checked = D.prefs.anim!==false; $('#mHints').checked = D.prefs.hints!==false; $('#mMulti').checked = !!D.prefs.multi;
   $('#mBldBox').hidden = !['333oh','444'].includes(D.ev) && !blind(); $('#mBld').checked = !!D.prefs.blind; $('#mMemoRow').hidden = !D.prefs.blind; $('#mMemo').checked = D.prefs.memo!==false;
+  $('#mBigBox').hidden = !BIGS.includes(D.ev); $('#mBigM').innerHTML = [['red','Reduction'],['yau','Yau']].map(([v, l]) => `<button aria-pressed="${(D.prefs.bigM === 'yau') === (v === 'yau')}" data-bigm="${v}">${l}</button>`).join('');
+  $('#mBigNote').textContent = `Changes the drills, splits and Auto solve on 4x4 to 7x7. ${D.prefs.bigM === 'yau' ? 'Yau solves three cross edges before the last four centers. Your reduction times are kept.' : 'Reduction solves all the centers, then all the edges. New to Yau? Read The Yau method in Guides.'}`;
   // this puzzle's own part
   $('#mTools').hidden = !Lab.has(); if (Lab.has()){ $('#mPasteNote').textContent = Lab.pasteNote(D.ev); const i = $('#mPasteIn'), p = PASTE_EX[D.ev] || PASTE_EX['444']; if (i.placeholder !== p){ i.placeholder = p; i.value = ''; $('#mPasteMsg').textContent = ''; } }
   const xs = XTRA[D.ev] || [], def = x => CubeLab.lab.info.def(D.ev, x); $('#mXSets').hidden = !xs.length;
   $('#mXSets').innerHTML = `<span class="glabel">Extra sets</span><span class="stats">Only for ${EV[D.ev].name}. Turning one off hides it and keeps your progress on it.</span>` + xs.map(x => `<div class="srow"><label class="check"><input type="checkbox" data-xs="${x}"${D.prefs['x_' + x] === true ? ' checked' : ''}> ${esc(def(x)[1])}</label><span class="stats">${MORE_SETS[x].length} algs. ${esc(def(x)[2])}.</span></div>`).join(''); }
+$('#mBigM').addEventListener('click', e => { const b = e.target.closest('[data-bigm]'); if (!b || !idle() || !Lab.idle()) return; D.prefs.bigM = b.dataset.bigm; save(); Lab.reset(); renderSettings(); });
 $('#mXSets').addEventListener('change', e => { const x = e.target.dataset.xs; if (!x) return; D.prefs['x_' + x] = e.target.checked; save(); Lab.reset(); Lab.overall(); });
 const setEvent = ev => { D.ev = ev; $('#mTime').textContent = '0.00'; open = null; all = false; pbNote = ''; save(); newScramble(); };
 window.addEventListener('hashchange', ()=>{ if ($('#v-more').closest('#appM').hidden) return; Lab.closeAll(); route(); });

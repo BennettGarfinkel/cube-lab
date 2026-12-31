@@ -281,6 +281,43 @@ def main():
                 into(); J("location.hash = '#cards'"); time.sleep(0.7); J("h => { location.hash = '#case-' + h; }", cid); time.sleep(0.7); pg.locator(arrow).click(); time.sleep(0.9); check(pg.locator(learn).is_visible(), f"{ev}: from Cards, the arrow still goes to Learn, not {J('location.hash')}")
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_yau():
+            """Yau on big cubes: the setting changes the drills, splits and Auto solve, old reduction splits stay, and the guide shows a whole example"""
+            shots = os.environ.get('SHOTS')
+            for w, h in ((390, 844), (1280, 860)):
+                ctx = r.context(viewport={'width': w, 'height': h}); pg = r.page(ctx, site.url); J = pg.evaluate
+                def shot(n):
+                    if shots: pg.screenshot(path=f'{shots}/{w}-{n}.png')
+                fits = lambda n: check(J('document.documentElement.scrollWidth <= innerWidth'), f'{w}: {n} is wider than the screen')
+                def go(h): J("h => { location.hash = h; }", h); time.sleep(0.6)
+                drills = lambda: J("[...document.querySelectorAll('#ldKind [data-lk]')].map(b => b.dataset.lk).join(' ')")
+                J("CubeLab.go('m', '444')"); time.sleep(0.6); go('#timer'); check(drills() == 'algs cen cen2 edges', f'reduction drills: {drills()}')
+                go('#prefs'); visible(pg, '#mEntry [data-men="split"]').click(); time.sleep(0.2); check('Reduction' in J("document.querySelector('#mBigM [aria-pressed=true]').textContent"), 'reduction to start'); go('#solve')
+                def solve(k):
+                    pg.wait_for_function("() => document.querySelector('#mScr').textContent.trim().split(/\\s+/).length > 30", timeout=20000); pg.locator('#mBox').scroll_into_view_if_needed(); pg.keyboard.down(' '); time.sleep(0.5); pg.keyboard.up(' '); time.sleep(0.7); hints = []
+                    for _ in range(k): hints.append(J("document.querySelector('#mHint').textContent")); pg.keyboard.press(' '); time.sleep(0.65)
+                    time.sleep(0.3); return hints
+                steps = lambda: J("[...document.querySelectorAll('#mBlind .h')].map(x => x.textContent)")
+                solve(3); check(steps() == ['Splits', 'Centers', 'Edges', '3x3'], f'reduction splits: {steps()}')
+                go('#prefs'); pg.locator('#mBigM [data-bigm="yau"]').scroll_into_view_if_needed(); pg.locator('#mBigM [data-bigm="yau"]').click(); time.sleep(0.3); shot('settings'); fits('settings'); check('three cross edges' in pg.locator('#mBigNote').inner_text(), 'the note says what Yau is')
+                go('#solve'); check(J("document.querySelector('#mBlind').hidden"), 'no Yau averages from a reduction solve'); hs = solve(5); check(hs[0].startswith('First two centers, 1 of 5') and hs[4].startswith('3x3, 5 of 5'), f'hints: {hs}'); check(steps() == ['Splits', 'First two centers', 'Cross edges', 'Last four centers', 'Remaining edges', '3x3'], f'Yau splits: {steps()}'); shot('splits'); fits('splits')
+                kept = J("JSON.parse(localStorage.getItem('cube-lab-more-v1')).events['444'].sessions[0].solves.map(x => x[4].length).join()"); check(kept == '3,5', f'both solves keep their own splits: {kept}')
+                J("[...document.querySelectorAll('#mList button, #mList [data-i]')].slice(0, 2).forEach(b => b.click())"); time.sleep(0.3)
+                go('#timer'); check(drills() == 'algs cen ycross ycen yedge', f'Yau drills: {drills()}')
+                for k in ('ycross', 'ycen', 'yedge'):
+                    pg.locator(f'#ldKind [data-lk="{k}"]').click(); pg.wait_for_function("() => { const e = document.querySelector('#ldScr'); return e.textContent.trim() && !e.querySelector('.loading'); }", timeout=40000)
+                    pg.locator('#ldBox').scroll_into_view_if_needed(); pg.keyboard.down(' '); time.sleep(0.5); pg.keyboard.up(' '); time.sleep(0.5); pg.keyboard.press(' '); time.sleep(0.6); fits(k); pg.locator('#ldResult [data-lsee]').click(); time.sleep(0.6); check("z': white on the left" in pg.locator('#mvHint').inner_text(), f"{k}: how to hold it: {pg.locator('#mvHint').inner_text()}"); shot(k)
+                    pg.locator('#mvClose').click(); time.sleep(0.4)
+                shot('drill'); go('#solve'); pg.locator('#mAuto').click(); pg.wait_for_selector('#mvSteps .vstep', timeout=60000); time.sleep(0.5); names = J("[...document.querySelectorAll('#mvSteps .vstep')].map(x => x.textContent)"); check('yau' in pg.locator('#mvGroup').inner_text().lower() and [n in names[i] for i, n in enumerate(('First two centers', 'Three cross edges', 'Last four centers', 'Last cross edge', 'Last eight edges'))] == [True]*5 and not any('Cross (' in n or 'X-cross' in n for n in names), f'Yau auto solve: {names}'); shot('auto')
+                for _ in range(len(names)):
+                    if J("document.querySelector('#mvPlay').textContent") == 'Replay': break
+                    J("document.querySelector('#mvStep').click()"); time.sleep(0.15)
+                J("document.querySelector('#mvPlay').click()"); pg.wait_for_function("() => /Solved/.test(document.querySelector('#mvNow').textContent) || document.querySelector('#mvPlay').textContent === 'Replay'", timeout=90000); shot('solved'); pg.locator('#mvClose').click(); time.sleep(0.4)
+                go('#learn'); J("document.querySelector('[data-mhelp=\"guides\"]').click()"); time.sleep(0.4); pg.locator('[data-mhelp="g-yau"]').click(); pg.wait_for_selector('#mhEx [data-lex]', timeout=90000); check(pg.locator('#mhBody .gfigs svg').count() == 4 and pg.locator('#mhEx [data-lex]').count() == 6, 'four pictures and six parts'); shot('guide1'); fits('guide')
+                for i, sel in ((2, '#mhBody section:nth-of-type(4)'), (3, '#mhBody section:nth-of-type(6)'), (4, '#mhEx')): J("s => document.querySelector(s).scrollIntoView()", sel); time.sleep(0.2); shot(f'guide{i}')
+                pg.locator('#mhEx [data-lex]').nth(2).click(); time.sleep(0.6); pg.locator('#mvStep').click(); time.sleep(1.2); pg.locator('#mvStep').click(); time.sleep(1.2); shot('example'); pg.locator('#mvClose').click(); time.sleep(0.4)
+                J("document.querySelector('#mhClose').click()"); time.sleep(0.4); go('#stats'); shot('stats'); fits('stats'); check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_look_times():
             """One-look keeps every round's time and Lookahead's, lists them on every puzzle, and a delete (with Undo) reaches the averages"""
             ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; now = int(time.time()) - 500; KEY = {'2': 'cll-lab-v1', '3': 'cube-lab-333-v1'}
@@ -1318,7 +1355,7 @@ def main():
                 for g in gs:
                     visible(pg, f'#mhBody [data-mhelp="{g}"]').click(); time.sleep(0.15)
                     if pg.locator('#mhEx').count():
-                        pg.wait_for_selector('#mhEx [data-lex]', timeout=90000); seen += 1; n = pg.locator('#mhEx [data-lex]').count(); check(n == (5 if g == 'g-cen' and ev in ('444', '777') else 1), f'{ev} {g}: {n} parts'); pg.locator('#mhEx [data-lex]').last.click(); time.sleep(0.5)
+                        pg.wait_for_selector('#mhEx [data-lex]', timeout=90000); seen += 1; n = pg.locator('#mhEx [data-lex]').count(); check(n == (6 if g == 'g-yau' else 5 if g == 'g-cen' and ev in ('444', '777') else 1), f'{ev} {g}: {n} parts'); pg.locator('#mhEx [data-lex]').last.click(); time.sleep(0.5)
                         t = visible(pg, '#mvNow').inner_text(); check('Step 1 of' in t and len(t) > 60, f'{ev} {g}: {t}'); visible(pg, '#mvStep').click(); time.sleep(0.3); pg.locator('#mvClose').click(); time.sleep(0.4); check(pg.locator('#mhSheet').is_visible() and pg.locator('#mhEx [data-lex]').count() == n, f'{ev} {g}: back in the guide')
                     visible(pg, '#mhBody [data-mhelp="guides"]').click(); time.sleep(0.15)
                 check(seen > 0, f'{ev} has examples'); visible(pg, '#mhClose').click(); time.sleep(0.3)
@@ -3111,6 +3148,7 @@ def main():
                          ('One-look times: kept, listed, deleted, on every puzzle', t_look_times),
                          ('the clock sits mid-screen on every puzzle', t_mid_clock),
                          ('the arrow on a case page goes to Learn', t_case_back),
+                         ('Yau on big cubes', t_yau),
                          ('merge a backup: both ways, repeats, undo, wrong codes', t_merge),
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
                          ('site loads, every tab, both puzzles', t_loads), ('alg data has no doubled turns', t_alg_data), ('extra sets: Advanced F2L, COLL, WV checked; Settings, Learn, Drill setups; X-cross', t_adv_f2l), ('consistent: Settings, auto solve, guides and stats match on every puzzle', t_consistent), ('polish: loading cube, Advanced F2L compare, setups, scramble lines', t_polish_dec), ('2x2 extra sets: TCLL+, TCLL-, LEG-1', t_2x2_sets),

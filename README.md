@@ -94,10 +94,11 @@ Cube Lab is a trainer for the 2x2, the 3x3 and the other WCA puzzles, plus FTO. 
 - Guides for each puzzle: a whole solve from start to finish, what the letters mean, then each step (cubeshape, centers, edge pairing, parity, the V, the star and so on), most with an example you can watch.
 - Auto solve for every one of them, step by step in 3D. It solves the way a person would, not in the fewest moves.
 - Drill: time single cases, or one step of a solve (centers, edge pairing, cubeshape, last layer...) with a good answer shown after. Compare any time you've kept with the auto solver's answer to that scramble, or do the scramble again.
+- Two methods for 4x4 to 7x7, picked in Settings: reduction (all the centers, then all the edges) or Yau (two centers, three cross edges, the last four centers, then the rest of the edges). The method sets the drills, the splits and the auto solver, and there's a guide to Yau with pictures and a whole solve explained step by step. Solves keep the splits they were timed with.
 - Case scrambles reach the case another way when there is one, so they don't give the alg away, and a note says what ends up solved and what the case is.
 - Each set can be split into its own smaller sets in Drill, Cards and One-look, with a dropdown for each when more than one is picked.
 - The 3D viewer has a key for every turn on every puzzle (listed under Turn it), and tapping a move in the alg plays it.
-- The puzzle logic is in `src/js/more`: `LabCore` (moves, `lab-core.js`), `LabSolve` (solvers, `lab-solve.js`) and `LabInfo` (sets, goals and drills, `lab-info.js`). It also runs in a background worker. `tests/check_more.js` checks every alg, the solvers and the drills.
+- The puzzle logic is in `src/js/more`: `LabCore` (moves, `lab-core.js`), `LabSolve` (solvers, `lab-solve.js`), `LabYau` (Yau on big cubes, `lab-yau.js`) and `LabInfo` (sets, goals and drills, `lab-info.js`). It also runs in a background worker. `tests/check_more.js` checks every alg, the solvers and the drills.
 - Random-move scrambles in WCA notation at csTimer lengths. They work offline.
 - Show the scrambled puzzle as a flat net or as a 3D model you can drag.
 - Each puzzle keeps its own practice and competition sessions, with WCA inspection, penalties, ao5 through ao100, and best times. The solves are included in backups and in the csTimer export.

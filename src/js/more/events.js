@@ -11,6 +11,9 @@ const EVENTS = [
   // relays: several puzzles, one time. Each has its own sessions and stats
   ['rminic','Mini Guildford','input',null], ['rminif','Mini Guildford, no Clock','input',null], ['rfull','Guildford','input',null], ['rfulln','Guildford, no Clock','input',null], ['r24','2x2 to 4x4','r234w',null], ['r25','2x2 to 5x5','r2345w',null], ['r27','2x2 to 7x7','r234567w',null], ['rmini','Mini Guildford, no FTO','rmngf',null], ['rminin','Mini Guildford, no FTO or Clock','input',null], ['rmine','Build your own','input',null]];
 // the steps a solve is split into, for each puzzle that has them
+// big cubes: with Yau on in Settings, splits have five steps. A solve keeps the steps it was timed with, so its number of splits says which
+const BIGS = ['444','555','666','777'], YSTEPS = ['First two centers','Cross edges','Last four centers','Remaining edges','3x3'];
+const yauOn = (ev = D.ev) => BIGS.includes(ev) && D.prefs.bigM === 'yau', stepsNow = (ev = D.ev) => yauOn(ev) ? YSTEPS : STEPS[ev] || [];
 const STEPS = {'333oh':['Cross','F2L','OLL','PLL'], '444':['Centers','Edges','3x3'], '555':['Centers','Edges','3x3'], '666':['Centers','Edges','3x3'], '777':['Centers','Edges','3x3'], pyram:['V','Last 4 edges'], skewb:['First layer','The rest'], minx:['First two layers','Sides','Last layer'], sq1:['Cubeshape','Both layers','Order'], fto:['First center','First triples','Last triples'], clock:['Front','Back']};
 // rmini and rminin are Mini Guildford from before FTO became an official event. They stay so the times in them do too
 const MINI = ['222','333','444','555','333oh','pyram','minx','skewb','sq1'], FULL = ['222','333','444','555','666','777','333oh','pyram','minx','skewb','sq1'];

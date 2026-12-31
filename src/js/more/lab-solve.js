@@ -173,13 +173,16 @@ const LabSolve = (E, C, SETS) => {
       const w = [...b.s.w, ...b.m.w]; st = at(q, st, w); W.push(...w); rounds.push({s:b.s.w, m:b.m.w}); sc = b.c; }
     merged.push({k:'Edge pairing', w:C.tidy(q, W), why:'Every edge gets its matching pieces side by side.'});
     if (half) return {hold, steps:merged, rounds};
-    // read it as a 3x3
+    const e = bigEnd(q, n, st, hold, merged); st = e.st; if (!solve3) return {hold, steps:merged, three:e.three};
+    const wide = t => t.replace(/^([rufldb])/, (_, x) => (n-1) + x.toUpperCase() + 'w'), r3 = solve3(e.three); if (!r3) return null; for (const s of r3){ const w = s.w.map(wide); st = at(q, st, w); merged.push({...s, w}); } return {hold, steps:merged}; }
+  // every edge is paired: read it as a 3x3, and fix parity on an even cube first
+  function bigEnd(q, n, st, hold, merged){ const P = bigPlan(q, n), f = q.face;
     const three = () => { const m = (n-1)/2, c3 = [[0], [Math.floor(m)], [n-1]].map(x => x[0]), out = []; const at3 = new Map(P.cs.map((c, i) => [f[i] + ':' + c.map(P.lay).join(), i])); const L = v => c3[v]; const F3 = E.cube(3); return F3.stickers.map((s, i) => { const l = s.c.map(v => Math.round((v + 2/3)*1.5)); return f[st[at3.get(s.f + ':' + l.map((v, a) => Math.abs(s.c[a]) > .999 ? (s.c[a] > 0 ? n-1 : 0) : c3[v]).join())]]; }); };
     const mid = t => n === 4 ? t : t.replace(/^([rl])/, (_, f) => '2-3' + f.toUpperCase() + 'w').replace(/^Uw/, '3Uw');   // on the 6x6, both inner layers together
     const par = n % 2 ? [0, 0] : parity3(three());
     if (par[0]){ const w = C.toks(sets.opar[0].a[0]).map(mid); st = at(q, st, w); merged.push({k:'OLL parity', w, c:sets.opar[0].n, set:'opar', why:"One edge is flipped, which a 3x3 can't have. In a real solve you'd see this at OLL."}); }
     if (!(n % 2) && parity3(three())[1]){ const w = C.toks(sets.ppar[0].a[0]).map(mid); st = at(q, st, w); merged.push({k:'PLL parity', w, c:sets.ppar[0].n, set:'ppar', why:"Two edges are swapped, which a 3x3 can't have. In a real solve you'd see this at PLL."}); }
-    const wide = t => t.replace(/^([rufldb])/, (_, x) => (n-1) + x.toUpperCase() + 'w'), t3 = three(); if (!solve3) return {hold, steps:merged, three:t3}; const r3 = solve3(t3); if (!r3) return null; for (const s of r3){ const w = s.w.map(wide); st = at(q, st, w); merged.push({...s, w}); } return {hold, steps:merged}; }
+    return {st, three:three()}; }
   function lastTwo(q, st, P, E1){ const f = q.face, UF = P.slots.filter(s => s[0].some(i => f[i] === 0) && s[0].some(i => f[i] === 2 || f[i] === 5)), on = UF.flat(2), inn = new Set(on); let b = null;
     for (const s of E1.S){ if (b && s.n >= b.n) continue; const x = new Uint16Array(q.N); for (let i=0;i<q.N;i++) x[i] = st[s.b[i]]; if (!P.pairs.every(p => inn.has(p[0]) || (f[x[p[0]]] === f[x[p[2]]] && f[x[p[1]]] === f[x[p[3]]]))) continue;
       const pr = P.pairs.filter(p => inn.has(p[0])), ok = z => pr.every(p => f[z[p[0]]] === f[z[p[2]]] && f[z[p[1]]] === f[z[p[3]]]), key = z => on.map(i => f[z[i]]).join(''), D = new Map([[key(x), {d:0, z:x, w:[]}]]), B = [[key(x)]];
@@ -229,5 +232,5 @@ const LabSolve = (E, C, SETS) => {
     if (!l) for (let x=0;x<12 && !l;x++) for (let y=0;y<12 && !l;y++){ const z = sq.run(st, [[x, y], '/', [6, 0], '/', [6, 0], '/', [6, 0]]); if (!z) continue; const s0 = st; st = z; const q = last(); st = s0; if (q) l = sq.tidy([[x, y], '/', [6, 0], '/', [6, 0], '/', [6, 0], ...q]); }
     if (!l) return null; l = sq.tidy(l); if (l.length){ st = sq.run(st, l); steps.push({k:slashes(l) ? 'Middle layer' : 'Line up the layers', w:l}); }
     return {steps}; }
-  return {holds, rehold, faceIn, table, perm, at, pyram, pyShort, skewb, minx, fto, ftoFrom, ftoPlan, big, bigPlan, bigLib, edgeLib, around, sq1, get sqx(){ return sqxF(); }, parity3, once, piecesBy, flipHold};
+  return {fillC, bigEnd, holds, rehold, faceIn, table, perm, at, pyram, pyShort, skewb, minx, fto, ftoFrom, ftoPlan, big, bigPlan, bigLib, edgeLib, around, sq1, get sqx(){ return sqxF(); }, parity3, once, piecesBy, flipHold};
 };
