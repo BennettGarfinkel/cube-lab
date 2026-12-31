@@ -135,7 +135,7 @@ class Runner:
 
 # SHARD="2/8" runs the second of 8 parts, so GitHub can run them all at the same time. Every test lands in exactly one part.
 # The longest tests are dealt out first, by about how many seconds each takes, to keep the parts even. A test not listed counts as 17.
-SECS = {'smart cubes:': 126, 'stats: every number': 64, 'Guides:': 46, 'Roux:': 39, 'skips: chips': 39, 'extra sets:': 39, 'alg parts: Y perm': 39, 'ZZ:': 39, 'ZZ extra sets': 37, 'one button style': 36,
+SECS = {'smart cubes:': 126, 'Yau on big cubes': 150, 'stats: every number': 64, 'Guides:': 46, 'Roux:': 39, 'skips: chips': 39, 'extra sets:': 39, 'alg parts: Y perm': 39, 'ZZ:': 39, 'ZZ extra sets': 37, 'one button style': 36,
         'start learning': 26, 'Alg hints': 25, 'Builds on': 30, 'More sets': 90, 'More pages': 90}
 def pick_shard(tests, shard):
     if not shard: return tests
@@ -309,10 +309,8 @@ def main():
                     pg.locator('#ldBox').scroll_into_view_if_needed(); pg.keyboard.down(' '); time.sleep(0.5); pg.keyboard.up(' '); time.sleep(0.5); pg.keyboard.press(' '); time.sleep(0.6); fits(k); pg.locator('#ldResult [data-lsee]').click(); time.sleep(0.6); check("z': white on the left" in pg.locator('#mvHint').inner_text(), f"{k}: how to hold it: {pg.locator('#mvHint').inner_text()}"); shot(k)
                     pg.locator('#mvClose').click(); time.sleep(0.4)
                 shot('drill'); go('#solve'); pg.locator('#mAuto').click(); pg.wait_for_selector('#mvSteps .vstep', timeout=60000); time.sleep(0.5); names = J("[...document.querySelectorAll('#mvSteps .vstep')].map(x => x.textContent)"); check('yau' in pg.locator('#mvGroup').inner_text().lower() and [n in names[i] for i, n in enumerate(('First two centers', 'Three cross edges', 'Last four centers', 'Last cross edge', 'Last eight edges'))] == [True]*5 and not any('Cross (' in n or 'X-cross' in n for n in names), f'Yau auto solve: {names}'); shot('auto')
-                for _ in range(len(names)):
-                    if J("document.querySelector('#mvPlay').textContent") == 'Replay': break
-                    J("document.querySelector('#mvStep').click()"); time.sleep(0.15)
-                J("document.querySelector('#mvPlay').click()"); pg.wait_for_function("() => /Solved/.test(document.querySelector('#mvNow').textContent) || document.querySelector('#mvPlay').textContent === 'Replay'", timeout=90000); shot('solved'); pg.locator('#mvClose').click(); time.sleep(0.4)
+                # to the end one move at a time: Play would pause if a step were still turning
+                J("async () => { const t = performance.now(); while (document.querySelector('#mvNote').textContent !== 'Solved.' && performance.now() - t < 110000){ const b = document.querySelector('#mvFwd'); if (!b.disabled) b.click(); await new Promise(r => setTimeout(r, 40)); } }"); check(pg.locator('#mvNote').inner_text() == 'Solved.', 'the Yau solve plays to the end'); shot('solved'); pg.locator('#mvClose').click(); time.sleep(0.4)
                 go('#learn'); J("document.querySelector('[data-mhelp=\"guides\"]').click()"); time.sleep(0.4); pg.locator('[data-mhelp="g-yau"]').click(); pg.wait_for_selector('#mhEx [data-lex]', timeout=90000); check(pg.locator('#mhBody .gfigs svg').count() == 4 and pg.locator('#mhEx [data-lex]').count() == 6, 'four pictures and six parts'); shot('guide1'); fits('guide')
                 for i, sel in ((2, '#mhBody section:nth-of-type(4)'), (3, '#mhBody section:nth-of-type(6)'), (4, '#mhEx')): J("s => document.querySelector(s).scrollIntoView()", sel); time.sleep(0.2); shot(f'guide{i}')
                 pg.locator('#mhEx [data-lex]').nth(2).click(); time.sleep(0.6); pg.locator('#mvStep').click(); time.sleep(1.2); pg.locator('#mvStep').click(); time.sleep(1.2); shot('example'); pg.locator('#mvClose').click(); time.sleep(0.4)
