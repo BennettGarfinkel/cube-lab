@@ -1043,7 +1043,10 @@ body.noanim .sk3d svg{animation:none;-webkit-mask:none;mask:none}
 .legend[hidden]{display:none}
 .hist>div{align-items:center}
 /* the 3D controls stay on one line on a phone: the speed menu takes what's left */
-@media (max-width:480px) and (min-width:350px){.ctrl{flex-wrap:nowrap;gap:5px}.ctrl>.btn{padding:9px;flex:none}.ctrl>select{flex:0 1 132px;min-width:0;padding-left:9px;padding-right:24px;background-position:right 8px center;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}}
+@media (max-width:480px) and (min-width:356px){.ctrl{flex-wrap:nowrap;gap:5px}.ctrl>.btn{padding:9px;flex:none}.ctrl>select{flex:0 1 132px;min-width:0;padding-left:9px;padding-right:24px;background-position:right 8px center;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}}
+/* room for the speed's whole name next to Replay. On the narrowest phones Reset is an arrow */
+@media (max-width:410px) and (min-width:356px){.ctrl{gap:4px}.ctrl>.btn{padding:9px 7px}.ctrl>select{padding-left:8px;padding-right:20px;background-position:right 6px center}}
+@media (max-width:384px) and (min-width:356px){.ctrl>[id$="vReset"]{font-size:0}.ctrl>[id$="vReset"]::before{content:'\21BA';font-size:17px;line-height:1}}
 .sheet .head:has(.vscr:not([hidden])){align-items:flex-start}
 /* Reset data */
 .rsBox h3{padding-top:6px}
@@ -1519,7 +1522,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
     </div>
     <div class="vcol vright">
     <div class="ctrl">
-      <button class="btn alt" id="vReset">Reset</button>
+      <button class="btn alt" id="vReset" aria-label="Reset">Reset</button>
       <button class="btn alt" id="vBack" aria-label="Step back"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M9.5 1.5 2.5 6l7 4.5z" fill="currentColor"/></svg></button>
       <button class="btn" id="vPlay">Play</button>
       <button class="btn alt" id="vStep" hidden>Play step</button>
@@ -1806,7 +1809,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
     </div>
     <div class="vcol vright">
     <div class="ctrl">
-      <button class="btn alt" id="vReset">Reset</button>
+      <button class="btn alt" id="vReset" aria-label="Reset">Reset</button>
       <button class="btn alt" id="vBack" aria-label="Step back"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M9.5 1.5 2.5 6l7 4.5z" fill="currentColor"/></svg></button>
       <button class="btn" id="vPlay">Play</button>
       <button class="btn alt" id="vStep" hidden>Play step</button>
@@ -1848,7 +1851,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
     </div>
     <div class="vcol vright">
     <div class="ctrl">
-      <button class="btn alt" id="mvReset">Reset</button>
+      <button class="btn alt" id="mvReset" aria-label="Reset">Reset</button>
       <button class="btn alt" id="mvBack" aria-label="Step back"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M9.5 1.5 2.5 6l7 4.5z" fill="currentColor"/></svg></button>
       <button class="btn" id="mvPlay">Play</button>
       <button class="btn alt" id="mvStep" hidden>Play step</button>

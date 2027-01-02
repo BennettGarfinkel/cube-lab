@@ -519,7 +519,7 @@ def main():
         def t_my_pace():
             """My pace plays at your usual TPS (there once 3 cases are timed, and remembered); a solve's moves are evenly spaced, and the step cards keep one border after a tap"""
             ctx = r.context(viewport={'width': 390, 'height': 844}); pg = r.page(ctx, site.url); J = pg.evaluate; num = lambda s: float(re.findall(r'[\d.]+', s)[-1])
-            menu = lambda v: J("v => { const e = [...document.querySelectorAll('#' + v)].find(x => x.offsetParent); return [e.value, [...e.options].map(o => o.textContent), e.scrollWidth <= e.clientWidth]; }", v); setv = lambda v, x: J("([v, x]) => { const e = [...document.querySelectorAll('#' + v)].find(x => x.offsetParent); e.value = x; e.dispatchEvent(new Event('change', {bubbles:true})); }", [v, x])
+            menu = lambda v: J("v => { const fits = e => { const c = getComputedStyle(e), x = document.createElement('canvas').getContext('2d'); x.font = c.font; return x.measureText(e.selectedOptions[0].textContent).width <= e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) + .5 && e.parentNode.scrollWidth <= e.parentNode.clientWidth; }, e = [...document.querySelectorAll('#' + v)].find(x => x.offsetParent); return [e.value, [...e.options].map(o => o.textContent), fits(e)]; }", v); setv = lambda v, x: J("([v, x]) => { const e = [...document.querySelectorAll('#' + v)].find(x => x.offsetParent); e.value = x; e.dispatchEvent(new Event('change', {bubbles:true})); }", [v, x])
             def solve(ev):
                 s = ev in '23'; p = '#app' + (ev if s else 'M') + ' '; J("([e, s]) => { s ? CubeLab.go(e) : CubeLab.go('m', e); location.hash = '#solve'; }", [ev, s]); time.sleep(1); pg.locator(p + 'button:visible', has_text='Auto solve').first.click(); c = pg.locator('.vclock:visible'); c.wait_for(timeout=30000); time.sleep(0.4); return c, pg.locator(('#v' if s else '#mv') + 'Group:visible')
             c, g = solve('3'); check(menu('vSpeed')[1] == ['Slow', 'Normal', 'Fast', 'Pro'], f"no times yet: {menu('vSpeed')}"); check(J("[...document.querySelectorAll('#app3 #vToks .gs')].length") == 0, 'gaps between the moves of a solve'); pg.locator('#app3 #vClose').click(); time.sleep(0.5)
@@ -528,7 +528,10 @@ def main():
             for k, x in (('PLL-T', 2.8), ('PLL-Y', 3.4), ('PLL-Na', 4.2)): J("k => { location.hash = '#case-' + k; }", k); time.sleep(0.4); tl.append(len([t for t in J("document.querySelector('#app3 #caseBody .chead .alg').textContent").split() if t[0] not in 'xyz'])/x)
             tps = sorted(tl)[1]; check(4 < tps < 6, f'{tps}')
             for ev in ('3', '2', '444'):
-                c, g = solve(ev); v = 'vSpeed' if ev in '23' else 'mvSpeed'; m = menu(v); check(m[1][-1] == 'My pace', f'{ev}: {m}'); setv(v, 'mine'); time.sleep(0.3); check(menu(v)[0] == 'mine' and menu(v)[2], 'the name fits'); mv = num(g.inner_text()); tot = num(c.inner_text())
+                c, g = solve(ev); v = 'vSpeed' if ev in '23' else 'mvSpeed'; m = menu(v); check(m[1][-1] == 'My pace', f'{ev}: {m}'); setv(v, 'mine'); time.sleep(0.3); check(menu(v)[0] == 'mine', 'picked')
+                for w in (320, 350, 360, 375, 393, 430):
+                    pg.set_viewport_size({'width': w, 'height': 844}); J("for (const b of document.querySelectorAll('#vPlay, #mvPlay')) b.textContent = 'Replay'"); check(menu(v)[2], f'{ev}: {w}: the name fits beside Replay'); J("for (const b of document.querySelectorAll('#vPlay, #mvPlay')) b.textContent = 'Play'")
+                pg.set_viewport_size({'width': 390, 'height': 844}); mv = num(g.inner_text()); tot = num(c.inner_text())
                 if ev == '3': check(abs(tot - mv/tps) < .25, f'{mv} moves at {tps} TPS: {tot}s')
                 else: check(3 < tot < 60, f'{ev}: {tot}')
                 pl = pg.locator('#vPlay:visible, #mvPlay:visible'); pl.click(); time.sleep(1.2); pl.click(); time.sleep(0.6); check(0.7 < float(re.findall(r'[\d.]+', c.inner_text())[0]) < 2.2, f'{ev}: {c.inner_text()}')
