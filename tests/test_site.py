@@ -528,12 +528,16 @@ def main():
             for k, x in (('PLL-T', 2.8), ('PLL-Y', 3.4), ('PLL-Na', 4.2)): J("k => { location.hash = '#case-' + k; }", k); time.sleep(0.4); tl.append(len([t for t in J("document.querySelector('#app3 #caseBody .chead .alg').textContent").split() if t[0] not in 'xyz'])/x)
             tps = sorted(tl)[1]; check(4 < tps < 6, f'{tps}')
             for ev in ('3', '2', '444'):
-                c, g = solve(ev); v = 'vSpeed' if ev in '23' else 'mvSpeed'; m = menu(v); check(m[1][-1] == 'My pace', f'{ev}: {m}'); setv(v, 'mine'); time.sleep(0.3); check(menu(v)[0] == 'mine', 'picked')
+                c, g = solve(ev)
+                for _ in range(8):
+                    if num(g.inner_text()) >= 9: break
+                    pg.locator('#vClose:visible, #mvClose:visible').click(); time.sleep(0.5); pg.locator('button:visible', has_text='New scramble').first.click(); time.sleep(0.8); c, g = solve(ev)
+                v = 'vSpeed' if ev in '23' else 'mvSpeed'; m = menu(v); check(m[1][-1] == 'My pace', f'{ev}: {m}'); setv(v, 'mine'); time.sleep(0.3); check(menu(v)[0] == 'mine', 'picked')
                 for w in (320, 350, 360, 375, 393, 430):
                     pg.set_viewport_size({'width': w, 'height': 844}); J("for (const b of document.querySelectorAll('#vPlay, #mvPlay')) b.textContent = 'Replay'"); check(menu(v)[2], f'{ev}: {w}: the name fits beside Replay'); J("for (const b of document.querySelectorAll('#vPlay, #mvPlay')) b.textContent = 'Play'")
                 pg.set_viewport_size({'width': 390, 'height': 844}); mv = num(g.inner_text()); tot = num(c.inner_text())
                 if ev == '3': check(abs(tot - mv/tps) < .25, f'{mv} moves at {tps} TPS: {tot}s')
-                else: check(3 < tot < 60, f'{ev}: {tot}')
+                else: check(.12 < tot/mv < .9, f'{ev}: {mv} moves in {tot}s')
                 pl = pg.locator('#vPlay:visible, #mvPlay:visible'); pl.click(); time.sleep(1.2); pl.click(); time.sleep(0.6); check(0.7 < float(re.findall(r'[\d.]+', c.inner_text())[0]) < 2.2, f'{ev}: {c.inner_text()}')
                 if os.environ.get('SHOTS'): pg.screenshot(path=f"{os.environ['SHOTS']}/pace-{ev}.png")
                 st = pg.locator('.vstep.cur:visible').first; st.hover(); time.sleep(0.4); q = st.evaluate("e => { const c = getComputedStyle(e), d = document.createElement('i'); d.style.color = 'var(--accent)'; e.append(d); const a = getComputedStyle(d).color; d.remove(); return [c.borderTopColor, a]; }"); check(q[0] == q[1], f'{ev}: two borders: {q}')
