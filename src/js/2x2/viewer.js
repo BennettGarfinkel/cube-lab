@@ -66,7 +66,7 @@ const Viewer = (() => {
   let stopAt = null, nextHint = null, showing = ''; const HINT0 = $('#vHint') ? $('#vHint').textContent : '';
   const stepEnds = () => { const o = opts[curIdx]; if (!o || !o.steps || !o.steps.length) return null; let k = 0; return o.steps.map(st => (k += st.n)); };
   const _renderToks = renderToks, showClock = CubeLab.makeClock($('#vNow'));
-  renderToks = function(){ _renderToks(); if (playing || !busy || !$('#vNow .vclock').textContent) showClock(toks.map(t => speed()*(/2/.test(t) ? 1.4 : 1)), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
+  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock(toks.map(t => speed()*(/2/.test(t) ? 1.4 : 1)), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
     b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
     if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all'; };
   // put the cube right before move a, then (for a tapped move) play that one
