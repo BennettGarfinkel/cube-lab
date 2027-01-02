@@ -865,6 +865,16 @@ body.focus{overscroll-behavior:none}
 .mvg{white-space:nowrap}
 .mvg::before,.mvg::after{content:'(';color:var(--muted)}
 .mvg::after{content:')'}
+/* ZBLL lookalikes: this case beside each one it's easy to mix up with */
+.zbrow{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.zbrow figure{margin:0;text-align:center;font-size:12.5px;font-weight:600}
+.zbrow svg{width:118px;height:auto;display:block}
+.zbrow > a{color:inherit;text-decoration:none}
+.zbrow > div{display:flex;flex-direction:column;gap:6px}
+.zbrow p{margin:0;font-size:13.5px;line-height:1.45}
+@media (max-width:640px){.zbrow{grid-template-columns:1fr 1fr;justify-items:center}.zbrow > div{grid-column:1/-1;justify-self:start}}
+/* a little room between groups on the 3D viewer's move buttons */
+#vToks .gs{margin-right:9px}
 /* ---------- polish layer (Nov 2026): depth, glass header, motion. Everything animated is skipped when Animations is off or the device asks for reduced motion ---------- */
 :root{
   --shadow:0 1px 1px rgba(18,20,24,.04),0 2px 6px rgba(18,20,24,.04),0 10px 28px -12px rgba(18,20,24,.10);
@@ -2163,7 +2173,13 @@ const AlgParts = (() => {
   const has = (alg, extra, whole, self) => { try { const ps = split(alg, extra, whole, self), n = ps.reduce((a,p)=>a+p.t.length,0), hit = ps.filter(p=>p.name);
     return hit.some(p=>p.kind!=='trig' || MAIN.has(p.name)) || hit.reduce((a,p)=>a+p.t.length,0)*5 >= n*2; } catch(e){ return false; } };
   const box = (p, pz) => p.near ? `<span class="ap blk known near"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}<b class="apk"> ✓</b> <em>without its ${p.near.end ? 'last' : 'first'} ${esc(p.near.cut.join(' '))}</em>${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : p.name ? `<span class="ap ${p.kind==='trig'?'trig':'blk'}${isKnown(p.t, pz) ? ' known' : ''}"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}${isKnown(p.t, pz) ? `<b class="apk"> ✓ ${knownAs(p.t, pz) === p.name.replace(/ \(Alg \d+\)$/,'') ? 'you know it' : 'you know it as ' + esc(knownAs(p.t, pz))}</b>` : ''}${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : `<span class="apraw">${esc(p.t.join(' '))}</span>`;
-  const row = (ps, pz) => `<div class="aparts">${ps.map(p=>box(p, pz)).join('')}</div>`;
+  // moves that flow together, by hand: the alg as plain text -> where each group starts and ends. Algs not listed stay in one piece
+  const GROUPS = new Map(), addGroups = l => l.forEach(g => { const r = []; let n = 0; for (const x of g.match(/\([^)]*\)|\S+/g)){ const w = x.replace(/[()]/g, '').split(' ').length; if (x[0] === '(') r.push([n, n + w]); n += w; } GROUPS.set(g.replace(/[()]/g, ''), r); });
+  // t: some of an alg's moves, from place i on. A group shows as one only when all of it is in t
+  const groupHTML = (t, r, i = 0) => { const out = []; for (let j=0;j<t.length;){ const g = r.find(x => x[0] === i+j && x[1] <= i + t.length); if (g){ out.push(`<span class="mvg">${esc(t.slice(j, g[1]-i).join(' '))}</span>`); j = g[1]-i; } else out.push(esc(t[j++])); } return out.join(' '); };
+  const grouped = alg => { const r = GROUPS.get(String(alg)); return r ? groupHTML(String(alg).split(' '), r) : esc(alg); };
+  // boxes for the parts with a name; whatever is between them keeps its groups
+  const row = (ps, pz) => { const r = GROUPS.get(ps.flatMap(p=>p.t).join(' ')); let n = 0; return `<div class="aparts">${ps.map(p=>{ const i = n; n += p.t.length; return r && !p.name ? `<span class="apraw">${groupHTML(p.t, r, i)}</span>` : box(p, pz); }).join('')}</div>`; };
   const html = (alg, extra, whole, self, pz) => row(split(alg, extra, whole, self), pz);
   // the near match to box in an alg: only when it covers more than the whole algs that are in it
   function nearIn(alg, extra, self, pz){ const x = near(alg, pz, self); if (!x || x.cov <= knownCov(alg, knownBut(pz, self)).cov) return null;
@@ -2285,7 +2301,7 @@ const AlgParts = (() => {
       if (k.cov >= .5 && k.cov >= base + .25 && m <= mm + 2 && (!best || k.cov > best.cov || (k.cov === best.cov && m < best.m))) best = {n:x.n, alg:x.alg, cov:k.cov, names:k.names, one:k.hits.length === 1, m}; });
     return best; }
   const sugText = s => { const nm = s.names.slice(0,2); return s.cov >= .99 && s.one ? `It's the same as ${nm[0]}, which you know` : `Built from ${nm.join(' and ')}${s.names.length>2?' and more':''}, which you know`; };
-  return { toks, add, hand, mk, fresh, near, nearText, nearIn, nearHTML, knownCov, builds, buildsHTML, flipMore, known: knownBut, used, setUsed: (id, f) => { usedFor[id] = f; }, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; }, setToks };
+  return { addGroups, grouped, groupEnds: alg => (GROUPS.get(String(alg)) || []), toks, add, hand, mk, fresh, near, nearText, nearIn, nearHTML, knownCov, builds, buildsHTML, flipMore, known: knownBut, used, setUsed: (id, f) => { usedFor[id] = f; }, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; }, setToks };
 })();
 // Did you mean: when a typed alg doesn't solve its case, try the small typos (one move's direction, one wrong move,
 // two moves swapped, one missing or extra move, or two directions wrong) and offer the closest ones that do solve it.
@@ -7624,6 +7640,43 @@ const beatsUsual = (c, alg) => { const r = refsOf(c)[0]; if (!r) return true; tr
 const rnd = n => Math.floor(Math.random()*n);
 const shuffle = a => { for (let i=a.length-1; i>0; i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const pickOne = a => a[rnd(a.length)];
+// ---- telling ZBLL cases apart: a Spot it line no other case in the set shares, and the cases that look most alike ----
+const ZBL = (() => {
+  const SIDES = ['F','R','L','B'].flatMap(f => [0,1,2].map(k => Cube.FACES.indexOf(f)*9 + k)), TOPS = [0,2,6,8], OPP = {F:'B', B:'F', R:'L', L:'R'}, NEXT = {F:'R', R:'B', B:'L', L:'F'};
+  const face = i => Cube.FACES[Math.floor(i/9)], isC = i => i%9 !== 1, WORD = {F:'front', R:'right', L:'left', B:'back'}, AT = {F:'In front', R:'On the right', L:'On the left', B:'At the back'};
+  const ENDS = {F:['left','right'], R:['front','back'], B:['right','left'], L:['back','front']};   // a side's first and last sticker, by where they are on the cube
+  const end = i => ENDS[face(i)][i%9 === 2 ? 1 : 0], cap = t => t[0].toUpperCase() + t.slice(1);
+  const rel = (s, i, j) => s[i] === 'U' || s[j] === 'U' ? null : s[i] === s[j] ? 0 : OPP[s[i]] === s[j] ? 1 : 2;
+  // which two stickers to compare: the front and right are in view, edges are easier to find than corners, and matching or opposite colors are easier to see than neighbors
+  const PAIRS = []; SIDES.forEach((i, a) => SIDES.forEach((j, b) => { if (b <= a) return; const f = [face(i), face(j)], same = f[0] === f[1]; PAIRS.push({i, j, cost:(same ? 0 : 1.2) + f.reduce((t, x) => t + ({F:0, R:.2, L:1, B:1.4})[x], 0)*(same ? .5 : 1) + (same ? 0 : (isC(i) + isC(j))*.7)}); }));
+  const costOf = (p, r) => p.cost + (r === 2 ? 1.6 : 0);
+  // a corner with both sides showing needs its side named
+  const spotName = (s, i) => { if (!isC(i)) return `the ${WORD[face(i)]} edge`; const l = PIECE[i].filter(x => x > 8), a = [WORD[face(i)], end(i)].sort((x, y) => (y === 'front' || y === 'back') - (x === 'front' || x === 'back')).join('-'); return `the ${a} corner` + (l.every(x => s[x] !== 'U') ? `'s ${WORD[face(i)]} side` : ''); };
+  function say(s, p){ const r = rel(s, p.i, p.j), f = face(p.i), W = r === 1 ? 'opposite colors' : 'different, but not opposite';
+    if (f === face(p.j)){ if (isC(p.i) && isC(p.j)) return `${AT[f]}, the two corners ${r ? 'are ' + W : 'match'}`; const c = isC(p.i) ? p.i : p.j; return `${AT[f]}, the edge ${r ? `and the ${end(c)} corner are ${W}` : `matches the ${end(c)} corner`}`; }
+    if (!isC(p.i) && !isC(p.j)) return `The ${WORD[f]} and ${WORD[face(p.j)]} edges are ${W}`;
+    const [a, b] = isC(p.i) && !isC(p.j) ? [p.j, p.i] : [p.i, p.j]; return cap(r ? `${spotName(s, a)} and ${spotName(s, b)} are ${W}` : `${spotName(s, a)} matches ${spotName(s, b)}`); }
+  // a bar says "solved bar" when it happens to sit on its own center, which changes with every U turn, so here it's only a bar
+  const plain = s => pllTip(s.map((v, i) => i%9 === 4 && i > 8 ? 'X' : v)), base = s => { const up = TOPS.filter(i => s[i] === 'U').length; return `${up} yellow corner${up === 1 ? '' : 's'} up · ${plain(s)}`; };
+  // H looks the same from the front and the back, so its cases can be met either way around
+  const turn = s => Cube.apply(s, 'U2'), views = c => c.set === 'ZBLL H' ? [c.state, turn(c.state)] : [c.state];
+  const SETS = {}, setOf = name => SETS[name] = SETS[name] || ALL_CASES.filter(c => c.g === 'ZBLL' && c.set === name).flatMap(c => views(c).map((s, v) => ({c, s, v, base:base(s)})));
+  function tip(c){ const s = c.state, b = base(s); let left = setOf(c.set).filter(x => x.c !== c && x.base === b).map(x => x.s); if (!left.length) return b;
+    const facts = PAIRS.map(p => ({p, r:rel(s, p.i, p.j)})).filter(x => x.r !== null).map(x => ({...x, n:costOf(x.p, x.r), out:left.map(o => rel(o, x.p.i, x.p.j) !== x.r)})).filter(x => x.out.some(Boolean)).sort((x, y) => x.n - y.n);
+    let best = null; const all = l => left.every((_, k) => l.some(f => f.out[k])), cost = l => l.reduce((t, f) => t + f.n + 2, 0), take = l => { if (all(l) && (!best || cost(l) < cost(best))) best = l; };
+    facts.forEach((f, i) => { take([f]); for (let j=i+1;j<facts.length;j++) take([f, facts[j]]); });
+    if (!best){ best = []; while (!all(best)){ const open = left.map((_, k) => k).filter(k => !best.some(f => f.out[k])), f = facts.filter(f => !best.includes(f)).map(f => ({f, v:open.filter(k => f.out[k]).length/(f.n + 2)})).sort((x, y) => y.v - x.v)[0]; if (!f || !f.v) break; best.push(f.f); } }
+    return [b, ...best.map(f => say(s, f.p))].join(' · '); }
+  // the closest cases: turn the colors of the other one until the fewest stickers differ, then name the easiest difference
+  const SEEN = {};
+  function alike(c){ if (SEEN[c.id]) return SEEN[c.id]; const s = c.state, b = base(s), by = new Map(), at = [...SIDES, ...TOPS];
+    for (const o of setOf(c.set)){ if (o.c === c) continue; let m = {U:'U', D:'D', F:'F', R:'R', B:'B', L:'L'}; for (let k=0;k<4;k++){ const d = at.filter(i => m[o.s[i]] !== s[i]), n = d.length + (o.base === b ? -.5 : 0), was = by.get(o.c); if (!was || n < was.n) by.set(o.c, {c:o.c, s:o.s, v:o.v, map:m, diff:d, n}); m = Object.fromEntries(Object.entries(m).map(([x, y]) => [x, NEXT[y] || y])); } }
+    const l = [...by.values()].sort((x, y) => x.n - y.n || x.diff.filter(i => 'LB'.includes(face(i))).length - y.diff.filter(i => 'LB'.includes(face(i))).length).slice(0, 3);
+    for (const x of l){ const p = PAIRS.filter(p => { const a = rel(s, p.i, p.j), o = rel(x.s, p.i, p.j); return a !== null && o !== null && a !== o; }).sort((p, q) => costOf(p, rel(s, p.i, p.j)) + costOf(p, rel(x.s, p.i, p.j)) - costOf(q, rel(s, q.i, q.j)) - costOf(q, rel(x.s, q.i, q.j)))[0]; x.here = p ? say(s, p) : ''; x.there = p ? say(x.s, p) : ''; }
+    return SEEN[c.id] = l; }
+  function html(c){ if (c.g !== 'ZBLL') return ''; const l = alike(c); if (!l.length) return '';
+    return `<div class="setgroup zblike"><span class="glabel">Looks like</span><span class="stats">The cases easiest to mix up with this one. Circles mark the stickers that differ.</span>${l.map(x => `<div class="zbrow"><figure>${topSVG(c, c.state, {ring:x.diff})}<figcaption>${esc(c.name)}</figcaption></figure><a href="#case-${x.c.id}"><figure>${topSVG(x.c, x.s, {cmap:x.map, ring:x.diff})}<figcaption>${esc(x.c.name)} ›</figcaption></figure></a><div><p><b>${esc(c.name)}</b> ${esc(x.here)}.</p><p><b>${esc(x.c.name)}</b> ${esc(x.there)}.${x.v ? ' (Shown turned halfway around.)' : ''}</p></div></div>`).join('')}</div>`; }
+  return {tip, alike, html, base, setOf, rel, say, PAIRS, SIDES}; })();
 // color neutral: the 24 ways to hold the cube, each as a map from face label to the color you see there
 const CNAME = {U:'yellow', D:'white', F:'green', B:'blue', R:'orange', L:'red'};
 const CN_MAPS = Cube.ROTS.map(r=>{ const t = Cube.apply(S0, r), m = {}; HOME.forEach((f,i)=>{ m[f] = t[i*9+4]; }); m.X = 'X'; return m; });
@@ -7668,7 +7721,8 @@ function zsTip(s){ const at = [0,1,2,3].filter(i=>EF[i].map(x=>s[x]).includes('U
 function wvTip(s){ return [0,1,2,3].filter(i=>CF[i].some(x=>s[x]==='U')).map(i=>{ const f = Cube.ST[CF[i].find(x=>s[x]==='U')].f, n = CNAME_POS[i].replace(' top',''); return `${n[0].toUpperCase()+n.slice(1)} corner: yellow ${f==='U' ? 'up' : f==='F' ? 'in front' : f==='B' ? 'at the back' : 'on the '+FACEWORD[f]}`; }).join(' · '); }
 function autoTip(c){ const s=c.state; if (c.g==='WV' || c.g==='SV') return wvTip(s); if (c.g==='ZBLS') return zsTip(s); if (isLS(c.g)) return lsTip(c); if (c.g==='ZZ F2L') return zfTip(s); if (c.g==='PLL' || c.set==='Permute edges') return pllTip(s); if (c.set==='Permute corners') return pllTip(s).replace(/Two-color block[^·]*·?\s?/,'').trim().replace(/·$/,'') || 'No headlights on any side';
   if (c.g==='F2L') return f2lTip(s);
-  if (c.g==='ZBLL' || c.g==='COLL'){ const up = [0,2,6,8].filter(i=>s[i]==='U').length; return `${up} yellow corner${up===1?'':'s'} up · ` + pllTip(s); }
+  if (c.g==='ZBLL') return ZBL.tip(c);
+  if (c.g==='COLL'){ const up = [0,2,6,8].filter(i=>s[i]==='U').length; return `${up} yellow corner${up===1?'':'s'} up · ` + pllTip(s); }
   return ollTip(s); }
 CASES.forEach(c=>{ if (c.g==='ZBLL' || c.g==='ZBLS' || isLS(c.g)) Object.defineProperty(c, 'tip', {configurable:true, get(){ const v = autoTip(c); Object.defineProperty(c, 'tip', {value:v, writable:true}); return v; }});
   else if (!c.tip) c.tip = (c.nick ? c.nick+'. ' : '') + autoTip(c); });
@@ -7898,11 +7952,12 @@ function topSVG(c, s, opts={}){
   const mode = opts.mode || modeOf(c), f = topColor(c, s, mode, opts.cmap);
   // the middle-slice strip only where the bottom edges decide the case (the EO sets); 4b and 4c read from the top alone
   const strip = mode==='lse' && /^LSE EO/.test(c.set||'');
-  let g = `<svg viewBox="0 0 ${strip ? 154 : 120} 120" class="diag" role="img" aria-label="${esc(c.full)}, top view${strip ? ' and the middle slice' : ''}">`;
+  let g = `<svg viewBox="${opts.ring ? '-4 -4 128 128' : `0 0 ${strip ? 154 : 120} 120`}" class="diag" role="img" aria-label="${esc(c.full)}, top view${strip ? ' and the middle slice' : ''}">`;
   const o = 18, cell = 27.6;
-  for (let r=0;r<3;r++) for (let k=0;k<3;k++) g += rect(o+k*cell, o+r*cell, cell-2, cell-2, f(r*3+k));
+  const rings = [], ring = (i, x, y, w, h) => { if (opts.ring && opts.ring.includes(i)) rings.push(`<rect class="ring" x="${(x-2.5).toFixed(1)}" y="${(y-2.5).toFixed(1)}" width="${(w+5).toFixed(1)}" height="${(h+5).toFixed(1)}" rx="7" fill="none" stroke="var(--ink)" stroke-width="2.6"/>`); };
+  for (let r=0;r<3;r++) for (let k=0;k<3;k++){ g += rect(o+k*cell, o+r*cell, cell-2, cell-2, f(r*3+k)); ring(r*3+k, o+k*cell, o+r*cell, cell-2, cell-2); }
   // side stickers: back row along the top, front along the bottom, left and right down the sides
-  const sideRow = (face, xs, ys, w, h, order) => order.forEach((k,j)=>{ g += rect(xs(j), ys(j), w, h, f(face*9+k)); });
+  const sideRow = (face, xs, ys, w, h, order) => order.forEach((k,j)=>{ g += rect(xs(j), ys(j), w, h, f(face*9+k)); ring(face*9+k, xs(j), ys(j), w, h); });
   sideRow(5, j=>o+j*cell, ()=>3, cell-2, 11, [2,1,0]);
   sideRow(2, j=>o+j*cell, ()=>o+3*cell+2, cell-2, 11, [0,1,2]);
   sideRow(4, ()=>3, j=>o+j*cell, 11, cell-2, [0,1,2]);
@@ -7919,7 +7974,7 @@ function topSVG(c, s, opts={}){
       const head = (x,y,ux,uy) => { const L2=5.5, W2=3.6; return `<polygon points="${x.toFixed(1)},${y.toFixed(1)} ${(x-ux*L2-uy*W2).toFixed(1)},${(y-uy*L2+ux*W2).toFixed(1)} ${(x-ux*L2+uy*W2).toFixed(1)},${(y-uy*L2-ux*W2).toFixed(1)}" fill="var(--s-edge)"/>`; };
       a += `<line x1="${(x1+(two?u[0]*4:0)).toFixed(1)}" y1="${(y1+(two?u[1]*4:0)).toFixed(1)}" x2="${(x2-u[0]*4).toFixed(1)}" y2="${(y2-u[1]*4).toFixed(1)}" stroke="var(--s-edge)" stroke-width="1.8" stroke-linecap="round"/>` + head(x2,y2,u[0],u[1]) + (two ? head(x1,y1,-u[0],-u[1]) : ''); }
     g += a; }
-  return g + '</svg>';
+  return g + rings.join('') + '</svg>';
 }
 // two-side view: the top plus the front and right faces, as you'd see it held in your hands
 const ISO = (() => { const c30 = Math.cos(Math.PI/6), s30 = 0.5;
@@ -8339,8 +8394,8 @@ const LINK2 = {'OLL-27':'ORT-OLL-1','OLL-26':'ORT-OLL-2','OLL-21':'ORT-OLL-3','O
   setTimeout(()=>{ for (const id of Object.keys(TO2)) if (status(id)!=='new') StatusLink.send('2', TO2[id], status(id), true, stFrom(id)); }, 0); }
 // ---- algs split into groups of moves that flow together, as (R U R' U') D (R2 U' R U') … ----
 // A trial on the Gd perm. The splits are by hand, from published PLL sheets; the parentheses are drawn by CSS, so the text (and a copy of it) is still just the alg
-const GROUPED = new Map(["(R U R' U') D (R2 U' R U') (R' U R' U) R2 D'", "D' (R U R' U') D (R2 U' R U') (R' U R' U) R2", "U2 (L U L') (B2 D' R U') (R' U R' u) R2", "U' (f R f') (R2 u' R U') (R' U R' u) R2", "(R U R') y' (R2 u' R U') (R' U R' u) R2", "U R2 F' R (U R U' R') F' (R U2 R' U2) R' F2 R2"].map(g => [g.replace(/[()]/g, ''), g.match(/\([^)]*\)|\S+/g)]));
-const algHTML = alg => { const g = GROUPED.get(String(alg)); return !g ? esc(alg) : g.map(x => x[0] === '(' ? `<span class="mvg">${esc(x.slice(1, -1))}</span>` : esc(x)).join(' '); };
+AlgParts.addGroups(["(R U R' U') D (R2 U' R U') (R' U R' U) R2 D'", "D' (R U R' U') D (R2 U' R U') (R' U R' U) R2", "U2 (L U L') (B2 D' R U') (R' U R' u) R2", "U' (f R f') (R2 u' R U') (R' U R' u) R2", "(R U R') y' (R2 u' R U') (R' U R' u) R2", "U R2 F' R (U R U' R') F' (R U2 R' U2) R' F2 R2"]);
+const algHTML = alg => AlgParts.grouped(alg);
 // ---- alg parts (triggers and algs you know inside an alg) ----
 // every case counts here, also ones this method or your Extra sets don't show: an OLL you learned is still known in Roux
 const partsX = () => ALL_CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='ZZ F2L' && c.g!=='ZBLS' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))).filter(e=>e.t.length>=5);
@@ -8405,6 +8460,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const box = $
     <div class="setgroup cs-stats"><span class="glabel">Your stats</span>
       ${nd.tier?`<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER_NAME[nd.tier]}</b>${nd.why?' · '+esc(nd.why):''}${esc(shortHint(c, nd))}</span>`:''}
       ${statGrid(`${stat('Case avg', a?a.toFixed(2)+'s':'–')}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}`)}${ctimesHTML(c)}${rtimesHTML(c)}</div>
+    ${ZBL.html(c)}
     <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">${isAF(c) ? 'The usual way is here to compare. If you have your own trick, it has to beat it.' : 'Tap Mine on the alg you use. It replaces the default everywhere.'}</span>${!mainP ? togB : ''}
       <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-also="${i}" class="${alsoOf(c).includes(x.alg)?'also':''}" aria-pressed="${alsoOf(c).includes(x.alg)}">${alsoOf(c).includes(x.alg)?'✓ Also':'Also'}</button>` : ''}</div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}${ownRows(c, pv, algAvg)}${refsOf(c).map(r=>`<div class="altitem"><div class="althead"><b>Compare</b><span class="altsrc">${esc(r.src)}</span><button data-ref aria-label="The usual way in 3D">3D</button></div><code>${esc(r.alg)}</code><span class="altt">${esc(trickSays(c))}</span></div>`).join('')}</div>
       <div class="srow"><label class="slabel" for="cus3">Your own algorithm</label>
@@ -9846,7 +9902,7 @@ const Viewer = (() => {
   // a solve shows one step's moves at a time: the step you're in, or the last one with any once it's over
   function tokRange(){ const o = opts[curIdx]; if (!o || !o.steps || o.steps.length < 2) return [0, toks.length]; let k = 0, r = [0, toks.length]; for (const st of o.steps){ if (st.n) r = [k, k+st.n]; k += st.n; if (pos < k) break; } return r; }
   function renderToks(){ renderSteps();
-    { const [a, b] = tokRange(); $('#vToks').innerHTML = toks.slice(a, b).map((t,k)=>{ const i = a+k; return `<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''}">${t}</span>`; }).join(''); }
+    { const [a, b] = tokRange(), gs = new Set(opts[curIdx] && !settingUp ? AlgParts.groupEnds(opts[curIdx].alg).flat() : []); $('#vToks').innerHTML = toks.slice(a, b).map((t,k)=>{ const i = a+k; return `<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''} ${gs.has(i+1)?'gs':''}">${t}</span>`; }).join(''); }
     $('#vPlay').textContent = playing ? 'Pause' : (pos>=toks.length&&!off&&toks.length ? 'Replay' : 'Play');
     $('#vPlay').disabled = !toks.length; $('#vBack').disabled = off>0 || pos===0; $('#vFwd').disabled = off>0 || pos>=toks.length;
     $('#vPlay').disabled = !ok; $('#vSetupBtn').disabled = settingUp || !ok; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
@@ -9897,7 +9953,7 @@ const Viewer = (() => {
   // the cube a setup starts from: solved, or for steps that don't care about the rest, the rest as the case shows it
   function setupBase(c, a){ if (c.pre) return S0; const b = recolor(Cube.apply(c.state, isAF(c) ? c.alg : a)); return b; }
   function renderOpts(){ const mi = curCase ? algOf(curCase) : null;
-    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && o.raw===mi, al = curCase && alsoOf(curCase).includes(o.raw); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':al?' · Also':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
+    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && o.raw===mi, al = curCase && alsoOf(curCase).includes(o.raw); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':al?' · Also':''}</small><code>${algHTML(o.alg)}</code></button>`; }).join('');
     $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
     if (curCase){ const o=opts[curIdx], me = o.raw===mi, al = alsoOf(curCase).includes(o.raw); $('#vMine').hidden = me || o.li==='ref'; $('#vAlso').hidden = !D.prefs.multi || me || o.li==='ref'; $('#vAlso').setAttribute('aria-pressed', al); $('#vAlso').textContent = al ? '✓ Also' : 'Also'; $('#vMineMsg').textContent = o.li==='ref' ? `Here to compare. ${trickSays(curCase)}` : me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : al ? 'You use this one too.' : ''; } }

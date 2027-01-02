@@ -357,8 +357,39 @@ def main():
                   if (!/\(/.test(getComputedStyle(document.querySelector('#app3 .mvg'), '::before').content)) out.push('no parentheses drawn'); if (document.documentElement.scrollWidth > innerWidth) out.push('too wide'); return out; }""")
                 check(not bad, f'{w}: {bad}')
                 if os.environ.get('SHOTS'): pg.screenshot(path=f"{os.environ['SHOTS']}/gd-{w}.png"); J("document.querySelector('#app3 #caseBody .altitem').scrollIntoView()"); pg.screenshot(path=f"{os.environ['SHOTS']}/gdalts-{w}.png")
+                # Show parts keeps the groups around the boxes, and the 3D viewer shows them too
+                g = lambda sel: J("s => [...document.querySelectorAll(s + ' .mvg')].map(x => x.textContent)", sel); pg.locator(body + ' [data-act="parts"]').first.click(); time.sleep(0.3); check(g('#app3 #caseBody .chead') == ["R2 U' R U'", "R' U R' U"] and 'Sexy' in pg.locator(body + ' .chead .aparts').inner_text(), f"{w}: with parts: {g('#app3 #caseBody .chead')}")
+                if os.environ.get('SHOTS'): J("scrollTo(0, 0)"); pg.screenshot(path=f"{os.environ['SHOTS']}/gdparts-{w}.png")
+                pg.locator(body + ' [data-act="parts"]').first.click(); pg.locator(body + ' .chero [data-v3]').click(); time.sleep(1); check(len(g('#app3 #vAlgSel')) == 11, f"{w}: viewer: {g('#app3 #vAlgSel')}"); check(J("document.querySelectorAll('#app3 #vToks .gs').length") == 4, 'gaps between the groups on the move buttons')
+                if os.environ.get('SHOTS'): J("document.querySelector('#app3 #vAlgSel').scrollIntoView({block:'end'})"); pg.screenshot(path=f"{os.environ['SHOTS']}/gdview-{w}.png")
+                pg.locator('#app3 #vClose').click(); time.sleep(0.5)
                 J("location.hash = '#learn'"); time.sleep(0.6); check(J("(document.querySelector('#app3 article[data-id=\"PLL-Gd\"] .mvg') ? 1 : 0) + document.querySelectorAll('#app3 article:not([data-id=\"PLL-Gd\"]) .mvg').length") <= 1, 'only Gd is split for now')
                 check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_zbll_spot():
+            """ZBLL: no two cases in a set share a Spot it line, and the lookalikes circle exactly the stickers that differ"""
+            # the cases, read by code of our own from the site's own cube
+            src = open(os.path.join(ROOT, 'src/js/3x3/zbll-data.js'), encoding='utf-8').read(); zb = json.JSONDecoder().raw_decode(src[src.index('const ZB_DATA = ') + 16:])[0]; names = {'t': 'T', 'u': 'U', 'l': 'L', 'h': 'H', 'pi': 'Pi', 's': 'S', 'as': 'AS'}; cnt = {}; ids = []
+            for k, *_ in zb: cnt[k] = cnt.get(k, 0) + 1; ids.append((names[k], f'ZB-{names[k]}-{cnt[k]}'))
+            check(len(ids) == 472, f'{len(ids)} cases')
+            ctx = r.context(viewport={'width': 1280, 'height': 900}); pg = r.page(ctx, site.url); J = pg.evaluate; J("CubeLab.go('3')"); time.sleep(0.6); t0 = time.time()
+            got = J("""async ids => { const out = []; for (const id of ids){ location.hash = '#case-' + id; for (let i=0;i<200;i++){ await new Promise(r => setTimeout(r, 4)); if (document.querySelector('#app3 #caseBody').dataset.for === id) break; } const b = document.querySelector('#app3 #caseBody');
+              out.push({id, tip:b.querySelector(':scope > .spot').textContent, rows:[...b.querySelectorAll('.zbrow')].map(x => ({to:x.querySelector('a').getAttribute('href'), says:[...x.querySelectorAll('p')].map(p => p.textContent), pics:[...x.querySelectorAll('svg')].map(v => ({f:[...v.querySelectorAll('rect:not(.ring)')].map(q => q.getAttribute('fill')), at:[...v.querySelectorAll('rect:not(.ring)')].map(q => [+q.getAttribute('x'), +q.getAttribute('y')]), ring:[...v.querySelectorAll('.ring')].map(q => [+q.getAttribute('x'), +q.getAttribute('y')])}))}))}); } return out; }""", [i for _, i in ids])
+            by = {}
+            for (st, i), g in zip(ids, got): check(g['id'] == i, i); by.setdefault((st, g['tip']), []).append(i)
+            same = {k: v for k, v in by.items() if len(v) > 1}; check(not same, f'{len(same)} Spot it lines are shared: {list(same.items())[:2]}')
+            for g in got:
+                check(2 <= len(g['rows']) <= 3, f"{g['id']}: {len(g['rows'])} lookalikes")
+                for w in g['rows']:
+                    a, b = w['pics']; diff = [k for k in range(21) if a['f'][k] != b['f'][k]]; want = [[round(x - 2.5, 1), round(y - 2.5, 1)] for x, y in (a['at'][k] for k in diff)]
+                    key = lambda l: sorted((round(x), round(y)) for x, y in l); check(diff and len(a['ring']) == len(b['ring']) == len(diff) and all(any(abs(x - p) < .2 and abs(y - q) < .2 for p, q in a['ring']) for x, y in want), f"{g['id']} and {w['to']}: circles {a['ring']}, differ {want}")
+                    check(w['says'][0].split(' ', 2)[2] != w['says'][1].split(' ', 2)[2] and 'undefined' not in ''.join(w['says']), f"{g['id']}: {w['says']}")
+            print('      longest:', max((g['tip'] for g in got), key=len), '| most parts:', max(g['tip'].count('matches') + g['tip'].count('opposite') for g in got), f'| {time.time() - t0:.0f}s')
+            if os.environ.get('SHOTS'):
+                for w in (1280, 390):
+                    pg.set_viewport_size({'width': w, 'height': 900})
+                    for i in ('ZB-S-7', 'ZB-H-3'): J("i => { location.hash = '#case-' + i; }", i); time.sleep(0.8); J("document.querySelector('#app3 .zblike').scrollIntoView({block:'center'})"); pg.screenshot(path=f"{os.environ['SHOTS']}/zb-{w}-{i}.png"); check(J('document.documentElement.scrollWidth <= innerWidth'), f'{w}: too wide')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_look_times():
             """One-look keeps every round's time and Lookahead's, lists them on every puzzle, and a delete (with Undo) reaches the averages"""
@@ -3192,6 +3223,7 @@ def main():
                          ('the arrow on a case page goes to Learn', t_case_back),
                          ('Yau on big cubes', t_yau),
                          ('Gd perm split into groups', t_alg_groups),
+                         ('ZBLL cases can be told apart', t_zbll_spot),
                          ('Backspace deletes the last time everywhere', t_backspace),
                          ('merge a backup: both ways, repeats, undo, wrong codes', t_merge),
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),

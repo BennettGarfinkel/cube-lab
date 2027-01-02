@@ -42,7 +42,8 @@ function zsTip(s){ const at = [0,1,2,3].filter(i=>EF[i].map(x=>s[x]).includes('U
 function wvTip(s){ return [0,1,2,3].filter(i=>CF[i].some(x=>s[x]==='U')).map(i=>{ const f = Cube.ST[CF[i].find(x=>s[x]==='U')].f, n = CNAME_POS[i].replace(' top',''); return `${n[0].toUpperCase()+n.slice(1)} corner: yellow ${f==='U' ? 'up' : f==='F' ? 'in front' : f==='B' ? 'at the back' : 'on the '+FACEWORD[f]}`; }).join(' · '); }
 function autoTip(c){ const s=c.state; if (c.g==='WV' || c.g==='SV') return wvTip(s); if (c.g==='ZBLS') return zsTip(s); if (isLS(c.g)) return lsTip(c); if (c.g==='ZZ F2L') return zfTip(s); if (c.g==='PLL' || c.set==='Permute edges') return pllTip(s); if (c.set==='Permute corners') return pllTip(s).replace(/Two-color block[^·]*·?\s?/,'').trim().replace(/·$/,'') || 'No headlights on any side';
   if (c.g==='F2L') return f2lTip(s);
-  if (c.g==='ZBLL' || c.g==='COLL'){ const up = [0,2,6,8].filter(i=>s[i]==='U').length; return `${up} yellow corner${up===1?'':'s'} up · ` + pllTip(s); }
+  if (c.g==='ZBLL') return ZBL.tip(c);
+  if (c.g==='COLL'){ const up = [0,2,6,8].filter(i=>s[i]==='U').length; return `${up} yellow corner${up===1?'':'s'} up · ` + pllTip(s); }
   return ollTip(s); }
 CASES.forEach(c=>{ if (c.g==='ZBLL' || c.g==='ZBLS' || isLS(c.g)) Object.defineProperty(c, 'tip', {configurable:true, get(){ const v = autoTip(c); Object.defineProperty(c, 'tip', {value:v, writable:true}); return v; }});
   else if (!c.tip) c.tip = (c.nick ? c.nick+'. ' : '') + autoTip(c); });

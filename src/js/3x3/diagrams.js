@@ -26,11 +26,12 @@ function topSVG(c, s, opts={}){
   const mode = opts.mode || modeOf(c), f = topColor(c, s, mode, opts.cmap);
   // the middle-slice strip only where the bottom edges decide the case (the EO sets); 4b and 4c read from the top alone
   const strip = mode==='lse' && /^LSE EO/.test(c.set||'');
-  let g = `<svg viewBox="0 0 ${strip ? 154 : 120} 120" class="diag" role="img" aria-label="${esc(c.full)}, top view${strip ? ' and the middle slice' : ''}">`;
+  let g = `<svg viewBox="${opts.ring ? '-4 -4 128 128' : `0 0 ${strip ? 154 : 120} 120`}" class="diag" role="img" aria-label="${esc(c.full)}, top view${strip ? ' and the middle slice' : ''}">`;
   const o = 18, cell = 27.6;
-  for (let r=0;r<3;r++) for (let k=0;k<3;k++) g += rect(o+k*cell, o+r*cell, cell-2, cell-2, f(r*3+k));
+  const rings = [], ring = (i, x, y, w, h) => { if (opts.ring && opts.ring.includes(i)) rings.push(`<rect class="ring" x="${(x-2.5).toFixed(1)}" y="${(y-2.5).toFixed(1)}" width="${(w+5).toFixed(1)}" height="${(h+5).toFixed(1)}" rx="7" fill="none" stroke="var(--ink)" stroke-width="2.6"/>`); };
+  for (let r=0;r<3;r++) for (let k=0;k<3;k++){ g += rect(o+k*cell, o+r*cell, cell-2, cell-2, f(r*3+k)); ring(r*3+k, o+k*cell, o+r*cell, cell-2, cell-2); }
   // side stickers: back row along the top, front along the bottom, left and right down the sides
-  const sideRow = (face, xs, ys, w, h, order) => order.forEach((k,j)=>{ g += rect(xs(j), ys(j), w, h, f(face*9+k)); });
+  const sideRow = (face, xs, ys, w, h, order) => order.forEach((k,j)=>{ g += rect(xs(j), ys(j), w, h, f(face*9+k)); ring(face*9+k, xs(j), ys(j), w, h); });
   sideRow(5, j=>o+j*cell, ()=>3, cell-2, 11, [2,1,0]);
   sideRow(2, j=>o+j*cell, ()=>o+3*cell+2, cell-2, 11, [0,1,2]);
   sideRow(4, ()=>3, j=>o+j*cell, 11, cell-2, [0,1,2]);
@@ -47,7 +48,7 @@ function topSVG(c, s, opts={}){
       const head = (x,y,ux,uy) => { const L2=5.5, W2=3.6; return `<polygon points="${x.toFixed(1)},${y.toFixed(1)} ${(x-ux*L2-uy*W2).toFixed(1)},${(y-uy*L2+ux*W2).toFixed(1)} ${(x-ux*L2+uy*W2).toFixed(1)},${(y-uy*L2-ux*W2).toFixed(1)}" fill="var(--s-edge)"/>`; };
       a += `<line x1="${(x1+(two?u[0]*4:0)).toFixed(1)}" y1="${(y1+(two?u[1]*4:0)).toFixed(1)}" x2="${(x2-u[0]*4).toFixed(1)}" y2="${(y2-u[1]*4).toFixed(1)}" stroke="var(--s-edge)" stroke-width="1.8" stroke-linecap="round"/>` + head(x2,y2,u[0],u[1]) + (two ? head(x1,y1,-u[0],-u[1]) : ''); }
     g += a; }
-  return g + '</svg>';
+  return g + rings.join('') + '</svg>';
 }
 // two-side view: the top plus the front and right faces, as you'd see it held in your hands
 const ISO = (() => { const c30 = Math.cos(Math.PI/6), s30 = 0.5;

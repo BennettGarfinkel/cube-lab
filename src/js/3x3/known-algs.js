@@ -1,7 +1,7 @@
 // ---- algs split into groups of moves that flow together, as (R U R' U') D (R2 U' R U') … ----
 // A trial on the Gd perm. The splits are by hand, from published PLL sheets; the parentheses are drawn by CSS, so the text (and a copy of it) is still just the alg
-const GROUPED = new Map(["(R U R' U') D (R2 U' R U') (R' U R' U) R2 D'", "D' (R U R' U') D (R2 U' R U') (R' U R' U) R2", "U2 (L U L') (B2 D' R U') (R' U R' u) R2", "U' (f R f') (R2 u' R U') (R' U R' u) R2", "(R U R') y' (R2 u' R U') (R' U R' u) R2", "U R2 F' R (U R U' R') F' (R U2 R' U2) R' F2 R2"].map(g => [g.replace(/[()]/g, ''), g.match(/\([^)]*\)|\S+/g)]));
-const algHTML = alg => { const g = GROUPED.get(String(alg)); return !g ? esc(alg) : g.map(x => x[0] === '(' ? `<span class="mvg">${esc(x.slice(1, -1))}</span>` : esc(x)).join(' '); };
+AlgParts.addGroups(["(R U R' U') D (R2 U' R U') (R' U R' U) R2 D'", "D' (R U R' U') D (R2 U' R U') (R' U R' U) R2", "U2 (L U L') (B2 D' R U') (R' U R' u) R2", "U' (f R f') (R2 u' R U') (R' U R' u) R2", "(R U R') y' (R2 u' R U') (R' U R' u) R2", "U R2 F' R (U R U' R') F' (R U2 R' U2) R' F2 R2"]);
+const algHTML = alg => AlgParts.grouped(alg);
 // ---- alg parts (triggers and algs you know inside an alg) ----
 // every case counts here, also ones this method or your Extra sets don't show: an OLL you learned is still known in Roux
 const partsX = () => ALL_CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='ZZ F2L' && c.g!=='ZBLS' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))).filter(e=>e.t.length>=5);
