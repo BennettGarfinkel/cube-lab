@@ -485,6 +485,37 @@ def main():
             t = sugg('learned', [2.9]*10); check('averaging 2.90s' in t and '21-move alg' in t, f'up to Mastered: {t!r}'); check(sugg('learned', [4.5]*10) == '', 'too slow for Mastered')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_expected():
+            """Expected on case pages: your usual for the set, scaled to the alg's length, on every kind of puzzle; not there until 3 cases are timed"""
+            ctx = r.context(viewport={'width': 390, 'height': 844}); pg = r.page(ctx, site.url); J = pg.evaluate; box = lambda root: J("""s => { const b = [...document.querySelectorAll(s + ' .cstat')].find(x => x.textContent.startsWith('Expected')); return b ? [parseFloat(b.querySelector('b').textContent), b.querySelector('b').className, document.querySelector(s + ' .exnote').textContent] : null; }""", root)
+            def go(ev, i): J("([e, i]) => { e.length === 1 ? CubeLab.go(e) : CubeLab.go('m', e); location.hash = '#case-' + i; }", [ev, i]); time.sleep(0.6)
+            go('3', 'PLL-Na'); check(box('#app3 #caseBody') is None, 'nothing to go on yet')
+            T3 = {'PLL-T': 2.3, 'PLL-Ja': 2.1, 'PLL-Ua': 1.9, 'PLL-Na': 3.1}; J("o => CubeLab.restoreBackup({'3': o})", {'status': {k: 'learned' for k in T3}, 'times': {k: [v]*6 for k, v in T3.items()}}); time.sleep(0.6)
+            J("CubeLab.go('3')"); n = {k: int(re.search(r'a (\d+)-move alg', (go('3', k), box('#app3 #caseBody'))[1][2]).group(1)) for k in T3}; check(n['PLL-Na'] == 21, f'{n}'); mt, mv = sum(T3.values())/4, sum(n.values())/4
+            for k, avg in T3.items():
+                go('3', k); e = box('#app3 #caseBody'); want = mt*(.25 + .75*n[k]/mv); check(abs(e[0] - want) < .006 and (e[1] == 'good') == (avg <= want) and 'PLL usual' in e[2], f'{k}: {e}, want {want:.3f}'); check(J('document.documentElement.scrollWidth <= innerWidth'), 'too wide')
+            go('3', 'PLL-Ga'); e = box('#app3 #caseBody'); check(e and e[1] == '', f'a case with no times still has one: {e}')
+            J("o => CubeLab.restoreBackup({'2': o})", {'status': {f'CLL-Sune-{i}': 'learned' for i in range(1, 4)}, 'times': {f'CLL-Sune-{i}': [1.5]*5 for i in range(1, 4)}}); time.sleep(0.5); go('2', 'CLL-Sune-1'); check(box('#app2 #caseBody'), '2x2')
+            ids = [f'333oh-opll-{i}' for i in (1, 2, 3)]; J("([ids]) => { const d = CubeLab.dataOf('m'); d.times = {...d.times, ...Object.fromEntries(ids.map(i => [i, [3, 3.2, 3.1]]))}; CubeLab.setData({m:d}); }", [ids]); time.sleep(0.5); go('333oh', ids[1]); e = box('#appM #lkBody'); check(e and 2 < e[0] < 5, f'OH: {e}')
+            if os.environ.get('SHOTS'):
+                for w in (390, 1280): pg.set_viewport_size({'width': w, 'height': 844}); go('3', 'PLL-Na'); J("document.querySelector('#app3 .cs-stats').scrollIntoView({block:'center'})"); pg.screenshot(path=f"{os.environ['SHOTS']}/exp-{w}.png")
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_solve_clock():
+            """Auto solve's timer counts while it plays, keeps up with the clock, follows the steps and the speed, and isn't there for a single alg"""
+            ctx = r.context(viewport={'width': 390, 'height': 844}); pg = r.page(ctx, site.url); J = pg.evaluate
+            for ev in ('2', '3', '444', 'sq1'):
+                s = ev in '23'; p = '#app' + (ev if s else 'M') + ' '; v = 'v' if s else 'mv'; J("([e, s]) => { s ? CubeLab.go(e) : CubeLab.go('m', e); location.hash = '#solve'; }", [ev, s]); time.sleep(1); clk = pg.locator(f'{p}#{v}Now .vclock') if s else pg.locator(f'#{v}Now .vclock')
+                pg.locator(p + 'button:visible', has_text='Auto solve').first.click(); clk.wait_for(timeout=30000); time.sleep(0.5); q = (lambda i: pg.locator((p if s else '') + f'#{v}{i}')); num = lambda: [float(x) for x in re.findall(r'[\d.]+', clk.inner_text())]
+                q('Speed').evaluate("(e, x) => { e.value = x; e.dispatchEvent(new Event('change', {bubbles:true})); }", '240'); time.sleep(0.2); n0 = num(); check(len(n0) == 1 and n0[0] > 1, f'{ev}: the whole solve first: {n0}'); q('Speed').evaluate("(e, x) => { e.value = x; e.dispatchEvent(new Event('change', {bubbles:true})); }", '420'); time.sleep(0.2); check(abs(num()[0]/n0[0] - 420/240) < .1, f'{ev}: slower takes longer: {num()} {n0}')
+                q('Play').click(); time.sleep(0.5); a, t0 = num(), time.time(); time.sleep(1.5); b, dt = num(), time.time() - t0; check(len(a) == len(b) == 2 and abs((b[0] - a[0]) - dt) < .6, f'{ev}: {a} to {b} in {dt:.2f}s')
+                if os.environ.get('SHOTS'): pg.screenshot(path=f"{os.environ['SHOTS']}/clk-{ev}.png")
+                q('Play').click(); time.sleep(0.8); c = clk.inner_text(); time.sleep(0.6); check(clk.inner_text() == c, f'{ev}: paused')
+                q('Reset').click(); time.sleep(0.7); q('Speed').evaluate("(e, x) => { e.value = x; e.dispatchEvent(new Event('change', {bubbles:true})); }", '60' if ev == '2' else '70'); q('Play').click(); pg.wait_for_function("id => /Replay/.test([...document.querySelectorAll('#' + id)].find(e => e.offsetParent).textContent)", arg=v + 'Play', timeout=60000); time.sleep(0.2); e = num(); check(len(e) == 1 and abs(e[0] - n0[0]*(60 if ev == '2' else 70)/240) < .2, f'{ev}: ends on the total: {e}, not {n0[0]*(60 if ev == '2' else 70)/240:.2f}: {q("Now").inner_html()[:300]} {q("Speed").input_value()}')
+                q('Close').click(); time.sleep(0.6)
+            J("CubeLab.go('3'); location.hash = '#case-PLL-T'"); time.sleep(0.6); pg.locator('#app3 .chero [data-v3]').click(); time.sleep(1); check(pg.locator('#app3 .vclock:visible').count() == 0, 'not for one alg')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_look_times():
             """One-look keeps every round's time and Lookahead's, lists them on every puzzle, and a delete (with Undo) reaches the averages"""
             ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; now = int(time.time()) - 500; KEY = {'2': 'cll-lab-v1', '3': 'cube-lab-333-v1'}
@@ -3321,6 +3352,8 @@ def main():
                          ('About this case: the moves it names', t_about_cases),
                          ('Looks like: only real lookalikes', t_looks_like),
                          ('groups off: the setting', t_groups_off),
+                         ('expected time on case pages', t_expected),
+                         ('auto solve timer', t_solve_clock),
                          ('long algs: status suggestions', t_long_algs),
                          ('auto groups: every puzzle and your own algs', t_auto_groups),
                          ('Spot it: no two alike', t_spot_unique),

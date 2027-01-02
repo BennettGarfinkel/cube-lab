@@ -28,6 +28,8 @@ function groupBase(g){ if (!GB){ GB = {}; setTimeout(()=>{ GB = null; }); }
   if (!(g in GB)){ const l = CASES.filter(c=>c.g===g && isOn(status(c.id)) && avg(c.id)!==null), mean = f => l.reduce((a,c)=>a+f(c),0)/l.length; GB[g] = l.length >= 3 ? {t:mean(c=>avg(c.id)), mv:mean(mvOf)} : null; }   // needs 3 timed cases to mean anything
   return GB[g]; }
 function caseBase(c){ const g = groupBase(c.g); if (!g) return null; const m = mvOf(c), k = lenTime(m, g.mv); return {b:g.t*k, say:k > 1.02 ? `about ${(g.t*k).toFixed(2)}s, your ${gLab(c.g)} usual for a ${m}-move alg` : `your ${gLab(c.g)} usual of ${g.t.toFixed(2)}s`}; }
+// what you'd normally take for an alg this long, for the Expected box
+function expOf(c){ const g = groupBase(c.g), m = g && mvOf(c); return g ? {t:g.t*lenTime(m, g.mv, true), say:`your ${gLab(c.g)} usual for a ${m}-move alg`} : null; }
 function suggest(c){ const s = status(c.id), cs = D.cstat[c.id]; if (!cs || !cs.rn) return null;
   if (typeof cs.sx==='number' && cs.n - cs.sx < 10) return null;   // "Not yet" waits 10 more solves
   if (s==='learning'){ if (cs.rn >= 5 && !dnfsIn(cs, 5) && meanLast(c.id, 5)!==null) return {to:'learned', why:'5 clean solves in a row.'}; return null; }

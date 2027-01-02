@@ -52,4 +52,5 @@ const tpsColor = t => { const mix = (a, b, f) => `color-mix(in oklab, var(${b}) 
 const tpsBar = (tps, moves, what, top, col) => `<div class="tpsrow"><span><b style="color:var(--ink);font-size:15px">${tps.toFixed(1)} TPS</b> · ${moves} moves</span><span>${what}</span></div><div class="tpsbar" aria-hidden="true"><i style="width:${Math.min(100,tps/top*100).toFixed(0)}%;background:${col}"></i></div>`;
 // how much longer than your usual a case may take: an alg longer than the group's average gets more time. About a quarter of a solve is seeing the
 // case and starting, which is the same for every alg, so only the rest grows with the moves. Shorter algs are held to the plain usual
-const lenTime = (mv, usual) => mv && usual ? Math.max(1, .25 + .75*mv/usual) : 1;
+const lenTime = (mv, usual, both) => mv && usual ? Math.max(both ? 0 : 1, .25 + .75*mv/usual) : 1;   // both: a short alg gets less time too, for the Expected box
+const exTile = (t, avg) => `<div class="cstat"><span>Expected</span><b class="${avg && avg <= t ? 'good' : ''}">${t.toFixed(2)}s</b></div>`, exNote = say => `<p class="stats exnote">Expected is ${say}, from your own times.</p>`;

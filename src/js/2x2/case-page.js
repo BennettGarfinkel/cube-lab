@@ -3,7 +3,7 @@ let caseId = null, learnScroll = 0, caseFromLearn = false;
 function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const box = $('#cus'), draft = box && $('#caseBody').dataset.for===c.id ? box.value : ''; $('#caseBody').dataset.for = c.id;   // what you've typed stays when the page redraws
   const st = status(c.id), nd = need(c), a = avg(c.id), cd = D.cards[c.id], cs = D.cstat[c.id], at = D.algt[c.id]||{}, r = recAvg(c.id), tp = tpsOf(c);
   const algAvg = alg => { const t=at[alg]; return t && t.length ? `<span class="altt">Your avg: <b>${(t.slice(-12).reduce((x,y)=>x+y,0)/Math.min(12,t.length)).toFixed(2)}s</b> (${t.length} ${t.length===1?'try':'tries'})</span>` : ''; };
-  const stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
+  const ex = expOf(c), stat = (l, v) => `<div class="cstat"><span>${l}</span><b class="${v==='–'?'mut':''}">${v}</b></div>`;
   const sg = algSugg(c), X = partsX(), hasP = a => AlgParts.has(a, X, false, c.id) || !!AlgParts.nearIn(a, X, c.id, '2'), mainP = hasP(algOf(c)), anyP = mainP || algList(c).some(x=>hasP(x.alg));
   const togB = anyP ? `<button class="chip apt" data-act="parts" aria-pressed="${AlgParts.on}">${AlgParts.on?'Hide parts':'Show parts'}</button>` : '';
   const nrOf = alg => AlgParts.nearIn(alg, X, c.id, '2');
@@ -24,7 +24,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const box = $
     ${aboutOf(c)}
     <div class="setgroup"><span class="glabel">Your stats</span>
       ${nd.tier?`<span class="needline"><i class="nd ${nd.tier}"></i><b>${TIER_NAME[nd.tier]}</b>${nd.why?' · '+esc(nd.why):''}${esc(shortHint(c, nd))}</span>`:''}
-      ${statGrid(`${stat('Case avg', a?a.toFixed(2)+'s':'–')}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}`)}${ctimesHTML(c)}${rtimesHTML(c)}</div>
+      ${statGrid(`${stat('Case avg', a?a.toFixed(2)+'s':'–')}${ex ? exTile(ex.t, a) : ''}${stat('Solves', cs&&cs.n ? cs.n : (D.times[c.id]||[]).length || '–')}${stat('DNF', cs&&cs.n ? Math.round(100*cs.d/cs.n)+'%' : '–')}${stat('Recognition', r!==null ? r.toFixed(2)+'s' : '–')}${stat('Alg TPS', tp ? tp.toFixed(1) : '–')}${stat('Flashcards', cd&&(cd.h+cd.m) ? cd.h+' / '+(cd.h+cd.m) : '–')}`)}${ex ? exNote(ex.say) : ''}${ctimesHTML(c)}${rtimesHTML(c)}</div>
     <div class="setgroup"><span class="glabel">Algorithms</span><span class="stats">Tap Mine on the alg you use. It replaces the default everywhere.</span>${!mainP ? togB : ''}
       <div>${algList(c).map((x,i)=>{ const me=mineIdx(c)===i; return `<div class="altitem"><div class="althead"><b>Alg ${x.n}</b><span class="altsrc">${x.n===1?'Default · ':''}${esc(x.src)}</span><button data-alt="${i}" aria-label="Alg ${x.n} in 3D">3D</button><button data-mine="${i}" class="${me?'mine':''}" aria-pressed="${me}">${me?'✓ Mine':'Mine'}</button>${D.prefs.multi && !me ? `<button data-also="${i}" class="${alsoOf(c).includes(x.alg)?'also':''}" aria-pressed="${alsoOf(c).includes(x.alg)}">${alsoOf(c).includes(x.alg)?'✓ Also':'Also'}</button>` : ''}</div>${pv(x.alg)}${sg && sg.n===x.n ? `<span class="apsug"><b>Suggested</b> ${esc(AlgParts.sugText(sg))}</span>` : ''}${algAvg(x.alg)}</div>`; }).join('')}${ownRows(c, pv, algAvg)}</div>
       <div class="srow"><label class="slabel" for="cus">Your own algorithm</label>
