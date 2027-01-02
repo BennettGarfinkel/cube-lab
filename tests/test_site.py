@@ -346,6 +346,20 @@ def main():
             pg.locator('#ldTk [data-ltk="atk"]').click(); time.sleep(0.4); each('m', 'pyram attack')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_alg_groups():
+            """Gd perm's algs are split into groups: same moves, still right, never broken mid-group, and plain text underneath"""
+            for w in (360, 1280):
+                ctx = r.context(viewport={'width': w, 'height': 800}); pg = r.page(ctx, site.url); J = pg.evaluate; J("CubeLab.go('3')"); time.sleep(0.6); J("location.hash = '#case-PLL-Gd'"); time.sleep(0.8); body = '#app3 #caseBody'; visible(pg, body + ' .chead .alg')
+                bad = J(r"""() => { const src = CubeLab.src('engine3'), Cube = new Function(src + '; return Cube;')(), S0 = Cube.solved(), el = [...document.querySelectorAll('#app3 #caseBody .chead .alg, #app3 #caseBody .altitem code')].filter(x => x.querySelector('.mvg')), out = [];
+                  if (el.length !== 5) out.push('grouped algs: ' + el.length); const after = a => { const s = Cube.apply(S0, a).join(''); return s; }, main = el[0].textContent, want = ['', 'U', 'U2', "U'"].flatMap(u => ['', 'U', 'U2', "U'"].map(v => after([u, main, v].filter(Boolean).join(' '))));
+                  for (const a of [...el.map(x => x.textContent), "D' R U R' U' D R2 U' R U' R' U R' U R2", "R U R' y' R2 u' R U' R' U R' u R2"]){ if (/[()]/.test(a)) out.push('parentheses in the text: ' + a); if (!['', ' y', " y'", ' y2'].some(y => want.includes(after(a + y)))) out.push('not Gd: ' + a); }
+                  for (const g of document.querySelectorAll('#app3 #caseBody .mvg')) if (new Set([...g.getClientRects()].map(b => Math.round(b.y))).size !== 1) out.push('a group breaks over two lines: ' + g.textContent);
+                  if (!/\(/.test(getComputedStyle(document.querySelector('#app3 .mvg'), '::before').content)) out.push('no parentheses drawn'); if (document.documentElement.scrollWidth > innerWidth) out.push('too wide'); return out; }""")
+                check(not bad, f'{w}: {bad}')
+                if os.environ.get('SHOTS'): pg.screenshot(path=f"{os.environ['SHOTS']}/gd-{w}.png"); J("document.querySelector('#app3 #caseBody .altitem').scrollIntoView()"); pg.screenshot(path=f"{os.environ['SHOTS']}/gdalts-{w}.png")
+                J("location.hash = '#learn'"); time.sleep(0.6); check(J("(document.querySelector('#app3 article[data-id=\"PLL-Gd\"] .mvg') ? 1 : 0) + document.querySelectorAll('#app3 article:not([data-id=\"PLL-Gd\"]) .mvg').length") <= 1, 'only Gd is split for now')
+                check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_look_times():
             """One-look keeps every round's time and Lookahead's, lists them on every puzzle, and a delete (with Undo) reaches the averages"""
             ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; now = int(time.time()) - 500; KEY = {'2': 'cll-lab-v1', '3': 'cube-lab-333-v1'}
@@ -3177,6 +3191,7 @@ def main():
                          ('the clock sits mid-screen on every puzzle', t_mid_clock),
                          ('the arrow on a case page goes to Learn', t_case_back),
                          ('Yau on big cubes', t_yau),
+                         ('Gd perm split into groups', t_alg_groups),
                          ('Backspace deletes the last time everywhere', t_backspace),
                          ('merge a backup: both ways, repeats, undo, wrong codes', t_merge),
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),

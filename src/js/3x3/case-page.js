@@ -10,7 +10,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const box = $
   // an alg that's almost one you know is boxed right where you read it (once mastered, only with Show parts on)
   // a hint about an alternate draws that alg, so it goes under the main one, not above it
   const klAny = knowLine(c, true), klAlt = klAny.includes('aparts'), kl = !klAlt && nrOf(algOf(c)) ? '' : klAny;
-  const pv = (alg, cls, n) => (AlgParts.on || (cls==='alg' && D.prefs.hints!==false && st!=='mastered')) && (n = nrOf(alg)) ? AlgParts.nearHTML(n, '3', AlgParts.on) : AlgParts.on && AlgParts.has(alg, X, false, canon(c)) ? AlgParts.html(alg, X, false, canon(c), '3') : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
+  const pv = (alg, cls, n) => (AlgParts.on || (cls==='alg' && D.prefs.hints!==false && st!=='mastered')) && (n = nrOf(alg)) ? AlgParts.nearHTML(n, '3', AlgParts.on) : AlgParts.on && AlgParts.has(alg, X, false, canon(c)) ? AlgParts.html(alg, X, false, canon(c), '3') : cls==='alg' ? `<div class="alg">${algHTML(alg)}</div>` : `<code>${algHTML(alg)}</code>`;
   const second = isF2Lg(c) ? '' : `<div class="setgroup cs-iso"><span class="glabel">As you'll see it mid-solve</span><div class="row" style="justify-content:center"><div style="width:min(180px,48vw)">${isoSVG(c, c.state)}</div></div></div>`;
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}

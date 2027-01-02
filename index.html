@@ -861,6 +861,10 @@ body.focus{overscroll-behavior:none}
   #caseBody:not(:has(> .cs-iso)) > .cs-stats,#lkBody:not(:has(> .cs-iso)) > .cs-stats{grid-column:1/-1}
 }
 
+/* moves that flow together: the parentheses are drawn, not text, and a line never breaks inside a group */
+.mvg{white-space:nowrap}
+.mvg::before,.mvg::after{content:'(';color:var(--muted)}
+.mvg::after{content:')'}
 /* ---------- polish layer (Nov 2026): depth, glass header, motion. Everything animated is skipped when Animations is off or the device asks for reduced motion ---------- */
 :root{
   --shadow:0 1px 1px rgba(18,20,24,.04),0 2px 6px rgba(18,20,24,.04),0 10px 28px -12px rgba(18,20,24,.10);
@@ -4570,6 +4574,7 @@ const LINK3 = {'ORT-OLL-1':'OLL-27','ORT-OLL-2':'OLL-26','ORT-OLL-3':'OLL-21','O
   StatusLink.on('2', (id2, st, keepHigher, from) => { const id = TO3[id2] ? id2 : FROM3[id2]; if (!id || preReset(D, keepHigher, from) || status(id)===st || (keepHigher && ST_RANK[status(id)] >= ST_RANK[st])) return;
     setSt(id, st, from); snap[id] = status(id); save(); try { if (!$('#v-learn').hidden) renderLearn(); renderProgress(); } catch(e){} });
   take(); setTimeout(()=>{ for (const id of Object.keys(TO3)) if (status(id)!=='new') StatusLink.send('3', TO3[id], status(id), true, stFrom(id)); }, 0); }
+const algHTML = esc;   // only the 3x3 splits algs into groups so far
 // ---- alg parts (triggers and algs you know inside an alg) ----
 // defaults first, then the other listed algs, like the 3x3's OLLs and PLLs
 const PART2 = CASES.filter(c=>c.g==='CLL'||c.g==='Ortega');
@@ -5272,7 +5277,7 @@ function renderRd(){ if (!rd) return; const c = rd.c;
   if (rd.done){ const ok = rd.done.ok, pk = rd.done.pick;
     $('#rdStage').innerHTML = `<p class="verdict ${ok?'ok':'no'}">${ok?'Right':'Not quite'} · ${rd.done.t.toFixed(2)}s</p><div class="cpic">${pickPic(rd)}</div><div class="ctxt">
       ${ok?'':`<p class="stats" style="text-align:center">You picked <b style="color:var(--ink)">${esc(pk.full)}</b>.</p>`}
-      <h2>${esc(c.full)}</h2><div class="alg">${esc(algOf(c))}</div>${spot(c,true)}
+      <h2>${esc(c.full)}</h2><div class="alg">${algHTML(algOf(c))}</div>${spot(c,true)}
       <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn" data-rd="next">Next</button></div>${statusSeg(c)}</div>`; return; }
   $('#rdStage').innerHTML = `<div class="recog" id="rdClock" aria-live="off">0.00</div><div class="cpic">${pickPic(rd)}</div><div class="ctxt"><p class="stats" style="text-align:center">${pickAsk(c)}</p>${pickChoices(rd)}</div>`;
   pickMount(rd); rd.t0 = performance.now(); cancelAnimationFrame(rdRaf); rdRaf = requestAnimationFrame(rdTick); }
@@ -8103,7 +8108,7 @@ function renderNext(){ const box=$('#nextUp'); if(!box) return; const p = nextPi
     if (!b) return ''; const f = b.t<60 ? b.t.toFixed(2) : Math.floor(b.t/60)+':'+(b.t%60).toFixed(2).padStart(5,'0'); return `<span class="stats" title="Your best Attack time in the Case timer">Attack best ${f} · ${b.n} algs</span>`; };
   const head = t => `<div class="row" style="justify-content:space-between"><span class="label">${t}</span>${atkBest()}</div>`;
   box.hidden=false;
-  const row = (c, why, btns) => `<div class="nxrow">${diagBtn(c,{tag:false})}<div><b>${esc(c.full)}</b><span class="nxwhy">${esc(why)}</span><div class="alg">${esc(algOf(c))}</div><div class="row">${btns}<a class="btn alt sm" href="#case-${c.id}">Details</a></div></div></div>`;
+  const row = (c, why, btns) => `<div class="nxrow">${diagBtn(c,{tag:false})}<div><b>${esc(c.full)}</b><span class="nxwhy">${esc(why)}</span><div class="alg">${algHTML(algOf(c))}</div><div class="row">${btns}<a class="btn alt sm" href="#case-${c.id}">Details</a></div></div></div>`;
   const rv = reviewPick(), review = rv ? `<span class="label nxrv">Quick review</span>` + row(rv.c, rv.why, `<button class="btn sm" data-nxdrill="${rv.c.id}">Drill it</button><button class="btn alt sm" data-nxknow="${rv.c.id}">Still know it</button>`) : '';
   if (p.practice && !nxNew){
     box.innerHTML = head('Practice next in '+esc(gLab(learnGroup))) + row(p.practice.c, p.practice.why, `<button class="btn sm" data-nxdrill="${p.practice.c.id}">Drill it</button>`)
@@ -8306,7 +8311,7 @@ function caseCard(c){
     <div class="meta"><h3>${needDot(c)}${esc(c.name)}</h3><button class="status ${st}" data-act="status" aria-label="Status for ${esc(c.full)}: ${st}">${st}</button></div>${suggPill(c)}
     ${c.nick?`<span class="rec">${esc(c.nick)}</span>`:''}
     ${mineTag(c)?`<span class="mytag">${mineTag(c)}</span>`:''}
-    <div class="alg">${esc(algOf(c))}</div>${alsoTag(c)}${knowLine(c)}
+    <div class="alg">${algHTML(algOf(c))}</div>${alsoTag(c)}${knowLine(c)}
     ${noteHTML(c)}
     <a class="morelink" href="#case-${c.id}">Details<span aria-hidden="true">›</span></a>
   </article>`;
@@ -8332,6 +8337,10 @@ const LINK2 = {'OLL-27':'ORT-OLL-1','OLL-26':'ORT-OLL-2','OLL-21':'ORT-OLL-3','O
   StatusLink.on('3', (id, st, keepHigher, from) => { if (!ids.includes(id) || preReset(D, keepHigher, from) || status(id)===st || (keepHigher && ST_RANK[status(id)] >= ST_RANK[st])) return;
     setSt(id, st, from); snap[id] = st; for (const t of twinsOf(id)){ setSt(t, st, from); snap[t] = st; } save(); try { if (!$('#v-learn').hidden) renderLearn(); renderProgress(); } catch(e){} });
   setTimeout(()=>{ for (const id of Object.keys(TO2)) if (status(id)!=='new') StatusLink.send('2', TO2[id], status(id), true, stFrom(id)); }, 0); }
+// ---- algs split into groups of moves that flow together, as (R U R' U') D (R2 U' R U') … ----
+// A trial on the Gd perm. The splits are by hand, from published PLL sheets; the parentheses are drawn by CSS, so the text (and a copy of it) is still just the alg
+const GROUPED = new Map(["(R U R' U') D (R2 U' R U') (R' U R' U) R2 D'", "D' (R U R' U') D (R2 U' R U') (R' U R' U) R2", "U2 (L U L') (B2 D' R U') (R' U R' u) R2", "U' (f R f') (R2 u' R U') (R' U R' u) R2", "(R U R') y' (R2 u' R U') (R' U R' u) R2", "U R2 F' R (U R U' R') F' (R U2 R' U2) R' F2 R2"].map(g => [g.replace(/[()]/g, ''), g.match(/\([^)]*\)|\S+/g)]));
+const algHTML = alg => { const g = GROUPED.get(String(alg)); return !g ? esc(alg) : g.map(x => x[0] === '(' ? `<span class="mvg">${esc(x.slice(1, -1))}</span>` : esc(x)).join(' '); };
 // ---- alg parts (triggers and algs you know inside an alg) ----
 // every case counts here, also ones this method or your Extra sets don't show: an OLL you learned is still known in Roux
 const partsX = () => ALL_CASES.filter(c=>status(c.id)!=='new' && c.g!=='F2L' && c.g!=='Adv F2L' && c.g!=='ZZ F2L' && c.g!=='ZBLS' && c.g!=='LSE').flatMap(c=>myAlgs(c).map(a=>AlgParts.mk(c.nick||c.full, a, canon(c)))).filter(e=>e.t.length>=5);
@@ -8381,7 +8390,7 @@ function renderCasePage(){ const c = BYID[caseId]; if (!c) return; const box = $
   // an alg that's almost one you know is boxed right where you read it (once mastered, only with Show parts on)
   // a hint about an alternate draws that alg, so it goes under the main one, not above it
   const klAny = knowLine(c, true), klAlt = klAny.includes('aparts'), kl = !klAlt && nrOf(algOf(c)) ? '' : klAny;
-  const pv = (alg, cls, n) => (AlgParts.on || (cls==='alg' && D.prefs.hints!==false && st!=='mastered')) && (n = nrOf(alg)) ? AlgParts.nearHTML(n, '3', AlgParts.on) : AlgParts.on && AlgParts.has(alg, X, false, canon(c)) ? AlgParts.html(alg, X, false, canon(c), '3') : cls==='alg' ? `<div class="alg">${esc(alg)}</div>` : `<code>${esc(alg)}</code>`;
+  const pv = (alg, cls, n) => (AlgParts.on || (cls==='alg' && D.prefs.hints!==false && st!=='mastered')) && (n = nrOf(alg)) ? AlgParts.nearHTML(n, '3', AlgParts.on) : AlgParts.on && AlgParts.has(alg, X, false, canon(c)) ? AlgParts.html(alg, X, false, canon(c), '3') : cls==='alg' ? `<div class="alg">${algHTML(alg)}</div>` : `<code>${algHTML(alg)}</code>`;
   const second = isF2Lg(c) ? '' : `<div class="setgroup cs-iso"><span class="glabel">As you'll see it mid-solve</span><div class="row" style="justify-content:center"><div style="width:min(180px,48vw)">${isoSVG(c, c.state)}</div></div></div>`;
   $('#caseBody').innerHTML = `
     <div class="chero">${diagBtn(c)}
@@ -8616,7 +8625,7 @@ function renderCard(){
   if (!cardShown && cardMode==='timed' && !cardArmed){ cancelAnimationFrame(cardRaf);
     $('#cardStage').innerHTML = `<div class="cpic"><div class="big blank" aria-hidden="true">${view!=='top'?isoSVG(null, blankState(), {mode:'all'}):topSVG(c, blankState(), {mode:'pll', arrows:[]})}</div></div><div class="ctxt"><p class="lede" style="text-align:center">The case appears when you tap Start, and the clock starts with it.</p><button class="btn" data-g="arm">Start</button></div>`; return; }
   $('#cardStage').innerHTML = `<div class="cpic">${cardShown || cardMode!=='timed' ? `<span class="gbadge">${esc(gLab(c.g))} · ${esc(SET_SHORT[c.set]||c.set)}</span>` : ''}${view==='3d' ? stage3dHTML('card3d') : `<div class="big">${cardShown ? (view==='iso' ? isoSVG(c, c.state, {cmap:cardMap}) : topSVG(c, c.state, {cmap:cardMap})) : pic(s)}</div>`}${cardMap && !cardShown ? `<p class="rec" style="text-align:center">${CNAME[cardMap.D]} cross</p>` : ''}</div><div class="ctxt">
-    ${cardShown ? `${cardRec!==null?`<p class="stats" style="text-align:center">Recognized in <b style="color:var(--ink)">${cardRec.toFixed(2)}s</b>${ra?` · your average ${ra.toFixed(2)}s`:''}. Tap Got it only if you named it right.</p>`:''}<h2>${esc(c.full)}</h2><div class="alg">${esc(algOf(c))}</div>${alsoOf(c).map(a=>`<div class="alg">${esc(a)}</div>`).join('')}${spot(c,true)}${noteHTML(c)}<p class="rec setup" style="text-align:center">Setup from solved: <code>${esc(setupOf(c))}</code></p>
+    ${cardShown ? `${cardRec!==null?`<p class="stats" style="text-align:center">Recognized in <b style="color:var(--ink)">${cardRec.toFixed(2)}s</b>${ra?` · your average ${ra.toFixed(2)}s`:''}. Tap Got it only if you named it right.</p>`:''}<h2>${esc(c.full)}</h2><div class="alg">${algHTML(algOf(c))}</div>${alsoOf(c).map(a=>`<div class="alg">${algHTML(a)}</div>`).join('')}${spot(c,true)}${noteHTML(c)}<p class="rec setup" style="text-align:center">Setup from solved: <code>${esc(setupOf(c))}</code></p>
       <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn bad" data-g="m">Missed it</button><button class="btn good" data-g="h">Got it</button></div>${statusSeg(c)}`
     : cardMode==='timed'
       ? `<div class="recog" id="cardClock" aria-live="off">0.00</div><p class="lede" style="text-align:center">Tap as soon as you know which case it is<span class="kb"> (or press space)</span>. The top may be turned.</p><button class="btn" data-g="show">I know it</button>`
@@ -8809,7 +8818,7 @@ function newScramble(){
   if(tState==='idle') $('#tHint').textContent=HINTS.idle; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = tKind==='alg' ? 'Setup' : 'Scramble'; $('#tNext').textContent = tKind==='alg' ? 'New case' : 'New scramble';
   tCase=pickCase(l); tModeNote(); tReady=false;
   if(tKind==='alg'){ tReady=true; tPair=pracPair(tCase); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
-    th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · from solved, yellow on top, green in front. Then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
+    th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · from solved, yellow on top, green in front. Then time this alg (${moveCount(tPair.alg)} moves)<code>${algHTML(tPair.alg)}</code>`; return; }
   const c = tCase; $('#tScr').innerHTML='<span class="loading sk" role="status">'+(Scr.ready?'Building a scramble…':'Preparing scrambles…')+'</span>'; $('#tHold').hidden=true;
   const hm = cnOn() ? pickOne(CN_MAPS) : null;
   scrFor(variant(c)).then(scr=>{ if (my!==tGen) return; if (!scr){ $('#tScr').innerHTML='<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; return; }
@@ -9305,7 +9314,7 @@ function renderTRes(){
     $('#tResult').innerHTML=`<div class="result">${diagBtn(c,{tag:false})}<div>
         <div class="rhead"><h3>${esc(c.full)}</h3><button class="status ${st}" data-rst="${c.id}" aria-label="Status for ${esc(c.full)}: ${st}. Tap to change">${st}</button></div>${suggBox(c)}
         <div class="rtime"><span class="rbig">${showT(e)}</span>${a?`<span class="stats">Case avg ${a.toFixed(2)} over ${Math.min(12, D.times[c.id].length)}</span>`:''}</div>${caseBest(e)?'<span class="pbmsg">New best for this case!</span>':''}
-        ${e.sm ? `<div class="rparts"><span><i>Recognition</i><b>${tKind==='alg' && e.k ? '–' : fmtT(e.sm.r)}</b></span><span><i>Execution</i><b>${fmtT(e.sm.x)}</b></span><span><i>Turns</i><b>${e.sm.n}${e.sm.x > 0 ? ` <small style="font-family:var(--f-body);font-weight:500;color:var(--muted)">${(e.sm.n/(e.sm.x/1000)).toFixed(1)} TPS</small>` : ''}</b></span></div>${smAvgHTML(c)}` : tpsHTML}<div class="alg">${esc(e.ak || algOf(c))}</div>${alsoBadge(c, e.ak)}${noteHTML(c)}</div></div>
+        ${e.sm ? `<div class="rparts"><span><i>Recognition</i><b>${tKind==='alg' && e.k ? '–' : fmtT(e.sm.r)}</b></span><span><i>Execution</i><b>${fmtT(e.sm.x)}</b></span><span><i>Turns</i><b>${e.sm.n}${e.sm.x > 0 ? ` <small style="font-family:var(--f-body);font-weight:500;color:var(--muted)">${(e.sm.n/(e.sm.x/1000)).toFixed(1)} TPS</small>` : ''}</b></span></div>${smAvgHTML(c)}` : tpsHTML}<div class="alg">${algHTML(e.ak || algOf(c))}</div>${alsoBadge(c, e.ak)}${noteHTML(c)}</div></div>
       <div class="ractions"><div class="rgroup"><div class="seg sm" role="group" aria-label="Penalty">${['','+2','DNF'].map(p=>`<button aria-pressed="${e.pen===p}" data-pen="${p}">${p||'OK'}</button>`).join('')}</div><button class="btn alt sm" data-v3="${c.id}">Turn in 3D</button></div><button class="linkbtn ghost" data-del="0">Delete</button></div>`; }
   renderRecent();
   if(!$('#v-timer').hidden) renderCaseStats();
@@ -9412,7 +9421,7 @@ function renderRd(){ if (!rd) return; const c = rd.c;
   if (rd.done){ const ok = rd.done.ok, pk = rd.done.pick;
     $('#rdStage').innerHTML = `<p class="verdict ${ok?'ok':'no'}">${ok?'Right':'Not quite'} · ${rd.done.t.toFixed(2)}s</p><div class="cpic">${pickPic(rd)}</div><div class="ctxt">
       ${ok?'':`<p class="stats" style="text-align:center">You picked <b style="color:var(--ink)">${esc(pk.full)}</b>.</p>`}
-      <h2>${esc(c.full)}</h2><div class="alg">${esc(algOf(c))}</div>${spot(c,true)}
+      <h2>${esc(c.full)}</h2><div class="alg">${algHTML(algOf(c))}</div>${spot(c,true)}
       <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn" data-rd="next">Next</button></div>${statusSeg(c)}</div>`; return; }
   $('#rdStage').innerHTML = `<div class="recog" id="rdClock" aria-live="off">0.00</div><div class="cpic">${pickPic(rd)}</div><div class="ctxt"><p class="stats" style="text-align:center">${pickAsk(c)}</p>${pickChoices(rd)}</div>`;
   pickMount(rd); rd.t0 = performance.now(); cancelAnimationFrame(rdRaf); rdRaf = requestAnimationFrame(rdTick); }
@@ -9678,7 +9687,7 @@ const O3 = (() => {
       const mine = ol.outs.find(o=>o.mine), others = ol.outs.filter(o=>!o.mine && o.id!==mine.id);
       const step = ol.k==='cmll' || ol.k==='cmll2' ? 'last-pair' : ol.k==='pll' || ol.k==='pll2' ? (ol.k==='pll' ? 'OLL' : 'corner') : 'F2L';
       h += `<div class="verdict ${shown ? '' : ok?'ok':'no'}">${shown ? (ol.revealed==='end' ? 'Ended' : 'Skipped') : ok ? 'Correct' : 'Not quite'}</div>
-        <div class="result">${rc ? diagBtn(rc) : ''}<div><span class="label">${ok ? 'You called it' : 'It was'}</span><h2>${esc(nameOf(right))}</h2>${rc ? `<div class="alg">${esc(algOf(rc))}</div>` : ''}
+        <div class="result">${rc ? diagBtn(rc) : ''}<div><span class="label">${ok ? 'You called it' : 'It was'}</span><h2>${esc(nameOf(right))}</h2>${rc ? `<div class="alg">${algHTML(algOf(rc))}</div>` : ''}
         <span class="stats">${esc(f.full)}, your ${step} alg: <span class="mono">${esc(fitAlg(f, mine.alg))}</span> leaves ${esc(nameOf(mine.id))}.</span>
         ${others.length ? `<span class="stats">${others.map(o=>`Alg ${o.n} (<span class="mono">${esc(o.alg)}</span>) leaves ${esc(nameOf(o.id))}`).join('; ')}, which also counts.</span>` : ''}
         ${ok || shown ? '' : `<span class="stats">You picked ${esc(nameOf(ol.answer))}.</span>`}</div></div>

@@ -121,3 +121,7 @@ body.focus{overscroll-behavior:none}
   #caseBody:not(:has(> .cs-iso)) > .cs-stats,#lkBody:not(:has(> .cs-iso)) > .cs-stats{grid-column:1/-1}
 }
 
+/* moves that flow together: the parentheses are drawn, not text, and a line never breaks inside a group */
+.mvg{white-space:nowrap}
+.mvg::before,.mvg::after{content:'(';color:var(--muted)}
+.mvg::after{content:')'}

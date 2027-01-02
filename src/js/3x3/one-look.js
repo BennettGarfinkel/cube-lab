@@ -186,7 +186,7 @@ const O3 = (() => {
       const mine = ol.outs.find(o=>o.mine), others = ol.outs.filter(o=>!o.mine && o.id!==mine.id);
       const step = ol.k==='cmll' || ol.k==='cmll2' ? 'last-pair' : ol.k==='pll' || ol.k==='pll2' ? (ol.k==='pll' ? 'OLL' : 'corner') : 'F2L';
       h += `<div class="verdict ${shown ? '' : ok?'ok':'no'}">${shown ? (ol.revealed==='end' ? 'Ended' : 'Skipped') : ok ? 'Correct' : 'Not quite'}</div>
-        <div class="result">${rc ? diagBtn(rc) : ''}<div><span class="label">${ok ? 'You called it' : 'It was'}</span><h2>${esc(nameOf(right))}</h2>${rc ? `<div class="alg">${esc(algOf(rc))}</div>` : ''}
+        <div class="result">${rc ? diagBtn(rc) : ''}<div><span class="label">${ok ? 'You called it' : 'It was'}</span><h2>${esc(nameOf(right))}</h2>${rc ? `<div class="alg">${algHTML(algOf(rc))}</div>` : ''}
         <span class="stats">${esc(f.full)}, your ${step} alg: <span class="mono">${esc(fitAlg(f, mine.alg))}</span> leaves ${esc(nameOf(mine.id))}.</span>
         ${others.length ? `<span class="stats">${others.map(o=>`Alg ${o.n} (<span class="mono">${esc(o.alg)}</span>) leaves ${esc(nameOf(o.id))}`).join('; ')}, which also counts.</span>` : ''}
         ${ok || shown ? '' : `<span class="stats">You picked ${esc(nameOf(ol.answer))}.</span>`}</div></div>

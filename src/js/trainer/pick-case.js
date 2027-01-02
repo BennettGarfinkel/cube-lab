@@ -28,7 +28,7 @@ function renderRd(){ if (!rd) return; const c = rd.c;
   if (rd.done){ const ok = rd.done.ok, pk = rd.done.pick;
     $('#rdStage').innerHTML = `<p class="verdict ${ok?'ok':'no'}">${ok?'Right':'Not quite'} · ${rd.done.t.toFixed(2)}s</p><div class="cpic">${pickPic(rd)}</div><div class="ctxt">
       ${ok?'':`<p class="stats" style="text-align:center">You picked <b style="color:var(--ink)">${esc(pk.full)}</b>.</p>`}
-      <h2>${esc(c.full)}</h2><div class="alg">${esc(algOf(c))}</div>${spot(c,true)}
+      <h2>${esc(c.full)}</h2><div class="alg">${algHTML(algOf(c))}</div>${spot(c,true)}
       <div class="row"><button class="btn alt" data-v3="${c.id}">Turn in 3D</button><button class="btn" data-rd="next">Next</button></div>${statusSeg(c)}</div>`; return; }
   $('#rdStage').innerHTML = `<div class="recog" id="rdClock" aria-live="off">0.00</div><div class="cpic">${pickPic(rd)}</div><div class="ctxt"><p class="stats" style="text-align:center">${pickAsk(c)}</p>${pickChoices(rd)}</div>`;
   pickMount(rd); rd.t0 = performance.now(); cancelAnimationFrame(rdRaf); rdRaf = requestAnimationFrame(rdTick); }

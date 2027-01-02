@@ -79,7 +79,7 @@ function newScramble(){
   if(tState==='idle') $('#tHint').textContent=HINTS.idle; $('#tScr').closest('.scrbox').classList.remove('keep'); $('#tScrLabel').textContent = tKind==='alg' ? 'Setup' : 'Scramble'; $('#tNext').textContent = tKind==='alg' ? 'New case' : 'New scramble';
   tCase=pickCase(l); tModeNote(); tReady=false;
   if(tKind==='alg'){ tReady=true; tPair=pracPair(tCase); $('#tScr').textContent=tPair.setup; const th=$('#tHold'); th.hidden=false;
-    th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · from solved, yellow on top, green in front. Then time this alg (${moveCount(tPair.alg)} moves)<code>${esc(tPair.alg)}</code>`; return; }
+    th.innerHTML=`<b style="color:var(--ink)">${esc(tCase.full)}</b> · from solved, yellow on top, green in front. Then time this alg (${moveCount(tPair.alg)} moves)<code>${algHTML(tPair.alg)}</code>`; return; }
   const c = tCase; $('#tScr').innerHTML='<span class="loading sk" role="status">'+(Scr.ready?'Building a scramble…':'Preparing scrambles…')+'</span>'; $('#tHold').hidden=true;
   const hm = cnOn() ? pickOne(CN_MAPS) : null;
   scrFor(variant(c)).then(scr=>{ if (my!==tGen) return; if (!scr){ $('#tScr').innerHTML='<span class="loading">Couldn\'t build that scramble. Tap New scramble.</span>'; return; }
