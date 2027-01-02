@@ -7,6 +7,7 @@ $('#mMemo').addEventListener('change', ()=>{ D.prefs.memo = $('#mMemo').checked;
 $('#mWake').addEventListener('change', ()=>{ D.prefs.wake = $('#mWake').checked; shareSet('wake'); });
 $('#mMulti').addEventListener('change', ()=>{ D.prefs.multi = $('#mMulti').checked; shareSet('multi'); });
 $('#mHints').addEventListener('change', ()=>{ D.prefs.hints = $('#mHints').checked; shareSet('hints'); });
+$('#mGroups').addEventListener('change', ()=>{ D.prefs.groups = $('#mGroups').checked; shareSet('groups'); CubeLab.applyAnim(); });
 $('#mAnim').addEventListener('change', ()=>{ D.prefs.anim = $('#mAnim').checked; shareSet('anim'); CubeLab.applyAnim(); });
 $('#mTheme').addEventListener('click', e=>{ const b = e.target.closest('[data-th]'); if (!b) return; D.prefs.theme = b.dataset.th; shareSet('theme'); applyTheme(); renderSettings(); });
 // ---- auto solve any scramble ----

@@ -456,6 +456,20 @@ def main():
             x = own('444', '444-b4ll-27', "(R U) (R' U R) (U2 R')", '#appM #lkBody', '#lkNew', '[data-lsave]')[0]; check(x == ['R U', "R' U R", "U2 R'"], f'4x4: {x}')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_groups_off():
+            """Settings can turn the alg groups off: on every puzzle at once, in the 3D viewer too, and it's remembered"""
+            ctx = r.context(viewport={'width': 390, 'height': 844}); pg = r.page(ctx, site.url); J = pg.evaluate; go = lambda ev, h: (J("([e, h]) => { e.length === 1 ? CubeLab.go(e) : CubeLab.go('m', e); location.hash = h; }", [ev, h]), time.sleep(0.6))
+            CASE = {'3': '#case-PLL-Gd', '2': '#case-CLL-Sune-1', '444': '#case-444-b4ll-27'}; drawn = lambda: J("[...document.querySelectorAll('.mvg')].filter(e => e.offsetParent && /\\(/.test(getComputedStyle(e, '::before').content)).length")
+            def every(on, why):
+                for ev, h in CASE.items(): go(ev, h); n = drawn(); check((n > 0) == on, f'{why}: {ev}: {n} groups drawn'); check(J('document.documentElement.scrollWidth <= innerWidth'), 'too wide')
+            every(True, 'to begin with')
+            for ev, box in (('3', '#gGroups'), ('2', '#gGroups'), ('444', '#mGroups')):
+                go(ev, '#prefs'); b = visible(pg, box); check(b.is_checked(), f'{ev}: starts on'); b.click(); time.sleep(0.5); every(False, f'off from {ev}')
+                if ev == '3': go('3', CASE['3']); pg.locator('#app3 .chero [data-v3]').click(); time.sleep(1); check(drawn() == 0 and J("[...document.querySelectorAll('#app3 #vToks .gs')].every(e => getComputedStyle(e).marginRight === '0px')"), 'viewer'); pg.locator('#app3 #vClose').click(); time.sleep(0.5); pg.reload(); time.sleep(1.4); every(False, 'after a reload')
+                go(ev, '#prefs'); b = visible(pg, box); check(not b.is_checked(), f'{ev}: shows off'); b.click(); time.sleep(0.5); every(True, f'back on from {ev}')
+            if os.environ.get('SHOTS'): go('3', '#prefs'); visible(pg, '#gGroups').scroll_into_view_if_needed(); pg.screenshot(path=os.environ['SHOTS'] + '/groupset.png')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_look_times():
             """One-look keeps every round's time and Lookahead's, lists them on every puzzle, and a delete (with Undo) reaches the averages"""
             ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; now = int(time.time()) - 500; KEY = {'2': 'cll-lab-v1', '3': 'cube-lab-333-v1'}
@@ -3291,6 +3305,7 @@ def main():
                          ('ZBLL cases can be told apart', t_zbll_spot),
                          ('About this case: the moves it names', t_about_cases),
                          ('Looks like: only real lookalikes', t_looks_like),
+                         ('groups off: the setting', t_groups_off),
                          ('auto groups: every puzzle and your own algs', t_auto_groups),
                          ('Spot it: no two alike', t_spot_unique),
                          ('Backspace deletes the last time everywhere', t_backspace),

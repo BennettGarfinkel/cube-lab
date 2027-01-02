@@ -17,7 +17,7 @@ const closePrefs = () => { if (location.hash==='#prefs') history.replaceState(nu
 function renderSettings(){
   $('#mTheme').innerHTML = [['system','System'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button aria-pressed="${(D.prefs.theme||'system')===v}" data-th="${v}">${l}</button>`).join('');
   $('#mInsp').checked = !!D.prefs.insp; $('#mAlerts').disabled = !D.prefs.insp; $('#mAlerts').checked = !!D.prefs.insp && D.prefs.alerts!==false; $('#mHideT').checked = !!D.prefs.hideT;
-  $('#mWake').checked = D.prefs.wake!==false; $('#mAnim').checked = D.prefs.anim!==false; $('#mHints').checked = D.prefs.hints!==false; $('#mMulti').checked = !!D.prefs.multi;
+  $('#mWake').checked = D.prefs.wake!==false; $('#mAnim').checked = D.prefs.anim!==false; $('#mHints').checked = D.prefs.hints!==false; $('#mGroups').checked = D.prefs.groups!==false; $('#mMulti').checked = !!D.prefs.multi;
   $('#mBldBox').hidden = !['333oh','444'].includes(D.ev) && !blind(); $('#mBld').checked = !!D.prefs.blind; $('#mMemoRow').hidden = !D.prefs.blind; $('#mMemo').checked = D.prefs.memo!==false;
   $('#mBigBox').hidden = !BIGS.includes(D.ev); $('#mBigM').innerHTML = [['red','Reduction'],['yau','Yau']].map(([v, l]) => `<button aria-pressed="${(D.prefs.bigM === 'yau') === (v === 'yau')}" data-bigm="${v}">${l}</button>`).join('');
   $('#mBigNote').textContent = `Changes the drills, splits and Auto solve on 4x4 to 7x7. ${D.prefs.bigM === 'yau' ? 'Yau solves three cross edges before the last four centers. Your reduction times are kept.' : 'Reduction solves all the centers, then all the edges. New to Yau? Read The Yau method in Guides.'}`;

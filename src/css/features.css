@@ -135,6 +135,10 @@ body.focus{overscroll-behavior:none}
 @media (max-width:640px){.zbrow{grid-template-columns:1fr 1fr;justify-items:center}.zbrow > div{grid-column:1/-1;justify-self:start}}
 /* a little room between groups on the 3D viewer's move buttons */
 #vToks .gs,#mvToks .gs{margin-right:9px}
+/* Group moves in algs, turned off in Settings */
+.nogroups .mvg{white-space:normal}
+.nogroups .mvg::before,.nogroups .mvg::after{content:none}
+.nogroups #vToks .gs,.nogroups #mvToks .gs{margin-right:0}
 /* About this case */
 .about{margin:0;display:grid;gap:7px;font-size:13.5px;line-height:1.45}
 .about > div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px}

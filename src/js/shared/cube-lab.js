@@ -53,7 +53,7 @@ const CubeLab = (() => {
   // ---- motion ----
   const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const animOn = () => !reduce() && !(apps[cur] && apps[cur].prefs().anim === false);
-  function applyAnim(){ document.body.classList.toggle('noanim', !animOn()); }
+  function applyAnim(){ document.body.classList.toggle('noanim', !animOn()); document.body.classList.toggle('nogroups', !!apps[cur] && apps[cur].prefs().groups === false); }
   // something that just got hidden plays its way out (CSS .closing), without holding anything up
   function leave(el){ if (!animOn() || vtNow) return; el.classList.add('closing'); clearTimeout(el._bye); el._bye = setTimeout(() => el.classList.remove('closing'), 175); }
   function sheetOut(el){ if (el.hidden) return; el.hidden = true; leave(el); }
@@ -178,7 +178,7 @@ const CubeLab = (() => {
   function watch(){ for (const r of Object.values(roots)){ r.querySelectorAll(SWAPS).forEach(e => swapObs.observe(e, {childList:true, attributes:true, attributeFilter:['hidden']})); r.querySelectorAll('.timer').forEach(t => timerObs.observe(t, {attributes:true, attributeFilter:['class'], attributeOldValue:true})); const sl = r.querySelector('#sLast'); if (sl) lastObs.observe(sl, {childList:true, subtree:true, characterData:true}); } }
 
   // practice settings are shared (color neutral isn't: each puzzle has its own): the most recently changed value wins and is copied to the other puzzle
-  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'anim', 'multi', 'parts', 'hints', 'hideT', 'entry', 'scHide', 'gLetters'];
+  const SHARED = ['insp', 'alerts', 'wake', 'theme', 'anim', 'multi', 'parts', 'hints', 'groups', 'hideT', 'entry', 'scHide', 'gLetters'];
   function syncShared(){ const list = Object.entries(apps); if (list.length < 2) return; const dirty = new Set();
     for (const k of SHARED){ let best = null;
       for (const [pz, a] of list){ const p = a.prefs(), t = (p.sharedT || {})[k] || 0; if (!best || t > best.t || (t === best.t && pz === cur)) best = {t, v:p[k], pz}; }
