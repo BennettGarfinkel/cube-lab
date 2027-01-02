@@ -311,7 +311,7 @@ function makeSV(X){
       $('#sScr').scrollIntoView({behavior:'smooth', block:'center'}); }
     else if (b.hasAttribute('data-scopy')){ const ok = () => { if (m){ m.className='msg smsg ok'; m.textContent='Copied.'; } }, no = () => { if (m){ m.className='msg smsg'; m.textContent='Select the scramble to copy it.'; } };
       try { navigator.clipboard.writeText(x[3]).then(ok, no); } catch(_){ no(); } }
-    else if (b.hasAttribute('data-sauto')){ if (state!=='idle' && state!=='stopped') return true; X.AutoSolve.run(Cube.apply(S0, x[3]).map(c=>WCA[c]), `Solve ${i+1}: ${x[3]}`, b); }
+    else if (b.hasAttribute('data-sauto')){ if (state!=='idle' && state!=='stopped') return true; X.AutoSolve.run(Cube.apply(S0, x[3]).map(c=>WCA[c]), `Solve ${i+1}: ${x[3]}`, b, x[1]!==2 && MX && mOf(x)==='cfop' && hasSplits(x) ? stepParts(x).map(v=>v/1000) : null); }
     return true; }
   // rendering
   let delArm = null;

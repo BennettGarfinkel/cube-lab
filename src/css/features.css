@@ -93,7 +93,7 @@ body.focus{overscroll-behavior:none}
   .vleft{grid-column:1;grid-row:2;align-self:start;align-items:center}
   .vleft .stage3d{max-width:min(100%,calc(92vh - 150px))}
   .vright{grid-column:2;grid-row:2;overflow-y:auto;padding-right:4px}
-  .vright>.ctrl{position:sticky;top:0;z-index:1;background:var(--surface);padding-bottom:6px}
+  .vright>.playbox{position:sticky;top:0;z-index:1;background:var(--surface);padding-bottom:6px}
   .sheet.oncase #vHint,.sheet.oncase #mvHint{display:block}
 }
 

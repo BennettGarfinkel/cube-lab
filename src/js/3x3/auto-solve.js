@@ -7,15 +7,21 @@ const AutoSolve = (() => {
   const engine = makeAutoSolve(Cube, () => ALL_CASES.filter(c=>c.g==='F2L'||c.g==='OLL'||c.g==='PLL'||(c.g==='ZBLL' && zbOn())).map(c=>({g:c.g, id:c.id, name:c.g==='ZBLL'?c.full:c.name, algs: c.g==='F2L' ? algsFor(c) : [D.custom[c.id] || c.alg]})));
   const zz = makeZZ(Cube, eoSolver(), engine, eoHolds, () => ALL_CASES.filter(c=>c.g==='ZZ F2L').map(c=>({name:c.full, algs:algsFor(c)})), () => ALL_CASES.filter(c=>c.g==='COLL').map(c=>({name:c.full, alg:algOf(c)})));
   const xc = s => (XC = XC || makeXCross(Cube)).best(s), xxc = s => (XC = XC || makeXCross(Cube)).best2(s);   // built the first time it's needed
+  const WHY = {x:'One pair goes in with the cross.', xx:'Two pairs go in with the cross.', af2l:'A shortcut past the usual F2L alg.', wv:'Puts the pair in and finishes OLL at once.', sv:'Puts the pair in and finishes OLL at once.', ocls:'Puts the pair in and finishes OLL at once.', zbls:'Puts the pair in and leaves a yellow cross.', coll:'Solves the corners too, so only edges are left.', zbll:'Solves the whole last layer in one alg.'};
   let SV = null;
   const advanced = (state, w) => { w = w || cfg(); SV = SV || makeSolver(Cube, engine); const on = new Set(['F2L','OLL','PLL','2-look', ...w.use.map(k=>SETS[k]).filter(Boolean)]), list = ALL_CASES.filter(c=>on.has(c.g)).map(c=>({g:c.g, id:c.id, known:isOn(status(c.id)), name:['F2L','OLL','PLL','2-look'].includes(c.g) ? c.name : c.full, algs:c.g==='F2L' ? algsFor(c) : [D.custom[c.id] || c.alg]}));
-    return SV.solve(state, {any:cnOn(), xc, xxc, use:new Set(w.use), two:w.two, known:w.known, cases:()=>list}) || engine.solve(state, {any:cnOn(), xc}); };
-  function run(state, title, btn){
+    const go = use => SV.solve(state, {any:cnOn(), xc, xxc, use:new Set(use), two:w.two, known:w.known, cases:()=>list}), r = go(w.use); if (!r) return engine.solve(state, {any:cnOn(), xc});
+    // why each technique is here: what it does, and what the best solve without it would have cost
+    const kOf = x => x.kind==='cross' ? /^Double/.test(x.label) ? 'xx' : /^X-/.test(x.label) ? 'x' : '' : Object.keys(SETS).find(k=>x.id && BYID[x.id] && BYID[x.id].g===SETS[k]) || '', looks = q => q.steps.filter(x=>x.moves && ['f2l','oll','pll','zbll'].includes(x.kind)).length, pl = (n, t) => `${n} ${t}${n===1 ? '' : 's'}`, seen = {};
+    for (const x of r.steps){ const k = kOf(x); if (!k) continue; if (!(k in seen)){ const o = go(w.use.filter(u=>u!==k && !(k==='xx' && u==='x'))); let t = ''; if (o && o.cost > r.cost){ const m = o.total - r.total, l = looks(o) - looks(r); t = m > 0 && l > 0 ? `Saves ${pl(m, 'turn')} and ${pl(l, 'look')}.` : l > 0 ? `Saves ${pl(l, 'look')}${m < 0 ? ` for ${pl(-m, 'more turn')}` : ''}.` : m > 0 ? `Saves ${pl(m, 'turn')}${l < 0 ? ', with one more look' : ''}.` : 'Saves turning the whole cube.'; } seen[k] = t; }
+      x.why = (WHY[k] + ' ' + seen[k]).trim(); }
+    return r; };
+  function run(state, title, btn, solve){
     const was = btn ? btn.textContent : ''; if (btn){ btn.disabled = true; btn.textContent = 'Solving…'; }
     const rx = isRoux(), z = isZZ(); setTimeout(()=>{ let r = null; try { r = rx ? RX.solve(state, {any: cnOn()}) : z ? zz.solve(state, {any: cnOn()}) : advanced(state); } catch(e){ r = null; }
       if (btn){ btn.disabled = false; btn.textContent = was; }
       if (!r){ Viewer.options(); Toast.show("Couldn't auto solve that position. Check the scramble."); return; }
-      Viewer.again = rx || z ? null : b => run(state, title, b); Viewer.openSolve(title, `3x3 · ${rx ? 'Roux' : z ? 'ZZ' : 'CFOP'} · ${r.total} move${r.total===1?'':'s'}`, state, r.steps); }, 30); }
+      Viewer.again = rx || z ? null : b => run(state, title, b, solve); Viewer.solve = rx || z ? null : solve || null; Viewer.openSolve(title, `3x3 · ${rx ? 'Roux' : z ? 'ZZ' : 'CFOP'} · ${r.total} move${r.total===1?'':'s'}`, state, r.steps); }, 30); }
   return { run, engine, xc, cfg, advanced, USES, SETS };
 })();
 CubeLab.setupOf = (id, more) => { const c = BYID[id]; return c ? Cube.fmt(Cube.parse(Cube.invert([c.alg, more].filter(Boolean).join(' ')))) : ''; };

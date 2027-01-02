@@ -6,6 +6,11 @@
     <p class="stats" style="text-align:center" id="mvHint"></p>
     </div>
     <div class="vcol vright">
+    <div class="playbox">
+    <div class="stepcard">
+    <div class="vnow" id="mvNow" hidden></div>
+    <div class="toks" id="mvToks"></div>
+    </div>
     <div class="ctrl">
       <button class="btn alt" id="mvReset" aria-label="Reset">Reset</button>
       <button class="btn alt" id="mvBack" aria-label="Step back"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M9.5 1.5 2.5 6l7 4.5z" fill="currentColor"/></svg></button>
@@ -14,8 +19,7 @@
       <button class="btn alt" id="mvFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
       <select id="mvSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro</option></select>
     </div>
-    <div class="vnow" id="mvNow" hidden></div>
-    <div class="toks" id="mvToks"></div>
+    </div>
     <p class="stats" id="mvNote"></p>
     <div class="vsteps" id="mvSteps" hidden></div>
     <div class="setuprow" id="mvSetupRow"><span class="rec setup">Setup from solved: <code id="mvSetup"></code></span><button class="btn alt sm" id="mvSetupBtn">Set up from solved</button></div>

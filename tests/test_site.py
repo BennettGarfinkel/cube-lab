@@ -542,7 +542,7 @@ def main():
                 else: check(.12 < tot/mv < .9, f'{ev}: {mv} moves in {tot}s')
                 pl = pg.locator('#vPlay:visible, #mvPlay:visible'); pl.click(); time.sleep(1.2); pl.click(); time.sleep(0.6); check(0.7 < float(re.findall(r'[\d.]+', c.inner_text())[0]) < 2.2, f'{ev}: {c.inner_text()}')
                 if os.environ.get('SHOTS'): pg.screenshot(path=f"{os.environ['SHOTS']}/pace-{ev}.png")
-                st = pg.locator('.vstep.cur:visible').first; st.hover(); time.sleep(0.4); q = st.evaluate("e => { const c = getComputedStyle(e), d = document.createElement('i'); d.style.color = 'var(--accent)'; e.append(d); const a = getComputedStyle(d).color; d.remove(); return [c.borderTopColor, a]; }"); check(q[0] == q[1], f'{ev}: two borders: {q}')
+                st = pg.locator('.vstep.cur:visible').first; bg = lambda: st.evaluate("e => getComputedStyle(e).backgroundColor + getComputedStyle(e).boxShadow"); b0 = bg(); st.hover(); time.sleep(0.4); check(bg() == b0 and 'inset' in b0, f'{ev}: the current step looks the same after a tap: {b0}')
                 pg.locator('#vClose:visible, #mvClose:visible').click(); time.sleep(0.6)
             pg.reload(); time.sleep(1.5); solve('3'); check(menu('vSpeed')[0] == 'mine', 'remembered'); check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
@@ -611,12 +611,32 @@ def main():
             J("location.hash = '#solve'"); time.sleep(1); pg.locator('#app3 #sAuto').click(); pg.locator('#app3 .vclock:visible').wait_for(timeout=20000); time.sleep(0.4); scrt = lambda: J("document.querySelector('#app3 #vScr').textContent"); s0 = scrt(); first = lambda: J("[...document.querySelectorAll('#app3 .vstep b')].map(b => b.textContent)"); check(J("!document.querySelector('#vAdv').open"), 'closed to begin with'); pg.locator('#vAdv summary').click(); time.sleep(0.3)
             on = lambda: J("[...document.querySelectorAll('#vAdvUse [aria-pressed=true]')].map(b => b.dataset.use)"); check(on() == ['x'], f'{on()}')
             for k in ALL[1:]: pg.locator(f'#vAdvUse [data-use="{k}"]').click(); time.sleep(0.5)
-            check(on() == ['all'] + ALL, f'{on()}'); pg.locator('#vAdvUse [data-use="all"]').click(); time.sleep(0.5); check(on() == ['x'], 'All again goes back to the usual'); pg.locator('#vAdvUse [data-use="all"]').click(); time.sleep(0.5); check(on() == ['all'] + ALL and scrt() == s0 and J("document.querySelector('#vAdv').open"), f'{on()}'); note = lambda: pg.locator('#vAdvNote').inner_text(); check('Used here:' in note(), note()); cr = next(x for x in first() if 'ross (' in x); check(('Double X-cross' in note()) == cr.startswith('Double'), f'{note()} / {cr}'); check(J('document.documentElement.scrollWidth <= innerWidth'), 'too wide')
+            check(on() == ['all'] + ALL, f'{on()}'); pg.locator('#vAdvUse [data-use="all"]').click(); time.sleep(0.5); check(on() == ['x'], 'All again goes back to the usual'); pg.locator('#vAdvUse [data-use="all"]').click(); time.sleep(0.5); check(on() == ['all'] + ALL and scrt() == s0 and J("document.querySelector('#vAdv').open"), f'{on()}'); note = lambda: pg.locator('#vUsed').inner_text(); check(note().startswith('Uses '), note()); cr = next(x for x in first() if 'ross' in x); check(('Double X-cross' in note()) == cr.startswith('Double'), f'{note()} / {cr}'); check(J('document.documentElement.scrollWidth <= innerWidth'), 'too wide')
             if os.environ.get('SHOTS'): pg.locator('#vAdv').scroll_into_view_if_needed(); pg.screenshot(path=os.environ['SHOTS'] + '/adv-390.png'); pg.set_viewport_size({'width': 1280, 'height': 900}); time.sleep(0.5); pg.screenshot(path=os.environ['SHOTS'] + '/adv-1280.png'); pg.set_viewport_size({'width': 390, 'height': 844})
             pg.locator('#vAdvTwo').click(); time.sleep(0.8); check(pg.locator('#vAdvUse [data-use="zbll"]').is_disabled() and not any(re.match(r'OLL \d|\w+ perm', x) for x in first()), f'{first()}'); pg.locator('#vAdvTwo').click(); time.sleep(0.6); check(on() == ['all'] + ALL, 'COLL and ZBLL come back'); pg.locator('#vAdvKnown').click(); time.sleep(0.8)
             pg.locator('#app3 #vClose').click(); time.sleep(0.5); pg.reload(); time.sleep(1.5); J("CubeLab.go('3'); location.hash = '#solve'"); time.sleep(1); pg.locator('#app3 #sAuto').click(); pg.locator('#app3 .vclock:visible').wait_for(timeout=20000); time.sleep(0.4); check(on() == ['all'] + ALL and J("document.querySelector('#vAdvKnown').checked"), 'remembered'); pg.locator('#app3 #vClose').click(); time.sleep(0.5)
             J("location.hash = '#case-PLL-T'"); time.sleep(0.6); pg.locator('#app3 .chero [data-v3]').click(); time.sleep(0.8); check(pg.locator('#vAdv').is_hidden(), 'not for a single alg'); pg.locator('#app3 #vClose').click(); time.sleep(0.4)
             J("CubeLab.go('m', '333oh'); location.hash = '#solve'"); time.sleep(1); pg.locator('#mAuto').click(); pg.locator('#mvNow .vclock').wait_for(timeout=20000); time.sleep(0.4); check(not J("[...document.querySelectorAll('#mvSteps b')].some(b => /Double|Yellow edges/.test(b.textContent))"), 'one-handed keeps the usual solver'); pg.locator('#mvClose').click()
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_solve_layout():
+            """The Auto solve view: the step card sits under the cube and keeps its height, so the buttons stay put; turning the cube is part of the cross; each technique says what it saved; and your own solve with splits is compared step by step"""
+            ctx, pg = seeded(r, site); J = pg.evaluate; J("CubeLab.go('3')"); KEY = 'cube-lab-333-v1'
+            J("""() => { const d = CubeLab.dataOf('3'); d.prefs.asUse = 'x,xx,af2l,wv,sv,ocls,zbls,coll,zbll'; d.prefs.vSpeed = 'mine'; const x = d.sessions[0].solves.at(-1); x[3] = "R2 F2 L2 D F2 D F2 R2 D U2 R' F2 U' R F D2 B2 R' F' U B'"; x[0] = 20000; x[1] = 0; x[4] = [3000, 12500, 15700]; x.length = 5; CubeLab.setData({'3': d}); }"""); time.sleep(0.6)
+            for w, h in ((393, 852), (360, 740), (1280, 900)):
+                pg.set_viewport_size({'width': w, 'height': h}); J("CubeLab.go('3'); location.hash = '#solve'"); time.sleep(0.9); b = pg.locator('#app3 [data-sauto]')
+                if not b.count(): pg.locator('#app3 #sList > *').first.click(); time.sleep(0.4)
+                b.first.click(); pg.locator('#app3 .vclock:visible').wait_for(timeout=20000); time.sleep(0.6)
+                lab = J("[...document.querySelectorAll('#app3 .vstep b')].map(b => b.textContent)"); check(not any(x.startswith('Hold') for x in lab) and J("document.querySelector('#app3 .vstep code').textContent").startswith('x2 '), f'{lab}'); check(J("document.querySelector('#app3 #vGroup').textContent").strip().endswith('moves'), 'move count')
+                y = lambda q: J("q => { const b = document.querySelector('#app3 ' + q).getBoundingClientRect(); return [b.top, b.bottom]; }", q); c, k, l = y('.stepcard'), y('.ctrl'), y('#vSteps'); check(c[1] <= k[0] and k[1] <= l[0] and k[1] <= h, f'{w}: {c} {k} {l}'); tops = set()
+                for n in range(len(lab)): J("n => document.querySelectorAll('#app3 .vstep')[n].click()", n); time.sleep(0.25); tops.add(round(y('.ctrl')[0])); check(J("() => { const c = document.querySelector('#app3 .stepcard'); return c.scrollHeight <= c.clientHeight + 1; }"), 'the card holds its moves')
+                check(len(tops) == 1, f'{w}: the buttons moved: {tops}'); check(J('document.documentElement.scrollWidth <= innerWidth'), 'too wide')
+                J("document.querySelectorAll('#app3 .vstep')[0].click()"); time.sleep(0.3); t = pg.locator('#app3 #vNow').inner_text(); check('go in with the cross' in t and 'Saves' in t, t); check(pg.locator('#app3 #vUsed').inner_text().startswith('Uses '), 'what it used')
+                rows = J("[...document.querySelectorAll('#app3 #vCmp tbody tr')].map(r => [...r.children].map(c => c.textContent))"); check([x[0] for x in rows] == ['Cross', 'F2L', 'OLL', 'PLL', 'Total'] and [x[1] for x in rows] == ['3.00', '9.50', '3.20', '4.30', '20.00'], f'{rows}'); num = lambda v: 0 if v == '–' else float(v.replace('−', '-'))
+                for x in rows: check(abs(num(x[1]) - num(x[2]) - num(x[3])) < .02, f'{x}')
+                check(abs(sum(num(x[2]) for x in rows[:4]) - num(rows[4][2])) < .03 and abs(num(rows[4][2]) - float(re.findall(r'[\d.]+', pg.locator('#app3 .vclock').inner_text())[-1])) < .1, f'adds up to the clock: {rows}'); pg.locator('#app3 #vClose').click(); time.sleep(0.5)
+            pg.locator('#app3 #sAuto').click(); pg.locator('#app3 .vclock:visible').wait_for(timeout=20000); time.sleep(0.4); check(pg.locator('#app3 #vCmp').is_hidden(), 'a fresh scramble has nothing to compare'); pg.locator('#app3 #vClose').click(); time.sleep(0.4)
+            J("location.hash = '#case-PLL-T'"); time.sleep(0.6); pg.locator('#app3 .chero [data-v3]').click(); time.sleep(0.8); check(pg.locator('#app3 #vCmp').is_hidden() and pg.locator('#app3 #vUsed').is_hidden() and J("document.querySelector('#app3 .stepcard').style.minHeight") == '', 'a single alg is unchanged')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_look_times():
@@ -3460,6 +3480,7 @@ def main():
                          ('my pace', t_my_pace),
                          ('the pace plan', t_pace_plan),
                          ('Auto solve options', t_solve_options),
+                         ('Auto solve layout', t_solve_layout),
                          ('long algs: status suggestions', t_long_algs),
                          ('auto groups: every puzzle and your own algs', t_auto_groups),
                          ('Spot it: no two alike', t_spot_unique),

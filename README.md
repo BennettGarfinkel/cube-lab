@@ -57,6 +57,7 @@ Cube Lab is a trainer for the 2x2, the 3x3 and the other WCA puzzles, plus FTO. 
 - Spot it: no two cases in a set share a line, on any puzzle. 3x3 clues are in `src/js/3x3/zbll-spot.js`, the rest in `src/js/more/clues.js`.
 - About this case: where yellow faces, what each side shows and what has to move, for last layer cases (`src/js/shared/case-about.js`).
 - Looks like: PLL, COLL and ZBLL pages show up to three cases with the same pattern at a glance, with the stickers that differ circled. A case with no real lookalike has no section.
+- Auto solve on a CFOP solve with splits compares it with the solver's, step by step, at your pace (`cmpShow` in `src/js/3x3/viewer.js`).
 - Expected time: each case page shows what your usual for the set comes to for an alg that long (`lenTime` in `src/js/shared/times.js`).
 - Auto solve shows a small timer while it plays in 3D: the time so far and the whole solve's, at the speed it's playing. My pace adds a pause before each step and plays each case at your own speed on it (`paceOf` and `lookFor` in `src/js/shared/cube-lab.js`).
 - Auto solve (3x3 CFOP) compares whole solves on each scramble and keeps the cheapest (`src/js/3x3/adv-solver.js`). Advanced, in the 3D view, picks what it may use: X-cross, double X-cross, advanced F2L, WV, SV, OCLS, ZBLS, COLL, ZBLL, and only cases you know. One-handed and big cubes use the plain solver in `cfop-solver.js`.

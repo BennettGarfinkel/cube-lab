@@ -243,12 +243,17 @@
 
 <div class="sheet" id="sheet" hidden>
   <div class="inner" role="dialog" aria-modal="true" aria-labelledby="vTitle3">
-    <div class="head"><div><span class="gbadge" id="vGroup"></span><h2 id="vTitle3">Case</h2><p class="spot" id="vSpot" hidden></p><div class="vscr" id="vScr" hidden></div></div><div class="row vhr"><a class="btn alt sm" id="vDetails" hidden>Details</a><button class="x" id="vClose" aria-label="Close">×</button></div></div>
+    <div class="head"><div><span class="gbadge" id="vGroup"></span><h2 id="vTitle3">Case</h2><p class="vused" id="vUsed" hidden></p><p class="spot" id="vSpot" hidden></p><div class="vscr" id="vScr" hidden></div></div><div class="row vhr"><a class="btn alt sm" id="vDetails" hidden>Details</a><button class="x" id="vClose" aria-label="Close">×</button></div></div>
     <div class="vcol vleft">
     <div class="stage3d" id="vStage"></div>
     <p class="stats" style="text-align:center" id="vHint">Yellow on top, green in front. Drag to look around.</p>
     </div>
     <div class="vcol vright">
+    <div class="playbox">
+    <div class="stepcard">
+    <div class="vnow" id="vNow" hidden></div>
+    <div class="toks" id="vToks"></div>
+    </div>
     <div class="ctrl">
       <button class="btn alt" id="vReset" aria-label="Reset">Reset</button>
       <button class="btn alt" id="vBack" aria-label="Step back"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M9.5 1.5 2.5 6l7 4.5z" fill="currentColor"/></svg></button>
@@ -257,9 +262,10 @@
       <button class="btn alt" id="vFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
       <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro</option></select>
     </div>
-    <div class="vnow" id="vNow" hidden></div>
-    <div class="toks" id="vToks"></div>
+    </div>
     <p class="stats" id="vNote"></p>
+    <div class="vsteps" id="vSteps" hidden></div>
+    <div class="vcmp" id="vCmp" hidden></div>
     <details class="sdrop solveopt" id="vAdv" hidden><summary><span>Advanced <span class="stats" id="vAdvN"></span></span></summary>
       <p class="stats">What the solver can use. It tries them on every scramble and only uses one when it makes the solve easier.</p>
       <div class="chips" id="vAdvUse" role="group" aria-label="What the solver can use"></div>
@@ -267,7 +273,6 @@
       <label class="check"><input type="checkbox" id="vAdvTwo"> 2-look last layer</label>
       <p class="stats" id="vAdvNote" aria-live="polite"></p>
     </details>
-    <div class="vsteps" id="vSteps" hidden></div>
     <div class="setuprow"><span class="rec setup">Setup from solved: <code id="vSetup"></code></span><button class="btn alt sm" id="vSetupBtn">Set up from solved</button></div>
     <div class="seg vtabs" id="vTabs" role="group" aria-label="What to show">
       <button data-vt="algs">Algs</button><button data-vt="ft">Fingertricks</button><button data-vt="turn">Turn it</button>

@@ -236,6 +236,11 @@
     <p class="stats" style="text-align:center" id="vHint">Held the way the algorithm expects. Drag to look around.</p>
     </div>
     <div class="vcol vright">
+    <div class="playbox">
+    <div class="stepcard">
+    <div class="vnow" id="vNow" hidden></div>
+    <div class="toks" id="vToks"></div>
+    </div>
     <div class="ctrl">
       <button class="btn alt" id="vReset" aria-label="Reset">Reset</button>
       <button class="btn alt" id="vBack" aria-label="Step back"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M9.5 1.5 2.5 6l7 4.5z" fill="currentColor"/></svg></button>
@@ -244,8 +249,7 @@
       <button class="btn alt" id="vFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
       <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="60">Pro</option></select>
     </div>
-    <div class="vnow" id="vNow" hidden></div>
-    <div class="toks" id="vToks"></div>
+    </div>
     <p class="stats" id="vNote"></p>
     <div class="vsteps" id="vSteps" hidden></div>
     <div class="setuprow"><span class="rec setup">Setup from solved: <code id="vSetup"></code></span><button class="btn alt sm" id="vSetupBtn">Set up from solved</button></div>
