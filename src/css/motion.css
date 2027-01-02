@@ -52,5 +52,5 @@ body.noanim *,body.noanim *::before,body.noanim *::after{animation:none!importan
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .vstep[data-step]{cursor:pointer}
-.vstep[data-step]:hover{border-color:var(--muted)}
+@media (hover:hover){.vstep[data-step]:not(.cur):hover{border-color:var(--muted)}}
 

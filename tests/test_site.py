@@ -516,6 +516,27 @@ def main():
             J("CubeLab.go('3'); location.hash = '#case-PLL-T'"); time.sleep(0.6); pg.locator('#app3 .chero [data-v3]').click(); time.sleep(1); check(pg.locator('#app3 .vclock:visible').count() == 0, 'not for one alg')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_my_pace():
+            """My pace plays at your usual TPS (there once 3 cases are timed, and remembered); a solve's moves are evenly spaced, and the step cards keep one border after a tap"""
+            ctx = r.context(viewport={'width': 390, 'height': 844}); pg = r.page(ctx, site.url); J = pg.evaluate; num = lambda s: float(re.findall(r'[\d.]+', s)[-1])
+            menu = lambda v: J("v => { const e = [...document.querySelectorAll('#' + v)].find(x => x.offsetParent); return [e.value, [...e.options].map(o => o.textContent), e.scrollWidth <= e.clientWidth]; }", v); setv = lambda v, x: J("([v, x]) => { const e = [...document.querySelectorAll('#' + v)].find(x => x.offsetParent); e.value = x; e.dispatchEvent(new Event('change', {bubbles:true})); }", [v, x])
+            def solve(ev):
+                s = ev in '23'; p = '#app' + (ev if s else 'M') + ' '; J("([e, s]) => { s ? CubeLab.go(e) : CubeLab.go('m', e); location.hash = '#solve'; }", [ev, s]); time.sleep(1); pg.locator(p + 'button:visible', has_text='Auto solve').first.click(); c = pg.locator('.vclock:visible'); c.wait_for(timeout=30000); time.sleep(0.4); return c, pg.locator(('#v' if s else '#mv') + 'Group:visible')
+            c, g = solve('3'); check(menu('vSpeed')[1] == ['Slow', 'Normal', 'Fast', 'Pro'], f"no times yet: {menu('vSpeed')}"); check(J("[...document.querySelectorAll('#app3 #vToks .gs')].length") == 0, 'gaps between the moves of a solve'); pg.locator('#app3 #vClose').click(); time.sleep(0.5)
+            J("o => CubeLab.restoreBackup(o)", {'3': {'status': {k: 'learned' for k in ('PLL-T', 'PLL-Y', 'PLL-Na')}, 'times': {'PLL-T': [2.8]*5, 'PLL-Y': [3.4]*5, 'PLL-Na': [4.2]*5}}, '2': {'times': {f'CLL-Sune-{i}': [2]*5 for i in (1, 2, 3)}}}); time.sleep(0.6)
+            J("([ids]) => { const d = CubeLab.dataOf('m'); d.times = {...d.times, ...Object.fromEntries(ids.map(i => [i, [3, 3.2, 3.1]]))}; CubeLab.setData({m:d}); }", [[f'444-p4ll-{i}' for i in (1, 2, 3)]]); time.sleep(0.5); J("CubeLab.go('3')"); tl = []
+            for k, x in (('PLL-T', 2.8), ('PLL-Y', 3.4), ('PLL-Na', 4.2)): J("k => { location.hash = '#case-' + k; }", k); time.sleep(0.4); tl.append(len([t for t in J("document.querySelector('#app3 #caseBody .chead .alg').textContent").split() if t[0] not in 'xyz'])/x)
+            tps = sorted(tl)[1]; check(4 < tps < 6, f'{tps}')
+            for ev in ('3', '2', '444'):
+                c, g = solve(ev); v = 'vSpeed' if ev in '23' else 'mvSpeed'; m = menu(v); check(m[1][-1] == 'My pace', f'{ev}: {m}'); setv(v, 'mine'); time.sleep(0.3); check(menu(v)[0] == 'mine' and menu(v)[2], 'the name fits'); mv = num(g.inner_text()); tot = num(c.inner_text())
+                if ev == '3': check(abs(tot - mv/tps) < .25, f'{mv} moves at {tps} TPS: {tot}s')
+                else: check(3 < tot < 60, f'{ev}: {tot}')
+                pl = pg.locator('#vPlay:visible, #mvPlay:visible'); pl.click(); time.sleep(1.2); pl.click(); time.sleep(0.6); check(0.7 < float(re.findall(r'[\d.]+', c.inner_text())[0]) < 2.2, f'{ev}: {c.inner_text()}')
+                if os.environ.get('SHOTS'): pg.screenshot(path=f"{os.environ['SHOTS']}/pace-{ev}.png")
+                st = pg.locator('.vstep.cur:visible').first; st.hover(); time.sleep(0.4); q = st.evaluate("e => { const c = getComputedStyle(e), d = document.createElement('i'); d.style.color = 'var(--accent)'; e.append(d); const a = getComputedStyle(d).color; d.remove(); return [c.borderTopColor, a]; }"); check(q[0] == q[1], f'{ev}: two borders: {q}')
+                pg.locator('#vClose:visible, #mvClose:visible').click(); time.sleep(0.6)
+            pg.reload(); time.sleep(1.5); solve('3'); check(menu('vSpeed')[0] == 'mine', 'remembered'); check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_look_times():
             """One-look keeps every round's time and Lookahead's, lists them on every puzzle, and a delete (with Undo) reaches the averages"""
             ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; now = int(time.time()) - 500; KEY = {'2': 'cll-lab-v1', '3': 'cube-lab-333-v1'}
@@ -3354,6 +3375,7 @@ def main():
                          ('groups off: the setting', t_groups_off),
                          ('expected time on case pages', t_expected),
                          ('auto solve timer', t_solve_clock),
+                         ('my pace', t_my_pace),
                          ('long algs: status suggestions', t_long_algs),
                          ('auto groups: every puzzle and your own algs', t_auto_groups),
                          ('Spot it: no two alike', t_spot_unique),

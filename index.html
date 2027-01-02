@@ -739,7 +739,7 @@ body.noanim *,body.noanim *::before,body.noanim *::after{animation:none!importan
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 .vstep[data-step]{cursor:pointer}
-.vstep[data-step]:hover{border-color:var(--muted)}
+@media (hover:hover){.vstep[data-step]:not(.cur):hover{border-color:var(--muted)}}
 
 /* ---- additions: tap anywhere to stop, attack, splits, learn next, cross ---- */
 body.focus #app2,body.focus #app3{min-height:100vh;min-height:100dvh}
@@ -1524,7 +1524,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
       <button class="btn" id="vPlay">Play</button>
       <button class="btn alt" id="vStep" hidden>Play step</button>
       <button class="btn alt" id="vFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
-      <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="60">Pro (~13 turns/sec)</option></select>
+      <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="60">Pro</option></select>
     </div>
     <div class="vnow" id="vNow" hidden></div>
     <div class="toks" id="vToks"></div>
@@ -1811,7 +1811,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
       <button class="btn" id="vPlay">Play</button>
       <button class="btn alt" id="vStep" hidden>Play step</button>
       <button class="btn alt" id="vFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
-      <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro (~12 turns/sec)</option></select>
+      <select id="vSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro</option></select>
     </div>
     <div class="vnow" id="vNow" hidden></div>
     <div class="toks" id="vToks"></div>
@@ -1853,7 +1853,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
       <button class="btn" id="mvPlay">Play</button>
       <button class="btn alt" id="mvStep" hidden>Play step</button>
       <button class="btn alt" id="mvFwd" aria-label="Step forward"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5 9.5 6l-7 4.5z" fill="currentColor"/></svg></button>
-      <select id="mvSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro (~12 turns/sec)</option></select>
+      <select id="mvSpeed" aria-label="Speed"><option value="420">Slow</option><option value="240" selected>Normal</option><option value="120">Fast</option><option value="70">Pro</option></select>
     </div>
     <div class="vnow" id="mvNow" hidden></div>
     <div class="toks" id="mvToks"></div>
@@ -2797,7 +2797,12 @@ const CubeLab = (() => {
   const makeClock = box => { let key = '', t0 = 0, raf = 0; const f = ms => (ms/1000).toFixed(1) + 's';
     return (lens, at, on) => { cancelAnimationFrame(raf); const el = box.querySelector('.vclock'); if (!el){ key = ''; return; } const sum = l => l.reduce((a, b) => a + b, 0), done = sum(lens.slice(0, at)), all = sum(lens), put = ms => { el.textContent = ms >= all - 1 || !ms ? f(all) : `${f(ms)} / ${f(all)}`; }; if (!on || at >= lens.length){ key = ''; put(done); return; }
       const k = at + ' ' + all; if (k !== key){ key = k; t0 = performance.now(); } const tick = () => { if (!el.isConnected) return; const d = performance.now() - t0; el.textContent = `${f(done + Math.min(d, lens[at]))} / ${f(all)}`; if (d < lens[at]) raf = requestAnimationFrame(tick); }; tick(); }; };
-  return { makeClock, stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, mergeBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
+  // My pace in the speed menu: your usual turns per second, once at least 3 cases have times. Without it, a saved My pace plays at Normal
+  function paceMenu(sel, tps, saved){ const o = sel.querySelector('[value="mine"]'); if (tps && !o) sel.insertAdjacentHTML('beforeend', '<option value="mine">My pace</option>'); else if (!tps && o){ if (sel.value === 'mine') sel.value = '240'; o.remove(); }
+    if (saved && [...sel.options].some(x => x.value === String(saved))) sel.value = String(saved); }
+  // the length of a quarter turn that makes the whole thing take moves / tps. lens: each turn's length next to a quarter turn
+  const paceMs = (moves, tps, lens) => { const all = lens.reduce((a, b) => a + b, 0); return tps && moves && all ? 1000*moves/tps/all : 240; };
+  return { paceMenu, paceMs, makeClock, stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, mergeBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
 })();
 
 // ---------- full solves: one timer, stats and sessions for both puzzles; each puzzle hands in what differs ----------
@@ -5848,7 +5853,9 @@ const Viewer = (() => {
     step(); }); }
   let clock=null;   // when the last turn was due to end; Play queues one turn at a time, so this outlives each run
   async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after]=queue.shift(); const now=performance.now(); clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
-  const speed = () => +$('#vSpeed').value;
+  // how long a quarter turn takes, and your usual TPS for My pace (the same number as on the Stats tab)
+  const half = t => /2/.test(t) ? 1.4 : 1; let myTps = null;
+  const speed = () => $('#vSpeed').value === 'mine' ? CubeLab.paceMs(toks.filter(t => !/^[xyz]/.test(t)).length, myTps, toks.map(half)) : +$('#vSpeed').value;
   if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);
   $('#vSpeed').addEventListener('change', ()=>{ D.prefs.vSpeed = $('#vSpeed').value; save(); if (opts.length) renderToks(); });
   function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos]; queue.push([t,speed(),()=>{pos++;}]); run(); }
@@ -5858,7 +5865,7 @@ const Viewer = (() => {
   // a solve shows one step's moves at a time: the step you're in, or the last one with any once it's over
   function tokRange(){ const o = opts[curIdx]; if (!o || !o.steps || o.steps.length < 2) return [0, toks.length]; let k = 0, r = [0, toks.length]; for (const st of o.steps){ if (st.n) r = [k, k+st.n]; k += st.n; if (pos < k) break; } return r; }
   function renderToks(){ renderSteps();
-    { const [a, b] = tokRange(), gs = new Set(opts[curIdx] && !settingUp ? AlgParts.groupEnds(opts[curIdx].alg).flat() : []); $('#vToks').innerHTML = toks.slice(a, b).map((t,k)=>{ const i = a+k; return `<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''} ${gs.has(i+1)?'gs':''}">${t}</span>`; }).join(''); }
+    { const [a, b] = tokRange(), gs = new Set(opts[curIdx] && !opts[curIdx].steps && !settingUp ? AlgParts.groupEnds(opts[curIdx].alg).flat() : []); $('#vToks').innerHTML = toks.slice(a, b).map((t,k)=>{ const i = a+k; return `<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''} ${gs.has(i+1)?'gs':''}">${t}</span>`; }).join(''); }
     $('#vPlay').textContent = playing ? 'Pause' : (pos>=toks.length&&!off ? 'Replay' : 'Play');
     $('#vBack').disabled = off>0 || pos===0; $('#vFwd').disabled = off>0 || pos>=toks.length;
     $('#vPlay').disabled = !ok; $('#vSetupBtn').disabled = settingUp || !ok; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
@@ -5869,7 +5876,7 @@ const Viewer = (() => {
   let stopAt = null, nextHint = null, showing = ''; const HINT0 = $('#vHint') ? $('#vHint').textContent : '';
   const stepEnds = () => { const o = opts[curIdx]; if (!o || !o.steps || !o.steps.length) return null; let k = 0; return o.steps.map(st => (k += st.n)); };
   const _renderToks = renderToks, showClock = CubeLab.makeClock($('#vNow'));
-  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock(toks.map(t => speed()*(/2/.test(t) ? 1.4 : 1)), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
+  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock((ms => toks.map(t => ms*half(t)))(speed()), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
     b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
     if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all'; };
   // put the cube right before move a, then (for a tapped move) play that one
@@ -5889,7 +5896,7 @@ const Viewer = (() => {
     const go=()=>{ if(busy) return setTimeout(go,30); state=S0.slice(); paint(); settingUp=true; pos=0; off=0; renderToks();
       setupToks.forEach((t,i)=>queue.push([t,speed(), i===setupToks.length-1 ? ()=>{ settingUp=false; state=base.slice(); paint(); pos=0; off=0; } : null])); run(); };
     go(); }
-  function show(title, group, list, idx){ stopAt = null; if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
+  function show(title, group, list, idx){ stopAt = null; { const l = CASES.map(tpsOf).filter(Boolean); myTps = l.length >= 3 ? median(l) : null; CubeLab.paceMenu($('#vSpeed'), myTps, D.prefs.vSpeed); } if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
     opts=list; $('#vTitle').textContent=title; $('#vGroup').textContent=group; $('#vScr').hidden = !showing;
     curIdx=idx||0; renderOpts();
     { const a = $('#vDetails'), h = curCase ? '#case-' + curCase.id : ''; a.hidden = !h || location.hash===h; if (h) a.setAttribute('href', h); } $('#sheet').classList.toggle('oncase', !!curCase);
@@ -6058,6 +6065,7 @@ const HELP = {
   last:{t:'How to finish with Ortega', html:lastHTML},
   learn:{t:'Learn', s:[
     ['Track your progress',['Tap a group at the top to switch to it.','Tap a case\'s status to cycle <b>New → Learning → Learned → Mastered</b>.','Tap any diagram to watch the alg on a 3D cube.']],
+    ['Playback speed',['The menu next to Play sets how fast the 3D cube turns. Pro is about 12 turns a second.','<b>My pace</b> plays at your usual TPS, the same number as on the Stats tab, so the timer shows how long the turning would take you. It shows up once 3 cases have times.']],
     ['Expected time',['On a case\'s page, <b>Expected</b> is about how long an alg that long should take you, from your own times in its set. It\'s green when your average beats it. It needs 3 timed cases that are learned or mastered, and it only counts moves, so an awkward alg can take longer.']],
     ['Status suggestions',['After solves in the Case timer, Cube Lab offers to move a case up: to <b>Learned</b> after 5 clean solves in a row, and to <b>Mastered</b> after 10 clean in a row that average at or under your usual for the learned cases in that group (it needs 3 timed ones to compare). Long algs are allowed more time.','A mastered case that starts slipping (2 DNFs in its last 10, or clearly slower times) gets an offer to move back. <b>Keep</b> hides the offer for 10 more solves.']],
     ['What to work on next',['<b>Learn next</b> picks a case to start: it keeps going in the set you changed most recently, then follows the suggested order.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.','<b>Builds on what you know</b>, next to All, lists the cases left in the set you\'re on whose alg has one of your Learned algs inside, then the ones that almost do. The button under them shows your other sets.','A learned case you haven\'t practiced in 3 weeks comes back as a <b>quick review</b>, one at a time. Drill it, or tap <b>Still know it</b>.','When you finish a set, it points to the next one. Once you know what comes before an extra set, it offers to turn that on too.']],
@@ -10124,7 +10132,9 @@ const Viewer = (() => {
     step(); }); }
   let clock=null;   // when the last turn was due to end; Play queues one turn at a time, so this outlives each run
   async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after]=queue.shift(); const now=performance.now(); if(inited) clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now); else state=Cube.apply(state,tok); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
-  const speed = () => +$('#vSpeed').value;
+  // how long a quarter turn takes, and your usual TPS for My pace (the same number as on the Stats tab)
+  const half = t => /2/.test(t) ? 1.4 : 1; let myTps = null;
+  const speed = () => $('#vSpeed').value === 'mine' ? CubeLab.paceMs(toks.filter(t => !/^[xyz]/.test(t)).length, myTps, toks.map(half)) : +$('#vSpeed').value;
   if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);
   $('#vSpeed').addEventListener('change', ()=>{ D.prefs.vSpeed = $('#vSpeed').value; save(); if (opts.length) renderToks(); });
   function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos]; queue.push([t,speed(),()=>{pos++;}]); run(); }
@@ -10134,7 +10144,7 @@ const Viewer = (() => {
   // a solve shows one step's moves at a time: the step you're in, or the last one with any once it's over
   function tokRange(){ const o = opts[curIdx]; if (!o || !o.steps || o.steps.length < 2) return [0, toks.length]; let k = 0, r = [0, toks.length]; for (const st of o.steps){ if (st.n) r = [k, k+st.n]; k += st.n; if (pos < k) break; } return r; }
   function renderToks(){ renderSteps();
-    { const [a, b] = tokRange(), gs = new Set(opts[curIdx] && !settingUp ? AlgParts.groupEnds(opts[curIdx].alg).flat() : []); $('#vToks').innerHTML = toks.slice(a, b).map((t,k)=>{ const i = a+k; return `<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''} ${gs.has(i+1)?'gs':''}">${t}</span>`; }).join(''); }
+    { const [a, b] = tokRange(), gs = new Set(opts[curIdx] && !opts[curIdx].steps && !settingUp ? AlgParts.groupEnds(opts[curIdx].alg).flat() : []); $('#vToks').innerHTML = toks.slice(a, b).map((t,k)=>{ const i = a+k; return `<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''} ${gs.has(i+1)?'gs':''}">${t}</span>`; }).join(''); }
     $('#vPlay').textContent = playing ? 'Pause' : (pos>=toks.length&&!off&&toks.length ? 'Replay' : 'Play');
     $('#vPlay').disabled = !toks.length; $('#vBack').disabled = off>0 || pos===0; $('#vFwd').disabled = off>0 || pos>=toks.length;
     $('#vPlay').disabled = !ok; $('#vSetupBtn').disabled = settingUp || !ok; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
@@ -10145,7 +10155,7 @@ const Viewer = (() => {
   let stopAt = null, nextHint = null, showing = ''; const HINT0 = $('#vHint') ? $('#vHint').textContent : '';
   const stepEnds = () => { const o = opts[curIdx]; if (!o || !o.steps || !o.steps.length) return null; let k = 0; return o.steps.map(st => (k += st.n)); };
   const _renderToks = renderToks, showClock = CubeLab.makeClock($('#vNow'));
-  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock(toks.map(t => speed()*(/2/.test(t) ? 1.4 : 1)), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
+  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock((ms => toks.map(t => ms*half(t)))(speed()), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
     b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
     if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all'; };
   // put the cube right before move a, then (for a tapped move) play that one
@@ -10165,7 +10175,7 @@ const Viewer = (() => {
     const go=()=>{ if(busy) return setTimeout(go,30); state=base.includes('X') ? Cube.apply(base, Cube.invert(setupToks.join(' '))) : opts[curIdx].from ? opts[curIdx].from.slice() : S0.slice(); paint(); settingUp=true; pos=0; off=0; renderToks();
       setupToks.forEach((t,i)=>queue.push([t,speed(), i===setupToks.length-1 ? ()=>{ settingUp=false; state=base.slice(); paint(); pos=0; off=0; } : null])); run(); };
     go(); }
-  function show(title, group, list, idx){ stopAt = null; if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
+  function show(title, group, list, idx){ stopAt = null; { const l = CASES.map(tpsOf).filter(Boolean); myTps = l.length >= 3 ? median(l) : null; CubeLab.paceMenu($('#vSpeed'), myTps, D.prefs.vSpeed); } if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
     opts=list; $('#vTitle3').textContent=title; $('#vGroup').textContent=group; $('#vScr').hidden = !showing;
     curIdx=idx||0; renderOpts();
     { const a = $('#vDetails'), h = curCase ? '#case-' + curCase.id : ''; a.hidden = !h || location.hash===h; if (h) a.setAttribute('href', h); } $('#sheet').classList.toggle('oncase', !!curCase);
@@ -10643,6 +10653,7 @@ const HELP = {
   ...Object.fromEntries(['whole','f2l','ll','after','zbls'].map(k=>[k, {t:()=>GUIDE_PAGES[method()][k].t, html:()=>pageHTML(k)}])),
   learn:{t:'Learn', s:[
     ['Track your progress',['Tap a group at the top to switch to it.','Tap a case\'s status to cycle <b>New → Learning → Learned → Mastered</b>.','Tap any diagram to watch the alg on a 3D cube.','[[Arrows on PLL diagrams show where each piece goes.||]]']],
+    ['Playback speed',['The menu next to Play sets how fast the 3D cube turns. Pro is about 12 turns a second.','<b>My pace</b> plays at your usual TPS, the same number as on the Stats tab, so the timer shows how long the turning would take you. It shows up once 3 cases have times.']],
     ['Expected time',['On a case\'s page, <b>Expected</b> is about how long an alg that long should take you, from your own times in its set. It\'s green when your average beats it. It needs 3 timed cases that are learned or mastered, and it only counts moves, so an awkward alg can take longer.']],
     ['Status suggestions',['After solves in the Case timer, Cube Lab offers to move a case up: to <b>Learned</b> after 5 clean solves in a row, and to <b>Mastered</b> after 10 clean in a row that average at or under your usual for the learned cases in that group (it needs 3 timed ones to compare). Long algs are allowed more time.','A mastered case that starts slipping (2 DNFs in its last 10, or clearly slower times) gets an offer to move back. <b>Keep</b> hides the offer for 10 more solves.']],
     ['What to work on next',['<b>Learn next</b> suggests 3 cases to start. Cases whose alg is mostly algs you know come first[[ (an Na has your Jb inside it)||||]], then common ones, then the set you changed most recently. Each one says why.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.','<b>Builds on what you know</b>, next to All, lists the cases left in the set you\'re on whose alg has one of your Learned algs inside, then the ones that almost do. The button under them shows your other sets.','A learned case you haven\'t practiced in 3 weeks comes back as a <b>quick review</b>, one at a time. Drill it, or tap <b>Still know it</b>.','When you finish a set, it points to the next one. Once you know what comes before an extra set, it offers to turn that on too.']],
@@ -15040,19 +15051,20 @@ const Lab = (() => {
       const mu = multi(), seg = playing && stopAt !== null; $('#mvPlay').textContent = seg ? 'Play all' : playing ? 'Pause' : at >= N && !off && N ? 'Replay' : 'Play'; $('#mvPlay').disabled = !N; $('#mvBack').disabled = off > 0 || !at; $('#mvFwd').disabled = off > 0 || at >= N; $('#mvStep').hidden = !mu; $('#mvStep').textContent = seg ? 'Pause' : 'Play step'; $('#mvStep').disabled = off > 0 || setting; $('#mvSetupBtn').disabled = setting;
       $('#mvNote').textContent = setting ? 'Setting up from a solved puzzle…' : off ? `You've made ${off} move${off > 1 ? 's' : ''} of your own. Reset to go back${N ? ' to the algorithm' : ''}.` : N && at >= N ? cur.end || (mu ? 'Solved.' : 'Step done.') : '';
       { const h = mu ? CubeLab.stepNow(cur.steps, k0, off) : '', w = $('#mvNow'); w.hidden = !h; if (w.innerHTML !== h) w.innerHTML = h; if (h && !setting && !off && at < N) $('#mvNote').textContent = ''; }
-      { const ms = +$('#mvSpeed').value; showClock(cur.toks.map(t => turnMs(t, ms)), at, playing); }
+      { const ms = spd(); showClock(cur.toks.map(t => turnMs(t, ms)), at, playing); }
       let n = 0; $('#mvSteps').querySelectorAll('.vstep').forEach((e, k) => { const a = n, b = n += cur.steps[k].w.length; e.classList.toggle('done', !off && at >= b && b > a); e.classList.toggle('cur', !off && at >= a && at < b); }); }
     const still = () => Dr.show3D($('#mvStage'), polys(state(at)), at || cur.shown || off ? undefined : VIEW[cur.ev] || null);
+    let myTps = null; const spd = () => $('#mvSpeed').value === 'mine' ? CubeLab.paceMs(cur.toks.filter(t => !/^[xyz]/.test(t)).length, myTps, cur.toks.map(t => turnMs(t, 1))) : +$('#mvSpeed').value;
     // how long a turn is drawn for: half turns and the slash take a little longer
     const turnMs = (t, ms) => { if (cur.ev !== 'sq1') return ms*(Math.abs(z().turnInfo(t).angle) > 2.2 ? 1.4 : 1); if (t === '/') return ms*1.4; const [x, y] = sq.parse(t)[0]; return ms*Math.max(.8, Math.min(1.4, Math.max(Math.abs(x), Math.abs(y))/3)); }, showClock = CubeLab.makeClock($('#mvNow'));
     let clock = null;   // when the last turn was due to end, so Play runs one turn into the next
     const moving = () => window.THREE && !document.body.classList.contains('noanim');
     async function spin(t, s, dir, ms, from){ if (cur.ev === 'sq1'){ if (t === '/'){ const [fx, mv] = Dr.splitSq(s, '/'), a = 15*Math.PI/180; return Dr.turn3D([[fx], [mv, [Math.cos(a), 0, Math.sin(a)], Math.PI*dir]], ms*1.4, ms, from); } const [x, y] = sq.parse(t)[0], [fx, up, dn] = Dr.splitSq(s, t); return Dr.turn3D([[fx], [up, [0,1,0], -x*Math.PI/6*dir], [dn, [0,1,0], y*Math.PI/6*dir]], ms*Math.max(.8, Math.min(1.4, Math.max(Math.abs(x), Math.abs(y))/3)), ms, from); }
       const inf = z().turnInfo(t), [fx, mv] = Dr.splitTurn(z().P, cols(s), inf); return Dr.turn3D([[fx], [mv, inf.axis, inf.angle*dir]], ms*(Math.abs(inf.angle) > 2.2 ? 1.4 : 1), ms, from); }
-    async function step(dir){ if (busy || !cur || off || setting) return false; if (dir > 0 ? at >= cur.toks.length : at <= 0) return false; const t = cur.toks[dir > 0 ? at : at - 1], s = state(at), ms = +$('#mvSpeed').value, turn = moving(), from = clock !== null && performance.now() - clock < 50 ? clock : undefined; let ok = true; busy = 1;
+    async function step(dir){ if (busy || !cur || off || setting) return false; if (dir > 0 ? at >= cur.toks.length : at <= 0) return false; const t = cur.toks[dir > 0 ? at : at - 1], s = state(at), ms = spd(), turn = moving(), from = clock !== null && performance.now() - clock < 50 ? clock : undefined; let ok = true; busy = 1;
       if (turn) ok = await spin(t, s, dir, ms, from);
       busy = 0; if (!cur || sh.hidden || ok === false) return false; at += dir; cur.shown = true; clock = typeof ok === 'number' ? ok : null; if (!(playing && turn && at < cur.toks.length && at !== stopAt)) still(); draw(); return true; }
-    async function play(to){ if (setting || !cur || !cur.toks.length || off) return; if (at >= cur.toks.length){ at = 0; still(); } stopAt = to === undefined ? null : to; if (playing){ draw(); return; } playing = true; clock = null; draw(); while (playing && cur && !sh.hidden){ if (!(await step(1))) break; if (at >= cur.toks.length || (stopAt !== null && at >= stopAt)) break; if (!moving()) await new Promise(r => setTimeout(r, +$('#mvSpeed').value)); } playing = false; stopAt = null; if (cur && !sh.hidden) draw(); }
+    async function play(to){ if (setting || !cur || !cur.toks.length || off) return; if (at >= cur.toks.length){ at = 0; still(); } stopAt = to === undefined ? null : to; if (playing){ draw(); return; } playing = true; clock = null; draw(); while (playing && cur && !sh.hidden){ if (!(await step(1))) break; if (at >= cur.toks.length || (stopAt !== null && at >= stopAt)) break; if (!moving()) await new Promise(r => setTimeout(r, spd())); } playing = false; stopAt = null; if (cur && !sh.hidden) draw(); }
     if (D.prefs.vSpeed && [...$('#mvSpeed').options].some(o => o.value === String(D.prefs.vSpeed))) $('#mvSpeed').value = String(D.prefs.vSpeed); $('#mvSpeed').addEventListener('change', () => { D.prefs.vSpeed = $('#mvSpeed').value; save(); if (cur) draw(); });
     const jump = i => { const go = () => { if (!cur) return; if (busy) return setTimeout(go, 20); at = i; off = 0; free = null; still(); draw(); }; playing = false; stopAt = null; queue = []; go(); };
     // tapping a move goes to just before it and plays it
@@ -15063,11 +15075,11 @@ const Lab = (() => {
     async function runQueue(){ turning = true; const my = cur; let last = null;
       while (queue.length && cur === my && !sh.hidden){ if (busy){ await new Promise(r => setTimeout(r, 15)); continue; }
         const t = queue.shift(), s = state(at); let nx; if (cur.ev === 'sq1'){ const now = free || [cur.scr, ...cur.toks.slice(0, at)].filter(Boolean).join(' '); nx = (now + ' ' + t).trim(); if (!sq.run(sq.solved(), nx)){ if (!queue.length) still(); $('#mvNote').textContent = 'The slash is blocked here. Turn the top or bottom first.'; continue; } } else nx = z().apply(s, t);
-        busy = 1; const ok = moving() ? await spin(t, s, 1, +$('#mvSpeed').value, last !== null && performance.now() - last < 50 ? last : undefined) : true; busy = 0; if (cur !== my || sh.hidden) break; if (ok === false){ queue = []; break; }
+        busy = 1; const ok = moving() ? await spin(t, s, 1, spd(), last !== null && performance.now() - last < 50 ? last : undefined) : true; busy = 0; if (cur !== my || sh.hidden) break; if (ok === false){ queue = []; break; }
         last = typeof ok === 'number' ? ok : null; off++; free = nx; if (!queue.length || !moving()) still(); draw(); }
       turning = false; if (cur && cur !== my && queue.length) runQueue(); }
     // from solved, turn by turn, to the case
-    async function setup(){ if (setting || !cur || !cur.su) return; playing = false; queue = []; if (busy){ setTimeout(setup, 30); return; } const my = cur; cur.shown = true; setting = true; at = 0; off = 0; free = cur.ev === 'sq1' ? '(0,0)' : cur.states[cur.states.length-1]; still(); draw(); for (const t of cur.su){ const s = state(0); if (moving()){ busy = 1; const ok = await spin(t, s, 1, +$('#mvSpeed').value); busy = 0; if (ok === false || cur !== my || sh.hidden) break; } free = cur.ev === 'sq1' ? free + ' ' + t : z().apply(s, t); } if (cur === my && !sh.hidden){ setting = false; free = null; still(); draw(); } else setting = false; }
+    async function setup(){ if (setting || !cur || !cur.su) return; playing = false; queue = []; if (busy){ setTimeout(setup, 30); return; } const my = cur; cur.shown = true; setting = true; at = 0; off = 0; free = cur.ev === 'sq1' ? '(0,0)' : cur.states[cur.states.length-1]; still(); draw(); for (const t of cur.su){ const s = state(0); if (moving()){ busy = 1; const ok = await spin(t, s, 1, spd()); busy = 0; if (ok === false || cur !== my || sh.hidden) break; } free = cur.ev === 'sq1' ? free + ' ' + t : z().apply(s, t); } if (cur === my && !sh.hidden){ setting = false; free = null; still(); draw(); } else setting = false; }
     // ---- what's below the controls: Algs, Fingertricks and Turn it, on the tab you used last ----
     function tabs(){ if (!cur) return; const o = {algs:!!cur.c, ft:!!$('#mvFt').innerHTML, turn:true}, l = Object.keys(o).filter(k => o[k]), now = o[tab] ? tab : l[0]; $('#mvTabs').hidden = l.length < 2; $('#mvTabs').querySelectorAll('[data-mvt]').forEach(b => { b.hidden = !o[b.dataset.mvt]; b.setAttribute('aria-pressed', b.dataset.mvt === now); }); sh.querySelectorAll('[data-mvp]').forEach(p => { p.hidden = p.dataset.mvp !== now; }); }
     function pads(){ const n = PZ[cur.ev].n, F = ['R','U','F','L','D','B'], rot = ['x','y','z'], g = '<span class="padgap"></span>', B = (l, k) => l.map(t => `<button type="button"${k ? ' class="rot"' : ''} data-mp="${t}">${t}</button>`).join(''); $('#mvPad').classList.toggle('wide', cur.ev === 'sq1'); $('#mvWay').hidden = cur.ev === 'sq1'; $('#mvMods [data-mod="2"]').hidden = !n && cur.ev !== 'minx';
@@ -15089,7 +15101,7 @@ const Lab = (() => {
       try { const e = o.ev === 'sq1' ? S.sqx.goal.all(sq.run(sq.solved(), [cur.scr, ...cur.toks].filter(Boolean).join(' '))) : cur.states[cur.states.length-1].every((v, i, l) => z().face[v] === z().face[l[z().face.indexOf(z().face[i])]]); sh.dataset.solved = e ? '1' : '0'; } catch(e){ sh.dataset.solved = '0'; }
       cur.su = !o.c ? null : o.su ? o.su : o.ev === 'sq1' ? (sq.parse(cur.scr) || []).map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t) : C.toks(z().inv(cur.toks.join(' '))); $('#mvSetupRow').hidden = !cur.su; $('#mvSetup').textContent = cur.su ? cur.su.join(' ') : ''; $('#mvFt').innerHTML = o.c ? ftOf(o.ev, cur.toks.join(' ')) : ''; $('#mvPad').innerHTML = pads(); $('#mvKeys').textContent = keyText(o.ev); tokAt = -1; $('#mvToks').innerHTML = '';
       const mu = multi(); $('#mvSteps').hidden = !mu; $('#mvSteps').innerHTML = mu ? o.steps.map((s, i) => { const n = s.w.filter(t => o.ev === 'sq1' ? t === '/' : !/^[xyz]/.test(t)).length; return `<div class="vstep" data-ms="${i}" role="button" tabindex="0" aria-label="Go to ${esc(s.k)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(s.k)}${s.c ? ' · ' + esc(s.c) : ''}</b><span class="stats">${!s.w.length ? 'skip' : !n ? 'rotation' : `${n} ${o.ev === 'sq1' ? 'slash' : 'move'}${n > 1 ? (o.ev === 'sq1' ? 'es' : 's') : ''}`}</span></div>${s.w.length ? `<code>${esc(s.w.map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t).join(' '))}</code>` : ''}${s.why ? `<span class="why">${esc(s.why)}</span>` : ''}</div>`; }).join('') : ''; tabs(); }
-    function open(o){ if (o.list){ opts = o.list; oi = o.at || 0; o = {...o, ...opts[oi].o}; } else opts = []; then = o.then || null; load(o); const c = o.c;
+    function open(o){ if (o.list){ opts = o.list; oi = o.at || 0; o = {...o, ...opts[oi].o}; } else opts = []; then = o.then || null; load(o); const c = o.c; { const l = allCases(o.ev).map(tpsM).filter(Boolean); myTps = l.length >= 3 ? med(l) : null; CubeLab.paceMenu($('#mvSpeed'), myTps, D.prefs.vSpeed); }
       $('#mvTitle').textContent = o.title; $('#mvGroup').textContent = o.group || EV[o.ev].name; $('#mvHint').textContent = o.hint || 'Drag to look around.'; { const t = c ? spotOf(c) : ''; $('#mvSpot').hidden = !t; $('#mvSpot').innerHTML = t ? '<b>Spot it:</b> ' + esc(t) : ''; } { const a = $('#mvDetails'), h = c ? '#case-' + c.id : ''; a.hidden = !h || location.hash === h; if (h) a.setAttribute('href', h); } { const n = c && (D.notes || {})[c.id]; $('#mvNotes').innerHTML = n ? `<p class="notebox"><b>Your notes</b><span class="ntext">${esc(n)}</span></p>` : ''; }
       algList(); sh.classList.toggle('oncase', !!c); sh.hidden = false; CubeLab.showScr($('#mvScr'), o.say || ''); sh.classList.remove('closing'); document.body.style.overflow = 'hidden'; sh.querySelector('.inner').scrollTop = 0; still(); draw(); $('#mvClose').focus(); }
     function close(){ if (sh.hidden) return; playing = false; queue = []; down.clear(); CubeLab.sheetOut(sh); document.body.style.overflow = ''; $('#mvStage').innerHTML = ''; cur = null; const t = then; then = null; if (t) t(); }
