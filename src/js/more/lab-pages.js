@@ -253,7 +253,7 @@ const Lab = (() => {
   $('#lpSets').addEventListener('toggle', spotToggle(D, () => save()), true);
   // ---- how you're doing on a case: the same marks as on the 2x2 and 3x3 ----
   const TIER = {strong:'Strong for you', ok:'About your usual', weak:'Weak spot'}; let usual = new Map(); const freshUse = () => { usual = new Map(); };
-  const useOf = (ev, set) => { const k = ev + set; if (!usual.has(k)){ const l = cases(ev, set); usual.set(k, {t:med(l.map(c => avgOf12(c.id))), r:med(l.map(c => recOf(c.id))), p:med(l.map(tpsM))}); } return usual.get(k); };
+  const useOf = (ev, set) => { const k = ev + set; if (!usual.has(k)){ const l = cases(ev, set); usual.set(k, {t:med(l.map(c => avgOf12(c.id))), r:med(l.map(c => recOf(c.id))), p:med(l.map(tpsM)), n:mean(l.filter(c => avgOf12(c.id)).map(turnsOf))}); } return usual.get(k); };
   function needM(c){ const u = useOf(c.ev, c.set), k = (D.cstat || {})[c.id] || {}, a = avgOf12(c.id), r = recOf(c.id), p = tpsM(c), cl = x => Math.min(2.5, Math.max(.5, x)), P = []; if (r && u.r) P.push({k:'rec', v:cl(r/u.r), w:.5}); if (p && u.p) P.push({k:'tps', v:cl(u.p/p), w:1.2}); else if (a && u.t) P.push({k:'full', v:cl(a/u.t), w:1.2});
     const n = timesOf(c.id).length + ((D.recog || {})[c.id] || []).length + (k.g || 0) + (k.m || 0), dnf = k.n >= 3 ? k.d/k.n : 0, tr = (k.g || 0) + (k.m || 0), miss = tr >= 3 ? k.m/tr : 0; if (n < 5 || (!P.length && !dnf && !miss)) return {tier:null, why:''};
     const sc = (P.length ? P.reduce((x, q) => x + q.v*q.w, 0)/P.reduce((x, q) => x + q.w, 0) : 1) + 2*dnf + .7*miss, far = P.filter(q => q.v >= (q.k === 'rec' ? 1.7 : 1.4))[0], tier = sc >= 1.3 || dnf >= .15 || miss >= .45 || far ? 'weak' : sc <= .95 ? 'strong' : 'ok'; if (tier !== 'weak') return {tier, why:''};
@@ -261,8 +261,8 @@ const Lab = (() => {
     return {tier, why:{dnf:`${Math.round(dnf*100)}% DNF in the case timer`, miss:`missed ${Math.round(miss*100)}% of flashcards`, rec:`recognition ${f2(r)}s vs your usual ${f2(u.r)}s`, tps:p && u.p ? `executing at ${p.toFixed(1)} TPS vs your usual ${u.p.toFixed(1)}` : '', full:`case time ${f2(a)}s vs your usual ${f2(u.t)}s`}[w] || ''}; }
   const dotOf = c => { const t = needM(c).tier; return t ? `<i class="nd ${t}" title="${TIER[t]}" aria-label="${TIER[t]}"></i>` : ''; };
   // after a clean run it offers to move the status up, and after a bad one, down
-  function suggM(c){ const k = (D.cstat || {})[c.id], s = st(c.id); if (!k || !k.l || (typeof k.sx === 'number' && k.n - k.sx < 10)) return null; const t = timesOf(c.id), u = useOf(c.ev, c.set).t, m = mean(t.slice(-10));
-    if (s === 'learning') return /o{5}$/.test(k.l) ? {to:'learned', why:'5 clean solves in a row.'} : null; if (s === 'learned') return /o{10}$/.test(k.l) && u && m <= u ? {to:'mastered', why:`10 clean solves in a row, averaging ${f2(m)}s vs your usual of ${f2(u)}s.`} : null;
+  function suggM(c){ const k = (D.cstat || {})[c.id], s = st(c.id); if (!k || !k.l || (typeof k.sx === 'number' && k.n - k.sx < 10)) return null; const t = timesOf(c.id), uo = useOf(c.ev, c.set), lt = uo.t ? lenTime(turnsOf(c), uo.n) : 1, u = uo.t && uo.t*lt, m = mean(t.slice(-10));
+    if (s === 'learning') return /o{5}$/.test(k.l) ? {to:'learned', why:'5 clean solves in a row.'} : null; if (s === 'learned') return /o{10}$/.test(k.l) && u && m <= u ? {to:'mastered', why:`10 clean solves in a row, averaging ${f2(m)}s vs ${lt > 1.02 ? `about ${f2(u)}s, your usual for a ${turnsOf(c)}-move alg` : `your usual of ${f2(u)}s`}.`} : null;
     if (s === 'mastered' && (k.l.slice(-6).match(/d/g) || []).length >= 3) return {to:'learned', why:'3 or more DNFs in your last 6 solves.'}; return null; }
   // ---- Learn ----
   let grp = '', filt = 'All'; const gset = () => { const l = P().sets.map(s => s[0]); if (!l.includes(grp)) grp = l.includes(pref('set')) ? pref('set') : l[0]; return grp; };

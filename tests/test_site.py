@@ -470,6 +470,21 @@ def main():
             if os.environ.get('SHOTS'): go('3', '#prefs'); visible(pg, '#gGroups').scroll_into_view_if_needed(); pg.screenshot(path=os.environ['SHOTS'] + '/groupset.png')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
+        def t_long_algs():
+            """Status suggestions allow for a long alg: a 21-move Na at a good pace stays Mastered, a slow one doesn't, and it can be Mastered too"""
+            ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate
+            # PLLs that average about 2.37, like the report
+            oth = {'PLL-T': 2.3, 'PLL-Ja': 2.1, 'PLL-Ua': 1.9, 'PLL-Ga': 2.5, 'PLL-Y': 2.6, 'PLL-F': 2.9}; NA = 'PLL-Na'
+            def sugg(st, times, i=NA):
+                t = {**{k: [v]*6 for k, v in oth.items()}, i: times}; n = len(times)
+                J("o => CubeLab.restoreBackup({'3': o})", {'status': {**{k: 'learned' for k in oth}, i: st}, 'times': t, 'cstat': {k: {'n': len(v), 'd': 0, 'r': 0, 'rn': min(12, len(v))} for k, v in t.items()}}); time.sleep(0.5); J("CubeLab.go('3')"); J("location.hash = '#learn'"); time.sleep(0.2); J("i => { location.hash = '#case-' + i; }", i); time.sleep(0.5); q = pg.locator('#app3 #caseBody .sugg p'); return q.inner_text() if q.count() else ''
+            real = [3.1, 3.2, 3.67, 3.36, 3.21, 2.86, 3.12]
+            check(sugg('mastered', real) == '', f"6.7 TPS on 21 moves stays Mastered: {sugg('mastered', real)!r}")
+            t = sugg('mastered', [5.2]*7); check('5.20s, vs about' in t and '21-move alg' in t, f'really slow: {t!r}')
+            t = sugg('mastered', [3.2]*7, 'PLL-Ub'); check('3.20s, vs your PLL usual of' in t, f'a short alg at that time does slip: {t!r}')
+            t = sugg('learned', [2.9]*10); check('averaging 2.90s' in t and '21-move alg' in t, f'up to Mastered: {t!r}'); check(sugg('learned', [4.5]*10) == '', 'too slow for Mastered')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
         def t_look_times():
             """One-look keeps every round's time and Lookahead's, lists them on every puzzle, and a delete (with Undo) reaches the averages"""
             ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; now = int(time.time()) - 500; KEY = {'2': 'cll-lab-v1', '3': 'cube-lab-333-v1'}
@@ -3306,6 +3321,7 @@ def main():
                          ('About this case: the moves it names', t_about_cases),
                          ('Looks like: only real lookalikes', t_looks_like),
                          ('groups off: the setting', t_groups_off),
+                         ('long algs: status suggestions', t_long_algs),
                          ('auto groups: every puzzle and your own algs', t_auto_groups),
                          ('Spot it: no two alike', t_spot_unique),
                          ('Backspace deletes the last time everywhere', t_backspace),

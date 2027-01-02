@@ -50,3 +50,6 @@ const tpsColor = t => { const mix = (a, b, f) => `color-mix(in oklab, var(${b}) 
   return t <= 2 ? 'var(--bad)' : t < 6 ? mix('--bad', '--accent', (t-2)/4) : t < 11 ? mix('--accent', '--good', (t-6)/5) : 'var(--good)'; };
 // turns per second after an Alg only solve, and a bar that fills up at top (a pro's speed, or your own best)
 const tpsBar = (tps, moves, what, top, col) => `<div class="tpsrow"><span><b style="color:var(--ink);font-size:15px">${tps.toFixed(1)} TPS</b> · ${moves} moves</span><span>${what}</span></div><div class="tpsbar" aria-hidden="true"><i style="width:${Math.min(100,tps/top*100).toFixed(0)}%;background:${col}"></i></div>`;
+// how much longer than your usual a case may take: an alg longer than the group's average gets more time. About a quarter of a solve is seeing the
+// case and starting, which is the same for every alg, so only the rest grows with the moves. Shorter algs are held to the plain usual
+const lenTime = (mv, usual) => mv && usual ? Math.max(1, .25 + .75*mv/usual) : 1;

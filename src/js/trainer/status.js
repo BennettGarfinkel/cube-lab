@@ -25,24 +25,25 @@ const meanLast = (id, n) => { const t = D.times[id]||[]; if (t.length < n) retur
 // your usual speed in a group: the mean case average over its learned + mastered cases (cached for one tick)
 let GB = null;
 function groupBase(g){ if (!GB){ GB = {}; setTimeout(()=>{ GB = null; }); }
-  if (!(g in GB)){ const v = CASES.filter(c=>c.g===g && isOn(status(c.id))).map(c=>avg(c.id)).filter(x=>x!==null); GB[g] = v.length >= 3 ? v.reduce((a,b)=>a+b,0)/v.length : null; }   // needs 3 timed cases to mean anything
+  if (!(g in GB)){ const l = CASES.filter(c=>c.g===g && isOn(status(c.id)) && avg(c.id)!==null), mean = f => l.reduce((a,c)=>a+f(c),0)/l.length; GB[g] = l.length >= 3 ? {t:mean(c=>avg(c.id)), mv:mean(mvOf)} : null; }   // needs 3 timed cases to mean anything
   return GB[g]; }
+function caseBase(c){ const g = groupBase(c.g); if (!g) return null; const m = mvOf(c), k = lenTime(m, g.mv); return {b:g.t*k, say:k > 1.02 ? `about ${(g.t*k).toFixed(2)}s, your ${gLab(c.g)} usual for a ${m}-move alg` : `your ${gLab(c.g)} usual of ${g.t.toFixed(2)}s`}; }
 function suggest(c){ const s = status(c.id), cs = D.cstat[c.id]; if (!cs || !cs.rn) return null;
   if (typeof cs.sx==='number' && cs.n - cs.sx < 10) return null;   // "Not yet" waits 10 more solves
   if (s==='learning'){ if (cs.rn >= 5 && !dnfsIn(cs, 5) && meanLast(c.id, 5)!==null) return {to:'learned', why:'5 clean solves in a row.'}; return null; }
-  if (s==='learned'){ if (cs.rn < 10 || dnfsIn(cs, 10)) return null; const m = meanLast(c.id, 10), b = groupBase(c.g);
-    if (m===null || b===null || m > b) return null;
-    return {to:'mastered', why:`10 clean solves in a row, averaging ${m.toFixed(2)}s vs your ${gLab(c.g)} usual of ${b.toFixed(2)}s.`}; }
+  if (s==='learned'){ if (cs.rn < 10 || dnfsIn(cs, 10)) return null; const m = meanLast(c.id, 10), b = caseBase(c);
+    if (m===null || b===null || m > b.b) return null;
+    return {to:'mastered', why:`10 clean solves in a row, averaging ${m.toFixed(2)}s vs ${b.say}.`}; }
   // moving back down only looks at solves since it was marked Mastered, and uses a median so one fumble can't trigger it
   if (s==='mastered'){ const since = cs.n - (cs.sc||0); if (since < 5) return null;
     const w = Math.min(10, cs.rn, since), d = dnfsIn(cs, w); if (d >= 2) return {to:'learned', why:`${d} DNFs in your last ${w} solves.`};
-    const m = medLast(c.id, 5), b = groupBase(c.g);
-    if (m!==null && b!==null && m > b*1.25) return {to:'learned', why:`Median of your last 5 solves is ${m.toFixed(2)}s, vs your ${gLab(c.g)} usual of ${b.toFixed(2)}s.`, last:(D.times[c.id]||[]).slice(-5).reverse(), slow:b*1.25}; }
+    const m = medLast(c.id, 5), b = caseBase(c);
+    if (m!==null && b!==null && m > b.b*1.25) return {to:'learned', why:`Median of your last 5 solves is ${m.toFixed(2)}s, vs ${b.say}.`, last:(D.times[c.id]||[]).slice(-5).reverse(), slow:b.b*1.25}; }
   return null; }
 const stChip = st => `<span class="status ${st}">${st}</span>`;
 function suggBox(c){ const s = suggest(c); if (!s) return ''; const from = status(c.id), up = s.to==='mastered' || from==='learning';
   return `<div class="sugg ${up ? 'up' : 'down'} to-${s.to}" role="group" aria-label="${up ? 'Ready for' : 'Move back to'} ${s.to}?"><div class="sflow"><span class="arr" aria-hidden="true">${up ? '↑' : '↓'}</span>${stChip(from)}<span class="to" aria-hidden="true">→</span>${stChip(s.to)}</div>
-    <p>${esc(s.why)}</p>${s.last ? `<div class="slast" aria-label="Last 5 solves, newest first. Highlighted ones are more than 25% over your usual"><span>Last 5</span>${s.last.map(t=>`<b class="${t > s.slow ? 'slow' : ''}">${t.toFixed(2)}</b>`).join('')}</div>` : ''}<div class="sbtns"><button class="no" data-sno="${c.id}">Keep ${from}</button><button class="go" data-sgo="${c.id}" data-to="${s.to}">Move to ${s.to}</button></div></div>`; }
+    <p>${esc(s.why)}</p>${s.last ? `<div class="slast" aria-label="Last 5 solves, newest first. Highlighted ones are more than 25% over that"><span>Last 5</span>${s.last.map(t=>`<b class="${t > s.slow ? 'slow' : ''}">${t.toFixed(2)}</b>`).join('')}</div>` : ''}<div class="sbtns"><button class="no" data-sno="${c.id}">Keep ${from}</button><button class="go" data-sgo="${c.id}" data-to="${s.to}">Move to ${s.to}</button></div></div>`; }
 function suggPill(c){ const s = suggest(c); if (!s) return ''; const up = s.to==='mastered' || status(c.id)==='learning';
   return `<button class="spill ${up ? 'up' : 'down'} to-${s.to}" data-sgo="${c.id}" data-to="${s.to}" title="${esc(s.why)}" aria-label="Suggested: move ${esc(c.full)} to ${s.to}. ${esc(s.why)}"><span aria-hidden="true">${up ? '↑' : '↓'}</span>${stChip(s.to)}<span class="q" aria-hidden="true">?</span></button>`; }
 // a status change clears any "Not yet" and drops suggestions already on screen for that case
