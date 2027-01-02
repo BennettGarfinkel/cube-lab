@@ -31,39 +31,40 @@ const Viewer = (() => {
   function loop(){ if(!open) return; const st=$('#vStage'); const w=st.clientWidth; if(renderer.domElement.width!==Math.round(w*renderer.getPixelRatio())) renderer.setSize(w,w,false);
     const r=11.2; camera.position.set(r*Math.cos(phi)*Math.sin(theta), r*Math.sin(phi), r*Math.cos(phi)*Math.cos(theta)); camera.lookAt(0,0,0); camera.aspect=1; camera.updateProjectionMatrix();
     renderer.render(scene,camera); raf=requestAnimationFrame(loop); }
-  function animate(tok, dur, start){ return new Promise(res=>{
+  function animate(tok, dur, start, seen){ return new Promise(res=>{
     const [[m,k]] = Cube.parse(tok); const [ax, layers] = Cube.MV[m], n = Cube.FN[ax];
     const sel = cubies.filter(c=>layers.includes(c.userData.p[0]*n[0]+c.userData.p[1]*n[1]+c.userData.p[2]*n[2]));
     const total = (k===3? Math.PI/2 : -Math.PI/2*k); const axis=new THREE.Vector3(n[0],n[1],n[2]);
-    sel.forEach(c=>pivot.attach(c)); const t0=start ?? performance.now(), len=dur*(k===2?1.4:1);
+    sel.forEach(c=>pivot.attach(c)); const t0=start ?? performance.now(), len=dur*(k===2?1.4:1), vis=seen ? Math.min(seen, len) : len;   // at My pace a turn is quick and then waits out its slot
     // at fast speeds turns blend into each other: mostly steady speed with a little easing, instead of a full stop between turns
-    const w = mine() ? 0.35 : dur<=80 ? 0.25 : dur<=140 ? 0.55 : 1;   // My pace runs on from turn to turn, like hands do
+    const w = seen ? (len - vis > 25 ? .7 : .35) : dur<=80 ? 0.25 : dur<=140 ? 0.55 : 1;
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const step=()=>{ let t=reduce?1:Math.min(1,(performance.now()-t0)/len); const e=(1-w)*t + w*(t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2);
+    const step=()=>{ const el=performance.now()-t0; let t=reduce?1:Math.min(1,el/vis); const e=(1-w)*t + w*(t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2);
       pivot.quaternion.setFromAxisAngle(axis,total*e);
-      if(t<1) requestAnimationFrame(step); else { sel.forEach(c=>{ root.attach(c); c.position.copy(c.userData.home); c.quaternion.identity(); }); pivot.quaternion.identity();
+      if(t<1 || !reduce && el<len) requestAnimationFrame(step); else { sel.forEach(c=>{ root.attach(c); c.position.copy(c.userData.home); c.quaternion.identity(); }); pivot.quaternion.identity();
         state=Cube.apply(state,tok); paint(); res(t0+len); } };
     step(); }); }
   let clock=null;   // when the last turn was due to end; Play queues one turn at a time, so this outlives each run
-  async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after]=queue.shift(); const now=performance.now(); if(inited) clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now); else state=Cube.apply(state,tok); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
+  async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after,seen]=queue.shift(); const now=performance.now(); if(inited) clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now, seen); else state=Cube.apply(state,tok); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
   // how long a quarter turn takes, and your usual TPS for My pace (the same number as on the Stats tab)
   const half = t => /2/.test(t) ? 1.4 : 1; let myTps = null;
   const mine = () => $('#vSpeed').value === 'mine' && !!myTps, speed = () => mine() ? 1000/myTps/1.1 : +$('#vSpeed').value || 240;
   // how long you really look, from your last 12 CFOP solves with splits (3 or more): what's left of each step after the turning, in seconds
+  const F2L_TPS = .85;   // nobody turns through F2L as fast as through an alg they know
   function looks(){ const l = []; for (const ss of D.sessions || []) for (const x of ss.solves) if (x[1] !== 2 && !x[6] && !x[5] && Array.isArray(x[4]) && x[4].length === 3) l.push(x); const v = l.slice(-12); if (v.length < 3) return {};
     const mean = (a, b) => v.reduce((t, x) => t + (b > 2 ? x[0] : x[4][b]) - x[4][a], 0)/v.length/1000, room = (s, n, k) => Math.min(3, Math.max(.12, (s - n/myTps)/k));
-    return {f2l:room(mean(0, 1), 30, 3.4), oll:room(mean(1, 2), 10, 1), pll:room(mean(2, 3), 14, 1)}; }
+    return {f2l:room(mean(0, 1), 30/F2L_TPS, 3.4), oll:room(mean(1, 2), 10, 1), pll:room(mean(2, 3), 14, 1)}; }
   // My pace for what's loaded: {gap, ms} for every move. A step that's a case you've timed plays at your speed on it
   let plan = null, planFor = null, waitT = 0;
   const pace = () => mine() ? paceFor() : null;
   function paceFor(){ if (!myTps || !toks.length) return null; if (planFor === toks && plan) return plan; planFor = toks; const o = opts[curIdx], c0 = curCase, B = needBase(), L = looks(); let k = 0;
     const list = o && o.steps ? o.steps.map((st, i) => { const t = toks.slice(k, k += st.n), c = st.id ? BYID[st.id] : null, kind = st.kind || (c ? 'oll' : /^(Final|Last U)/.test(st.label) ? 'auf' : ''), still = k - st.n === 0 || kind === 'rot' || kind === 'cross' || !t.some(x => !/^[xyz]/.test(x));
-      return {t, kind, gap:still ? 0 : CubeLab.lookFor(kind, myTps, c && c.g !== 'F2L' && c.g !== 'ZBLS' ? recAvg(c.id) || (L[kind] ? L[kind] + .2 : B.recG[c.g]) : L[kind] ? L[kind] + .2 : 0), tps:(c && (tpsOf(c) || B.tpsG[c.g])) || myTps}; }) : [{t:toks, gap:0, tps:(c0 && tpsOf(c0)) || myTps}];
+      return {t, kind, gap:still ? 0 : CubeLab.lookFor(kind, myTps, c && c.g !== 'F2L' && c.g !== 'ZBLS' ? recAvg(c.id) || (L[kind] ? L[kind] + .2 : B.recG[c.g]) : L[kind] ? L[kind] + .2 : 0), tps:(c && (tpsOf(c) || B.tpsG[c.g])) || (/^(f2l|free)$/.test(kind) ? myTps*F2L_TPS : myTps)}; }) : [{t:toks, gap:0, tps:(c0 && tpsOf(c0)) || myTps}];
     return plan = CubeLab.paceOf(list, half); }
   const durOf = i => { const p = pace(); return p && p.ms[i] ? p.ms[i]/half(toks[i]) : speed(); };
   if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);
   $('#vSpeed').addEventListener('change', ()=>{ D.prefs.vSpeed = $('#vSpeed').value; save(); if (opts.length) renderToks(); });
-  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos], at=pos, my=toks, p=pace(), go=()=>{ queue.push([t,durOf(at),()=>{pos++;}]); run(); }; clearTimeout(waitT);
+  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos], at=pos, my=toks, p=pace(), go=()=>{ queue.push([t,durOf(at),()=>{pos++;},p && p.turn[at]]); run(); }; clearTimeout(waitT);
     if (p && p.gap[at] > 20) waitT = setTimeout(()=>{ if (playing && !busy && pos===at && toks===my && !off) go(); }, p.gap[at]); else go(); }
   function renderSteps(){ const o=opts[curIdx], el=$('#vSteps'); if(!o || !o.steps || !o.steps.length){ el.hidden=true; $('#vNow').hidden=true; return; } el.hidden=false; let k=0;
     el.innerHTML = o.steps.map((st,si)=>{ const a=k, b=k+st.n; k=b; const cls = off ? '' : pos>=b && st.n ? 'done' : pos>=a && pos<b ? 'cur' : '';

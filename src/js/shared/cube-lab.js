@@ -366,23 +366,24 @@ const CubeLab = (() => {
   const paceMs = (moves, tps, lens) => { const all = lens.reduce((a, b) => a + b, 0); return tps && moves && all ? 1000*moves/tps/all : 240; };
   // My pace, as a person would do it. steps: [{t:moves, gap:seconds to look, tps, kind}]. Gives ms for every move, and the full stop before it.
   // Nobody stops for the whole look: you start looking while the last few turns of the step before finish, so those slow down, and a short look
-  // never stops at all. Turning the cube is part of looking too. How long each look takes varies: the first pair is often planned, the middle ones
+  // never stops at all. The turns themselves stay quick: slowing down means more space between them, so each move has its slot (ms) and how long
+  // it is seen turning (turn). Groups run as a burst, with a small breath before the next one. Turning the cube is part of looking too. How long each look takes varies: the first pair is often planned, the middle ones
   // are the hardest to find, the last is easy, and some you just see sooner. The same solve always plays the same way, so its total stays put.
   const PROT = /^[xyz]/;
-  function paceOf(steps, half){ const gap = [], ms = [], list = steps.filter(s => s.t.length); let seed = 7; for (const s of list) for (const c of s.t.join('')) seed = (seed*31 + c.charCodeAt(0)) % 2147483647; const rnd = () => (seed = seed*48271 % 2147483647)/2147483647;
+  function paceOf(steps, half){ const gap = [], ms = [], turn = [], list = steps.filter(s => s.t.length); let seed = 7; for (const s of list) for (const c of s.t.join('')) seed = (seed*31 + c.charCodeAt(0)) % 2147483647; const rnd = () => (seed = seed*48271 % 2147483647)/2147483647;
     const pairs = list.filter(s => s.kind === 'f2l').length; let pair = 0;
-    for (const st of list){ const t = st.t, n = t.filter(x => !PROT.test(x)).length, r = t.length - n, from = ms.length, first = new Set(), inside = new Set(); AlgGroups.of(t.join(' ')).forEach(([a, b]) => { first.add(a); for (let i=a+1;i<b;i++) inside.add(i); });
-      const w = t.map((x, i) => half(x)*(PROT.test(x) ? 1.2 : inside.has(i) ? .85 : first.has(i) && i ? 1.3 : 1)*(.86 + .28*rnd())), all = w.reduce((a, b) => a + b, 0), total = 1000*(n + .7*r)/st.tps, mine = w.map(x => x/all*total);
+    for (const st of list){ const t = st.t, n = t.filter(x => !PROT.test(x)).length, r = t.length - n, from = ms.length, breath = new Set(), burst = new Set(); AlgGroups.of(t.join(' ')).forEach(([a, b]) => { if (a) breath.add(a - 1); if (b < t.length) breath.add(b - 1); for (let i=a;i<b-1;i++) burst.add(i); });
+      const w = t.map((x, i) => half(x)*(PROT.test(x) ? 1.3 : burst.has(i) ? .7 : breath.has(i) ? 1.7 : 1)*(.82 + .36*rnd())), all = w.reduce((a, b) => a + b, 0), total = 1000*(n + .7*r)/st.tps, mine = w.map(x => x/all*total);
       let look = 1000*Math.max(0, st.gap || 0);
-      if (look){ if (st.kind === 'f2l'){ const k = pair++; look *= k === 0 ? .55 : k === pairs - 1 ? .7 : 1.15; } look *= .45 + 1.1*rnd()*rnd() + .45*rnd();
+      if (look){ if (st.kind === 'f2l'){ const k = pair++; look *= k === 0 ? .85 : k === pairs - 1 ? .7 : 1.15; } look *= .45 + 1.1*rnd()*rnd() + .45*rnd();
         // up to half of it happens while the last turns run slower, and a turn of the whole cube covers some more
         let soft = Math.min(look*.5, 420); const tail = Math.min(3, from); if (tail){ const sh = [[1], [.6, .4], [.5, .3, .2]][tail - 1]; for (let k=0;k<tail;k++) ms[from - 1 - k] += soft*sh[k]; } else soft = 0;
         look -= soft; if (PROT.test(t[0])) look -= Math.min(look, mine[0]*.7); if (look < 130) look = 0; }
-      t.forEach((x, i) => { gap.push(i ? 0 : look); ms.push(mine[i]); }); }
-    return {gap, ms}; }
+      const quick = Math.max(75, Math.min(150, 600/st.tps)); t.forEach((x, i) => { gap.push(i ? 0 : look); ms.push(mine[i]); turn.push(quick*half(x)*(PROT.test(x) ? 1.6 : 1)); }); }
+    return {gap, ms, turn:turn.map((q, i) => Math.min(q, ms[i]))}; }
   // how long you look before a step: your own recognition time when there is one, or else a typical pause for someone at your TPS
   const lookFor = (kind, tps, own) => own ? Math.min(3, Math.max(.2, own - .2)) :   // a flashcard time has a tap in it
-     Math.min(1.3, Math.max(.25, ({f2l:3.6, free:2, oll:4, zbll:6, pll:5, auf:.9}[kind] || 3)/tps));
+     Math.min(1.3, Math.max(.25, ({f2l:2.9, free:2, oll:4, zbll:6, pll:5, auf:.9}[kind] || 3)/tps));
   // turning the cube to hold it isn't a step of its own: it joins the step after it
   const foldTurns = (steps, label, moves, join) => { const out = []; let pre = ''; steps.forEach((s, i) => { const m = moves(s).trim(); if (i < steps.length - 1 && m && /^(Hold|Turn) .*bottom/.test(label(s)) && m.split(/\s+/).every(t => PROT.test(t))){ pre = (pre + ' ' + m).trim(); return; } out.push(pre ? join(s, (pre + ' ' + m).trim()) : s); pre = ''; }); return out; };
   // the step card is as tall as its tallest step, so the buttons under it stay put while a solve plays
