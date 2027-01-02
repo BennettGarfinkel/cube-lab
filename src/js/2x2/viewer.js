@@ -36,7 +36,7 @@ const Viewer = (() => {
     const total = (k===3? Math.PI/2 : -Math.PI/2*k); const axis=new THREE.Vector3(n[0],n[1],n[2]);
     sel.forEach(c=>pivot.attach(c)); const t0=start ?? performance.now(), len=dur*(k===2?1.4:1);
     // at fast speeds turns blend into each other: mostly steady speed with a little easing, instead of a full stop between turns
-    const w = dur<=80 ? 0.25 : dur<=140 ? 0.55 : 1;
+    const w = mine() ? 0.35 : dur<=80 ? 0.25 : dur<=140 ? 0.55 : 1;   // My pace runs on from turn to turn, like hands do
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const step=()=>{ let t=reduce?1:Math.min(1,(performance.now()-t0)/len); const e=(1-w)*t + w*(t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2);
       pivot.quaternion.setFromAxisAngle(axis,total*e);
@@ -52,7 +52,7 @@ const Viewer = (() => {
   let plan = null, planFor = null, waitT = 0;
   function pace(){ if (!mine() || !toks.length) return null; if (planFor === toks && plan) return plan; planFor = toks; const o = opts[curIdx], c0 = curCase, B = needBase(); let k = 0;
     const list = o && o.steps ? o.steps.map((st, i) => { const t = toks.slice(k, k += st.n), c = st.id ? BYID[st.id] : null, kind = st.kind || (c ? 'oll' : /^(Final|Last U)/.test(st.label) ? 'auf' : ''), still = k - st.n === 0 || kind === 'rot' || kind === 'cross' || !t.some(x => !/^[xyz]/.test(x));
-      return {t, gap:still ? 0 : CubeLab.lookFor(kind, myTps, c && c.g !== 'F2L' && c.g !== 'ZBLS' ? recAvg(c.id) || B.recG[c.g] : 0), tps:(c && (tpsOf(c) || B.tpsG[c.g])) || myTps}; }) : [{t:toks, gap:0, tps:(c0 && tpsOf(c0)) || myTps}];
+      return {t, kind, gap:still ? 0 : CubeLab.lookFor(kind, myTps, c && c.g !== 'F2L' && c.g !== 'ZBLS' ? recAvg(c.id) || B.recG[c.g] : 0), tps:(c && (tpsOf(c) || B.tpsG[c.g])) || myTps}; }) : [{t:toks, gap:0, tps:(c0 && tpsOf(c0)) || myTps}];
     return plan = CubeLab.paceOf(list, half); }
   const durOf = i => { const p = pace(); return p && p.ms[i] ? p.ms[i]/half(toks[i]) : speed(); };
   if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);

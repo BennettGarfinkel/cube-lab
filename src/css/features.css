@@ -150,3 +150,4 @@ body.focus{overscroll-behavior:none}
 .solveopt summary .stats{font-weight:500;padding-left:4px}
 .solveopt .chip:disabled{opacity:.4}
 .solveopt #vAdvNote:empty{display:none}
+.solveopt:not([open]){gap:0}

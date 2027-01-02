@@ -364,16 +364,25 @@ const CubeLab = (() => {
     if (saved && [...sel.options].some(x => x.value === String(saved))) sel.value = String(saved); }
   // the length of a quarter turn that makes the whole thing take moves / tps. lens: each turn's length next to a quarter turn
   const paceMs = (moves, tps, lens) => { const all = lens.reduce((a, b) => a + b, 0); return tps && moves && all ? 1000*moves/tps/all : 240; };
-  // My pace, as a person would do it: a look before each step, each case at your speed on it, and turns in a group running together,
-  // with a little more time to start a group or turn the whole cube. steps: [{t:moves, gap:seconds to look, tps}]. Gives ms for every move
+  // My pace, as a person would do it. steps: [{t:moves, gap:seconds to look, tps, kind}]. Gives ms for every move, and the full stop before it.
+  // Nobody stops for the whole look: you start looking while the last few turns of the step before finish, so those slow down, and a short look
+  // never stops at all. Turning the cube is part of looking too. How long each look takes varies: the first pair is often planned, the middle ones
+  // are the hardest to find, the last is easy, and some you just see sooner. The same solve always plays the same way, so its total stays put.
   const PROT = /^[xyz]/;
-  function paceOf(steps, half){ const gap = [], ms = [];
-    for (const st of steps){ const t = st.t, n = t.filter(x => !PROT.test(x)).length, r = t.length - n; if (!t.length) continue; const first = new Set(), inside = new Set(); AlgGroups.of(t.join(' ')).forEach(([a, b]) => { first.add(a); for (let i=a+1;i<b;i++) inside.add(i); });
-      const w = t.map((x, i) => half(x)*(PROT.test(x) ? 1.2 : inside.has(i) ? .9 : first.has(i) && i ? 1.2 : 1)), all = w.reduce((a, b) => a + b, 0), total = 1000*(n + .7*r)/st.tps;
-      t.forEach((x, i) => { gap.push(i ? 0 : 1000*Math.max(0, st.gap || 0)); ms.push(w[i]/all*total); }); }
+  function paceOf(steps, half){ const gap = [], ms = [], list = steps.filter(s => s.t.length); let seed = 7; for (const s of list) for (const c of s.t.join('')) seed = (seed*31 + c.charCodeAt(0)) % 2147483647; const rnd = () => (seed = seed*48271 % 2147483647)/2147483647;
+    const pairs = list.filter(s => s.kind === 'f2l').length; let pair = 0;
+    for (const st of list){ const t = st.t, n = t.filter(x => !PROT.test(x)).length, r = t.length - n, from = ms.length, first = new Set(), inside = new Set(); AlgGroups.of(t.join(' ')).forEach(([a, b]) => { first.add(a); for (let i=a+1;i<b;i++) inside.add(i); });
+      const w = t.map((x, i) => half(x)*(PROT.test(x) ? 1.2 : inside.has(i) ? .85 : first.has(i) && i ? 1.3 : 1)*(.86 + .28*rnd())), all = w.reduce((a, b) => a + b, 0), total = 1000*(n + .7*r)/st.tps, mine = w.map(x => x/all*total);
+      let look = 1000*Math.max(0, st.gap || 0);
+      if (look){ if (st.kind === 'f2l'){ const k = pair++; look *= k === 0 ? .55 : k === pairs - 1 ? .7 : 1.15; } look *= .45 + 1.1*rnd()*rnd() + .45*rnd();
+        // up to half of it happens while the last turns run slower, and a turn of the whole cube covers some more
+        let soft = Math.min(look*.5, 420); const tail = Math.min(3, from); if (tail){ const sh = [[1], [.6, .4], [.5, .3, .2]][tail - 1]; for (let k=0;k<tail;k++) ms[from - 1 - k] += soft*sh[k]; } else soft = 0;
+        look -= soft; if (PROT.test(t[0])) look -= Math.min(look, mine[0]*.7); if (look < 130) look = 0; }
+      t.forEach((x, i) => { gap.push(i ? 0 : look); ms.push(mine[i]); }); }
     return {gap, ms}; }
   // how long you look before a step: your own recognition time when there is one, or else a typical pause for someone at your TPS
-  const lookFor = (kind, tps, own) => own ? Math.min(3, Math.max(.2, own)) : Math.min(1.3, Math.max(.25, ({f2l:3, free:2, oll:4, zbll:6, pll:5, auf:.9}[kind] || 3)/tps));
+  const lookFor = (kind, tps, own) => own ? Math.min(3, Math.max(.2, own - .2)) :   // a flashcard time has a tap in it
+     Math.min(1.3, Math.max(.25, ({f2l:3.6, free:2, oll:4, zbll:6, pll:5, auf:.9}[kind] || 3)/tps));
   return { paceMenu, paceMs, paceOf, lookFor, makeClock, stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, mergeBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
 })();
 

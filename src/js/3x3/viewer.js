@@ -37,7 +37,7 @@ const Viewer = (() => {
     const total = (k===3? Math.PI/2 : -Math.PI/2*k); const axis=new THREE.Vector3(n[0],n[1],n[2]);
     sel.forEach(c=>pivot.attach(c)); const t0=start ?? performance.now(), len=dur*(k===2?1.4:1);
     // at fast speeds turns blend into each other: mostly steady speed with a little easing, instead of a full stop between turns
-    const w = dur<=80 ? 0.25 : dur<=140 ? 0.55 : 1;
+    const w = mine() ? 0.35 : dur<=80 ? 0.25 : dur<=140 ? 0.55 : 1;   // My pace runs on from turn to turn, like hands do
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const step=()=>{ let t=reduce?1:Math.min(1,(performance.now()-t0)/len); const e=(1-w)*t + w*(t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2);
       pivot.quaternion.setFromAxisAngle(axis,total*e);
@@ -49,11 +49,15 @@ const Viewer = (() => {
   // how long a quarter turn takes, and your usual TPS for My pace (the same number as on the Stats tab)
   const half = t => /2/.test(t) ? 1.4 : 1; let myTps = null;
   const mine = () => $('#vSpeed').value === 'mine' && !!myTps, speed = () => mine() ? 1000/myTps/1.1 : +$('#vSpeed').value || 240;
+  // how long you really look, from your last 12 CFOP solves with splits (3 or more): what's left of each step after the turning, in seconds
+  function looks(){ const l = []; for (const ss of D.sessions || []) for (const x of ss.solves) if (x[1] !== 2 && !x[6] && !x[5] && Array.isArray(x[4]) && x[4].length === 3) l.push(x); const v = l.slice(-12); if (v.length < 3) return {};
+    const mean = (a, b) => v.reduce((t, x) => t + (b > 2 ? x[0] : x[4][b]) - x[4][a], 0)/v.length/1000, room = (s, n, k) => Math.min(3, Math.max(.12, (s - n/myTps)/k));
+    return {f2l:room(mean(0, 1), 30, 3.4), oll:room(mean(1, 2), 10, 1), pll:room(mean(2, 3), 14, 1)}; }
   // My pace for what's loaded: {gap, ms} for every move. A step that's a case you've timed plays at your speed on it
   let plan = null, planFor = null, waitT = 0;
-  function pace(){ if (!mine() || !toks.length) return null; if (planFor === toks && plan) return plan; planFor = toks; const o = opts[curIdx], c0 = curCase, B = needBase(); let k = 0;
+  function pace(){ if (!mine() || !toks.length) return null; if (planFor === toks && plan) return plan; planFor = toks; const o = opts[curIdx], c0 = curCase, B = needBase(), L = looks(); let k = 0;
     const list = o && o.steps ? o.steps.map((st, i) => { const t = toks.slice(k, k += st.n), c = st.id ? BYID[st.id] : null, kind = st.kind || (c ? 'oll' : /^(Final|Last U)/.test(st.label) ? 'auf' : ''), still = k - st.n === 0 || kind === 'rot' || kind === 'cross' || !t.some(x => !/^[xyz]/.test(x));
-      return {t, gap:still ? 0 : CubeLab.lookFor(kind, myTps, c && c.g !== 'F2L' && c.g !== 'ZBLS' ? recAvg(c.id) || B.recG[c.g] : 0), tps:(c && (tpsOf(c) || B.tpsG[c.g])) || myTps}; }) : [{t:toks, gap:0, tps:(c0 && tpsOf(c0)) || myTps}];
+      return {t, kind, gap:still ? 0 : CubeLab.lookFor(kind, myTps, c && c.g !== 'F2L' && c.g !== 'ZBLS' ? recAvg(c.id) || (L[kind] ? L[kind] + .2 : B.recG[c.g]) : L[kind] ? L[kind] + .2 : 0), tps:(c && (tpsOf(c) || B.tpsG[c.g])) || myTps}; }) : [{t:toks, gap:0, tps:(c0 && tpsOf(c0)) || myTps}];
     return plan = CubeLab.paceOf(list, half); }
   const durOf = i => { const p = pace(); return p && p.ms[i] ? p.ms[i]/half(toks[i]) : speed(); };
   if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);
@@ -127,12 +131,12 @@ const Viewer = (() => {
   let redo = null;
   const USE_NAME = {x:'X-cross', xx:'Double X-cross', af2l:'Advanced F2L', wv:'WV', sv:'SV', ocls:'OCLS', zbls:'Edge control (ZBLS)', coll:'COLL', zbll:'ZBLL'};
   function advShow(steps){ const a = $('#vAdv'); a.hidden = !redo; if (!redo) return; const w = AutoSolve.cfg(), off2 = k => w.two && (k==='coll' || k==='zbll');
-    $('#vAdvUse').innerHTML = AutoSolve.USES.map(k=>`<button type="button" class="chip" data-use="${k}" aria-pressed="${w.use.includes(k) && !off2(k)}"${off2(k) ? ' disabled' : ''}>${USE_NAME[k]}</button>`).join('');
+    const all = AutoSolve.USES.every(k=>w.use.includes(k)); $('#vAdvUse').innerHTML = `<button type="button" class="chip" data-use="all" aria-pressed="${all}">All</button>` + AutoSolve.USES.map(k=>`<button type="button" class="chip" data-use="${k}" aria-pressed="${w.use.includes(k) && !off2(k)}"${off2(k) ? ' disabled' : ''}>${USE_NAME[k]}</button>`).join('');
     $('#vAdvKnown').checked = w.known; $('#vAdvTwo').checked = w.two; $('#vAdvN').textContent = ''; if (!steps) return;
     const ids = steps.map(x=>x.id || ''), c = (steps.find(x=>x.kind==='cross') || {label:''}).label, used = AutoSolve.USES.filter(k=>k==='x' ? /^X-cross/.test(c) : k==='xx' ? /^Double/.test(c) : ids.some(i=>BYID[i] && BYID[i].g===AutoSolve.SETS[k]));
     $('#vAdvNote').textContent = `${used.length ? `Used here: ${used.map(k=>USE_NAME[k]).join(', ')}.` : 'None of these helped on this scramble.'}${w.known ? ' Normal F2L and 2-look are always allowed.' : ''}`; }
   const advSet = (k, v) => { if (!redo) return; D.prefs[k] = v; save(); playing = false; queue = []; clearTimeout(waitT); advShow(); $('#vAdvN').textContent = 'Solving…'; const go = ()=>{ if (busy) return setTimeout(go, 30); stay = true; redo(null); }; go(); };
-  $('#vAdvUse').addEventListener('click', e=>{ const b = e.target.closest('[data-use]'); if (!b || !redo) return; const k = b.dataset.use, u = new Set(AutoSolve.cfg().use); u.has(k) ? u.delete(k) : u.add(k); advSet('asUse', [...u].join(',')); const n = $(`#vAdvUse [data-use="${k}"]`); if (n) n.focus({preventScroll:true}); });
+  $('#vAdvUse').addEventListener('click', e=>{ const b = e.target.closest('[data-use]'); if (!b || !redo) return; const k = b.dataset.use, u = new Set(AutoSolve.cfg().use); if (k==='all'){ const on = AutoSolve.USES.every(x=>u.has(x)); u.clear(); (on ? ['x'] : AutoSolve.USES).forEach(x=>u.add(x)); } else u.has(k) ? u.delete(k) : u.add(k); advSet('asUse', [...u].join(',')); const n = $(`#vAdvUse [data-use="${k}"]`); if (n) n.focus({preventScroll:true}); });
   $('#vAdvKnown').addEventListener('change', e=>advSet('asKnown', e.target.checked)); $('#vAdvTwo').addEventListener('change', e=>advSet('asTwo', e.target.checked));
   let stay = null;   // a solve that's only being redone keeps its place on the page
   function openSolve(title, group, st, steps, hint, more){ redo = api.again; api.again = null; const hd = CubeLab.solveHead(title, group); title = hd.title; group = hd.group; showing = hd.scr; curCase=null; after = more && more.then || null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
