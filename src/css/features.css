@@ -135,3 +135,8 @@ body.focus{overscroll-behavior:none}
 @media (max-width:640px){.zbrow{grid-template-columns:1fr 1fr;justify-items:center}.zbrow > div{grid-column:1/-1;justify-self:start}}
 /* a little room between groups on the 3D viewer's move buttons */
 #vToks .gs{margin-right:9px}
+/* About this case */
+.about{margin:0;display:grid;gap:7px;font-size:13.5px;line-height:1.45}
+.about > div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px}
+.about dt{font-weight:600;color:var(--muted)}
+.about dd{margin:0}

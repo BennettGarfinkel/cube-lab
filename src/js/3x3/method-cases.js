@@ -15,7 +15,7 @@ function lseName(k, x){ const N = LSEK.NAMES;
   const out = [...parts, x.c ? 'centers flipped' : ''].filter(Boolean).join(', '); return out[0].toUpperCase() + out.slice(1); }
 function lseTip(k, x){ const N = LSEK.NAMES;
   if (k==='EO' || k==='EOx'){ const top = [0,1,2,3].filter(j=>x.o[j]).length, bot = [4,5].filter(j=>x.o[j]).map(j=>j===4 ? 'bottom front' : 'bottom back');
-    return `Bad edges: ${top} on top${bot.length ? ', ' + bot.join(' and ') : ', none on the bottom'}` + (k==='EOx' ? ' · Centers off: green or blue on top' : ' · Centers on'); }
+    const t = [0,1,2,3].filter(j=>x.o[j]), how = top === 2 ? (t[1] - t[0] === 2 ? ', across from each other' : ', side by side') : ''; return `Bad edges: ${top} on top${how}${bot.length ? ', ' + bot.join(' and ') : ', none on the bottom'}` + (k==='EOx' ? ' · Centers off: green or blue on top' : ' · Centers on'); }
   if (k==='4b') return `Yellow-red (UL) at the ${LSE_POS[N[x.p.indexOf(1)]]} · yellow-orange (UR) at the ${LSE_POS[N[x.p.indexOf(3)]]} · ` + (x.u ? `corners line up after ${LSE_AUF[(4-x.u)&3]}` : 'corners lined up') + (x.c ? ' · white center on top' : '');
   return lseName(k, x) + ' · UL and UR solved'; }
 // CMLL (Roux): the 42 corner cases of 2x2 CLL, with algs that keep both blocks (Kian Mansour's sheet where it has one).

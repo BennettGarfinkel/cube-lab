@@ -135,7 +135,7 @@ class Runner:
 
 # SHARD="2/8" runs the second of 8 parts, so GitHub can run them all at the same time. Every test lands in exactly one part.
 # The longest tests are dealt out first, by about how many seconds each takes, to keep the parts even. A test not listed counts as 17.
-SECS = {'smart cubes:': 126, 'Yau on big cubes': 150, 'Backspace deletes': 70, 'stats: every number': 64, 'Guides:': 46, 'Roux:': 39, 'skips: chips': 39, 'extra sets:': 39, 'alg parts: Y perm': 39, 'ZZ:': 39, 'ZZ extra sets': 37, 'one button style': 36,
+SECS = {'Spot it: no two': 40, 'About this case': 33, 'smart cubes:': 126, 'Yau on big cubes': 150, 'Backspace deletes': 70, 'stats: every number': 64, 'Guides:': 46, 'Roux:': 39, 'skips: chips': 39, 'extra sets:': 39, 'alg parts: Y perm': 39, 'ZZ:': 39, 'ZZ extra sets': 37, 'one button style': 36,
         'start learning': 26, 'Alg hints': 25, 'Builds on': 30, 'More sets': 90, 'More pages': 90}
 def pick_shard(tests, shard):
     if not shard: return tests
@@ -363,7 +363,10 @@ def main():
                 pg.locator(body + ' [data-act="parts"]').first.click(); pg.locator(body + ' .chero [data-v3]').click(); time.sleep(1); check(len(g('#app3 #vAlgSel')) == 11, f"{w}: viewer: {g('#app3 #vAlgSel')}"); check(J("document.querySelectorAll('#app3 #vToks .gs').length") == 4, 'gaps between the groups on the move buttons')
                 if os.environ.get('SHOTS'): J("document.querySelector('#app3 #vAlgSel').scrollIntoView({block:'end'})"); pg.screenshot(path=f"{os.environ['SHOTS']}/gdview-{w}.png")
                 pg.locator('#app3 #vClose').click(); time.sleep(0.5)
-                J("location.hash = '#learn'"); time.sleep(0.6); check(J("(document.querySelector('#app3 article[data-id=\"PLL-Gd\"] .mvg') ? 1 : 0) + document.querySelectorAll('#app3 article:not([data-id=\"PLL-Gd\"]) .mvg').length") <= 1, 'only Gd is split for now')
+# every PLL's main alg is grouped, and the grouped text is still the same alg
+                names = 'Aa Ab E F Ga Gb Gc Gd H Ja Jb Na Nb Ra Rb T Ua Ub V Y Z'.split()
+                for n in names:
+                    J("n => { location.hash = '#case-PLL-' + n; }", n); pg.wait_for_function("n => document.querySelector('#app3 #caseBody').dataset.for === 'PLL-' + n", arg=n); q = J("""() => { const c = document.querySelector('#app3 #caseBody .chead .alg'), w = innerWidth; return {n:c.querySelectorAll('.mvg').length, wide:document.documentElement.scrollWidth > w, bad:/[()]/.test(c.textContent)}; }"""); check(q['n'] >= 1 and not q['wide'] and not q['bad'], f'{w}: {n}: {q}')
                 check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_zbll_spot():
@@ -390,6 +393,39 @@ def main():
                     pg.set_viewport_size({'width': w, 'height': 900})
                     for i in ('ZB-S-7', 'ZB-H-3'): J("i => { location.hash = '#case-' + i; }", i); time.sleep(0.8); J("document.querySelector('#app3 .zblike').scrollIntoView({block:'center'})"); pg.screenshot(path=f"{os.environ['SHOTS']}/zb-{w}-{i}.png"); check(J('document.documentElement.scrollWidth <= innerWidth'), f'{w}: too wide')
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_about_cases():
+            """About this case: for every PLL and ZBLL, the corners and edges it says move are the ones that solve the case; 2x2 top layers too"""
+            ctx = r.context(viewport={'width': 1280, 'height': 900}); pg = r.page(ctx, site.url); J = pg.evaluate; J("CubeLab.go('3')"); time.sleep(0.6)
+            zb = {'T': 72, 'U': 72, 'L': 72, 'H': 40, 'Pi': 72, 'S': 72, 'AS': 72}; ids = [f'ZB-{k}-{i}' for k, n in zb.items() for i in range(1, n + 1)] + ['PLL-' + n for n in 'Aa Ab E F Ga Gb Gc Gd H Ja Jb Na Nb Ra Rb T Ua Ub V Y Z'.split()]
+            bad = J(r"""async ids => { const src = CubeLab.src('engine3'), Cube = new Function(src + '; return Cube;')(), S0 = Cube.solved(), out = [], CO = {'front-right':[8,20,9], 'front-left':[6,38,18], 'back-left':[0,47,36], 'back-right':[2,11,45]}, ED = {front:[7,19], right:[5,10], left:[3,37], back:[1,46]}, pick = {front:['front-left','front-right'], back:['back-left','back-right'], left:['front-left','back-left'], right:['front-right','back-right']};
+              // turn the words into where each piece goes
+              const go = (t, edge) => { const m = {}; if (/^Already/.test(t)) return m; let l; for (const x of t.replace(/\.$/, '').split(/, and (?=swap)/)){ if ((l = x.match(/^swap the two (?:in |on the |at the )(front|back|left|right)/i))){ const [a, b] = pick[l[1]]; m[a] = b; m[b] = a; } else if ((l = x.match(/^swap ([a-z-]+) and ([a-z-]+)/i))){ const [a, b] = [l[1].toLowerCase(), l[2].toLowerCase()]; m[a] = b; m[b] = a; } else for (const y of x.split(', ')){ const q = y.toLowerCase().match(/^([a-z-]+) to ([a-z-]+)$/); if (!q) return null; m[q[1]] = q[2]; } } return m; };
+              for (const id of ids){ location.hash = '#case-' + id; for (let i=0;i<300;i++){ await new Promise(r => setTimeout(r, 4)); if (document.querySelector('#app3 #caseBody').dataset.for === id) break; }
+                const b = document.querySelector('#app3 #caseBody'), box = b.querySelector('.aboutbox'); if (!box){ out.push(id + ': nothing'); continue; } const d = Object.fromEntries([...box.querySelectorAll('dt')].map(x => [x.textContent, x.nextElementSibling.textContent])), c = go(d.Corners), e = go(d.Edges); if (!c || !e || /undefined|NaN/.test(box.textContent)){ out.push(id + ': ' + d.Corners + ' / ' + d.Edges); continue; }
+                const un = Cube.invert(b.querySelector('.chead .alg').textContent), s = ['', 'x ', "x' ", 'x2 ', 'y ', "y' ", 'y2 ', 'z ', "z' ", 'z2 '].map(q => Cube.apply(S0, q + un)).find(q => [4, 13, 22].every(i => q[i] === S0[i])), set = (s, l) => l.map(i => s[i]).sort().join(''), homes = {}; for (const [T, mv] of [[CO, c], [ED, e]]) for (const k in T){ const to = mv[k] || k; if (!T[to]) { out.push(id + ': ' + to); continue; } homes[set(s, T[k])] = [T, to]; }
+                // after the swaps, every piece sits where a turn of the top puts it
+                if (!['', 'U', 'U2', "U'"].some(u => { const t = Cube.apply(S0, u); return Object.entries(homes).every(([k, [T, to]]) => set(t, T[to]) === k); })) out.push(id + ': ' + d.Corners + ' ' + d.Edges); }
+              return out; }""", ids); check(not bad, f'{len(bad)} wrong: {bad[:4]}')
+            for h in ('OLL-27', 'COLL-T-1', 'CMLL-T-1'): J("h => { location.hash = '#case-' + h; }", h); time.sleep(0.3); check(pg.locator('#app3 #caseBody .aboutbox dt').count() >= 5, h)
+            J("CubeLab.go('2')"); time.sleep(0.4)
+            for h in ('CLL-T-2', 'EG1-Pi-3', 'EG2-U-1'): J("h => { location.hash = '#case-' + h; }", h); time.sleep(0.4); t = pg.locator('#app2 #caseBody .aboutbox').inner_text(); check('Bottom' in t and 'undefined' not in t, t)
+            for ev, h in (('333oh', '333oh-opll-3'), ('444', '444-b4ll-3'), ('444', '444-ppar-3')): J("([e, h]) => { CubeLab.go('m', e); location.hash = '#case-' + h; }", [ev, h]); time.sleep(0.6); check(pg.locator('#appM #lkBody .aboutbox dt').count() >= 5, h)
+            if os.environ.get('SHOTS'):
+                for w in (1280, 390):
+                    pg.set_viewport_size({'width': w, 'height': 900})
+                    for go, h in (("CubeLab.go('3')", 'PLL-Gd'), ("CubeLab.go('3')", 'ZB-S-7'), ("CubeLab.go('3')", 'COLL-T-4'), ("CubeLab.go('3')", 'OLL-27'), ("CubeLab.go('2')", 'CLL-T-2'), ("CubeLab.go('m', '444')", '444-ppar-3'), ("CubeLab.go('m', '777')", '777-c7-5')): J(go); J("h => { location.hash = '#case-' + h; }", h); time.sleep(0.8); pg.screenshot(path=f"{os.environ['SHOTS']}/ab-{w}-{h}.png", full_page=True); check(J('document.documentElement.scrollWidth <= innerWidth'), f'{w} {h}: too wide')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_spot_unique():
+            """No two cases in a set share a Spot it line, on any puzzle"""
+            ctx = r.context(viewport={'width': 1280, 'height': 900}); pg = r.page(ctx, site.url); J = pg.evaluate; n = 0
+            for ev in ('333oh', '444', '555', '666', '777', 'pyram', 'skewb', 'minx', 'sq1', 'fto'):
+                J("e => CubeLab.go('m', e)", ev); time.sleep(0.4); J("location.hash = '#learn'"); time.sleep(0.4)
+                got = J("""async ev => { const P = '#appM #lkBody', out = [], ids = CubeLab.caseIds(ev); for (const [set, id] of ids){ location.hash = '#case-' + id; for (let i=0;i<300;i++){ await new Promise(r => setTimeout(r, 4)); if (document.querySelector(P).dataset.for === id) break; } const e = document.querySelector(P + ' .spot'); out.push([set, id, e ? e.textContent : '']); } return out; }""", ev); check(len(got) > 5, f'{ev}: {len(got)} cases'); n += len(got); by = {}
+                for st, i, t in got: check(t and 'undefined' not in t and 'NaN' not in t, f'{i}: {t!r}'); by.setdefault((st, t), []).append(i)
+                same = [v for v in by.values() if len(v) > 1]; check(not same, f'{ev}: {same[:4]}')
+            print(f'      {n} cases'); check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_look_times():
             """One-look keeps every round's time and Lookahead's, lists them on every puzzle, and a delete (with Undo) reaches the averages"""
@@ -3222,8 +3258,10 @@ def main():
                          ('the clock sits mid-screen on every puzzle', t_mid_clock),
                          ('the arrow on a case page goes to Learn', t_case_back),
                          ('Yau on big cubes', t_yau),
-                         ('Gd perm split into groups', t_alg_groups),
+                         ('PLL algs split into groups', t_alg_groups),
                          ('ZBLL cases can be told apart', t_zbll_spot),
+                         ('About this case: the moves it names', t_about_cases),
+                         ('Spot it: no two alike', t_spot_unique),
                          ('Backspace deletes the last time everywhere', t_backspace),
                          ('merge a backup: both ways, repeats, undo, wrong codes', t_merge),
                          ('two tabs at once: progress, solves, deletes, resets and counts merge', t_two_tabs),
