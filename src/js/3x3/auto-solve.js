@@ -21,7 +21,7 @@ const AutoSolve = (() => {
     const rx = isRoux(), z = isZZ(); setTimeout(()=>{ let r = null; try { r = rx ? RX.solve(state, {any: cnOn()}) : z ? zz.solve(state, {any: cnOn()}) : advanced(state); } catch(e){ r = null; }
       if (btn){ btn.disabled = false; btn.textContent = was; }
       if (!r){ Viewer.options(); Toast.show("Couldn't auto solve that position. Check the scramble."); return; }
-      Viewer.again = rx || z ? null : b => run(state, title, b, solve); Viewer.solve = rx || z ? null : solve || null; Viewer.openSolve(title, `3x3 · ${rx ? 'Roux' : z ? 'ZZ' : 'CFOP'} · ${r.total} move${r.total===1?'':'s'}`, state, r.steps); }, 30); }
+      Viewer.again = rx || z ? null : b => run(state, title, b, solve); Viewer.solve = solve || null; Viewer.openSolve(title, `3x3 · ${rx ? 'Roux' : z ? 'ZZ' : 'CFOP'} · ${r.total} move${r.total===1?'':'s'}`, state, r.steps); }, 30); }
   return { run, engine, xc, cfg, advanced, USES, SETS };
 })();
 CubeLab.setupOf = (id, more) => { const c = BYID[id]; return c ? Cube.fmt(Cube.parse(Cube.invert([c.alg, more].filter(Boolean).join(' ')))) : ''; };

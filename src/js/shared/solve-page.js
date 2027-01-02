@@ -175,7 +175,7 @@ function makeSV(X){
       waitGen = my; hunt();
     });
   }
-  $('#sAuto').addEventListener('click', e=>{ if (!scr || (state!=='idle' && state!=='stopped')) return; X.AutoSolve.run(Cube.apply(S0, scr).map(c=>WCA[c]), 'Scramble: ' + scr, e.currentTarget); });
+  $('#sAuto').addEventListener('click', e=>{ const b = e.currentTarget; if (state!=='idle' && state!=='stopped') return; CubeLab.whenReady(()=>!!scr, b, ()=>{ if (state==='idle' || state==='stopped') X.AutoSolve.run(Cube.apply(S0, scr).map(c=>WCA[c]), 'Scramble: ' + scr, b); }); });
   const pasteSolve = () => { const m = $('#pasteMsg'), v = $('#pasteIn'+SFX).value.trim(); m.textContent = '';
     if (!v){ m.className = 'msg err'; m.textContent = 'Paste a scramble first.'; return; }
     let st; try { st = Cube.apply(S0, v).map(c=>WCA[c]); } catch(e){ m.className = 'msg err'; m.textContent = "Some of those moves aren't valid. Use R U F L D B with ' and 2."; return; }
@@ -311,7 +311,7 @@ function makeSV(X){
       $('#sScr').scrollIntoView({behavior:'smooth', block:'center'}); }
     else if (b.hasAttribute('data-scopy')){ const ok = () => { if (m){ m.className='msg smsg ok'; m.textContent='Copied.'; } }, no = () => { if (m){ m.className='msg smsg'; m.textContent='Select the scramble to copy it.'; } };
       try { navigator.clipboard.writeText(x[3]).then(ok, no); } catch(_){ no(); } }
-    else if (b.hasAttribute('data-sauto')){ if (state!=='idle' && state!=='stopped') return true; X.AutoSolve.run(Cube.apply(S0, x[3]).map(c=>WCA[c]), `Solve ${i+1}: ${x[3]}`, b, x[1]!==2 && MX && mOf(x)==='cfop' && hasSplits(x) ? stepParts(x).map(v=>v/1000) : null); }
+    else if (b.hasAttribute('data-sauto')){ if (state!=='idle' && state!=='stopped') return true; X.AutoSolve.run(Cube.apply(S0, x[3]).map(c=>WCA[c]), `Solve ${i+1}: ${x[3]}`, b, x[1]!==2 && hasSplits(x) && mOf(x)===mNow() ? {names:stepsOf(mOf(x)), mine:stepParts(x).map(v=>v/1000)} : null); }
     return true; }
   // rendering
   let delArm = null;

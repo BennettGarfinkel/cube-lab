@@ -77,9 +77,9 @@ const CubeLab = (() => {
     const shut = sm.offsetHeight + sum(['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth']), closing = d.open && !(old && old.closing);
     if (old){ old.over = true; old.a.cancel(); }
     d.open = true; d.style.overflow = ''; const to = closing ? shut : d.getBoundingClientRect().height, st = {closing, over:false};
-    d.style.overflow = 'hidden'; d.style.boxSizing = 'border-box';
+    d.style.overflow = 'hidden'; d.style.boxSizing = 'border-box'; d.style.flexShrink = '0';   // or a scrolling sheet squeezes it flat while it opens
     st.a = d.animate([{height:now + 'px'}, {height:to + 'px'}], {duration: Math.min(300, 160 + Math.abs(to-now)/6), easing:'cubic-bezier(.2,.8,.2,1)', fill:'forwards'}); folds.set(d, st);
-    const end = () => { if (st.over) return; st.over = true; folds.delete(d); if (closing) d.open = false; d.style.overflow = d.style.boxSizing = ''; st.a.cancel(); };
+    const end = () => { if (st.over) return; st.over = true; folds.delete(d); if (closing) d.open = false; d.style.overflow = d.style.boxSizing = d.style.flexShrink = ''; st.a.cancel(); };
     st.a.onfinish = end; setTimeout(end, 450); });
   // Learn <-> a case's page: where the browser supports view transitions, the case diagram flies between its card and
   // the case page while the rest cross-fades. Elsewhere (or with animations off) the usual fade is used.
@@ -356,7 +356,7 @@ const CubeLab = (() => {
   const stepNow = (steps, k, off) => { const s = steps && steps[k]; return !s || steps.length < 2 && !s.why || off ? '' : `<span class="stats vtop"><span>Step ${k+1} of ${steps.length}</span><span class="vclock"></span></span><b>${escN(s.label || s.k)}</b>${s.why ? `<span>${escN(s.why)}</span>` : ''}`; };
   // the small timer in a solve's step box: how long the turns so far took at the speed it's playing, out of the whole solve.
   // lens: each move's length in ms. While it plays, it counts through the move being turned, and waits there if the turn runs late
-  const makeClock = box => { let key = '', t0 = 0, raf = 0; const f = ms => (ms/1000).toFixed(1) + 's';
+  const makeClock = box => { let key = '', t0 = 0, raf = 0; const f = ms => (ms/1000).toFixed(2) + 's';
     return (lens, at, on) => { cancelAnimationFrame(raf); const el = box.querySelector('.vclock'); if (!el){ key = ''; return; } const sum = l => l.reduce((a, b) => a + b, 0), done = sum(lens.slice(0, at)), all = sum(lens), put = ms => { el.textContent = ms >= all - 1 || !ms ? f(all) : `${f(ms)} / ${f(all)}`; }; if (!on || at >= lens.length){ key = ''; put(done); return; }
       const k = at + ' ' + all; if (k !== key){ key = k; t0 = performance.now(); } const tick = () => { if (!el.isConnected) return; const d = performance.now() - t0; el.textContent = `${f(done + Math.min(d, lens[at]))} / ${f(all)}`; if (d < lens[at]) raf = requestAnimationFrame(tick); }; tick(); }; };
   // My pace in the speed menu: your usual turns per second, once at least 3 cases have times. Without it, a saved My pace plays at Normal
@@ -364,31 +364,29 @@ const CubeLab = (() => {
     if (saved && [...sel.options].some(x => x.value === String(saved))) sel.value = String(saved); }
   // the length of a quarter turn that makes the whole thing take moves / tps. lens: each turn's length next to a quarter turn
   const paceMs = (moves, tps, lens) => { const all = lens.reduce((a, b) => a + b, 0); return tps && moves && all ? 1000*moves/tps/all : 240; };
-  // My pace, as a person would do it. steps: [{t:moves, gap:seconds to look, tps, kind}]. Gives ms for every move, and the full stop before it.
-  // Nobody stops for the whole look: you start looking while the last few turns of the step before finish, so those slow down, and a short look
-  // never stops at all. The turns themselves stay quick: slowing down means more space between them, so each move has its slot (ms) and how long
-  // it is seen turning (turn). Groups run as a burst, with a small breath before the next one. Turning the cube is part of looking too. How long each look takes varies: the first pair is often planned, the middle ones
-  // are the hardest to find, the last is easy, and some you just see sooner. The same solve always plays the same way, so its total stays put.
+  // My pace: steady turning with no pauses, each step at your speed on it. steps: [{t:moves, tps}]. Gives ms for every move
   const PROT = /^[xyz]/;
-  function paceOf(steps, half){ const gap = [], ms = [], turn = [], list = steps.filter(s => s.t.length); let seed = 7; for (const s of list) for (const c of s.t.join('')) seed = (seed*31 + c.charCodeAt(0)) % 2147483647; const rnd = () => (seed = seed*48271 % 2147483647)/2147483647;
-    const pairs = list.filter(s => s.kind === 'f2l').length; let pair = 0;
-    for (const st of list){ const t = st.t, n = t.filter(x => !PROT.test(x)).length, r = t.length - n, from = ms.length, breath = new Set(), burst = new Set(); AlgGroups.of(t.join(' ')).forEach(([a, b]) => { if (a) breath.add(a - 1); if (b < t.length) breath.add(b - 1); for (let i=a;i<b-1;i++) burst.add(i); });
-      const w = t.map((x, i) => half(x)*(PROT.test(x) ? 1.3 : burst.has(i) ? .7 : breath.has(i) ? 1.7 : 1)*(.82 + .36*rnd())), all = w.reduce((a, b) => a + b, 0), total = 1000*(n + .7*r)/st.tps, mine = w.map(x => x/all*total);
-      let look = 1000*Math.max(0, st.gap || 0);
-      if (look){ if (st.kind === 'f2l'){ const k = pair++; look *= k === 0 ? .85 : k === pairs - 1 ? .7 : 1.15; } look *= .45 + 1.1*rnd()*rnd() + .45*rnd();
-        // up to half of it happens while the last turns run slower, and a turn of the whole cube covers some more
-        let soft = Math.min(look*.5, 420); const tail = Math.min(3, from); if (tail){ const sh = [[1], [.6, .4], [.5, .3, .2]][tail - 1]; for (let k=0;k<tail;k++) ms[from - 1 - k] += soft*sh[k]; } else soft = 0;
-        look -= soft; if (PROT.test(t[0])) look -= Math.min(look, mine[0]*.7); if (look < 130) look = 0; }
-      const quick = Math.max(75, Math.min(150, 600/st.tps)); t.forEach((x, i) => { gap.push(i ? 0 : look); ms.push(mine[i]); turn.push(quick*half(x)*(PROT.test(x) ? 1.6 : 1)); }); }
-    return {gap, ms, turn:turn.map((q, i) => Math.min(q, ms[i]))}; }
-  // how long you look before a step: your own recognition time when there is one, or else a typical pause for someone at your TPS
-  const lookFor = (kind, tps, own) => own ? Math.min(3, Math.max(.2, own - .2)) :   // a flashcard time has a tap in it
-     Math.min(1.3, Math.max(.25, ({f2l:2.9, free:2, oll:4, zbll:6, pll:5, auf:.9}[kind] || 3)/tps));
+  const paceOf = (steps, half) => steps.flatMap(({t, tps}) => { const n = t.filter(x => !PROT.test(x)).length, w = t.map(half), all = w.reduce((a, b) => a + b, 0), total = 1000*(n + .7*(t.length - n))/tps; return w.map(x => x/all*total); });
+  // Your own solve with splits next to Auto solve's, step by step, at the speed it's playing, so it always adds up to the timer.
+  // PARTS: for each list of splits, what a solver step that starts split 1, 2, ... is called. A step that starts nothing belongs to the split before it
+  const PARTS = {'V':[/^(?!V$)/], 'First layer':[/^(?!First layer)/], 'First side':[/^(?!First |Turn )/], 'Centers':[/edge pairing/i, /^(?!.*(centers|edge pairing))/i], 'First two centers':[/cross edges/i, /last four centers/i, /^(?!.*(centers|cross edges))/i, /^(OLL|PLL|X-cross|Double|Cross|Pair)/],
+    'First two layers':[/^(Second layer|Last pairs)/, /^(?!Star|First|Second|Last pairs)/], 'Cubeshape':[/^Orient/, /^(?!Cubeshape|Orient)/], 'First center':[/^First two triples/, /^Last three triples/]};
+  const KINDS = {rot:0, cross:0, f2l:1, free:1, oll:2, zbll:3, pll:3, auf:3};
+  // steps: [{label, kind, n}], n moves each. Gives each step's split
+  const partsOf = (names, steps) => { const re = PARTS[names[0]]; let at = 0; return steps.map(s => { if (!re) return KINDS[s.kind] ?? at; re.forEach((r, i) => { if (r.test(s.label)) at = Math.max(at, i + 1); }); return at; }); };
+  function makeCompare(el){ let sol = null, steps = [], parts = [], was = '';
+    return {set(solve, list){ sol = solve && list && solve.mine.length === solve.names.length ? solve : null; steps = list || []; parts = sol ? partsOf(sol.names, steps) : []; was = ''; el.hidden = !sol; if (!sol) el.innerHTML = ''; },
+      // lens: each move's length in ms, the same as the timer's
+      draw(lens){ if (!sol) return; const key = lens.join(); if (key === was) return; was = key; const {names, mine} = sol, its = names.map(() => 0); let k = 0; steps.forEach((s, j) => { for (let i=0;i<s.n;i++) its[parts[j]] += lens[k++]/1000; });
+        const f = x => x.toFixed(2), gaps = mine.map((v, i) => v - its[i]), big = gaps.indexOf(Math.max(...gaps)), sum = l => l.reduce((a, b) => a + b, 0), sg = x => (x < 0 ? '−' : '+') + f(Math.abs(x)), first = steps.map(s => s.label).find(l => /^(Double )?X-cross/.test(l)) || '';
+        el.innerHTML = `<span class="label">Your solve next to this one</span><table><thead><tr><th>Step</th><th>You</th><th>This solve</th><th>Gap</th></tr></thead><tbody>${names.map((n, i) => `<tr class="${i === big && gaps[i] > .3 ? 'most' : ''}"><td>${escN(n)}</td><td>${mine[i] ? f(mine[i]) : '–'}</td><td>${its[i] ? f(its[i]) : '–'}</td><td class="gap">${sg(gaps[i])}</td></tr>`).join('')}<tr class="sum"><td>Total</td><td>${f(sum(mine))}</td><td>${f(sum(its))}</td><td class="gap">${sg(sum(gaps))}</td></tr></tbody></table><p class="stats">${gaps[big] > .3 ? `Most of the difference is in ${escN(names[big])}. ` : ''}This solve is turning only, at the speed you pick. Your times include looking.${names[1] !== 'F2L' || !first ? '' : /^Double/.test(first) ? ' Its cross already includes two pairs.' : ' Its cross already includes one pair.'}</p>`; }}; }
+  // a tap that came before the scramble was ready goes through once it is, if you're still on the page
+  const whenReady = (ready, btn, go) => { if (ready()) return go(); const end = Date.now() + 10000, t = setInterval(() => { const ok = ready(); if (!ok && Date.now() < end && btn.offsetParent) return; clearInterval(t); if (ok && btn.offsetParent) go(); }, 60); };
   // turning the cube to hold it isn't a step of its own: it joins the step after it
   const foldTurns = (steps, label, moves, join) => { const out = []; let pre = ''; steps.forEach((s, i) => { const m = moves(s).trim(); if (i < steps.length - 1 && m && /^(Hold|Turn) .*bottom/.test(label(s)) && m.split(/\s+/).every(t => PROT.test(t))){ pre = (pre + ' ' + m).trim(); return; } out.push(pre ? join(s, (pre + ' ' + m).trim()) : s); pre = ''; }); return out; };
   // the step card is as tall as its tallest step, so the buttons under it stay put while a solve plays
   function cardRoom(card, list){ card.style.minHeight = ''; if (list.length < 2) return; const c = card.cloneNode(true), n = c.querySelector('.vnow'), t = c.querySelector('.toks'); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); n.hidden = false; Object.assign(c.style, {position:'absolute', visibility:'hidden', left:0, top:0, width:card.offsetWidth + 'px'}); card.parentNode.appendChild(c); let h = 0;
     list.forEach((s, k) => { n.innerHTML = stepNow(list, k, 0); t.innerHTML = s.toks.map(x => `<span>${escN(x)}</span>`).join(''); h = Math.max(h, c.offsetHeight); }); c.remove(); if (h) card.style.minHeight = h + 'px'; }
-  return { foldTurns, cardRoom, paceMenu, paceMs, paceOf, lookFor, makeClock, stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, mergeBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
+  return { foldTurns, cardRoom, paceMenu, paceMs, paceOf, makeCompare, partsOf, whenReady, makeClock, stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, mergeBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
 })();
 

@@ -31,41 +31,34 @@ const Viewer = (() => {
   function loop(){ if(!open) return; const st=$('#vStage'); const w=st.clientWidth; if(renderer.domElement.width!==Math.round(w*renderer.getPixelRatio())) renderer.setSize(w,w,false);
     const r=11.2; camera.position.set(r*Math.cos(phi)*Math.sin(theta), r*Math.sin(phi), r*Math.cos(phi)*Math.cos(theta)); camera.lookAt(0,0,0); camera.aspect=1; camera.updateProjectionMatrix();
     renderer.render(scene,camera); raf=requestAnimationFrame(loop); }
-  function animate(tok, dur, start, seen){ return new Promise(res=>{
+  function animate(tok, dur, start){ return new Promise(res=>{
     const [[m,k]] = Cube.parse(tok); const [ax, layers] = Cube.MV[m], n = Cube.FN[ax];
     const sel = cubies.filter(c=>layers.includes(c.userData.p[0]*n[0]+c.userData.p[1]*n[1]+c.userData.p[2]*n[2]));
     const total = (k===3? Math.PI/2 : -Math.PI/2*k); const axis=new THREE.Vector3(n[0],n[1],n[2]);
-    sel.forEach(c=>pivot.attach(c)); const t0=start ?? performance.now(), len=dur*(k===2?1.4:1), vis=seen ? Math.min(seen, len) : len;   // at My pace a turn is quick and then waits out its slot
+    sel.forEach(c=>pivot.attach(c)); const t0=start ?? performance.now(), len=dur*(k===2?1.4:1);
     // at fast speeds turns blend into each other: mostly steady speed with a little easing, instead of a full stop between turns
-    const w = seen ? (len - vis > 25 ? .7 : .35) : dur<=80 ? 0.25 : dur<=140 ? 0.55 : 1;
+    const w = mine() ? 0.35 : dur<=80 ? 0.25 : dur<=140 ? 0.55 : 1;   // My pace runs on from turn to turn, like hands do
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const step=()=>{ const el=performance.now()-t0; let t=reduce?1:Math.min(1,el/vis); const e=(1-w)*t + w*(t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2);
+    const step=()=>{ let t=reduce?1:Math.min(1,(performance.now()-t0)/len); const e=(1-w)*t + w*(t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2);
       pivot.quaternion.setFromAxisAngle(axis,total*e);
-      if(t<1 || !reduce && el<len) requestAnimationFrame(step); else { sel.forEach(c=>{ root.attach(c); c.position.copy(c.userData.home); c.quaternion.identity(); }); pivot.quaternion.identity();
+      if(t<1) requestAnimationFrame(step); else { sel.forEach(c=>{ root.attach(c); c.position.copy(c.userData.home); c.quaternion.identity(); }); pivot.quaternion.identity();
         state=Cube.apply(state,tok); paint(); res(t0+len); } };
     step(); }); }
   let clock=null;   // when the last turn was due to end; Play queues one turn at a time, so this outlives each run
-  async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after,seen]=queue.shift(); const now=performance.now(); if(inited) clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now, seen); else state=Cube.apply(state,tok); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
+  async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after]=queue.shift(); const now=performance.now(); if(inited) clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now); else state=Cube.apply(state,tok); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
   // how long a quarter turn takes, and your usual TPS for My pace (the same number as on the Stats tab)
   const half = t => /2/.test(t) ? 1.4 : 1; let myTps = null;
   const mine = () => $('#vSpeed').value === 'mine' && !!myTps, speed = () => mine() ? 1000/myTps/1.1 : +$('#vSpeed').value || 240;
-  // how long you really look, from your last 12 CFOP solves with splits (3 or more): what's left of each step after the turning, in seconds
-  const F2L_TPS = .85;   // nobody turns through F2L as fast as through an alg they know
-  function looks(){ const l = []; for (const ss of D.sessions || []) for (const x of ss.solves) if (x[1] !== 2 && !x[6] && !x[5] && Array.isArray(x[4]) && x[4].length === 3) l.push(x); const v = l.slice(-12); if (v.length < 3) return {};
-    const mean = (a, b) => v.reduce((t, x) => t + (b > 2 ? x[0] : x[4][b]) - x[4][a], 0)/v.length/1000, room = (s, n, k) => Math.min(3, Math.max(.12, (s - n/myTps)/k));
-    return {f2l:room(mean(0, 1), 30/F2L_TPS, 3.4), oll:room(mean(1, 2), 10, 1), pll:room(mean(2, 3), 14, 1)}; }
-  // My pace for what's loaded: {gap, ms} for every move. A step that's a case you've timed plays at your speed on it
-  let plan = null, planFor = null, waitT = 0;
-  const pace = () => mine() ? paceFor() : null;
-  function paceFor(){ if (!myTps || !toks.length) return null; if (planFor === toks && plan) return plan; planFor = toks; const o = opts[curIdx], c0 = curCase, B = needBase(), L = looks(); let k = 0;
-    const list = o && o.steps ? o.steps.map((st, i) => { const t = toks.slice(k, k += st.n), c = st.id ? BYID[st.id] : null, kind = st.kind || (c ? 'oll' : /^(Final|Last U)/.test(st.label) ? 'auf' : ''), still = k - st.n === 0 || kind === 'rot' || kind === 'cross' || !t.some(x => !/^[xyz]/.test(x));
-      return {t, kind, gap:still ? 0 : CubeLab.lookFor(kind, myTps, c && c.g !== 'F2L' && c.g !== 'ZBLS' ? recAvg(c.id) || (L[kind] ? L[kind] + .2 : B.recG[c.g]) : L[kind] ? L[kind] + .2 : 0), tps:(c && (tpsOf(c) || B.tpsG[c.g])) || (/^(f2l|free)$/.test(kind) ? myTps*F2L_TPS : myTps)}; }) : [{t:toks, gap:0, tps:(c0 && tpsOf(c0)) || myTps}];
+  // My pace for what's loaded: ms for every move, steady and with no pauses. A step that's a case you've timed plays at your speed on it
+  let plan = null, planFor = null;
+  function pace(){ if (!mine() || !toks.length) return null; if (planFor === toks && plan) return plan; planFor = toks; const o = opts[curIdx], c0 = curCase, B = needBase(); let k = 0;
+    const list = o && o.steps ? o.steps.map(st => { const t = toks.slice(k, k += st.n), c = st.id ? BYID[st.id] : null; return {t, tps:(c && (tpsOf(c) || B.tpsG[c.g])) || myTps}; }) : [{t:toks, tps:(c0 && tpsOf(c0)) || myTps}];
     return plan = CubeLab.paceOf(list, half); }
-  const durOf = i => { const p = pace(); return p && p.ms[i] ? p.ms[i]/half(toks[i]) : speed(); };
+  const lensNow = () => pace() || toks.map(t => speed()*half(t)), cmp = CubeLab.makeCompare($('#vCmp'));   // your own solve of this scramble, when it has splits
+  const durOf = i => { const p = pace(); return p && p[i] ? p[i]/half(toks[i]) : speed(); };
   if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);
   $('#vSpeed').addEventListener('change', ()=>{ D.prefs.vSpeed = $('#vSpeed').value; save(); if (opts.length) renderToks(); });
-  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos], at=pos, my=toks, p=pace(), go=()=>{ queue.push([t,durOf(at),()=>{pos++;},p && p.turn[at]]); run(); }; clearTimeout(waitT);
-    if (p && p.gap[at] > 20) waitT = setTimeout(()=>{ if (playing && !busy && pos===at && toks===my && !off) go(); }, p.gap[at]); else go(); }
+  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } queue.push([toks[pos],durOf(pos),()=>{pos++;}]); run(); }
   function renderSteps(){ const o=opts[curIdx], el=$('#vSteps'); if(!o || !o.steps || !o.steps.length){ el.hidden=true; $('#vNow').hidden=true; return; } el.hidden=false; let k=0;
     el.innerHTML = o.steps.map((st,si)=>{ const a=k, b=k+st.n; k=b; const cls = off ? '' : pos>=b && st.n ? 'done' : pos>=a && pos<b ? 'cur' : '';
       return `<div class="vstep ${cls}" data-step="${si}" role="button" tabindex="0" aria-label="Go to ${esc(st.label)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(st.label.replace(/^((?:Double )?X-cross) \(.*/, '$1'))}</b><span class="stats">${st.cnt ? st.cnt+' move'+(st.cnt>1?'s':'') : st.n ? 'rotation' : 'skip'}</span></div>${st.moves?`<code>${esc(st.moves)}</code>`:''}${st.why?`<span class="why">${esc(st.why)}</span>`:''}</div>`; }).join(''); { let e=0, w=o.steps.length-1; for (let i=0;i<o.steps.length;i++){ e+=o.steps[i].n; if (pos<e){ w=i; break; } } const h=CubeLab.stepNow(o.steps, w, off), n=$('#vNow'); n.hidden=!h; if (n.innerHTML!==h) n.innerHTML=h; } }
@@ -83,7 +76,7 @@ const Viewer = (() => {
   let stopAt = null, nextHint = null, showing = ''; const HINT0 = $('#vHint') ? $('#vHint').textContent : '';
   const stepEnds = () => { const o = opts[curIdx]; if (!o || !o.steps || !o.steps.length) return null; let k = 0; return o.steps.map(st => (k += st.n)); };
   const _renderToks = renderToks, showClock = CubeLab.makeClock($('#vNow'));
-  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock(((p, ms) => p ? p.ms.map((m, i) => m + p.gap[i]) : toks.map(t => ms*half(t)))(pace(), speed()), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
+  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) { const l = lensNow(); showClock(l, pos, playing); cmp.draw(l); } const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
     b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
     if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all'; };
   // put the cube right before move a, then (for a tapped move) play that one
@@ -127,7 +120,7 @@ const Viewer = (() => {
     $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
     if (curCase){ const o=opts[curIdx], me = o.raw===mi, al = alsoOf(curCase).includes(o.raw); $('#vMine').hidden = me || o.li==='ref'; $('#vAlso').hidden = !D.prefs.multi || me || o.li==='ref'; $('#vAlso').setAttribute('aria-pressed', al); $('#vAlso').textContent = al ? '✓ Also' : 'Also'; $('#vMineMsg').textContent = o.li==='ref' ? `Here to compare. ${trickSays(curCase)}` : me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : al ? 'You use this one too.' : ''; } }
-  function openCase(c, idx){ curCase=c; redo = null; advShow(); cmpShow(); $('#sheet .stepcard').style.minHeight = ''; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.raw===algOf(c))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
+  function openCase(c, idx){ curCase=c; redo = null; advShow(); cmp.set(null); $('#sheet .stepcard').style.minHeight = ''; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.raw===algOf(c))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
   let after = null;   // where closing goes back to (a guide)
   // ---- Advanced: how Auto solve solves (CFOP). A change solves the same scramble again right away ----
   let redo = null;
@@ -138,19 +131,14 @@ const Viewer = (() => {
     const ids = steps.map(x=>x.id || ''), c = (steps.find(x=>x.kind==='cross') || {label:''}).label, used = AutoSolve.USES.filter(k=>k==='x' ? /^X-cross/.test(c) : k==='xx' ? /^Double/.test(c) : ids.some(i=>BYID[i] && BYID[i].g===AutoSolve.SETS[k]));
     $('#vUsed').hidden = !used.length; $('#vUsed').innerHTML = 'Uses ' + used.map(k=>`<b>${USE_NAME[k]}</b>`).join(', ');
     $('#vAdvNote').textContent = `${used.length ? '' : 'None of these helped on this scramble. '}${w.known ? 'Normal F2L and 2-look are always allowed.' : ''}`.trim(); }
-  // your own solve of this scramble, when it has splits, next to this one at your pace
-  function cmpShow(steps){ const el = $('#vCmp'), mineT = api.solve; api.solve = null; el.hidden = !steps || !mineT; if (el.hidden) return; const p = paceFor(), at = {rot:0, cross:0, f2l:1, free:1, oll:2, zbll:3, pll:3, auf:3}, its = [0,0,0,0], NM = ['Cross','F2L','OLL','PLL'], f = x => x.toFixed(2); let k = 0;
-    if (p) steps.forEach(st=>{ for (let i=0;i<st.n;i++,k++) its[at[st.kind] ?? 3] += (p.ms[k] + p.gap[k])/1000; });
-    const gaps = mineT.map((v, i)=>v - its[i]), big = p ? gaps.indexOf(Math.max(...gaps)) : -1, sum = l => l.reduce((a, b)=>a+b, 0);
-    el.innerHTML = `<span class="label">Your solve next to this one</span><table><thead><tr><th>Step</th><th>You</th>${p ? '<th>This solve</th><th>Gap</th>' : ''}</tr></thead><tbody>${NM.map((n, i)=>`<tr class="${i===big && gaps[i] > .3 ? 'most' : ''}"><td>${n}</td><td>${mineT[i] ? f(mineT[i]) : '–'}</td>${p ? `<td>${its[i] ? f(its[i]) : '–'}</td><td class="gap">${gaps[i] >= 0 ? '+' : '−'}${f(Math.abs(gaps[i]))}</td>` : ''}</tr>`).join('')}<tr class="sum"><td>Total</td><td>${f(sum(mineT))}</td>${p ? `<td>${f(sum(its))}</td><td class="gap">${sum(gaps) >= 0 ? '+' : '−'}${f(Math.abs(sum(gaps)))}</td>` : ''}</tr></tbody></table><p class="stats">${!p ? 'Time 3 or more cases in Drill to see this solve at your pace.' : (gaps[big] > .3 ? `Most of the difference is in ${NM[big]}. ` : '') + 'This solve is timed at your pace.' + (/^Double/.test(steps[0].label) ? ' Its cross already includes two pairs.' : /^X-/.test(steps[0].label) ? ' Its cross already includes one pair.' : '')}</p>`; }
-  const advSet = (k, v) => { if (!redo) return; D.prefs[k] = v; save(); playing = false; queue = []; clearTimeout(waitT); advShow(); $('#vAdvN').textContent = 'Solving…'; const go = ()=>{ if (busy) return setTimeout(go, 30); stay = true; redo(null); }; go(); };
+  const advSet = (k, v) => { if (!redo) return; D.prefs[k] = v; save(); playing = false; queue = []; advShow(); $('#vAdvN').textContent = 'Solving…'; const go = ()=>{ if (busy) return setTimeout(go, 30); stay = true; redo(null); }; go(); };
   $('#vAdvUse').addEventListener('click', e=>{ const b = e.target.closest('[data-use]'); if (!b || !redo) return; const k = b.dataset.use, u = new Set(AutoSolve.cfg().use); if (k==='all'){ const on = AutoSolve.USES.every(x=>u.has(x)); u.clear(); (on ? ['x'] : AutoSolve.USES).forEach(x=>u.add(x)); } else u.has(k) ? u.delete(k) : u.add(k); advSet('asUse', [...u].join(',')); const n = $(`#vAdvUse [data-use="${k}"]`); if (n) n.focus({preventScroll:true}); });
   $('#vAdvKnown').addEventListener('change', e=>advSet('asKnown', e.target.checked)); $('#vAdvTwo').addEventListener('change', e=>advSet('asTwo', e.target.checked));
   let stay = null;   // a solve that's only being redone keeps its place on the page
   function openSolve(title, group, st, steps, hint, more){ redo = api.again; api.again = null; const hd = CubeLab.solveHead(title, group); title = hd.title; group = hd.group; showing = hd.scr; curCase=null; after = more && more.then || null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
     steps = CubeLab.foldTurns(steps, x=>x.label, x=>x.moves || '', (x, m)=>({...x, moves:m}));
     const ss = steps.map(x=>{ const t = x.moves ? Cube.fmt(Cube.parse(x.moves)).split(' ').filter(Boolean) : []; return {...x, n:t.length, cnt:t.filter(m=>!'xyz'.includes(m[0])).length}; });
-    show(title, group, [{src:'Auto solve', alg: ss.map(x=>x.moves).filter(Boolean).join(' '), state: st.slice(), li:0, setup:'', steps:ss, end:more && more.end}], 0); advShow(ss); cmpShow(ss); CubeLab.cardRoom($('#sheet .stepcard'), ss.map(x=>({...x, toks:x.moves ? Cube.fmt(Cube.parse(x.moves)).split(' ').filter(Boolean) : []}))); }
+    cmp.set(api.solve, ss); api.solve = null; show(title, group, [{src:'Auto solve', alg: ss.map(x=>x.moves).filter(Boolean).join(' '), state: st.slice(), li:0, setup:'', steps:ss, end:more && more.end}], 0); advShow(ss); CubeLab.cardRoom($('#sheet .stepcard'), ss.map(x=>({...x, toks:x.moves ? Cube.fmt(Cube.parse(x.moves)).split(' ').filter(Boolean) : []}))); }
   function close(quiet){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); CubeLab.sheetOut($('#sheet')); document.body.style.overflow=''; const f = after; after = null; if (f && quiet!==true) f(); }
   $('#vClose').addEventListener('click', close);
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });

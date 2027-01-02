@@ -1559,6 +1559,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
     </div>
     <p class="stats" id="vNote"></p>
     <div class="vsteps" id="vSteps" hidden></div>
+    <div class="vcmp" id="vCmp" hidden></div>
     <div class="setuprow"><span class="rec setup">Setup from solved: <code id="vSetup"></code></span><button class="btn alt sm" id="vSetupBtn">Set up from solved</button></div>
     <div class="seg vtabs" id="vTabs" role="group" aria-label="What to show">
       <button data-vt="algs">Algs</button><button data-vt="ft">Fingertricks</button><button data-vt="turn">Turn it</button>
@@ -1904,6 +1905,7 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
     </div>
     <p class="stats" id="mvNote"></p>
     <div class="vsteps" id="mvSteps" hidden></div>
+    <div class="vcmp" id="mvCmp" hidden></div>
     <div class="setuprow" id="mvSetupRow"><span class="rec setup">Setup from solved: <code id="mvSetup"></code></span><button class="btn alt sm" id="mvSetupBtn">Set up from solved</button></div>
     <div class="seg vtabs" id="mvTabs" role="group" aria-label="What to show"><button data-mvt="algs">Algs</button><button data-mvt="ft">Fingertricks</button><button data-mvt="turn">Turn it</button></div>
     <div class="vpanels">
@@ -2560,9 +2562,9 @@ const CubeLab = (() => {
     const shut = sm.offsetHeight + sum(['paddingTop','paddingBottom','borderTopWidth','borderBottomWidth']), closing = d.open && !(old && old.closing);
     if (old){ old.over = true; old.a.cancel(); }
     d.open = true; d.style.overflow = ''; const to = closing ? shut : d.getBoundingClientRect().height, st = {closing, over:false};
-    d.style.overflow = 'hidden'; d.style.boxSizing = 'border-box';
+    d.style.overflow = 'hidden'; d.style.boxSizing = 'border-box'; d.style.flexShrink = '0';   // or a scrolling sheet squeezes it flat while it opens
     st.a = d.animate([{height:now + 'px'}, {height:to + 'px'}], {duration: Math.min(300, 160 + Math.abs(to-now)/6), easing:'cubic-bezier(.2,.8,.2,1)', fill:'forwards'}); folds.set(d, st);
-    const end = () => { if (st.over) return; st.over = true; folds.delete(d); if (closing) d.open = false; d.style.overflow = d.style.boxSizing = ''; st.a.cancel(); };
+    const end = () => { if (st.over) return; st.over = true; folds.delete(d); if (closing) d.open = false; d.style.overflow = d.style.boxSizing = d.style.flexShrink = ''; st.a.cancel(); };
     st.a.onfinish = end; setTimeout(end, 450); });
   // Learn <-> a case's page: where the browser supports view transitions, the case diagram flies between its card and
   // the case page while the rest cross-fades. Elsewhere (or with animations off) the usual fade is used.
@@ -2839,7 +2841,7 @@ const CubeLab = (() => {
   const stepNow = (steps, k, off) => { const s = steps && steps[k]; return !s || steps.length < 2 && !s.why || off ? '' : `<span class="stats vtop"><span>Step ${k+1} of ${steps.length}</span><span class="vclock"></span></span><b>${escN(s.label || s.k)}</b>${s.why ? `<span>${escN(s.why)}</span>` : ''}`; };
   // the small timer in a solve's step box: how long the turns so far took at the speed it's playing, out of the whole solve.
   // lens: each move's length in ms. While it plays, it counts through the move being turned, and waits there if the turn runs late
-  const makeClock = box => { let key = '', t0 = 0, raf = 0; const f = ms => (ms/1000).toFixed(1) + 's';
+  const makeClock = box => { let key = '', t0 = 0, raf = 0; const f = ms => (ms/1000).toFixed(2) + 's';
     return (lens, at, on) => { cancelAnimationFrame(raf); const el = box.querySelector('.vclock'); if (!el){ key = ''; return; } const sum = l => l.reduce((a, b) => a + b, 0), done = sum(lens.slice(0, at)), all = sum(lens), put = ms => { el.textContent = ms >= all - 1 || !ms ? f(all) : `${f(ms)} / ${f(all)}`; }; if (!on || at >= lens.length){ key = ''; put(done); return; }
       const k = at + ' ' + all; if (k !== key){ key = k; t0 = performance.now(); } const tick = () => { if (!el.isConnected) return; const d = performance.now() - t0; el.textContent = `${f(done + Math.min(d, lens[at]))} / ${f(all)}`; if (d < lens[at]) raf = requestAnimationFrame(tick); }; tick(); }; };
   // My pace in the speed menu: your usual turns per second, once at least 3 cases have times. Without it, a saved My pace plays at Normal
@@ -2847,32 +2849,30 @@ const CubeLab = (() => {
     if (saved && [...sel.options].some(x => x.value === String(saved))) sel.value = String(saved); }
   // the length of a quarter turn that makes the whole thing take moves / tps. lens: each turn's length next to a quarter turn
   const paceMs = (moves, tps, lens) => { const all = lens.reduce((a, b) => a + b, 0); return tps && moves && all ? 1000*moves/tps/all : 240; };
-  // My pace, as a person would do it. steps: [{t:moves, gap:seconds to look, tps, kind}]. Gives ms for every move, and the full stop before it.
-  // Nobody stops for the whole look: you start looking while the last few turns of the step before finish, so those slow down, and a short look
-  // never stops at all. The turns themselves stay quick: slowing down means more space between them, so each move has its slot (ms) and how long
-  // it is seen turning (turn). Groups run as a burst, with a small breath before the next one. Turning the cube is part of looking too. How long each look takes varies: the first pair is often planned, the middle ones
-  // are the hardest to find, the last is easy, and some you just see sooner. The same solve always plays the same way, so its total stays put.
+  // My pace: steady turning with no pauses, each step at your speed on it. steps: [{t:moves, tps}]. Gives ms for every move
   const PROT = /^[xyz]/;
-  function paceOf(steps, half){ const gap = [], ms = [], turn = [], list = steps.filter(s => s.t.length); let seed = 7; for (const s of list) for (const c of s.t.join('')) seed = (seed*31 + c.charCodeAt(0)) % 2147483647; const rnd = () => (seed = seed*48271 % 2147483647)/2147483647;
-    const pairs = list.filter(s => s.kind === 'f2l').length; let pair = 0;
-    for (const st of list){ const t = st.t, n = t.filter(x => !PROT.test(x)).length, r = t.length - n, from = ms.length, breath = new Set(), burst = new Set(); AlgGroups.of(t.join(' ')).forEach(([a, b]) => { if (a) breath.add(a - 1); if (b < t.length) breath.add(b - 1); for (let i=a;i<b-1;i++) burst.add(i); });
-      const w = t.map((x, i) => half(x)*(PROT.test(x) ? 1.3 : burst.has(i) ? .7 : breath.has(i) ? 1.7 : 1)*(.82 + .36*rnd())), all = w.reduce((a, b) => a + b, 0), total = 1000*(n + .7*r)/st.tps, mine = w.map(x => x/all*total);
-      let look = 1000*Math.max(0, st.gap || 0);
-      if (look){ if (st.kind === 'f2l'){ const k = pair++; look *= k === 0 ? .85 : k === pairs - 1 ? .7 : 1.15; } look *= .45 + 1.1*rnd()*rnd() + .45*rnd();
-        // up to half of it happens while the last turns run slower, and a turn of the whole cube covers some more
-        let soft = Math.min(look*.5, 420); const tail = Math.min(3, from); if (tail){ const sh = [[1], [.6, .4], [.5, .3, .2]][tail - 1]; for (let k=0;k<tail;k++) ms[from - 1 - k] += soft*sh[k]; } else soft = 0;
-        look -= soft; if (PROT.test(t[0])) look -= Math.min(look, mine[0]*.7); if (look < 130) look = 0; }
-      const quick = Math.max(75, Math.min(150, 600/st.tps)); t.forEach((x, i) => { gap.push(i ? 0 : look); ms.push(mine[i]); turn.push(quick*half(x)*(PROT.test(x) ? 1.6 : 1)); }); }
-    return {gap, ms, turn:turn.map((q, i) => Math.min(q, ms[i]))}; }
-  // how long you look before a step: your own recognition time when there is one, or else a typical pause for someone at your TPS
-  const lookFor = (kind, tps, own) => own ? Math.min(3, Math.max(.2, own - .2)) :   // a flashcard time has a tap in it
-     Math.min(1.3, Math.max(.25, ({f2l:2.9, free:2, oll:4, zbll:6, pll:5, auf:.9}[kind] || 3)/tps));
+  const paceOf = (steps, half) => steps.flatMap(({t, tps}) => { const n = t.filter(x => !PROT.test(x)).length, w = t.map(half), all = w.reduce((a, b) => a + b, 0), total = 1000*(n + .7*(t.length - n))/tps; return w.map(x => x/all*total); });
+  // Your own solve with splits next to Auto solve's, step by step, at the speed it's playing, so it always adds up to the timer.
+  // PARTS: for each list of splits, what a solver step that starts split 1, 2, ... is called. A step that starts nothing belongs to the split before it
+  const PARTS = {'V':[/^(?!V$)/], 'First layer':[/^(?!First layer)/], 'First side':[/^(?!First |Turn )/], 'Centers':[/edge pairing/i, /^(?!.*(centers|edge pairing))/i], 'First two centers':[/cross edges/i, /last four centers/i, /^(?!.*(centers|cross edges))/i, /^(OLL|PLL|X-cross|Double|Cross|Pair)/],
+    'First two layers':[/^(Second layer|Last pairs)/, /^(?!Star|First|Second|Last pairs)/], 'Cubeshape':[/^Orient/, /^(?!Cubeshape|Orient)/], 'First center':[/^First two triples/, /^Last three triples/]};
+  const KINDS = {rot:0, cross:0, f2l:1, free:1, oll:2, zbll:3, pll:3, auf:3};
+  // steps: [{label, kind, n}], n moves each. Gives each step's split
+  const partsOf = (names, steps) => { const re = PARTS[names[0]]; let at = 0; return steps.map(s => { if (!re) return KINDS[s.kind] ?? at; re.forEach((r, i) => { if (r.test(s.label)) at = Math.max(at, i + 1); }); return at; }); };
+  function makeCompare(el){ let sol = null, steps = [], parts = [], was = '';
+    return {set(solve, list){ sol = solve && list && solve.mine.length === solve.names.length ? solve : null; steps = list || []; parts = sol ? partsOf(sol.names, steps) : []; was = ''; el.hidden = !sol; if (!sol) el.innerHTML = ''; },
+      // lens: each move's length in ms, the same as the timer's
+      draw(lens){ if (!sol) return; const key = lens.join(); if (key === was) return; was = key; const {names, mine} = sol, its = names.map(() => 0); let k = 0; steps.forEach((s, j) => { for (let i=0;i<s.n;i++) its[parts[j]] += lens[k++]/1000; });
+        const f = x => x.toFixed(2), gaps = mine.map((v, i) => v - its[i]), big = gaps.indexOf(Math.max(...gaps)), sum = l => l.reduce((a, b) => a + b, 0), sg = x => (x < 0 ? '−' : '+') + f(Math.abs(x)), first = steps.map(s => s.label).find(l => /^(Double )?X-cross/.test(l)) || '';
+        el.innerHTML = `<span class="label">Your solve next to this one</span><table><thead><tr><th>Step</th><th>You</th><th>This solve</th><th>Gap</th></tr></thead><tbody>${names.map((n, i) => `<tr class="${i === big && gaps[i] > .3 ? 'most' : ''}"><td>${escN(n)}</td><td>${mine[i] ? f(mine[i]) : '–'}</td><td>${its[i] ? f(its[i]) : '–'}</td><td class="gap">${sg(gaps[i])}</td></tr>`).join('')}<tr class="sum"><td>Total</td><td>${f(sum(mine))}</td><td>${f(sum(its))}</td><td class="gap">${sg(sum(gaps))}</td></tr></tbody></table><p class="stats">${gaps[big] > .3 ? `Most of the difference is in ${escN(names[big])}. ` : ''}This solve is turning only, at the speed you pick. Your times include looking.${names[1] !== 'F2L' || !first ? '' : /^Double/.test(first) ? ' Its cross already includes two pairs.' : ' Its cross already includes one pair.'}</p>`; }}; }
+  // a tap that came before the scramble was ready goes through once it is, if you're still on the page
+  const whenReady = (ready, btn, go) => { if (ready()) return go(); const end = Date.now() + 10000, t = setInterval(() => { const ok = ready(); if (!ok && Date.now() < end && btn.offsetParent) return; clearInterval(t); if (ok && btn.offsetParent) go(); }, 60); };
   // turning the cube to hold it isn't a step of its own: it joins the step after it
   const foldTurns = (steps, label, moves, join) => { const out = []; let pre = ''; steps.forEach((s, i) => { const m = moves(s).trim(); if (i < steps.length - 1 && m && /^(Hold|Turn) .*bottom/.test(label(s)) && m.split(/\s+/).every(t => PROT.test(t))){ pre = (pre + ' ' + m).trim(); return; } out.push(pre ? join(s, (pre + ' ' + m).trim()) : s); pre = ''; }); return out; };
   // the step card is as tall as its tallest step, so the buttons under it stay put while a solve plays
   function cardRoom(card, list){ card.style.minHeight = ''; if (list.length < 2) return; const c = card.cloneNode(true), n = c.querySelector('.vnow'), t = c.querySelector('.toks'); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); n.hidden = false; Object.assign(c.style, {position:'absolute', visibility:'hidden', left:0, top:0, width:card.offsetWidth + 'px'}); card.parentNode.appendChild(c); let h = 0;
     list.forEach((s, k) => { n.innerHTML = stepNow(list, k, 0); t.innerHTML = s.toks.map(x => `<span>${escN(x)}</span>`).join(''); h = Math.max(h, c.offsetHeight); }); c.remove(); if (h) card.style.minHeight = h + 'px'; }
-  return { foldTurns, cardRoom, paceMenu, paceMs, paceOf, lookFor, makeClock, stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, mergeBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
+  return { foldTurns, cardRoom, paceMenu, paceMs, paceOf, makeCompare, partsOf, whenReady, makeClock, stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, mergeBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
 })();
 
 // ---------- full solves: one timer, stats and sessions for both puzzles; each puzzle hands in what differs ----------
@@ -3520,7 +3520,7 @@ function makeSV(X){
       waitGen = my; hunt();
     });
   }
-  $('#sAuto').addEventListener('click', e=>{ if (!scr || (state!=='idle' && state!=='stopped')) return; X.AutoSolve.run(Cube.apply(S0, scr).map(c=>WCA[c]), 'Scramble: ' + scr, e.currentTarget); });
+  $('#sAuto').addEventListener('click', e=>{ const b = e.currentTarget; if (state!=='idle' && state!=='stopped') return; CubeLab.whenReady(()=>!!scr, b, ()=>{ if (state==='idle' || state==='stopped') X.AutoSolve.run(Cube.apply(S0, scr).map(c=>WCA[c]), 'Scramble: ' + scr, b); }); });
   const pasteSolve = () => { const m = $('#pasteMsg'), v = $('#pasteIn'+SFX).value.trim(); m.textContent = '';
     if (!v){ m.className = 'msg err'; m.textContent = 'Paste a scramble first.'; return; }
     let st; try { st = Cube.apply(S0, v).map(c=>WCA[c]); } catch(e){ m.className = 'msg err'; m.textContent = "Some of those moves aren't valid. Use R U F L D B with ' and 2."; return; }
@@ -3656,7 +3656,7 @@ function makeSV(X){
       $('#sScr').scrollIntoView({behavior:'smooth', block:'center'}); }
     else if (b.hasAttribute('data-scopy')){ const ok = () => { if (m){ m.className='msg smsg ok'; m.textContent='Copied.'; } }, no = () => { if (m){ m.className='msg smsg'; m.textContent='Select the scramble to copy it.'; } };
       try { navigator.clipboard.writeText(x[3]).then(ok, no); } catch(_){ no(); } }
-    else if (b.hasAttribute('data-sauto')){ if (state!=='idle' && state!=='stopped') return true; X.AutoSolve.run(Cube.apply(S0, x[3]).map(c=>WCA[c]), `Solve ${i+1}: ${x[3]}`, b, x[1]!==2 && MX && mOf(x)==='cfop' && hasSplits(x) ? stepParts(x).map(v=>v/1000) : null); }
+    else if (b.hasAttribute('data-sauto')){ if (state!=='idle' && state!=='stopped') return true; X.AutoSolve.run(Cube.apply(S0, x[3]).map(c=>WCA[c]), `Solve ${i+1}: ${x[3]}`, b, x[1]!==2 && hasSplits(x) && mOf(x)===mNow() ? {names:stepsOf(mOf(x)), mine:stepParts(x).map(v=>v/1000)} : null); }
     return true; }
   // rendering
   let delArm = null;
@@ -5860,11 +5860,11 @@ const AutoSolve = (() => {
     const route = !fin.c ? (kind==='layer' ? 'First layer' : 'First face') : fin.c.g==='CLL' ? 'Layer + CLL' : kind==='twist' ? `Twisted layer + ${fin.c.g}` : `Face + ${fin.c.g}`;
     return {steps, total, by, method: fin.c ? fin.c.g : 'none', summary: `${route} · ${total} move${total===1?'':'s'}`}; }
   // solve a position (in display colors) and show it on the 3D cube; btn shows progress while the tables build
-  function run(st, title, btn){ const old = btn ? btn.textContent : '';
+  function run(st, title, btn, solve){ const old = btn ? btn.textContent : '';
     if (btn && (!PL || (D.prefs.tcll && !PT))){ btn.textContent = 'Solving…'; btn.disabled = true; }
     ready(() => { if (btn){ btn.textContent = old; btn.disabled = false; }
       const p = plan(st); if (!p){ Toast.show("Couldn't auto solve that position. Check the scramble."); return; }
-      Viewer.openSolve(title, '2x2 · ' + p.summary, st, p.steps); }); }
+      Viewer.openSolve(title, '2x2 · ' + p.summary, st, p.steps, null, {solve}); }); }
   return { ready, plan, run };
 })();
 // ---------- keep the screen on while practicing (if the browser allows it here) ----------
@@ -5908,35 +5908,35 @@ const Viewer = (() => {
   function loop(){ if(!open) return; const st=$('#vStage'); const w=st.clientWidth; if(renderer.domElement.width!==Math.round(w*renderer.getPixelRatio())) renderer.setSize(w,w,false);
     const r=7.6; camera.position.set(r*Math.cos(phi)*Math.sin(theta), r*Math.sin(phi), r*Math.cos(phi)*Math.cos(theta)); camera.lookAt(0,0,0); camera.aspect=1; camera.updateProjectionMatrix();
     renderer.render(scene,camera); raf=requestAnimationFrame(loop); }
-  function animate(tok, dur, start, seen){ return new Promise(res=>{
+  function animate(tok, dur, start){ return new Promise(res=>{
     const [[m,k]] = Cube.parse(tok); const n=AXIS[m]; const whole = m===m.toLowerCase();
     const sel = cubies.filter(c=> whole || (c.userData.p[0]*n[0]+c.userData.p[1]*n[1]+c.userData.p[2]*n[2])>0);
     const total = (k===3? Math.PI/2 : -Math.PI/2*k); const axis=new THREE.Vector3(n[0],n[1],n[2]);
-    sel.forEach(c=>pivot.attach(c)); const t0=start ?? performance.now(), len=dur*(k===2?1.4:1), vis=seen ? Math.min(seen, len) : len;   // at My pace a turn is quick and then waits out its slot
+    sel.forEach(c=>pivot.attach(c)); const t0=start ?? performance.now(), len=dur*(k===2?1.4:1);
     // at fast speeds turns blend into each other: mostly steady speed with a little easing, instead of a full stop between turns
-    const w = seen ? (len - vis > 25 ? .7 : .35) : dur<=80 ? 0.25 : dur<=140 ? 0.55 : 1;
+    const w = mine() ? 0.35 : dur<=80 ? 0.25 : dur<=140 ? 0.55 : 1;   // My pace runs on from turn to turn, like hands do
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const step=()=>{ const el=performance.now()-t0; let t=reduce?1:Math.min(1,el/vis); const e=(1-w)*t + w*(t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2);
+    const step=()=>{ let t=reduce?1:Math.min(1,(performance.now()-t0)/len); const e=(1-w)*t + w*(t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2);
       pivot.quaternion.setFromAxisAngle(axis,total*e);
-      if(t<1 || !reduce && el<len) requestAnimationFrame(step); else { sel.forEach(c=>{ root.attach(c); c.position.copy(c.userData.home); c.quaternion.identity(); }); pivot.quaternion.identity();
+      if(t<1) requestAnimationFrame(step); else { sel.forEach(c=>{ root.attach(c); c.position.copy(c.userData.home); c.quaternion.identity(); }); pivot.quaternion.identity();
         state=Cube.apply(state,tok); paint(); res(t0+len); } };
     step(); }); }
   let clock=null;   // when the last turn was due to end; Play queues one turn at a time, so this outlives each run
-  async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after,seen]=queue.shift(); const now=performance.now(); clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now, seen); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
+  async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after]=queue.shift(); const now=performance.now(); clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
   // how long a quarter turn takes, and your usual TPS for My pace (the same number as on the Stats tab)
   const half = t => /2/.test(t) ? 1.4 : 1; let myTps = null;
   const mine = () => $('#vSpeed').value === 'mine' && !!myTps, speed = () => mine() ? 1000/myTps/1.1 : +$('#vSpeed').value || 240;
-  // My pace for what's loaded: {gap, ms} for every move. A step that's a case you've timed plays at your speed on it
-  let plan = null, planFor = null, waitT = 0;
+  // My pace for what's loaded: ms for every move, steady and with no pauses. A step that's a case you've timed plays at your speed on it
+  let plan = null, planFor = null;
   function pace(){ if (!mine() || !toks.length) return null; if (planFor === toks && plan) return plan; planFor = toks; const o = opts[curIdx], c0 = curCase, B = needBase(); let k = 0;
-    const list = o && o.steps ? o.steps.map((st, i) => { const t = toks.slice(k, k += st.n), c = st.id ? BYID[st.id] : null, kind = st.kind || (c ? 'oll' : /^(Final|Last U)/.test(st.label) ? 'auf' : ''), still = k - st.n === 0 || kind === 'rot' || kind === 'cross' || !t.some(x => !/^[xyz]/.test(x));
-      return {t, kind, gap:still ? 0 : CubeLab.lookFor(kind, myTps, c && c.g !== 'F2L' && c.g !== 'ZBLS' ? recAvg(c.id) || B.recG[c.g] : 0), tps:(c && (tpsOf(c) || B.tpsG[c.g])) || myTps}; }) : [{t:toks, gap:0, tps:(c0 && tpsOf(c0)) || myTps}];
+    const list = o && o.steps ? o.steps.map((st, i) => { const t = toks.slice(k, k += st.n), c = st.id ? BYID[st.id] : null;
+      return {t, tps:(c && (tpsOf(c) || B.tpsG[c.g])) || myTps}; }) : [{t:toks, tps:(c0 && tpsOf(c0)) || myTps}];
     return plan = CubeLab.paceOf(list, half); }
-  const durOf = i => { const p = pace(); return p && p.ms[i] ? p.ms[i]/half(toks[i]) : speed(); };
+  const lensNow = () => pace() || toks.map(t => speed()*half(t)), cmp = CubeLab.makeCompare($('#vCmp'));   // your own solve of this scramble, when it has splits
+  const durOf = i => { const p = pace(); return p && p[i] ? p[i]/half(toks[i]) : speed(); };
   if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);
   $('#vSpeed').addEventListener('change', ()=>{ D.prefs.vSpeed = $('#vSpeed').value; save(); if (opts.length) renderToks(); });
-  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos], at=pos, my=toks, p=pace(), go=()=>{ queue.push([t,durOf(at),()=>{pos++;},p && p.turn[at]]); run(); }; clearTimeout(waitT);
-    if (p && p.gap[at] > 20) waitT = setTimeout(()=>{ if (playing && !busy && pos===at && toks===my && !off) go(); }, p.gap[at]); else go(); }
+  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } queue.push([toks[pos],durOf(pos),()=>{pos++;}]); run(); }
   function renderSteps(){ const o=opts[curIdx], el=$('#vSteps'); if(!o || !o.steps || !o.steps.length){ el.hidden=true; $('#vNow').hidden=true; return; } el.hidden=false; let k=0;
     el.innerHTML = o.steps.map((st,si)=>{ const a=k, b=k+st.n; k=b; const cls = off ? '' : pos>=b ? 'done' : pos>=a ? 'cur' : '';
       return `<div class="vstep ${cls}" data-step="${si}" role="button" tabindex="0" aria-label="Go to ${esc(st.label)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(st.label)}</b><span class="stats">${st.cnt ? st.cnt+' move'+(st.cnt>1?'s':'') : 'rotation'}</span></div><code>${esc(st.moves)}</code>${st.why?`<span class="why">${esc(st.why)}</span>`:''}</div>`; }).join(''); { let e=0, w=o.steps.length-1; for (let i=0;i<o.steps.length;i++){ e+=o.steps[i].n; if (pos<e){ w=i; break; } } const h=CubeLab.stepNow(o.steps, w, off), n=$('#vNow'); n.hidden=!h; if (n.innerHTML!==h) n.innerHTML=h; } }
@@ -5954,7 +5954,7 @@ const Viewer = (() => {
   let stopAt = null, nextHint = null, showing = ''; const HINT0 = $('#vHint') ? $('#vHint').textContent : '';
   const stepEnds = () => { const o = opts[curIdx]; if (!o || !o.steps || !o.steps.length) return null; let k = 0; return o.steps.map(st => (k += st.n)); };
   const _renderToks = renderToks, showClock = CubeLab.makeClock($('#vNow'));
-  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock(((p, ms) => p ? p.ms.map((m, i) => m + p.gap[i]) : toks.map(t => ms*half(t)))(pace(), speed()), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
+  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) { const l = lensNow(); showClock(l, pos, playing); cmp.draw(l); } const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
     b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
     if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all'; };
   // put the cube right before move a, then (for a tapped move) play that one
@@ -5995,10 +5995,10 @@ const Viewer = (() => {
     $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
     if (curCase){ const o=opts[curIdx], me = o.raw===mi, al = alsoOf(curCase).includes(o.raw); $('#vMine').hidden = me; $('#vAlso').hidden = !D.prefs.multi || me; $('#vAlso').setAttribute('aria-pressed', al); $('#vAlso').textContent = al ? '✓ Also' : 'Also'; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : al ? 'You use this one too.' : ''; } }
-  function openCase(c, idx){ curCase=c; $('#sheet .stepcard').style.minHeight = ''; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.raw===algOf(c))) : l.findIndex(o=>o.li===idx); show(c.name, c.g, l, i<0?0:i); }
+  function openCase(c, idx){ curCase=c; cmp.set(null); $('#sheet .stepcard').style.minHeight = ''; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.raw===algOf(c))) : l.findIndex(o=>o.li===idx); show(c.name, c.g, l, i<0?0:i); }
   let after = null;   // where closing goes back to (a guide)
   function openSolve(title, group, st, steps, hint, more){ const hd = CubeLab.solveHead(title, group); title = hd.title; group = hd.group; showing = hd.scr; curCase=null; steps = CubeLab.foldTurns(steps, x=>x.label, x=>x.moves || '', (x, m)=>({...x, moves:m, n:Cube.parse(m).length, cnt:moveCount(m)})); nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
-    show(title, group, [{src:'Auto solve', alg: steps.map(x=>x.moves).join(' '), state: st.slice(), li:0, setup:'', steps, end:more && more.end}], 0); CubeLab.cardRoom($('#sheet .stepcard'), steps.map(x=>({...x, toks:(x.moves || '').split(' ').filter(Boolean)}))); after = more && more.then || null; }
+    cmp.set(more && more.solve, steps); show(title, group, [{src:'Auto solve', alg: steps.map(x=>x.moves).join(' '), state: st.slice(), li:0, setup:'', steps, end:more && more.end}], 0); CubeLab.cardRoom($('#sheet .stepcard'), steps.map(x=>({...x, toks:(x.moves || '').split(' ').filter(Boolean)}))); after = more && more.then || null; }
   function close(){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); CubeLab.sheetOut($('#sheet')); document.body.style.overflow=''; const t = after; after = null; if (t) t(); }
   $('#vClose').addEventListener('click', close);
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });
@@ -6143,7 +6143,7 @@ const HELP = {
   last:{t:'How to finish with Ortega', html:lastHTML},
   learn:{t:'Learn', s:[
     ['Track your progress',['Tap a group at the top to switch to it.','Tap a case\'s status to cycle <b>New → Learning → Learned → Mastered</b>.','Tap any diagram to watch the alg on a 3D cube.']],
-    ['Playback speed',['The menu next to Play sets how fast the 3D cube turns. Pro is about 12 turns a second.','<b>My pace</b> plays it about the way you would, so the timer is a fair guess at how long the solve would take you. It slows down or stops to look before a step, by your own recognition times where you have them. Cases you\'ve timed play at your speed on them, and the rest at your usual TPS. Moves in a group run together. It shows up once 3 cases have times.']],
+    ['Playback speed',['The menu next to Play sets how fast the 3D cube turns. Pro is about 12 turns a second.','<b>My pace</b> turns steadily at your usual TPS, and at your own speed on any case you\'ve timed. It doesn\'t stop to look, so a real solve takes longer. It shows up once you\'ve timed 3 cases.']],
     ['Expected time',['On a case\'s page, <b>Expected</b> is about how long an alg that long should take you, from your own times in its set. It\'s green when your average beats it. It needs 3 timed cases that are learned or mastered, and it only counts moves, so an awkward alg can take longer.']],
     ['Status suggestions',['After solves in the Case timer, Cube Lab offers to move a case up: to <b>Learned</b> after 5 clean solves in a row, and to <b>Mastered</b> after 10 clean in a row that average at or under your usual for the learned cases in that group (it needs 3 timed ones to compare). Long algs are allowed more time.','A mastered case that starts slipping (2 DNFs in its last 10, or clearly slower times) gets an offer to move back. <b>Keep</b> hides the offer for 10 more solves.']],
     ['What to work on next',['<b>Learn next</b> picks a case to start: it keeps going in the set you changed most recently, then follows the suggested order.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.','<b>Builds on what you know</b>, next to All, lists the cases left in the set you\'re on whose alg has one of your Learned algs inside, then the ones that almost do. The button under them shows your other sets.','A learned case you haven\'t practiced in 3 weeks comes back as a <b>quick review</b>, one at a time. Drill it, or tap <b>Still know it</b>.','When you finish a set, it points to the next one. Once you know what comes before an extra set, it offers to turn that on too.']],
@@ -10210,41 +10210,34 @@ const Viewer = (() => {
   function loop(){ if(!open) return; const st=$('#vStage'); const w=st.clientWidth; if(renderer.domElement.width!==Math.round(w*renderer.getPixelRatio())) renderer.setSize(w,w,false);
     const r=11.2; camera.position.set(r*Math.cos(phi)*Math.sin(theta), r*Math.sin(phi), r*Math.cos(phi)*Math.cos(theta)); camera.lookAt(0,0,0); camera.aspect=1; camera.updateProjectionMatrix();
     renderer.render(scene,camera); raf=requestAnimationFrame(loop); }
-  function animate(tok, dur, start, seen){ return new Promise(res=>{
+  function animate(tok, dur, start){ return new Promise(res=>{
     const [[m,k]] = Cube.parse(tok); const [ax, layers] = Cube.MV[m], n = Cube.FN[ax];
     const sel = cubies.filter(c=>layers.includes(c.userData.p[0]*n[0]+c.userData.p[1]*n[1]+c.userData.p[2]*n[2]));
     const total = (k===3? Math.PI/2 : -Math.PI/2*k); const axis=new THREE.Vector3(n[0],n[1],n[2]);
-    sel.forEach(c=>pivot.attach(c)); const t0=start ?? performance.now(), len=dur*(k===2?1.4:1), vis=seen ? Math.min(seen, len) : len;   // at My pace a turn is quick and then waits out its slot
+    sel.forEach(c=>pivot.attach(c)); const t0=start ?? performance.now(), len=dur*(k===2?1.4:1);
     // at fast speeds turns blend into each other: mostly steady speed with a little easing, instead of a full stop between turns
-    const w = seen ? (len - vis > 25 ? .7 : .35) : dur<=80 ? 0.25 : dur<=140 ? 0.55 : 1;
+    const w = mine() ? 0.35 : dur<=80 ? 0.25 : dur<=140 ? 0.55 : 1;   // My pace runs on from turn to turn, like hands do
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const step=()=>{ const el=performance.now()-t0; let t=reduce?1:Math.min(1,el/vis); const e=(1-w)*t + w*(t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2);
+    const step=()=>{ let t=reduce?1:Math.min(1,(performance.now()-t0)/len); const e=(1-w)*t + w*(t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2);
       pivot.quaternion.setFromAxisAngle(axis,total*e);
-      if(t<1 || !reduce && el<len) requestAnimationFrame(step); else { sel.forEach(c=>{ root.attach(c); c.position.copy(c.userData.home); c.quaternion.identity(); }); pivot.quaternion.identity();
+      if(t<1) requestAnimationFrame(step); else { sel.forEach(c=>{ root.attach(c); c.position.copy(c.userData.home); c.quaternion.identity(); }); pivot.quaternion.identity();
         state=Cube.apply(state,tok); paint(); res(t0+len); } };
     step(); }); }
   let clock=null;   // when the last turn was due to end; Play queues one turn at a time, so this outlives each run
-  async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after,seen]=queue.shift(); const now=performance.now(); if(inited) clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now, seen); else state=Cube.apply(state,tok); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
+  async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after]=queue.shift(); const now=performance.now(); if(inited) clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now); else state=Cube.apply(state,tok); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
   // how long a quarter turn takes, and your usual TPS for My pace (the same number as on the Stats tab)
   const half = t => /2/.test(t) ? 1.4 : 1; let myTps = null;
   const mine = () => $('#vSpeed').value === 'mine' && !!myTps, speed = () => mine() ? 1000/myTps/1.1 : +$('#vSpeed').value || 240;
-  // how long you really look, from your last 12 CFOP solves with splits (3 or more): what's left of each step after the turning, in seconds
-  const F2L_TPS = .85;   // nobody turns through F2L as fast as through an alg they know
-  function looks(){ const l = []; for (const ss of D.sessions || []) for (const x of ss.solves) if (x[1] !== 2 && !x[6] && !x[5] && Array.isArray(x[4]) && x[4].length === 3) l.push(x); const v = l.slice(-12); if (v.length < 3) return {};
-    const mean = (a, b) => v.reduce((t, x) => t + (b > 2 ? x[0] : x[4][b]) - x[4][a], 0)/v.length/1000, room = (s, n, k) => Math.min(3, Math.max(.12, (s - n/myTps)/k));
-    return {f2l:room(mean(0, 1), 30/F2L_TPS, 3.4), oll:room(mean(1, 2), 10, 1), pll:room(mean(2, 3), 14, 1)}; }
-  // My pace for what's loaded: {gap, ms} for every move. A step that's a case you've timed plays at your speed on it
-  let plan = null, planFor = null, waitT = 0;
-  const pace = () => mine() ? paceFor() : null;
-  function paceFor(){ if (!myTps || !toks.length) return null; if (planFor === toks && plan) return plan; planFor = toks; const o = opts[curIdx], c0 = curCase, B = needBase(), L = looks(); let k = 0;
-    const list = o && o.steps ? o.steps.map((st, i) => { const t = toks.slice(k, k += st.n), c = st.id ? BYID[st.id] : null, kind = st.kind || (c ? 'oll' : /^(Final|Last U)/.test(st.label) ? 'auf' : ''), still = k - st.n === 0 || kind === 'rot' || kind === 'cross' || !t.some(x => !/^[xyz]/.test(x));
-      return {t, kind, gap:still ? 0 : CubeLab.lookFor(kind, myTps, c && c.g !== 'F2L' && c.g !== 'ZBLS' ? recAvg(c.id) || (L[kind] ? L[kind] + .2 : B.recG[c.g]) : L[kind] ? L[kind] + .2 : 0), tps:(c && (tpsOf(c) || B.tpsG[c.g])) || (/^(f2l|free)$/.test(kind) ? myTps*F2L_TPS : myTps)}; }) : [{t:toks, gap:0, tps:(c0 && tpsOf(c0)) || myTps}];
+  // My pace for what's loaded: ms for every move, steady and with no pauses. A step that's a case you've timed plays at your speed on it
+  let plan = null, planFor = null;
+  function pace(){ if (!mine() || !toks.length) return null; if (planFor === toks && plan) return plan; planFor = toks; const o = opts[curIdx], c0 = curCase, B = needBase(); let k = 0;
+    const list = o && o.steps ? o.steps.map(st => { const t = toks.slice(k, k += st.n), c = st.id ? BYID[st.id] : null; return {t, tps:(c && (tpsOf(c) || B.tpsG[c.g])) || myTps}; }) : [{t:toks, tps:(c0 && tpsOf(c0)) || myTps}];
     return plan = CubeLab.paceOf(list, half); }
-  const durOf = i => { const p = pace(); return p && p.ms[i] ? p.ms[i]/half(toks[i]) : speed(); };
+  const lensNow = () => pace() || toks.map(t => speed()*half(t)), cmp = CubeLab.makeCompare($('#vCmp'));   // your own solve of this scramble, when it has splits
+  const durOf = i => { const p = pace(); return p && p[i] ? p[i]/half(toks[i]) : speed(); };
   if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);
   $('#vSpeed').addEventListener('change', ()=>{ D.prefs.vSpeed = $('#vSpeed').value; save(); if (opts.length) renderToks(); });
-  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos], at=pos, my=toks, p=pace(), go=()=>{ queue.push([t,durOf(at),()=>{pos++;},p && p.turn[at]]); run(); }; clearTimeout(waitT);
-    if (p && p.gap[at] > 20) waitT = setTimeout(()=>{ if (playing && !busy && pos===at && toks===my && !off) go(); }, p.gap[at]); else go(); }
+  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } queue.push([toks[pos],durOf(pos),()=>{pos++;}]); run(); }
   function renderSteps(){ const o=opts[curIdx], el=$('#vSteps'); if(!o || !o.steps || !o.steps.length){ el.hidden=true; $('#vNow').hidden=true; return; } el.hidden=false; let k=0;
     el.innerHTML = o.steps.map((st,si)=>{ const a=k, b=k+st.n; k=b; const cls = off ? '' : pos>=b && st.n ? 'done' : pos>=a && pos<b ? 'cur' : '';
       return `<div class="vstep ${cls}" data-step="${si}" role="button" tabindex="0" aria-label="Go to ${esc(st.label)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(st.label.replace(/^((?:Double )?X-cross) \(.*/, '$1'))}</b><span class="stats">${st.cnt ? st.cnt+' move'+(st.cnt>1?'s':'') : st.n ? 'rotation' : 'skip'}</span></div>${st.moves?`<code>${esc(st.moves)}</code>`:''}${st.why?`<span class="why">${esc(st.why)}</span>`:''}</div>`; }).join(''); { let e=0, w=o.steps.length-1; for (let i=0;i<o.steps.length;i++){ e+=o.steps[i].n; if (pos<e){ w=i; break; } } const h=CubeLab.stepNow(o.steps, w, off), n=$('#vNow'); n.hidden=!h; if (n.innerHTML!==h) n.innerHTML=h; } }
@@ -10262,7 +10255,7 @@ const Viewer = (() => {
   let stopAt = null, nextHint = null, showing = ''; const HINT0 = $('#vHint') ? $('#vHint').textContent : '';
   const stepEnds = () => { const o = opts[curIdx]; if (!o || !o.steps || !o.steps.length) return null; let k = 0; return o.steps.map(st => (k += st.n)); };
   const _renderToks = renderToks, showClock = CubeLab.makeClock($('#vNow'));
-  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock(((p, ms) => p ? p.ms.map((m, i) => m + p.gap[i]) : toks.map(t => ms*half(t)))(pace(), speed()), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
+  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) { const l = lensNow(); showClock(l, pos, playing); cmp.draw(l); } const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
     b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
     if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all'; };
   // put the cube right before move a, then (for a tapped move) play that one
@@ -10306,7 +10299,7 @@ const Viewer = (() => {
     $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
     if (curCase){ const o=opts[curIdx], me = o.raw===mi, al = alsoOf(curCase).includes(o.raw); $('#vMine').hidden = me || o.li==='ref'; $('#vAlso').hidden = !D.prefs.multi || me || o.li==='ref'; $('#vAlso').setAttribute('aria-pressed', al); $('#vAlso').textContent = al ? '✓ Also' : 'Also'; $('#vMineMsg').textContent = o.li==='ref' ? `Here to compare. ${trickSays(curCase)}` : me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : al ? 'You use this one too.' : ''; } }
-  function openCase(c, idx){ curCase=c; redo = null; advShow(); cmpShow(); $('#sheet .stepcard').style.minHeight = ''; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.raw===algOf(c))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
+  function openCase(c, idx){ curCase=c; redo = null; advShow(); cmp.set(null); $('#sheet .stepcard').style.minHeight = ''; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.raw===algOf(c))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
   let after = null;   // where closing goes back to (a guide)
   // ---- Advanced: how Auto solve solves (CFOP). A change solves the same scramble again right away ----
   let redo = null;
@@ -10317,19 +10310,14 @@ const Viewer = (() => {
     const ids = steps.map(x=>x.id || ''), c = (steps.find(x=>x.kind==='cross') || {label:''}).label, used = AutoSolve.USES.filter(k=>k==='x' ? /^X-cross/.test(c) : k==='xx' ? /^Double/.test(c) : ids.some(i=>BYID[i] && BYID[i].g===AutoSolve.SETS[k]));
     $('#vUsed').hidden = !used.length; $('#vUsed').innerHTML = 'Uses ' + used.map(k=>`<b>${USE_NAME[k]}</b>`).join(', ');
     $('#vAdvNote').textContent = `${used.length ? '' : 'None of these helped on this scramble. '}${w.known ? 'Normal F2L and 2-look are always allowed.' : ''}`.trim(); }
-  // your own solve of this scramble, when it has splits, next to this one at your pace
-  function cmpShow(steps){ const el = $('#vCmp'), mineT = api.solve; api.solve = null; el.hidden = !steps || !mineT; if (el.hidden) return; const p = paceFor(), at = {rot:0, cross:0, f2l:1, free:1, oll:2, zbll:3, pll:3, auf:3}, its = [0,0,0,0], NM = ['Cross','F2L','OLL','PLL'], f = x => x.toFixed(2); let k = 0;
-    if (p) steps.forEach(st=>{ for (let i=0;i<st.n;i++,k++) its[at[st.kind] ?? 3] += (p.ms[k] + p.gap[k])/1000; });
-    const gaps = mineT.map((v, i)=>v - its[i]), big = p ? gaps.indexOf(Math.max(...gaps)) : -1, sum = l => l.reduce((a, b)=>a+b, 0);
-    el.innerHTML = `<span class="label">Your solve next to this one</span><table><thead><tr><th>Step</th><th>You</th>${p ? '<th>This solve</th><th>Gap</th>' : ''}</tr></thead><tbody>${NM.map((n, i)=>`<tr class="${i===big && gaps[i] > .3 ? 'most' : ''}"><td>${n}</td><td>${mineT[i] ? f(mineT[i]) : '–'}</td>${p ? `<td>${its[i] ? f(its[i]) : '–'}</td><td class="gap">${gaps[i] >= 0 ? '+' : '−'}${f(Math.abs(gaps[i]))}</td>` : ''}</tr>`).join('')}<tr class="sum"><td>Total</td><td>${f(sum(mineT))}</td>${p ? `<td>${f(sum(its))}</td><td class="gap">${sum(gaps) >= 0 ? '+' : '−'}${f(Math.abs(sum(gaps)))}</td>` : ''}</tr></tbody></table><p class="stats">${!p ? 'Time 3 or more cases in Drill to see this solve at your pace.' : (gaps[big] > .3 ? `Most of the difference is in ${NM[big]}. ` : '') + 'This solve is timed at your pace.' + (/^Double/.test(steps[0].label) ? ' Its cross already includes two pairs.' : /^X-/.test(steps[0].label) ? ' Its cross already includes one pair.' : '')}</p>`; }
-  const advSet = (k, v) => { if (!redo) return; D.prefs[k] = v; save(); playing = false; queue = []; clearTimeout(waitT); advShow(); $('#vAdvN').textContent = 'Solving…'; const go = ()=>{ if (busy) return setTimeout(go, 30); stay = true; redo(null); }; go(); };
+  const advSet = (k, v) => { if (!redo) return; D.prefs[k] = v; save(); playing = false; queue = []; advShow(); $('#vAdvN').textContent = 'Solving…'; const go = ()=>{ if (busy) return setTimeout(go, 30); stay = true; redo(null); }; go(); };
   $('#vAdvUse').addEventListener('click', e=>{ const b = e.target.closest('[data-use]'); if (!b || !redo) return; const k = b.dataset.use, u = new Set(AutoSolve.cfg().use); if (k==='all'){ const on = AutoSolve.USES.every(x=>u.has(x)); u.clear(); (on ? ['x'] : AutoSolve.USES).forEach(x=>u.add(x)); } else u.has(k) ? u.delete(k) : u.add(k); advSet('asUse', [...u].join(',')); const n = $(`#vAdvUse [data-use="${k}"]`); if (n) n.focus({preventScroll:true}); });
   $('#vAdvKnown').addEventListener('change', e=>advSet('asKnown', e.target.checked)); $('#vAdvTwo').addEventListener('change', e=>advSet('asTwo', e.target.checked));
   let stay = null;   // a solve that's only being redone keeps its place on the page
   function openSolve(title, group, st, steps, hint, more){ redo = api.again; api.again = null; const hd = CubeLab.solveHead(title, group); title = hd.title; group = hd.group; showing = hd.scr; curCase=null; after = more && more.then || null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
     steps = CubeLab.foldTurns(steps, x=>x.label, x=>x.moves || '', (x, m)=>({...x, moves:m}));
     const ss = steps.map(x=>{ const t = x.moves ? Cube.fmt(Cube.parse(x.moves)).split(' ').filter(Boolean) : []; return {...x, n:t.length, cnt:t.filter(m=>!'xyz'.includes(m[0])).length}; });
-    show(title, group, [{src:'Auto solve', alg: ss.map(x=>x.moves).filter(Boolean).join(' '), state: st.slice(), li:0, setup:'', steps:ss, end:more && more.end}], 0); advShow(ss); cmpShow(ss); CubeLab.cardRoom($('#sheet .stepcard'), ss.map(x=>({...x, toks:x.moves ? Cube.fmt(Cube.parse(x.moves)).split(' ').filter(Boolean) : []}))); }
+    cmp.set(api.solve, ss); api.solve = null; show(title, group, [{src:'Auto solve', alg: ss.map(x=>x.moves).filter(Boolean).join(' '), state: st.slice(), li:0, setup:'', steps:ss, end:more && more.end}], 0); advShow(ss); CubeLab.cardRoom($('#sheet .stepcard'), ss.map(x=>({...x, toks:x.moves ? Cube.fmt(Cube.parse(x.moves)).split(' ').filter(Boolean) : []}))); }
   function close(quiet){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); CubeLab.sheetOut($('#sheet')); document.body.style.overflow=''; const f = after; after = null; if (f && quiet!==true) f(); }
   $('#vClose').addEventListener('click', close);
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });
@@ -10570,7 +10558,7 @@ const AutoSolve = (() => {
     const rx = isRoux(), z = isZZ(); setTimeout(()=>{ let r = null; try { r = rx ? RX.solve(state, {any: cnOn()}) : z ? zz.solve(state, {any: cnOn()}) : advanced(state); } catch(e){ r = null; }
       if (btn){ btn.disabled = false; btn.textContent = was; }
       if (!r){ Viewer.options(); Toast.show("Couldn't auto solve that position. Check the scramble."); return; }
-      Viewer.again = rx || z ? null : b => run(state, title, b, solve); Viewer.solve = rx || z ? null : solve || null; Viewer.openSolve(title, `3x3 · ${rx ? 'Roux' : z ? 'ZZ' : 'CFOP'} · ${r.total} move${r.total===1?'':'s'}`, state, r.steps); }, 30); }
+      Viewer.again = rx || z ? null : b => run(state, title, b, solve); Viewer.solve = solve || null; Viewer.openSolve(title, `3x3 · ${rx ? 'Roux' : z ? 'ZZ' : 'CFOP'} · ${r.total} move${r.total===1?'':'s'}`, state, r.steps); }, 30); }
   return { run, engine, xc, cfg, advanced, USES, SETS };
 })();
 CubeLab.setupOf = (id, more) => { const c = BYID[id]; return c ? Cube.fmt(Cube.parse(Cube.invert([c.alg, more].filter(Boolean).join(' ')))) : ''; };
@@ -10881,8 +10869,8 @@ const HELP = {
   ...Object.fromEntries(['whole','f2l','ll','after','zbls'].map(k=>[k, {t:()=>GUIDE_PAGES[method()][k].t, html:()=>pageHTML(k)}])),
   learn:{t:'Learn', s:[
     ['Track your progress',['Tap a group at the top to switch to it.','Tap a case\'s status to cycle <b>New → Learning → Learned → Mastered</b>.','Tap any diagram to watch the alg on a 3D cube.','[[Arrows on PLL diagrams show where each piece goes.||]]']],
-    ['Auto solve options',['[[Open <b>Advanced</b> under the 3D cube to pick what Auto solve can use: X-crosses, advanced F2L, WV, SV, OCLS, edge control, COLL and ZBLL. It tries them on each scramble and keeps the cheapest solve, counting turns, cube rotations and how many times you have to stop and look.||||]]','[[A change solves the same scramble again right away, and your picks are remembered.||||]]','[[Steps that use one say what it saved on that scramble.||||]]','[[Open <b>Auto solve</b> on one of your solves with splits to compare it with this one, step by step, at your pace.||||]]','[[<b>Only cases I know</b> sticks to cases you\'ve marked learned or mastered. Normal F2L is always allowed, and 2-look covers any OLL or PLL you don\'t know yet.||||]]']],
-    ['Playback speed',['The menu next to Play sets how fast the 3D cube turns. Pro is about 12 turns a second.','<b>My pace</b> plays it about the way you would, so the timer is a fair guess at how long the solve would take you. It slows down or stops to look before a step, for about as long as you do in your solves with splits, or by your recognition times. Cases you\'ve timed play at your speed on them, and the rest at your usual TPS. Moves in a group run together. It shows up once 3 cases have times.']],
+    ['Auto solve options',['[[Open <b>Advanced</b> under the 3D cube to pick what Auto solve can use: X-crosses, advanced F2L, WV, SV, OCLS, edge control, COLL and ZBLL. It tries them on each scramble and keeps the cheapest solve, counting turns, cube rotations and how many times you have to stop and look.||||]]','[[A change solves the same scramble again right away, and your picks are remembered.||||]]','[[Steps that use one say what it saved on that scramble.||||]]','Open <b>Auto solve</b> on one of your solves with splits to compare the two, step by step, at the speed you pick.','[[<b>Only cases I know</b> sticks to cases you\'ve marked learned or mastered. Normal F2L is always allowed, and 2-look covers any OLL or PLL you don\'t know yet.||||]]']],
+    ['Playback speed',['The menu next to Play sets how fast the 3D cube turns. Pro is about 12 turns a second.','<b>My pace</b> turns steadily at your usual TPS, and at your own speed on any case you\'ve timed. It doesn\'t stop to look, so a real solve takes longer. It shows up once you\'ve timed 3 cases.']],
     ['Expected time',['On a case\'s page, <b>Expected</b> is about how long an alg that long should take you, from your own times in its set. It\'s green when your average beats it. It needs 3 timed cases that are learned or mastered, and it only counts moves, so an awkward alg can take longer.']],
     ['Status suggestions',['After solves in the Case timer, Cube Lab offers to move a case up: to <b>Learned</b> after 5 clean solves in a row, and to <b>Mastered</b> after 10 clean in a row that average at or under your usual for the learned cases in that group (it needs 3 timed ones to compare). Long algs are allowed more time.','A mastered case that starts slipping (2 DNFs in its last 10, or clearly slower times) gets an offer to move back. <b>Keep</b> hides the offer for 10 more solves.']],
     ['What to work on next',['<b>Learn next</b> suggests 3 cases to start. Cases whose alg is mostly algs you know come first[[ (an Na has your Jb inside it)||||]], then common ones, then the set you changed most recently. Each one says why.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.','<b>Builds on what you know</b>, next to All, lists the cases left in the set you\'re on whose alg has one of your Learned algs inside, then the ones that almost do. The button under them shows your other sets.','A learned case you haven\'t practiced in 3 weeks comes back as a <b>quick review</b>, one at a time. Drill it, or tap <b>Still know it</b>.','When you finish a set, it points to the next one. Once you know what comes before an extra set, it offers to turn that on too.']],
@@ -11420,8 +11408,8 @@ const MoreDraw = (() => { const E = MoreEngine;
     for (const a of by.values()){ const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(a.pos, 3)); g.add(new THREE.Mesh(b, new THREE.MeshBasicMaterial({color:a.col, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:a.k > 0 ? -a.k : 1, polygonOffsetUnits:a.k > 0 ? -4*a.k : 4}))); } return g; }
   function clear(){ if (group){ scene.remove(group); group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); group = null; } }
   // parts: [[polys, axis or null, angle], ...]. Resolves when the turn ends
-  function turn3D(parts, ms, sp, start, seen){ if (!R3) return Promise.resolve(performance.now()); const my = ++anim; clear(); let rad = 0; for (const [l] of parts) for (const p of l) for (const q of p.pts) rad = Math.max(rad, Math.hypot(...q)); group = new THREE.Group(); const gs = parts.map(([l, ax, an]) => { const g = meshOf(l, rad); group.add(g); return ax && an ? [g, new THREE.Vector3(...ax), an] : null; }).filter(Boolean); scene.add(group);
-    const t0 = start || performance.now(), vis = seen ? Math.min(seen, ms) : ms, wt = seen ? (ms - vis > 25 ? .7 : .35) : sp <= 80 ? .25 : sp <= 140 ? .55 : 1; return new Promise(res => { const f = () => { if (my !== anim){ res(false); return; } const el = performance.now() - t0, t = Math.min(1, el/vis), e = (1-wt)*t + wt*(t < .5 ? 2*t*t : 1 - (2-2*t)*(2-2*t)/2); for (const [g, a, an] of gs) g.setRotationFromAxisAngle(a, an*e); if (el < ms) requestAnimationFrame(f); else res(t0 + ms); }; f(); }); }
+  function turn3D(parts, ms, sp, start){ if (!R3) return Promise.resolve(performance.now()); const my = ++anim; clear(); let rad = 0; for (const [l] of parts) for (const p of l) for (const q of p.pts) rad = Math.max(rad, Math.hypot(...q)); group = new THREE.Group(); const gs = parts.map(([l, ax, an]) => { const g = meshOf(l, rad); group.add(g); return ax && an ? [g, new THREE.Vector3(...ax), an] : null; }).filter(Boolean); scene.add(group);
+    const t0 = start || performance.now(), wt = sp <= 80 ? .25 : sp <= 140 ? .55 : 1; return new Promise(res => { const f = () => { if (my !== anim){ res(false); return; } const t = Math.min(1, (performance.now() - t0)/ms), e = (1-wt)*t + wt*(t < .5 ? 2*t*t : 1 - (2-2*t)*(2-2*t)/2); for (const [g, a, an] of gs) g.setRotationFromAxisAngle(a, an*e); if (t < 1) requestAnimationFrame(f); else res(t0 + ms); }; f(); }); }
   const show3D = (el, polys, v) => { anim++; mount3D(el, polys, v, 4.34); };
 
   return {topPic, cubeTop, isoPic, splitTurn, splitSq, turn3D, show3D, whole, twistyNet, twisty3D, sq1Net, sq1Polys, clockNet, clockIcon, clockPolys, mount3D};
@@ -15034,9 +15022,10 @@ const idle = () => state==='idle' || state==='stopped';
 function pickEv(ev){ if (!idle() || !Lab.idle() || ev===D.ev) return false; D.ev = ev; if (rel()) D.prefs.relay = ev; open = null; all = false; pbNote = ''; $('#mShareBox').hidden = true; Lab.reset(); save(); render(false); newScramble(); if (/^#case-/.test(location.hash)) history.replaceState(null, '', '#learn'); if (view!=='prefs') showView(fromHash(), true); else renderSettings(); return true; }
 for (const id of ['#mRel']) $(id).addEventListener('click', e=>{ const b = e.target.closest('[data-mev]'); if (!b || !pickEv(b.dataset.mev)) return; const c = $(id + ' [aria-pressed="true"]'); if (c) c.scrollIntoView({block:'nearest', inline:'nearest'}); });
 $('#mNext').addEventListener('click', ()=>{ if (state==='idle') newScramble(); });
-$('#mAuto').addEventListener('click', ()=>{ if (state==='idle' && scr) Lab.autoSolve(D.ev, scr, 'Auto solve', $('#mAuto')); });
+$('#mAuto').addEventListener('click', ()=>{ const ev = D.ev; if (state==='idle') CubeLab.whenReady(()=>!!scr, $('#mAuto'), ()=>{ if (state==='idle' && D.ev===ev) Lab.autoSolve(ev, scr, 'Auto solve', $('#mAuto')); }); });
 function scrAction(e){
-  const av = e.target.closest('[data-msolve]'); if (av){ const x = cur().solves[+av.dataset.msolve]; if (x && x[3]) Lab.autoSolve(D.ev, x[3], `Solve ${+av.dataset.msolve + 1}`, av); return true; }
+  const av = e.target.closest('[data-msolve]'); if (av){ const x = cur().solves[+av.dataset.msolve]; if (x && x[3]){ const sp = x[1] !== 2 ? splitsOf(x) : [], yau = sp.length ? sp.length === YSTEPS.length && BIGS.includes(D.ev) : undefined;   // solved the way you solved it
+    Lab.autoSolve(D.ev, x[3], `Solve ${+av.dataset.msolve + 1}`, av, yau, sp.length ? {names:sp.map(p => p[0]), mine:sp.map(p => p[1]/1000)} : null); } return true; }
   const r = e.target.closest('[data-mredo]'); if (r){ const x = cur().solves[+r.dataset.mredo]; if (!x || !x[3] || !idle()) return true; genId++; showScramble(x[3]); $('#mAgain').hidden = false; $('#mScr').scrollIntoView({behavior:'smooth', block:'center'}); return true; }
   const c = e.target.closest('[data-mcopy]'); if (c){ const x = cur().solves[+c.dataset.mcopy], m = c.parentNode.querySelector('.smsg'); if (!x) return true;
     try { navigator.clipboard.writeText(x[3]).then(()=>{ m.className='msg smsg ok'; m.textContent='Copied.'; }, ()=>{ m.className='msg smsg'; m.textContent='Select the scramble to copy it.'; }); } catch(_){ m.textContent='Select the scramble to copy it.'; } return true; }
@@ -15280,25 +15269,23 @@ const Lab = (() => {
       const mu = multi(), seg = playing && stopAt !== null; $('#mvPlay').textContent = seg ? 'Play all' : playing ? 'Pause' : at >= N && !off && N ? 'Replay' : 'Play'; $('#mvPlay').disabled = !N; $('#mvBack').disabled = off > 0 || !at; $('#mvFwd').disabled = off > 0 || at >= N; $('#mvStep').hidden = !mu; $('#mvStep').textContent = seg ? 'Pause' : 'Play step'; $('#mvStep').disabled = off > 0 || setting; $('#mvSetupBtn').disabled = setting;
       $('#mvNote').textContent = setting ? 'Setting up from a solved puzzle…' : off ? `You've made ${off} move${off > 1 ? 's' : ''} of your own. Reset to go back${N ? ' to the algorithm' : ''}.` : N && at >= N ? cur.end || (mu ? 'Solved.' : 'Step done.') : '';
       { const h = mu ? CubeLab.stepNow(cur.steps, k0, off) : '', w = $('#mvNow'); w.hidden = !h; if (w.innerHTML !== h) w.innerHTML = h; if (h && !setting && !off && at < N) $('#mvNote').textContent = ''; }
-      { const ms = spd(), p = pace(); showClock(p ? p.ms.map((m, i) => m + p.gap[i]) : cur.toks.map(t => turnMs(t, ms)), at, playing); }
+      { const ms = spd(), p = pace(); const l = p || cur.toks.map(t => turnMs(t, ms)); showClock(l, at, playing); cmp.draw(l); }
       let n = 0; $('#mvSteps').querySelectorAll('.vstep').forEach((e, k) => { const a = n, b = n += cur.steps[k].w.length; e.classList.toggle('done', !off && at >= b && b > a); e.classList.toggle('cur', !off && at >= a && at < b); }); }
     const still = () => Dr.show3D($('#mvStage'), polys(state(at)), at || cur.shown || off ? undefined : VIEW[cur.ev] || null);
     let myTps = null; const mine = () => $('#mvSpeed').value === 'mine' && !!myTps, spd = () => mine() ? 1000/myTps/1.1 : +$('#mvSpeed').value || 240;
-    // My pace for what's loaded, like the 3x3's: a look before each step, and groups running together
-    let plan = null, planFor = null, loop = 0; const pace = () => { if (!mine() || !cur || !cur.toks.length || cur.ev === 'sq1') return null; if (planFor === cur.toks) return plan; planFor = cur.toks; let n = 0;
-      return plan = CubeLab.paceOf(cur.steps.map((s, i) => { const first = n === 0, t = s.w; n += t.length; return {t, kind:s.kind, tps:(cur.c && tpsM(cur.c)) || myTps, gap:first || /^(rot|cross)$/.test(s.kind || '') || !t.some(x => !/^[xyz]/.test(x)) ? 0 : CubeLab.lookFor(s.kind, myTps)}; }), t => turnMs(t, 1)); };
-    const durAt = i => { const p = pace(); return p && p.ms[i] ? p.ms[i]/turnMs(cur.toks[i], 1) : spd(); };
+    // My pace for what's loaded, like the 3x3's: steady, with no pauses
+    let plan = null, planFor = null; const pace = () => { if (!mine() || !cur || !cur.toks.length || cur.ev === 'sq1') return null; if (planFor === cur.toks) return plan; planFor = cur.toks; return plan = CubeLab.paceOf(cur.steps.map(s => ({t:s.w, tps:(cur.c && tpsM(cur.c)) || myTps})), t => turnMs(t, 1)); };
+    const durAt = i => { const p = pace(); return p && p[i] ? p[i]/turnMs(cur.toks[i], 1) : spd(); };
     // how long a turn is drawn for: half turns and the slash take a little longer
-    const turnMs = (t, ms) => { if (cur.ev !== 'sq1') return ms*(Math.abs(z().turnInfo(t).angle) > 2.2 ? 1.4 : 1); if (t === '/') return ms*1.4; const [x, y] = sq.parse(t)[0]; return ms*Math.max(.8, Math.min(1.4, Math.max(Math.abs(x), Math.abs(y))/3)); }, showClock = CubeLab.makeClock($('#mvNow'));
+    const turnMs = (t, ms) => { if (cur.ev !== 'sq1') return ms*(Math.abs(z().turnInfo(t).angle) > 2.2 ? 1.4 : 1); if (t === '/') return ms*1.4; const [x, y] = sq.parse(t)[0]; return ms*Math.max(.8, Math.min(1.4, Math.max(Math.abs(x), Math.abs(y))/3)); }, showClock = CubeLab.makeClock($('#mvNow')), cmp = CubeLab.makeCompare($('#mvCmp'));   // your own solve of this scramble, when it has splits
     let clock = null;   // when the last turn was due to end, so Play runs one turn into the next
     const moving = () => window.THREE && !document.body.classList.contains('noanim');
-    async function spin(t, s, dir, ms, from, seen){ if (cur.ev === 'sq1'){ if (t === '/'){ const [fx, mv] = Dr.splitSq(s, '/'), a = 15*Math.PI/180; return Dr.turn3D([[fx], [mv, [Math.cos(a), 0, Math.sin(a)], Math.PI*dir]], ms*1.4, mine() ? 100 : ms, from); } const [x, y] = sq.parse(t)[0], [fx, up, dn] = Dr.splitSq(s, t); return Dr.turn3D([[fx], [up, [0,1,0], -x*Math.PI/6*dir], [dn, [0,1,0], y*Math.PI/6*dir]], ms*Math.max(.8, Math.min(1.4, Math.max(Math.abs(x), Math.abs(y))/3)), mine() ? 100 : ms, from); }
-      const inf = z().turnInfo(t), [fx, mv] = Dr.splitTurn(z().P, cols(s), inf); return Dr.turn3D([[fx], [mv, inf.axis, inf.angle*dir]], ms*(Math.abs(inf.angle) > 2.2 ? 1.4 : 1), mine() ? 100 : ms, from, seen); }
+    async function spin(t, s, dir, ms, from){ if (cur.ev === 'sq1'){ if (t === '/'){ const [fx, mv] = Dr.splitSq(s, '/'), a = 15*Math.PI/180; return Dr.turn3D([[fx], [mv, [Math.cos(a), 0, Math.sin(a)], Math.PI*dir]], ms*1.4, mine() ? 100 : ms, from); } const [x, y] = sq.parse(t)[0], [fx, up, dn] = Dr.splitSq(s, t); return Dr.turn3D([[fx], [up, [0,1,0], -x*Math.PI/6*dir], [dn, [0,1,0], y*Math.PI/6*dir]], ms*Math.max(.8, Math.min(1.4, Math.max(Math.abs(x), Math.abs(y))/3)), mine() ? 100 : ms, from); }
+      const inf = z().turnInfo(t), [fx, mv] = Dr.splitTurn(z().P, cols(s), inf); return Dr.turn3D([[fx], [mv, inf.axis, inf.angle*dir]], ms*(Math.abs(inf.angle) > 2.2 ? 1.4 : 1), mine() ? 100 : ms, from); }
     async function step(dir){ if (busy || !cur || off || setting) return false; if (dir > 0 ? at >= cur.toks.length : at <= 0) return false; const t = cur.toks[dir > 0 ? at : at - 1], s = state(at), ms = durAt(dir > 0 ? at : at - 1), turn = moving(), from = clock !== null && performance.now() - clock < 50 ? clock : undefined; let ok = true; busy = 1;
-      if (turn) ok = await spin(t, s, dir, ms, from, playing && (pace() || {turn:[]}).turn[at]);
+      if (turn) ok = await spin(t, s, dir, ms, from);
       busy = 0; if (!cur || sh.hidden || ok === false) return false; at += dir; cur.shown = true; clock = typeof ok === 'number' ? ok : null; if (!(playing && turn && at < cur.toks.length && at !== stopAt)) still(); draw(); return true; }
-    async function play(to){ if (setting || !cur || !cur.toks.length || off) return; if (at >= cur.toks.length){ at = 0; still(); } stopAt = to === undefined ? null : to; if (playing){ draw(); return; } playing = true; clock = null; draw(); const me = ++loop, my = cur; while (playing && cur && !sh.hidden){ const p = pace(), g = p && moving() ? p.gap[at] : 0;
-      if (g > 20){ const till = performance.now() + g; while (playing && loop === me && cur === my && performance.now() < till) await new Promise(r => setTimeout(r, Math.min(40, Math.max(0, till - performance.now())))); if (loop !== me || cur !== my) return; if (!playing) break; }
+    async function play(to){ if (setting || !cur || !cur.toks.length || off) return; if (at >= cur.toks.length){ at = 0; still(); } stopAt = to === undefined ? null : to; if (playing){ draw(); return; } playing = true; clock = null; draw(); while (playing && cur && !sh.hidden){
       if (!(await step(1))) break; if (at >= cur.toks.length || (stopAt !== null && at >= stopAt)) break; if (!moving()) await new Promise(r => setTimeout(r, spd())); } playing = false; stopAt = null; if (cur && !sh.hidden) draw(); }
     if (D.prefs.vSpeed && [...$('#mvSpeed').options].some(o => o.value === String(D.prefs.vSpeed))) $('#mvSpeed').value = String(D.prefs.vSpeed); $('#mvSpeed').addEventListener('change', () => { D.prefs.vSpeed = $('#mvSpeed').value; save(); if (cur) draw(); });
     const jump = i => { const go = () => { if (!cur) return; if (busy) return setTimeout(go, 20); at = i; off = 0; free = null; still(); draw(); }; playing = false; stopAt = null; queue = []; go(); };
@@ -15330,7 +15317,7 @@ const Lab = (() => {
     const keyText = ev => { const n = PZ[ev].n, sh = 'Hold Shift for prime'; return 'On a keyboard, ' + (ev === 'sq1' ? 'U and D turn the top and bottom one step, or three with 3 held, and / is the slash. Hold Shift to turn the other way.' : ev === 'pyram' ? `R U L B turn it and y rotates it. Hold S for just the tip. ${sh}.` : ev === 'skewb' ? `R F L B turn it and x y z rotate it. ${sh}.` : ev === 'minx' ? `R U F L D turn those sides, and I is BR, E is BL, J is DFR, S is DFL, O is DBR, W is DBL and B is DB. y rotates it. ${sh}.` : ev === 'fto' ? `R U F L D B turn those sides, I is BR and E is BL. y rotates it. ${sh}.` : `R U F L D B${n === 3 ? ' M' : ''} turn the cube and x y z rotate it. ${n === 3 ? 'Hold W for wide turns (W and R is r). ' : ''}${n > 3 ? `Hold W for wide turns (W and R is Rw) or S for just the inner layer (S and R is r)${n > 5 ? ', and 3 as well to go one layer deeper (3Rw, 3r)' : ''}. ` : ''}${sh}.`); };
     window.addEventListener('keyup', e => down.delete(e.code), true); window.addEventListener('blur', () => down.clear());
     // o: {ev, title, group, hint, steps:[{k, w, why}], and scr (Square-1) or st (sticker ids) and map (which color each side has)}. c and alg for a case
-    function load(o){ cur = o; queue = []; at = 0; off = 0; free = null; playing = false; stopAt = null; setting = false; cur.shown = false; cur.toks = o.steps.flatMap(s => s.w.map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t));
+    function load(o){ cur = o; cmp.set(o.solve, o.steps.map(s => ({label:s.k, kind:s.kind, n:s.w.length}))); queue = []; at = 0; off = 0; free = null; playing = false; stopAt = null; setting = false; cur.shown = false; cur.toks = o.steps.flatMap(s => s.w.map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t));
       if (o.ev !== 'sq1'){ const l = [o.st]; for (const t of cur.toks) l.push(z().apply(l[l.length-1], t)); cur.states = l; }
       // for the tests: does it end solved?
       try { const e = o.ev === 'sq1' ? S.sqx.goal.all(sq.run(sq.solved(), [cur.scr, ...cur.toks].filter(Boolean).join(' '))) : cur.states[cur.states.length-1].every((v, i, l) => z().face[v] === z().face[l[z().face.indexOf(z().face[i])]]); sh.dataset.solved = e ? '1' : '0'; } catch(e){ sh.dataset.solved = '0'; }
@@ -15380,10 +15367,10 @@ const Lab = (() => {
   // a pasted scramble: can it be read, and how to hold the puzzle for it
   const canRead = (ev, scr) => { try { if (ev === 'sq1'){ const t = sq.parse(scr); if (!t || !t.length) return false; sq.run(sq.solved(), scr); return true; } E.applyTwisty(INFO.q(ev).P, scr); return true; } catch(e){ return false; } };
   const pasteNote = ev => `Paste a scramble to see it solved step by step in 3D. ${HOLD[ev]}`;
-  async function autoSolve(ev, scr, title, btn, y = yauOn(ev)){ const was = btn && btn.textContent; if (btn){ btn.disabled = true; btn.textContent = 'Solving…'; } const t0 = Date.now(), tick = btn && setInterval(() => { const s = (Date.now() - t0)/1000; if (s >= 1) btn.textContent = `Solving… ${s.toFixed(1)}s`; }, 100);   // big cubes can take a few seconds
+  async function autoSolve(ev, scr, title, btn, y = yauOn(ev), solve){ const was = btn && btn.textContent; if (btn){ btn.disabled = true; btn.textContent = 'Solving…'; } const t0 = Date.now(), tick = btn && setInterval(() => { const s = (Date.now() - t0)/1000; if (s >= 1) btn.textContent = `Solving… ${s.toFixed(1)}s`; }, 100);   // big cubes can take a few seconds
     let r = null; try { if (ev === '333oh') r = solve3x3(scr); else { r = await ask({ev, scr, y}); if (r && r.three){ const m = [0,1,2,3,4,5].map(f => S.faceIn(INFO.q(ev), r.hold3 || r.hold, f)), l = finish3(r.three.map(f => m[f]), PZ[ev].n, y); r = l ? {...r, steps:[...r.steps, ...l]} : null; } } } catch(e){ r = null; }
     clearInterval(tick); if (btn){ btn.disabled = false; btn.textContent = was; } if (!r){ Toast.show("Couldn't solve that scramble. Tap New scramble and try again."); return; }
-    const steps = CubeLab.foldTurns(r.steps.filter(s => s.w.length || s.k !== 'Tips'), s => s.k, s => ev === 'sq1' ? '' : s.w.join(' '), (s, m) => ({...s, w:m.split(' ')})), n = steps.reduce((a, s) => a + s.w.filter(t => ev === 'sq1' ? t === '/' : !/^[xyz]/.test(t)).length, 0); V.open({ev, title, say:scr, group:`${EV[ev].name}${y ? ' · Yau' : ''} · ${n} ${ev === 'sq1' ? 'slash' + (n === 1 ? '' : 'es') : 'move' + (n === 1 ? '' : 's')}`, hint:holdText(ev, r, scr) + ' Drag to look around.', steps, ...held(ev, scr, r)}); }
+    const steps = CubeLab.foldTurns(r.steps.filter(s => s.w.length || s.k !== 'Tips'), s => s.k, s => ev === 'sq1' ? '' : s.w.join(' '), (s, m) => ({...s, w:m.split(' ')})), n = steps.reduce((a, s) => a + s.w.filter(t => ev === 'sq1' ? t === '/' : !/^[xyz]/.test(t)).length, 0); V.open({ev, title, say:scr, group:`${EV[ev].name}${y ? ' · Yau' : ''} · ${n} ${ev === 'sq1' ? 'slash' + (n === 1 ? '' : 'es') : 'move' + (n === 1 ? '' : 's')}`, hint:holdText(ev, r, scr) + ' Drag to look around.', steps, solve, ...held(ev, scr, r)}); }
   // the 3x3 half's own solver finishes a 3x3 or a paired-up big cube. It reads the usual facelet order
   const FL = () => FL.m || (FL.m = E.cube(3).stickers.map(s => { const [x, y, z] = s.c.map(v => Math.round(v*1.5) + 1); return s.f*9 + [[z,x],[2-y,2-z],[2-y,x],[2-z,x],[2-y,z],[2-y,2-x]][s.f].reduce((a, v) => a*3 + v, 0); }));
   function finish3(cols, n, done){ const s = new Array(54); cols.forEach((f, i) => { s[FL()[i]] = 'DLFURB'[f]; }); const r = CubeLab.solve3x3 && CubeLab.solve3x3(s, done); if (!r) return null; return r.steps.filter(x => !(done && x.kind === 'cross' && !x.moves)).map(x => ({k:x.label, kind:x.kind, w:x.moves ? x.moves.split(/\s+/).map(t => n > 3 ? t.replace(/^([rufldb])/, (_, f) => (n-1) + f.toUpperCase() + 'w') : t) : []})); }
@@ -15789,7 +15776,7 @@ const Lab = (() => {
     learn:{t:'Learn', s:[['Pick what to learn', ['Pick a set at the top. <b>How to spot</b> says what it looks like, and the chips show one part of it.', '<b>Builds on what you know</b> lists the cases in this set that use algs you\'ve learned. The button under them shows the other sets. On cubes, your 3x3 algs count too.', 'When you finish a set, <b>Learn next</b> points to the next one, and offers an extra set once you know what comes before it.']], ['Cases', ['Tap a picture to open the case in 3D. There you can play the alg, compare algs, see fingertricks, or turn the puzzle yourself.', 'Tap the status to go from new to learning, learned and mastered. A colored dot shows if a case is strong, about usual or weak for you.']], ['Make it yours', ['<b>Details</b> has your stats, your times, a note, and a place for your own alg. Tap <b>Mine</b> on the alg you use.', '<b>Show parts</b> splits an alg into the triggers and algs you already know.']]]},
     cards:{t:'Flashcards', s:[['Three ways to practice', ['<b>Self-check</b> shows a case and lets you mark if you knew it.', '<b>Timed</b> also times how fast you spot it.', '<b>Pick the case</b> gives you up to six cases to choose from.']], ['Options', ['Pick the cases, the sets and which statuses to include, and see them as a picture, from two sides where that helps, or in 3D.']]]},
     timer:{t:'Case timer', s:[['Scramble, Alg only or Attack', ['<b>Scramble</b> gives you a case to spot and solve. <b>Alg only</b> tells you the case and times just the alg. <b>Attack</b> times every alg in your sets, one after another.']], ['One step at a time', ['The choices next to <b>Algs</b> time one step of a solve and show a good answer after. Under past times, <b>Compare</b> opens the auto solver\'s answer and <b>Do it again</b> loads the same scramble.']], ['Options', ['Pick sets, how cases are chosen (<b>Weak first</b>, <b>Shuffled deck</b>, <b>Random</b> or <b>Daily</b>) and which statuses to include.', 'Tap a case in <b>Case stats</b> to drill just that one.']], ['Keyboard', ['N new scramble · 1 / 2 / 3 sets the last solve to OK / +2 / DNF · Backspace deletes the last time (with Undo).']]]},
-    more:{t:'Solve', s:[['Each solve', ['Do the scramble, then hold the timer and let go to start. <b>Show the scrambled puzzle</b> has a net and a 3D view.', '<b>Auto solve</b> walks you through the scramble one step at a time.']], ['Splits', ['Set <b>How to record times</b> to <b>Splits</b> in Settings. Tap as you finish each step, and your average for every step shows under your stats.']], ['Sessions', ['Open <b>Session</b> to rename it, set a target time, or switch to competition rules.']]]},
+    more:{t:'Solve', s:[['Each solve', ['Do the scramble, then hold the timer and let go to start. <b>Show the scrambled puzzle</b> has a net and a 3D view.', '<b>Auto solve</b> walks you through the scramble one step at a time.']], ['Splits', ['Set <b>How to record times</b> to <b>Splits</b> in Settings. Tap as you finish each step, and your average for every step shows under your stats.', '<b>Auto solve</b> on a solve with splits compares the two, step by step, at the speed you pick.']], ['Sessions', ['Open <b>Session</b> to rename it, set a target time, or switch to competition rules.']]]},
     one:{t:'One-look drill', s:[['What it trains', ['Seeing the next case before you get there. You get one case, do your alg in your head, and name the case it leaves.', 'On Pyraminx and Skewb you start a few moves before the case, and the moves are given.']], ['A round', ['Tap Start and the clock runs. When time is up the puzzle hides, and you answer from memory.', 'If another listed alg would leave a different case, that answer counts too.']], ['Lookahead', ['Real solves on your own puzzle. It times how long you take to recognize each case.', 'Your times show under the drill, the last 100 of them. Tap ✕ on one to delete it.']]]},
     stats:{t:'Stats', s:[['What it shows', ['Your times by day, each time your best fell and how consistent you are.', '<b>Steps over time</b> shows your average for each step, on days you used Splits.', 'Your slowest cases, your drills, and how many algs you\'ve learned.']]]}};
   // a worked example of the step: a solve made the way a person would do it, in parts, with a reason for every turn. Kept until you ask for another

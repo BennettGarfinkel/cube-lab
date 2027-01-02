@@ -91,10 +91,10 @@ const AutoSolve = (() => {
     const route = !fin.c ? (kind==='layer' ? 'First layer' : 'First face') : fin.c.g==='CLL' ? 'Layer + CLL' : kind==='twist' ? `Twisted layer + ${fin.c.g}` : `Face + ${fin.c.g}`;
     return {steps, total, by, method: fin.c ? fin.c.g : 'none', summary: `${route} · ${total} move${total===1?'':'s'}`}; }
   // solve a position (in display colors) and show it on the 3D cube; btn shows progress while the tables build
-  function run(st, title, btn){ const old = btn ? btn.textContent : '';
+  function run(st, title, btn, solve){ const old = btn ? btn.textContent : '';
     if (btn && (!PL || (D.prefs.tcll && !PT))){ btn.textContent = 'Solving…'; btn.disabled = true; }
     ready(() => { if (btn){ btn.textContent = old; btn.disabled = false; }
       const p = plan(st); if (!p){ Toast.show("Couldn't auto solve that position. Check the scramble."); return; }
-      Viewer.openSolve(title, '2x2 · ' + p.summary, st, p.steps); }); }
+      Viewer.openSolve(title, '2x2 · ' + p.summary, st, p.steps, null, {solve}); }); }
   return { ready, plan, run };
 })();

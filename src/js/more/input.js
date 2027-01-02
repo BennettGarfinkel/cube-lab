@@ -39,9 +39,10 @@ const idle = () => state==='idle' || state==='stopped';
 function pickEv(ev){ if (!idle() || !Lab.idle() || ev===D.ev) return false; D.ev = ev; if (rel()) D.prefs.relay = ev; open = null; all = false; pbNote = ''; $('#mShareBox').hidden = true; Lab.reset(); save(); render(false); newScramble(); if (/^#case-/.test(location.hash)) history.replaceState(null, '', '#learn'); if (view!=='prefs') showView(fromHash(), true); else renderSettings(); return true; }
 for (const id of ['#mRel']) $(id).addEventListener('click', e=>{ const b = e.target.closest('[data-mev]'); if (!b || !pickEv(b.dataset.mev)) return; const c = $(id + ' [aria-pressed="true"]'); if (c) c.scrollIntoView({block:'nearest', inline:'nearest'}); });
 $('#mNext').addEventListener('click', ()=>{ if (state==='idle') newScramble(); });
-$('#mAuto').addEventListener('click', ()=>{ if (state==='idle' && scr) Lab.autoSolve(D.ev, scr, 'Auto solve', $('#mAuto')); });
+$('#mAuto').addEventListener('click', ()=>{ const ev = D.ev; if (state==='idle') CubeLab.whenReady(()=>!!scr, $('#mAuto'), ()=>{ if (state==='idle' && D.ev===ev) Lab.autoSolve(ev, scr, 'Auto solve', $('#mAuto')); }); });
 function scrAction(e){
-  const av = e.target.closest('[data-msolve]'); if (av){ const x = cur().solves[+av.dataset.msolve]; if (x && x[3]) Lab.autoSolve(D.ev, x[3], `Solve ${+av.dataset.msolve + 1}`, av); return true; }
+  const av = e.target.closest('[data-msolve]'); if (av){ const x = cur().solves[+av.dataset.msolve]; if (x && x[3]){ const sp = x[1] !== 2 ? splitsOf(x) : [], yau = sp.length ? sp.length === YSTEPS.length && BIGS.includes(D.ev) : undefined;   // solved the way you solved it
+    Lab.autoSolve(D.ev, x[3], `Solve ${+av.dataset.msolve + 1}`, av, yau, sp.length ? {names:sp.map(p => p[0]), mine:sp.map(p => p[1]/1000)} : null); } return true; }
   const r = e.target.closest('[data-mredo]'); if (r){ const x = cur().solves[+r.dataset.mredo]; if (!x || !x[3] || !idle()) return true; genId++; showScramble(x[3]); $('#mAgain').hidden = false; $('#mScr').scrollIntoView({behavior:'smooth', block:'center'}); return true; }
   const c = e.target.closest('[data-mcopy]'); if (c){ const x = cur().solves[+c.dataset.mcopy], m = c.parentNode.querySelector('.smsg'); if (!x) return true;
     try { navigator.clipboard.writeText(x[3]).then(()=>{ m.className='msg smsg ok'; m.textContent='Copied.'; }, ()=>{ m.className='msg smsg'; m.textContent='Select the scramble to copy it.'; }); } catch(_){ m.textContent='Select the scramble to copy it.'; } return true; }
