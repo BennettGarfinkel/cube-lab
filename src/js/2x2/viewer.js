@@ -47,10 +47,18 @@ const Viewer = (() => {
   async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after]=queue.shift(); const now=performance.now(); clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
   // how long a quarter turn takes, and your usual TPS for My pace (the same number as on the Stats tab)
   const half = t => /2/.test(t) ? 1.4 : 1; let myTps = null;
-  const speed = () => $('#vSpeed').value === 'mine' ? CubeLab.paceMs(toks.filter(t => !/^[xyz]/.test(t)).length, myTps, toks.map(half)) : +$('#vSpeed').value;
+  const mine = () => $('#vSpeed').value === 'mine' && !!myTps, speed = () => mine() ? 1000/myTps/1.1 : +$('#vSpeed').value || 240;
+  // My pace for what's loaded: {gap, ms} for every move. A step that's a case you've timed plays at your speed on it
+  let plan = null, planFor = null, waitT = 0;
+  function pace(){ if (!mine() || !toks.length) return null; if (planFor === toks && plan) return plan; planFor = toks; const o = opts[curIdx], c0 = curCase, B = needBase(); let k = 0;
+    const list = o && o.steps ? o.steps.map((st, i) => { const t = toks.slice(k, k += st.n), c = st.id ? BYID[st.id] : null, kind = st.kind || (c ? 'oll' : /^(Final|Last U)/.test(st.label) ? 'auf' : ''), still = k - st.n === 0 || kind === 'rot' || kind === 'cross' || !t.some(x => !/^[xyz]/.test(x));
+      return {t, gap:still ? 0 : CubeLab.lookFor(kind, myTps, c && c.g !== 'F2L' && c.g !== 'ZBLS' ? recAvg(c.id) || B.recG[c.g] : 0), tps:(c && (tpsOf(c) || B.tpsG[c.g])) || myTps}; }) : [{t:toks, gap:0, tps:(c0 && tpsOf(c0)) || myTps}];
+    return plan = CubeLab.paceOf(list, half); }
+  const durOf = i => { const p = pace(); return p && p.ms[i] ? p.ms[i]/half(toks[i]) : speed(); };
   if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);
   $('#vSpeed').addEventListener('change', ()=>{ D.prefs.vSpeed = $('#vSpeed').value; save(); if (opts.length) renderToks(); });
-  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos]; queue.push([t,speed(),()=>{pos++;}]); run(); }
+  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos], at=pos, my=toks, p=pace(), go=()=>{ queue.push([t,durOf(at),()=>{pos++;}]); run(); }; clearTimeout(waitT);
+    if (p && p.gap[at] > 20) waitT = setTimeout(()=>{ if (playing && !busy && pos===at && toks===my && !off) go(); }, p.gap[at]); else go(); }
   function renderSteps(){ const o=opts[curIdx], el=$('#vSteps'); if(!o || !o.steps || !o.steps.length){ el.hidden=true; $('#vNow').hidden=true; return; } el.hidden=false; let k=0;
     el.innerHTML = o.steps.map((st,si)=>{ const a=k, b=k+st.n; k=b; const cls = off ? '' : pos>=b ? 'done' : pos>=a ? 'cur' : '';
       return `<div class="vstep ${cls}" data-step="${si}" role="button" tabindex="0" aria-label="Go to ${esc(st.label)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(st.label)}</b><span class="stats">${st.cnt ? st.cnt+' move'+(st.cnt>1?'s':'') : 'rotation'}</span></div><code>${esc(st.moves)}</code>${st.why?`<span class="why">${esc(st.why)}</span>`:''}</div>`; }).join(''); { let e=0, w=o.steps.length-1; for (let i=0;i<o.steps.length;i++){ e+=o.steps[i].n; if (pos<e){ w=i; break; } } const h=CubeLab.stepNow(o.steps, w, off), n=$('#vNow'); n.hidden=!h; if (n.innerHTML!==h) n.innerHTML=h; } }
@@ -68,14 +76,14 @@ const Viewer = (() => {
   let stopAt = null, nextHint = null, showing = ''; const HINT0 = $('#vHint') ? $('#vHint').textContent : '';
   const stepEnds = () => { const o = opts[curIdx]; if (!o || !o.steps || !o.steps.length) return null; let k = 0; return o.steps.map(st => (k += st.n)); };
   const _renderToks = renderToks, showClock = CubeLab.makeClock($('#vNow'));
-  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock((ms => toks.map(t => ms*half(t)))(speed()), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
+  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock(((p, ms) => p ? p.ms.map((m, i) => m + p.gap[i]) : toks.map(t => ms*half(t)))(pace(), speed()), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
     b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
     if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all'; };
   // put the cube right before move a, then (for a tapped move) play that one
   function jumpTo(a, then){ playing = false; stopAt = null; queue = []; const my = toks;
     const go = () => { if (toks !== my) return; if (busy) return setTimeout(go, 30); if (pos !== a || off){ state = a ? Cube.apply(base, toks.slice(0, a).join(' ')) : base.slice(); pos = a; off = 0; if (inited) paint(); } renderToks(); if (then) then(); }; go(); }
   function jumpStep(i){ const ends = stepEnds(); if (!ends || !ok || settingUp) return; jumpTo(i ? ends[i-1] : 0); }
-  function playMove(i){ if (settingUp || i >= toks.length) return; if (!ok){ pos = i+1; renderToks(); return; } jumpTo(i, () => { const t = toks[pos]; pos++; queue.push([t, speed()]); run(); }); }
+  function playMove(i){ if (settingUp || i >= toks.length) return; if (!ok){ pos = i+1; renderToks(); return; } jumpTo(i, () => { const t = toks[pos], d = durOf(pos); pos++; queue.push([t, d]); run(); }); }
   function load(i){ const o=opts[i]; base=o.state.slice(); state=base.slice(); toks=Cube.fmt(Cube.parse(o.alg)).split(' ').filter(Boolean); pos=0; off=0; playing=false; queue=[]; settingUp=false;
     const su=o.setup!=null?o.setup:setupFor(o.state,o.alg); setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=(!ok&&threeFailed)||!setupToks.length; $('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=ftHTML(o.alg); renderTabs(); if(inited) paint(); renderToks(); }
   // Algs, Fingertricks and Turn it: only the ones that have something, on the tab you used last
@@ -88,7 +96,7 @@ const Viewer = (() => {
     const go=()=>{ if(busy) return setTimeout(go,30); state=S0.slice(); paint(); settingUp=true; pos=0; off=0; renderToks();
       setupToks.forEach((t,i)=>queue.push([t,speed(), i===setupToks.length-1 ? ()=>{ settingUp=false; state=base.slice(); paint(); pos=0; off=0; } : null])); run(); };
     go(); }
-  function show(title, group, list, idx){ stopAt = null; { const l = CASES.map(tpsOf).filter(Boolean); myTps = l.length >= 3 ? median(l) : null; CubeLab.paceMenu($('#vSpeed'), myTps, D.prefs.vSpeed); } if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
+  function show(title, group, list, idx){ stopAt = null; planFor = null; { const l = CASES.map(tpsOf).filter(Boolean); myTps = l.length >= 3 ? median(l) : null; CubeLab.paceMenu($('#vSpeed'), myTps, D.prefs.vSpeed); } if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
     opts=list; $('#vTitle').textContent=title; $('#vGroup').textContent=group; $('#vScr').hidden = !showing;
     curIdx=idx||0; renderOpts();
     { const a = $('#vDetails'), h = curCase ? '#case-' + curCase.id : ''; a.hidden = !h || location.hash===h; if (h) a.setAttribute('href', h); } $('#sheet').classList.toggle('oncase', !!curCase);
@@ -121,7 +129,7 @@ const Viewer = (() => {
   $('#vAlso').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(!o.raw) return; keepOwn(curCase); if(!toggleAlso(curCase, o.raw)) Toast.show(ALSO_FULL); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase, false); if(!$('#v-case').hidden) renderCasePage(); });
   $('#vSetupBtn').addEventListener('click', setupFromSolved);
   $('#vReset').addEventListener('click', ()=>{ playing=false; queue=[]; settingUp=false; const wait=()=>{ if(busy) return setTimeout(wait,30); state=base.slice(); pos=0; off=0; if(inited) paint(); renderToks(); }; wait(); });
-  $('#vFwd').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos>=toks.length||!ok) { if(!ok&&pos<toks.length){pos++;renderToks();} return; } playing=false; const t=toks[pos]; pos++; queue.push([t,speed()]); run(); });
+  $('#vFwd').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos>=toks.length||!ok) { if(!ok&&pos<toks.length){pos++;renderToks();} return; } playing=false; const t=toks[pos], d=durOf(pos); pos++; queue.push([t,d]); run(); });
   $('#vBack').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos===0) return; if(!ok){pos--;renderToks();return;} playing=false; pos--; queue.push([Cube.invert(toks[pos]),speed()]); run(); });
   $('#vPlay').addEventListener('click', ()=>{ if(playing && stopAt!==null){ stopAt=null; renderToks(); return; } if(!ok||settingUp) return; if(playing){ playing=false; renderToks(); return; }
     if(off) return; if(pos>=toks.length){ state=base.slice(); pos=0; paint(); }

@@ -887,6 +887,13 @@ body.focus{overscroll-behavior:none}
 .about > div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px}
 .about dt{font-weight:600;color:var(--muted)}
 .about dd{margin:0}
+
+/* Advanced options for Auto solve, in the 3D view */
+.solveopt{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.solveopt summary .stats{font-weight:500;padding-left:4px}
+.optgrid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center}
+.optgrid select{width:100%;min-width:0}
+.solveopt #vAdvNote:empty{display:none}
 /* ---------- polish layer (Nov 2026): depth, glass header, motion. Everything animated is skipped when Animations is off or the device asks for reduced motion ---------- */
 :root{
   --shadow:0 1px 1px rgba(18,20,24,.04),0 2px 6px rgba(18,20,24,.04),0 10px 28px -12px rgba(18,20,24,.10);
@@ -1819,6 +1826,15 @@ const CubeMark = (() => { const S = {}, N = {'2':2, '3':3, '333oh':3, '333bf':3,
     <div class="vnow" id="vNow" hidden></div>
     <div class="toks" id="vToks"></div>
     <p class="stats" id="vNote"></p>
+    <details class="sdrop solveopt" id="vAdv" hidden><summary><span>Advanced <span class="stats" id="vAdvN"></span></span></summary>
+      <div class="optgrid">
+        <label class="slabel" for="vAdvCross">Cross</label><select id="vAdvCross"><option value="auto">Shortest way through F2L</option><option value="plain">Normal cross</option><option value="x">X-cross</option><option value="xx">Double X-cross</option></select>
+        <label class="slabel" for="vAdvLL">Last layer</label><select id="vAdvLL"><option value="auto">OLL and PLL</option><option value="2look">2-look</option><option value="coll">COLL, then the edges</option><option value="zbll">ZBLL</option></select>
+      </div>
+      <label class="check"><input type="checkbox" id="vAdvEO"> Edge control (the last pair leaves a yellow cross)</label>
+      <label class="check"><input type="checkbox" id="vAdvKnown"> Only last layer cases I know</label>
+      <p class="stats" id="vAdvNote" aria-live="polite"></p>
+    </details>
     <div class="vsteps" id="vSteps" hidden></div>
     <div class="setuprow"><span class="rec setup">Setup from solved: <code id="vSetup"></code></span><button class="btn alt sm" id="vSetupBtn">Set up from solved</button></div>
     <div class="seg vtabs" id="vTabs" role="group" aria-label="What to show">
@@ -2805,7 +2821,17 @@ const CubeLab = (() => {
     if (saved && [...sel.options].some(x => x.value === String(saved))) sel.value = String(saved); }
   // the length of a quarter turn that makes the whole thing take moves / tps. lens: each turn's length next to a quarter turn
   const paceMs = (moves, tps, lens) => { const all = lens.reduce((a, b) => a + b, 0); return tps && moves && all ? 1000*moves/tps/all : 240; };
-  return { paceMenu, paceMs, makeClock, stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, mergeBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
+  // My pace, as a person would do it: a look before each step, each case at your speed on it, and turns in a group running together,
+  // with a little more time to start a group or turn the whole cube. steps: [{t:moves, gap:seconds to look, tps}]. Gives ms for every move
+  const PROT = /^[xyz]/;
+  function paceOf(steps, half){ const gap = [], ms = [];
+    for (const st of steps){ const t = st.t, n = t.filter(x => !PROT.test(x)).length, r = t.length - n; if (!t.length) continue; const first = new Set(), inside = new Set(); AlgGroups.of(t.join(' ')).forEach(([a, b]) => { first.add(a); for (let i=a+1;i<b;i++) inside.add(i); });
+      const w = t.map((x, i) => half(x)*(PROT.test(x) ? 1.2 : inside.has(i) ? .9 : first.has(i) && i ? 1.2 : 1)), all = w.reduce((a, b) => a + b, 0), total = 1000*(n + .7*r)/st.tps;
+      t.forEach((x, i) => { gap.push(i ? 0 : 1000*Math.max(0, st.gap || 0)); ms.push(w[i]/all*total); }); }
+    return {gap, ms}; }
+  // how long you look before a step: your own recognition time when there is one, or else a typical pause for someone at your TPS
+  const lookFor = (kind, tps, own) => own ? Math.min(3, Math.max(.2, own)) : Math.min(1.3, Math.max(.25, ({f2l:3, free:2, oll:4, zbll:6, pll:5, auf:.9}[kind] || 3)/tps));
+  return { paceMenu, paceMs, paceOf, lookFor, makeClock, stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, mergeBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
 })();
 
 // ---------- full solves: one timer, stats and sessions for both puzzles; each puzzle hands in what differs ----------
@@ -5783,11 +5809,11 @@ const AutoSolve = (() => {
       if (!best || total < best.total) best = {kind, m1, sd, fin, mid, total}; }
     if (!best) return null;
     const {kind, m1, sd, fin, mid, total} = best, dn = [12,13,14,15].map(i => sd.t[i]), col = CNAME[dn.find(x => dn.filter(y => y===x).length > 1)] || 'bottom', steps = [];
-    const add = (label, moves) => { if (moves) steps.push({label, moves, n: Cube.parse(moves).length, cnt: moveCount(moves)}); };
+    const add = (label, moves, id) => { if (moves) steps.push({label, moves, id, n: Cube.parse(moves).length, cnt: moveCount(moves)}); };
     if (!m1 && !sd.q && !fin.c && !fin.post) return {steps:[], total:0, method:'none', summary:'Already solved'};
     add(kind==='twist' ? `First layer, one corner twisted (${col})` : `First ${kind==='layer'?'layer':'face'} (${col})`, m1);
     add(`Turn ${col} to the bottom`, sd.q);
-    if (fin.c) add(fin.c.full + (fin.pre ? ' (lined up first)' : ''), mid);
+    if (fin.c) add(fin.c.full + (fin.pre ? ' (lined up first)' : ''), mid, fin.c.id);
     const fp = moveCount(fin.post||'')>1 ? 'Final turns' : 'Final turn';
     add(fin.c ? fp : 'Last layer already done: ' + fp.toLowerCase(), fin.post);
     const route = !fin.c ? (kind==='layer' ? 'First layer' : 'First face') : fin.c.g==='CLL' ? 'Layer + CLL' : kind==='twist' ? `Twisted layer + ${fin.c.g}` : `Face + ${fin.c.g}`;
@@ -5858,10 +5884,18 @@ const Viewer = (() => {
   async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after]=queue.shift(); const now=performance.now(); clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
   // how long a quarter turn takes, and your usual TPS for My pace (the same number as on the Stats tab)
   const half = t => /2/.test(t) ? 1.4 : 1; let myTps = null;
-  const speed = () => $('#vSpeed').value === 'mine' ? CubeLab.paceMs(toks.filter(t => !/^[xyz]/.test(t)).length, myTps, toks.map(half)) : +$('#vSpeed').value;
+  const mine = () => $('#vSpeed').value === 'mine' && !!myTps, speed = () => mine() ? 1000/myTps/1.1 : +$('#vSpeed').value || 240;
+  // My pace for what's loaded: {gap, ms} for every move. A step that's a case you've timed plays at your speed on it
+  let plan = null, planFor = null, waitT = 0;
+  function pace(){ if (!mine() || !toks.length) return null; if (planFor === toks && plan) return plan; planFor = toks; const o = opts[curIdx], c0 = curCase, B = needBase(); let k = 0;
+    const list = o && o.steps ? o.steps.map((st, i) => { const t = toks.slice(k, k += st.n), c = st.id ? BYID[st.id] : null, kind = st.kind || (c ? 'oll' : /^(Final|Last U)/.test(st.label) ? 'auf' : ''), still = k - st.n === 0 || kind === 'rot' || kind === 'cross' || !t.some(x => !/^[xyz]/.test(x));
+      return {t, gap:still ? 0 : CubeLab.lookFor(kind, myTps, c && c.g !== 'F2L' && c.g !== 'ZBLS' ? recAvg(c.id) || B.recG[c.g] : 0), tps:(c && (tpsOf(c) || B.tpsG[c.g])) || myTps}; }) : [{t:toks, gap:0, tps:(c0 && tpsOf(c0)) || myTps}];
+    return plan = CubeLab.paceOf(list, half); }
+  const durOf = i => { const p = pace(); return p && p.ms[i] ? p.ms[i]/half(toks[i]) : speed(); };
   if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);
   $('#vSpeed').addEventListener('change', ()=>{ D.prefs.vSpeed = $('#vSpeed').value; save(); if (opts.length) renderToks(); });
-  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos]; queue.push([t,speed(),()=>{pos++;}]); run(); }
+  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos], at=pos, my=toks, p=pace(), go=()=>{ queue.push([t,durOf(at),()=>{pos++;}]); run(); }; clearTimeout(waitT);
+    if (p && p.gap[at] > 20) waitT = setTimeout(()=>{ if (playing && !busy && pos===at && toks===my && !off) go(); }, p.gap[at]); else go(); }
   function renderSteps(){ const o=opts[curIdx], el=$('#vSteps'); if(!o || !o.steps || !o.steps.length){ el.hidden=true; $('#vNow').hidden=true; return; } el.hidden=false; let k=0;
     el.innerHTML = o.steps.map((st,si)=>{ const a=k, b=k+st.n; k=b; const cls = off ? '' : pos>=b ? 'done' : pos>=a ? 'cur' : '';
       return `<div class="vstep ${cls}" data-step="${si}" role="button" tabindex="0" aria-label="Go to ${esc(st.label)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(st.label)}</b><span class="stats">${st.cnt ? st.cnt+' move'+(st.cnt>1?'s':'') : 'rotation'}</span></div><code>${esc(st.moves)}</code>${st.why?`<span class="why">${esc(st.why)}</span>`:''}</div>`; }).join(''); { let e=0, w=o.steps.length-1; for (let i=0;i<o.steps.length;i++){ e+=o.steps[i].n; if (pos<e){ w=i; break; } } const h=CubeLab.stepNow(o.steps, w, off), n=$('#vNow'); n.hidden=!h; if (n.innerHTML!==h) n.innerHTML=h; } }
@@ -5879,14 +5913,14 @@ const Viewer = (() => {
   let stopAt = null, nextHint = null, showing = ''; const HINT0 = $('#vHint') ? $('#vHint').textContent : '';
   const stepEnds = () => { const o = opts[curIdx]; if (!o || !o.steps || !o.steps.length) return null; let k = 0; return o.steps.map(st => (k += st.n)); };
   const _renderToks = renderToks, showClock = CubeLab.makeClock($('#vNow'));
-  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock((ms => toks.map(t => ms*half(t)))(speed()), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
+  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock(((p, ms) => p ? p.ms.map((m, i) => m + p.gap[i]) : toks.map(t => ms*half(t)))(pace(), speed()), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
     b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
     if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all'; };
   // put the cube right before move a, then (for a tapped move) play that one
   function jumpTo(a, then){ playing = false; stopAt = null; queue = []; const my = toks;
     const go = () => { if (toks !== my) return; if (busy) return setTimeout(go, 30); if (pos !== a || off){ state = a ? Cube.apply(base, toks.slice(0, a).join(' ')) : base.slice(); pos = a; off = 0; if (inited) paint(); } renderToks(); if (then) then(); }; go(); }
   function jumpStep(i){ const ends = stepEnds(); if (!ends || !ok || settingUp) return; jumpTo(i ? ends[i-1] : 0); }
-  function playMove(i){ if (settingUp || i >= toks.length) return; if (!ok){ pos = i+1; renderToks(); return; } jumpTo(i, () => { const t = toks[pos]; pos++; queue.push([t, speed()]); run(); }); }
+  function playMove(i){ if (settingUp || i >= toks.length) return; if (!ok){ pos = i+1; renderToks(); return; } jumpTo(i, () => { const t = toks[pos], d = durOf(pos); pos++; queue.push([t, d]); run(); }); }
   function load(i){ const o=opts[i]; base=o.state.slice(); state=base.slice(); toks=Cube.fmt(Cube.parse(o.alg)).split(' ').filter(Boolean); pos=0; off=0; playing=false; queue=[]; settingUp=false;
     const su=o.setup!=null?o.setup:setupFor(o.state,o.alg); setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=(!ok&&threeFailed)||!setupToks.length; $('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=ftHTML(o.alg); renderTabs(); if(inited) paint(); renderToks(); }
   // Algs, Fingertricks and Turn it: only the ones that have something, on the tab you used last
@@ -5899,7 +5933,7 @@ const Viewer = (() => {
     const go=()=>{ if(busy) return setTimeout(go,30); state=S0.slice(); paint(); settingUp=true; pos=0; off=0; renderToks();
       setupToks.forEach((t,i)=>queue.push([t,speed(), i===setupToks.length-1 ? ()=>{ settingUp=false; state=base.slice(); paint(); pos=0; off=0; } : null])); run(); };
     go(); }
-  function show(title, group, list, idx){ stopAt = null; { const l = CASES.map(tpsOf).filter(Boolean); myTps = l.length >= 3 ? median(l) : null; CubeLab.paceMenu($('#vSpeed'), myTps, D.prefs.vSpeed); } if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
+  function show(title, group, list, idx){ stopAt = null; planFor = null; { const l = CASES.map(tpsOf).filter(Boolean); myTps = l.length >= 3 ? median(l) : null; CubeLab.paceMenu($('#vSpeed'), myTps, D.prefs.vSpeed); } if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
     opts=list; $('#vTitle').textContent=title; $('#vGroup').textContent=group; $('#vScr').hidden = !showing;
     curIdx=idx||0; renderOpts();
     { const a = $('#vDetails'), h = curCase ? '#case-' + curCase.id : ''; a.hidden = !h || location.hash===h; if (h) a.setAttribute('href', h); } $('#sheet').classList.toggle('oncase', !!curCase);
@@ -5932,7 +5966,7 @@ const Viewer = (() => {
   $('#vAlso').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(!o.raw) return; keepOwn(curCase); if(!toggleAlso(curCase, o.raw)) Toast.show(ALSO_FULL); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase, false); if(!$('#v-case').hidden) renderCasePage(); });
   $('#vSetupBtn').addEventListener('click', setupFromSolved);
   $('#vReset').addEventListener('click', ()=>{ playing=false; queue=[]; settingUp=false; const wait=()=>{ if(busy) return setTimeout(wait,30); state=base.slice(); pos=0; off=0; if(inited) paint(); renderToks(); }; wait(); });
-  $('#vFwd').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos>=toks.length||!ok) { if(!ok&&pos<toks.length){pos++;renderToks();} return; } playing=false; const t=toks[pos]; pos++; queue.push([t,speed()]); run(); });
+  $('#vFwd').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos>=toks.length||!ok) { if(!ok&&pos<toks.length){pos++;renderToks();} return; } playing=false; const t=toks[pos], d=durOf(pos); pos++; queue.push([t,d]); run(); });
   $('#vBack').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos===0) return; if(!ok){pos--;renderToks();return;} playing=false; pos--; queue.push([Cube.invert(toks[pos]),speed()]); run(); });
   $('#vPlay').addEventListener('click', ()=>{ if(playing && stopAt!==null){ stopAt=null; renderToks(); return; } if(!ok||settingUp) return; if(playing){ playing=false; renderToks(); return; }
     if(off) return; if(pos>=toks.length){ state=base.slice(); pos=0; paint(); }
@@ -6068,7 +6102,7 @@ const HELP = {
   last:{t:'How to finish with Ortega', html:lastHTML},
   learn:{t:'Learn', s:[
     ['Track your progress',['Tap a group at the top to switch to it.','Tap a case\'s status to cycle <b>New → Learning → Learned → Mastered</b>.','Tap any diagram to watch the alg on a 3D cube.']],
-    ['Playback speed',['The menu next to Play sets how fast the 3D cube turns. Pro is about 12 turns a second.','<b>My pace</b> plays at your usual TPS, the same number as on the Stats tab, so the timer shows how long the turning would take you. It shows up once 3 cases have times.']],
+    ['Playback speed',['The menu next to Play sets how fast the 3D cube turns. Pro is about 12 turns a second.','<b>My pace</b> plays it about the way you would, so the timer is a fair guess at how long the solve would take you. It pauses to look before each step, using your own recognition times where you have them. Cases you\'ve timed play at your speed on them, and the rest at your usual TPS. Moves in a group run together. It shows up once 3 cases have times.']],
     ['Expected time',['On a case\'s page, <b>Expected</b> is about how long an alg that long should take you, from your own times in its set. It\'s green when your average beats it. It needs 3 timed cases that are learned or mastered, and it only counts moves, so an awkward alg can take longer.']],
     ['Status suggestions',['After solves in the Case timer, Cube Lab offers to move a case up: to <b>Learned</b> after 5 clean solves in a row, and to <b>Mastered</b> after 10 clean in a row that average at or under your usual for the learned cases in that group (it needs 3 timed ones to compare). Long algs are allowed more time.','A mastered case that starts slipping (2 DNFs in its last 10, or clearly slower times) gets an offer to move back. <b>Keep</b> hides the offer for 10 more solves.']],
     ['What to work on next',['<b>Learn next</b> picks a case to start: it keeps going in the set you changed most recently, then follows the suggested order.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.','<b>Builds on what you know</b>, next to All, lists the cases left in the set you\'re on whose alg has one of your Learned algs inside, then the ones that almost do. The button under them shows your other sets.','A learned case you haven\'t practiced in 3 weeks comes back as a <b>quick review</b>, one at a time. Drill it, or tap <b>Still know it</b>.','When you finish a set, it points to the next one. Once you know what comes before an extra set, it offers to turn that on too.']],
@@ -6401,16 +6435,16 @@ function makeAutoSolve(Cube, cases){
   function ollPll(s, opts){ const steps = [];
     if (!topDone(s)){ let pk = null;
       for (const c of cases().filter(c=>c.g==='OLL')) for (const a of AUF) for (const alg of c.algs.slice(0,1)){ const t = Cube.apply(s, (a+' '+alg).trim()); const ro = restore(t, s); if (!ro) continue; const u = ro.s;
-          if (topDone(u) && SLOTS.every(k=>slotOK(u,k)) && crossOK(u)){ pk = {mv:(a+' '+alg).trim(), name:c.name, t:u, rot:ro.rot}; break; } if (pk) break; }
-      if (!pk) { if (opts.debug) console.log("OLL fail"); return null; } steps.push({label:pk.name, moves:pk.mv + (pk.rot ? ' ' + pk.rot : ''), kind:'oll'}); s = pk.t; }
+          if (topDone(u) && SLOTS.every(k=>slotOK(u,k)) && crossOK(u)){ pk = {mv:(a+' '+alg).trim(), name:c.name, id:c.id, t:u, rot:ro.rot}; break; } if (pk) break; }
+      if (!pk) { if (opts.debug) console.log("OLL fail"); return null; } steps.push({label:pk.name, moves:pk.mv + (pk.rot ? ' ' + pk.rot : ''), kind:'oll', id:pk.id}); s = pk.t; }
     else steps.push({label:'OLL skip', moves:'', kind:'oll'});
     // PLL
     const solvedUp = t => Cube.isSolved(t);
     let fin = null; for (const a of AUF){ if (solvedUp(a ? Cube.apply(s,a) : s)){ fin = a; break; } }
     if (fin===null){ let pk = null;
       for (const c of cases().filter(c=>c.g==='PLL')){ for (const a of AUF){ const t0 = Cube.apply(s, (a+' '+c.algs[0]).trim()); const ro = restore(t0, s); if (!ro) continue; const t = ro.s;
-          for (const b of AUF){ const u = b ? Cube.apply(t,b) : t; if (Cube.isSolved(u)){ pk = {mv:(a+' '+c.algs[0]).trim(), name:c.name+' perm', post:b, rot:ro.rot, t:u}; break; } } if (pk) break; } if (pk) break; }
-      if (!pk) { if (opts.debug) console.log("OLL fail"); return null; } steps.push({label:pk.name, moves:pk.mv + (pk.rot ? ' ' + pk.rot : ''), kind:'pll'}); if (pk.post) steps.push({label:'Last U turn', moves:pk.post, kind:'auf'}); s = pk.t; }
+          for (const b of AUF){ const u = b ? Cube.apply(t,b) : t; if (Cube.isSolved(u)){ pk = {mv:(a+' '+c.algs[0]).trim(), name:c.name+' perm', id:c.id, post:b, rot:ro.rot, t:u}; break; } } if (pk) break; } if (pk) break; }
+      if (!pk) { if (opts.debug) console.log("OLL fail"); return null; } steps.push({label:pk.name, moves:pk.mv + (pk.rot ? ' ' + pk.rot : ''), kind:'pll', id:pk.id}); if (pk.post) steps.push({label:'Last U turn', moves:pk.post, kind:'auf'}); s = pk.t; }
     else { steps.push({label:'PLL skip', moves:'', kind:'pll'}); if (fin) steps.push({label:'Last U turn', moves:fin, kind:'auf'}); s = fin ? Cube.apply(s, fin) : s; }
     return {steps, s}; }
   const stepMoves = st => st.reduce((n,x)=>n + (x.moves ? Cube.parse(Cube.simplify(x.moves)).filter(([m])=>!'xyz'.includes(m)).length : 0), 0);
@@ -6420,12 +6454,42 @@ function makeAutoSolve(Cube, cases){
     for (const c of Z) for (const a of AUF){ let mv, t0; try { mv = Cube.simplify((a+' '+c.algs[0]).trim()); } catch(e){ continue; } try { t0 = Cube.apply(s, mv); } catch(e){ continue; }
       const ro = restore(t0, s); if (!ro) continue;
       for (const b of AUF){ const u = b ? Cube.apply(ro.s, b) : ro.s; if (!Cube.isSolved(u)) continue;
-        const n = stepMoves([{moves:mv}, {moves:b}]); if (!pk || n < pk.n) pk = {n, mv, name:c.name, post:b, rot:ro.rot, t:u}; break; } }
+        const n = stepMoves([{moves:mv}, {moves:b}]); if (!pk || n < pk.n) pk = {n, mv, name:c.name, id:c.id, post:b, rot:ro.rot, t:u}; break; } }
     if (!pk) return null;
-    const steps = [{label:pk.name, moves:pk.mv + (pk.rot ? ' ' + pk.rot : ''), kind:'zbll'}]; if (pk.post) steps.push({label:'Last U turn', moves:pk.post, kind:'auf'});
+    const steps = [{label:pk.name, moves:pk.mv + (pk.rot ? ' ' + pk.rot : ''), kind:'zbll', id:pk.id}]; if (pk.post) steps.push({label:'Last U turn', moves:pk.post, kind:'auf'});
     return {steps, s:pk.t, n:pk.n}; }
+  // ---- the last layer with the choices from Advanced ----
+  // o.ll: 2look, coll, zbll, or auto (OLL, then PLL). o.known: full cases only if you know them (the case's known flag), and 2-look for the rest
+  const topEdges = s => [1,3,5,7].every(i=>s[i]===s[4]), f2lOK = t => crossOK(t) && SLOTS.every(k=>slotOK(t,k));
+  const TC = [[8,9,20],[6,18,38],[0,36,47],[2,45,11]], home = (t, ok) => AUF.some(b=>ok(b ? Cube.apply(t, b) : t));
+  const cornersOK = t => topDone(t) && home(t, u=>TC.every(c=>c.every(i=>u[i]===u[CENTER[FACEL[faceOf(i)]]]))), lined = t => home(t, Cube.isSolved);
+  // the shortest way from s to a cube that passes ok, over a list of cases and every top turn before the alg
+  function find(s, list, ok, all){ let pk = null;
+    for (const c of list) for (const alg of (all ? c.algs : c.algs.slice(0, 1))) for (const a of AUF){ let mv, t; try { mv = Cube.simplify((a+' '+alg).trim()); t = Cube.apply(s, mv); } catch(e){ continue; }
+      const ro = restore(t, s); if (!ro || !f2lOK(ro.s) || !ok(ro.s)) continue; const n = stepMoves([{moves:mv}]); if (!pk || n < pk.n) pk = {n, c, t:ro.s, mv:mv + (ro.rot ? ' ' + ro.rot : '')}; }
+    return pk; }
+  function lastLayer(s, o){ const steps = [], all = cases(), pool = g => all.filter(c=>c.g===g && (!o.known || c.known)), two = k => all.filter(c=>c.id && c.id.startsWith('2LK-' + k + '-')), full = o.ll !== '2look';
+    const go = (pk, label, kind) => { if (!pk) return false; steps.push({label:label(pk.c), moves:pk.mv, kind, id:pk.c.id}); s = pk.t; return true; }, nm = c => c.name, lc = c => c.name.replace(/^[A-Z](?=[a-z])/, x=>x.toLowerCase());
+    if (topDone(s)) steps.push({label:'OLL skip', moves:'', kind:'oll'});
+    else {
+      if (topEdges(s) && (o.ll === 'zbll' || o.ll === 'coll')) (o.ll === 'zbll' && go(find(s, pool('ZBLL'), lined), nm, 'zbll')) || go(find(s, pool('COLL'), cornersOK), nm, 'oll');
+      if (!topDone(s) && !(full && go(find(s, pool('OLL'), topDone), nm, 'oll'))){
+        if (!topEdges(s) && !go(find(s, two('EO'), topEdges), c=>'Yellow edges: ' + lc(c), 'oll')) return null;
+        if (!topDone(s) && !go(find(s, two('CO'), topDone), c=>'Yellow corners: ' + nm(c), 'oll')) return null; } }
+    if (lined(s)){ if (!steps.some(x=>x.kind === 'zbll')) steps.push({label:'PLL skip', moves:'', kind:'pll'}); }
+    else if (!(full && go(find(s, pool('PLL'), lined), c=>c.name + ' perm', 'pll'))){
+      if (!cornersOK(s) && !go(find(s, two('CP'), cornersOK), c=>'Corners: ' + lc(c), 'pll')) return null;
+      if (!lined(s) && !go(find(s, two('EP'), lined), c=>'Edges: ' + nm(c), 'pll')) return null; }
+    const post = AUF.find(b=>Cube.isSolved(b ? Cube.apply(s, b) : s)); if (post === undefined) return null;
+    if (post){ steps.push({label:'Last U turn', moves:post, kind:'auf'}); s = Cube.apply(s, post); }
+    return {steps, s}; }
   // with opts.xc (the X-cross finder), it also tries starting with the shortest cross plus one pair, and keeps that when F2L is done in fewer moves
-  function solve(start, opts){ opts = opts || {}; const r = solveFrom(start, opts); if (!opts.xc) return r;
+  // opts.cross: plain (no X-cross), x (always one) or xx (always two pairs, opts.xxc finds them)
+  function solve(start, opts){ opts = opts || {}; const o1 = {...opts, xc:null};
+    if (opts.cross === 'xx'){ const d = opts.xxc && solveFrom(start, {...opts, xc:opts.xxc, x:true}); if (d) return d; }
+    if (opts.cross === 'x' || opts.cross === 'xx'){ const d = opts.xc && solveFrom(start, {...opts, x:true}); if (d) return d; }
+    if (opts.cross === 'plain') return solveFrom(start, o1);
+    const r = solveFrom(start, opts); if (!opts.xc) return r;
     const x = solveFrom(start, {...opts, x:true}), f2l = r => stepMoves(r.steps.filter(s=>['cross','f2l','free'].includes(s.kind))); return x && (!r || f2l(x) < f2l(r)) ? x : r; }
   function solveFrom(start, opts){
     const steps = [];
@@ -6435,17 +6499,20 @@ function makeAutoSolve(Cube, cases){
     for (const [f, rot] of Object.entries(ORIENT)){
       const col = start[CENTER[f]]; if (!opts.any && col!=='D') continue;
       const s = rot ? Cube.apply(start, rot) : start.slice(); const q = opts.x ? opts.xc(s) : null, c = opts.x ? q && q.sol : crossSearch(s, 8); if (c===null) continue;
-      const n = c ? c.split(' ').length : 0; if (!best || n < best.n) best = {rot, s, c, n, col, pair:q && q.pair}; }
+      const n = c ? c.split(' ').length : 0; if (!best || n < best.n) best = {rot, s, c, n, col, pair:q && q.pair, pairs:q && q.pairs}; }
     if (!best) return null;
     let s = best.s;
     if (best.rot) steps.push({label:`Hold ${NAMES[best.col]} on the bottom`, moves:best.rot, kind:'rot'});
-    s = best.c ? Cube.apply(s, best.c) : s; steps.push({label:best.pair ? `X-cross (${NAMES[best.col]}, with the ${NAMES[best.pair[0]]}-${NAMES[best.pair[1]]} pair)` : `Cross (${NAMES[best.col]})`, moves:best.c || '', kind:'cross'});
+    s = best.c ? Cube.apply(s, best.c) : s; steps.push({label:best.pairs ? `Double X-cross (${NAMES[best.col]}, with the ${best.pairs.map(p=>`${NAMES[p[0]]}-${NAMES[p[1]]}`).join(' and ')} pairs)` : best.pair ? `X-cross (${NAMES[best.col]}, with the ${NAMES[best.pair[0]]}-${NAMES[best.pair[1]]} pair)` : `Cross (${NAMES[best.col]})`, moves:best.c || '', kind:'cross'});
     // F2L, one pair at a time: try every slot, every top turn and every pair alg, take the shortest that keeps everything else
     const F2L = cases().filter(c=>c.g==='F2L');
-    let guard = 0, pairN = best.pair ? 1 : 0;
+    let guard = 0, pairN = best.pairs ? 2 : best.pair ? 1 : 0;
     while (!SLOTS.every(k=>slotOK(s,k)) && guard++ < 12){
       const solvedNow = SLOTS.filter(k=>slotOK(s,k));
       let pick = null;
+      // edge control: the last pair goes in with an alg that also turns every top edge yellow side up
+      if (opts.eo && solvedNow.length === 3){ const k = SLOTS.find(k=>!slotOK(s,k)), y = YTO[k], r = y ? Cube.apply(s, y) : s, pk = find(r, cases().filter(c=>c.g==='ZBLS'), topEdges, true);
+        if (pk){ pairN++; const mv = Cube.simplify([y, pk.mv].filter(Boolean).join(' ')); steps.push({label:`Pair ${pairN}: ${pairName(r)} · ${pk.c.name}`, moves:mv, kind:'f2l', id:pk.c.id}); s = pk.t; continue; } }
       // optional first move: lift the pieces out of another slot (R U R' and friends, from that slot)
       const pre = [''];
       for (const j of SLOTS){ if (slotOK(s,j)) continue; const y = YTO[j]; for (const e of ["R U R'","R U' R'","R U2 R'"]) pre.push(y ? `${y} ${e} ${Cube.invert(y)}` : e); }
@@ -6458,15 +6525,16 @@ function makeAutoSolve(Cube, cases){
             const fin = y ? Cube.apply(ro.s, Cube.invert(y)) : ro.s;
             if (!crossOK(fin) || !slotOK(fin, k) || !solvedNow.every(x=>slotOK(fin,x))) continue;
             const mv = Cube.simplify([p, y, a, alg].filter(Boolean).join(' ')), n = Cube.parse(mv).filter(([m])=>!'xyz'.includes(m)).length;
-            if (!pick || n < pick.n) pick = {n, mv, y, k, t, name:c.name, pn:pairName(r)}; } } } }
-      if (pick){ pairN++; steps.push({label:`Pair ${pairN}: ${pick.pn} · ${pick.name}`, moves:pick.mv, kind:'f2l'}); s = pick.t; continue; }
+            if (!pick || n < pick.n) pick = {n, mv, y, k, t, name:c.name, id:c.id, pn:pairName(r)}; } } } }
+      if (pick){ pairN++; steps.push({label:`Pair ${pairN}: ${pick.pn} · ${pick.name}`, moves:pick.mv, kind:'f2l', id:pick.id}); s = pick.t; continue; }
       // a piece is stuck in the wrong slot: lift a slot's pieces out, then carry on
       const open = SLOTS.filter(x=>!slotOK(s,x)), k = open[guard % open.length], y = YTO[k], mv = [y, "R U R'"].filter(Boolean).join(' ');
       steps.push({label:'Take a piece out of a slot', moves:mv, kind:'free'}); s = Cube.apply(s, mv);
     }
     if (!SLOTS.every(k=>slotOK(s,k)) || !crossOK(s)) { if (opts.debug) console.log("F2L stuck", steps.map(x=>x.label+": "+x.moves)); return null; }
     // last layer: ZBLL when the top edges are already oriented and it's fewer moves than OLL + PLL (only if ZBLL is turned on)
-    const op = ollPll(s, opts), zb = zbll(s);
+    if (opts.eo && !topEdges(s)){ const e = find(s, cases().filter(c=>c.id && c.id.startsWith('2LK-EO-')), topEdges); if (e){ steps.push({label:'Yellow edges: ' + e.c.name.replace(/^[A-Z](?=[a-z])/, x=>x.toLowerCase()), moves:e.mv, kind:'oll', id:e.c.id}); s = e.t; } }
+    const mine = opts.known || (opts.ll && opts.ll !== 'auto'), op = mine ? lastLayer(s, opts) : ollPll(s, opts), zb = mine ? null : zbll(s);
     const ll = zb && (!op || zb.n <= stepMoves(op.steps)) ? zb : op;
     if (!ll) return null; steps.push(...ll.steps); s = ll.s;
     if (!Cube.isSolved(s)) return null;
@@ -6596,7 +6664,22 @@ const makeXCross = (Cube) => {
       const out = sol ? sol.split(' ').map(t=>face[t[0]] + t.slice(1)).join(' ') : '';
       const n = out ? out.split(' ').length : 0; if (!b || n < b.n) b = {sol: out, n, pair: [r[22], r[13]]}; }
     return b; }
-  return { best, solveFR, ready };
+  // the shortest cross plus two pairs, over the six ways to choose two slots. Each pair is followed as if its own slot were the front-right
+  const YS = ['', 'y', 'y2', "y'"]; let CONJ = null;
+  function best2(s, limit){ ready(); const key = a => a.join(''), S1 = Cube.solved();
+    if (!CONJ) CONJ = YS.map(y=>{ const at = {}; MOVES.forEach((m,k)=>{ at[key(Cube.apply(S1, y ? `${y} ${m} ${Cube.invert(y)}` : m))] = k; }); return MOVES.map(m=>at[key(Cube.apply(S1, m))]); });
+    const R = YS.map(y=>y ? Cube.apply(s, y) : s), P0 = R.map(r=>{ const q = recolor(r); return [findE(q,'D','F','D'), findE(q,'D','R','D'), findE(q,'D','B','D'), findE(q,'D','L','D'), findC(q,['D','F','R']), findE(q,'F','R','F')]; });
+    if (P0.some(p=>p.some(v=>v<0))) return null;
+    const h = p => Math.max(TC[ix(p[0],p[1],p[2],p[3])], TA[ix(p[4],p[5],p[0],p[1])], TB[ix(p[4],p[5],p[2],p[3])]), mv = (p, m) => [EM[m][p[0]], EM[m][p[1]], EM[m][p[2]], EM[m][p[3]], CM[m][p[4]], EM[m][p[5]]];
+    let nodes = 0; const path = [];
+    const dfs = (P, Q, i, j, g, b, last) => { const f = Math.max(h(P), h(Q)); if (!f) return true; if (g + f > b || ++nodes > 3e6) return false;
+      for (let m=0; m<18; m++){ const fc = FACE[m]; if (last >= 0 && (fc === last || (fc % 3 === last % 3 && fc > last))) continue;
+        path.push(MOVES[m]); if (dfs(mv(P, CONJ[i][m]), mv(Q, CONJ[j][m]), i, j, g+1, b, fc)) return true; path.pop(); }
+      return false; };
+    for (let b = 0; b <= (limit||13) && nodes <= 3e6; b++) for (let i=0; i<4; i++) for (let j=i+1; j<4; j++){ path.length = 0;
+      if (dfs(P0[i], P0[j], i, j, 0, b, -1)) return {sol:path.join(' '), n:b, pairs:[i, j].map(k=>[R[k][22], R[k][13]])}; }
+    return null; }
+  return { best, best2, solveFR, ready };
 };
 if (typeof module !== 'undefined') module.exports = makeAutoSolve;
 
@@ -10137,10 +10220,18 @@ const Viewer = (() => {
   async function run(){ if(busy) return; busy=true; while(queue.length){ const [tok,dur,after]=queue.shift(); const now=performance.now(); if(inited) clock = await animate(tok,dur, clock!==null && now-clock<50 ? clock : now); else state=Cube.apply(state,tok); if(after) after(); renderToks(); } busy=false; if(playing&&pos<toks.length) playNext(); else { playing=false; renderToks(); } }
   // how long a quarter turn takes, and your usual TPS for My pace (the same number as on the Stats tab)
   const half = t => /2/.test(t) ? 1.4 : 1; let myTps = null;
-  const speed = () => $('#vSpeed').value === 'mine' ? CubeLab.paceMs(toks.filter(t => !/^[xyz]/.test(t)).length, myTps, toks.map(half)) : +$('#vSpeed').value;
+  const mine = () => $('#vSpeed').value === 'mine' && !!myTps, speed = () => mine() ? 1000/myTps/1.1 : +$('#vSpeed').value || 240;
+  // My pace for what's loaded: {gap, ms} for every move. A step that's a case you've timed plays at your speed on it
+  let plan = null, planFor = null, waitT = 0;
+  function pace(){ if (!mine() || !toks.length) return null; if (planFor === toks && plan) return plan; planFor = toks; const o = opts[curIdx], c0 = curCase, B = needBase(); let k = 0;
+    const list = o && o.steps ? o.steps.map((st, i) => { const t = toks.slice(k, k += st.n), c = st.id ? BYID[st.id] : null, kind = st.kind || (c ? 'oll' : /^(Final|Last U)/.test(st.label) ? 'auf' : ''), still = k - st.n === 0 || kind === 'rot' || kind === 'cross' || !t.some(x => !/^[xyz]/.test(x));
+      return {t, gap:still ? 0 : CubeLab.lookFor(kind, myTps, c && c.g !== 'F2L' && c.g !== 'ZBLS' ? recAvg(c.id) || B.recG[c.g] : 0), tps:(c && (tpsOf(c) || B.tpsG[c.g])) || myTps}; }) : [{t:toks, gap:0, tps:(c0 && tpsOf(c0)) || myTps}];
+    return plan = CubeLab.paceOf(list, half); }
+  const durOf = i => { const p = pace(); return p && p.ms[i] ? p.ms[i]/half(toks[i]) : speed(); };
   if (D.prefs.vSpeed && [...$('#vSpeed').options].some(o=>o.value===String(D.prefs.vSpeed))) $('#vSpeed').value = String(D.prefs.vSpeed);
   $('#vSpeed').addEventListener('change', ()=>{ D.prefs.vSpeed = $('#vSpeed').value; save(); if (opts.length) renderToks(); });
-  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos]; queue.push([t,speed(),()=>{pos++;}]); run(); }
+  function playNext(){ if(!playing||off||pos>=toks.length||(stopAt!==null&&pos>=stopAt)){ playing=false; stopAt=null; renderToks(); return; } const t=toks[pos], at=pos, my=toks, p=pace(), go=()=>{ queue.push([t,durOf(at),()=>{pos++;}]); run(); }; clearTimeout(waitT);
+    if (p && p.gap[at] > 20) waitT = setTimeout(()=>{ if (playing && !busy && pos===at && toks===my && !off) go(); }, p.gap[at]); else go(); }
   function renderSteps(){ const o=opts[curIdx], el=$('#vSteps'); if(!o || !o.steps || !o.steps.length){ el.hidden=true; $('#vNow').hidden=true; return; } el.hidden=false; let k=0;
     el.innerHTML = o.steps.map((st,si)=>{ const a=k, b=k+st.n; k=b; const cls = off ? '' : pos>=b && st.n ? 'done' : pos>=a && pos<b ? 'cur' : '';
       return `<div class="vstep ${cls}" data-step="${si}" role="button" tabindex="0" aria-label="Go to ${esc(st.label)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(st.label)}</b><span class="stats">${st.cnt ? st.cnt+' move'+(st.cnt>1?'s':'') : st.n ? 'rotation' : 'skip'}</span></div>${st.moves?`<code>${esc(st.moves)}</code>`:''}${st.why?`<span class="why">${esc(st.why)}</span>`:''}</div>`; }).join(''); { let e=0, w=o.steps.length-1; for (let i=0;i<o.steps.length;i++){ e+=o.steps[i].n; if (pos<e){ w=i; break; } } const h=CubeLab.stepNow(o.steps, w, off), n=$('#vNow'); n.hidden=!h; if (n.innerHTML!==h) n.innerHTML=h; } }
@@ -10158,14 +10249,14 @@ const Viewer = (() => {
   let stopAt = null, nextHint = null, showing = ''; const HINT0 = $('#vHint') ? $('#vHint').textContent : '';
   const stepEnds = () => { const o = opts[curIdx]; if (!o || !o.steps || !o.steps.length) return null; let k = 0; return o.steps.map(st => (k += st.n)); };
   const _renderToks = renderToks, showClock = CubeLab.makeClock($('#vNow'));
-  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock((ms => toks.map(t => ms*half(t)))(speed()), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
+  renderToks = function(){ _renderToks(); if (playing || !busy || !($('#vNow .vclock') || {}).textContent) showClock(((p, ms) => p ? p.ms.map((m, i) => m + p.gap[i]) : toks.map(t => ms*half(t)))(pace(), speed()), pos, playing); const ends = stepEnds(), b = $('#vStep'); if (!b) return; b.hidden = !ends || !ok; if (!ends) return;
     b.textContent = playing && stopAt !== null ? 'Pause' : 'Play step'; b.disabled = off > 0 || settingUp;
     if (playing && stopAt !== null) $('#vPlay').textContent = 'Play all'; };
   // put the cube right before move a, then (for a tapped move) play that one
   function jumpTo(a, then){ playing = false; stopAt = null; queue = []; const my = toks;
     const go = () => { if (toks !== my) return; if (busy) return setTimeout(go, 30); if (pos !== a || off){ state = a ? Cube.apply(base, toks.slice(0, a).join(' ')) : base.slice(); pos = a; off = 0; if (inited) paint(); } renderToks(); if (then) then(); }; go(); }
   function jumpStep(i){ const ends = stepEnds(); if (!ends || !ok || settingUp) return; jumpTo(i ? ends[i-1] : 0); }
-  function playMove(i){ if (settingUp || i >= toks.length) return; if (!ok){ pos = i+1; renderToks(); return; } jumpTo(i, () => { const t = toks[pos]; pos++; queue.push([t, speed()]); run(); }); }
+  function playMove(i){ if (settingUp || i >= toks.length) return; if (!ok){ pos = i+1; renderToks(); return; } jumpTo(i, () => { const t = toks[pos], d = durOf(pos); pos++; queue.push([t, d]); run(); }); }
   function load(i){ const o=opts[i]; base=o.state.slice(); state=base.slice(); toks=o.alg ? Cube.fmt(Cube.parse(o.alg)).split(' ').filter(Boolean) : []; pos=0; off=0; playing=false; queue=[]; settingUp=false;
     const su=o.setup||''; setupToks=su.split(' ').filter(Boolean); $('#vSetup').textContent=su; $('#vSetupBtn').hidden=(!ok&&threeFailed)||!setupToks.length; $('#sheet .setuprow').hidden=!su; $('#vFt').innerHTML=o.alg?ftHTML(o.alg):''; renderTabs(); if(inited) paint(); renderToks(); }
   // Algs, Fingertricks and Turn it: only the ones that have something, on the tab you used last
@@ -10178,7 +10269,7 @@ const Viewer = (() => {
     const go=()=>{ if(busy) return setTimeout(go,30); state=base.includes('X') ? Cube.apply(base, Cube.invert(setupToks.join(' '))) : opts[curIdx].from ? opts[curIdx].from.slice() : S0.slice(); paint(); settingUp=true; pos=0; off=0; renderToks();
       setupToks.forEach((t,i)=>queue.push([t,speed(), i===setupToks.length-1 ? ()=>{ settingUp=false; state=base.slice(); paint(); pos=0; off=0; } : null])); run(); };
     go(); }
-  function show(title, group, list, idx){ stopAt = null; { const l = CASES.map(tpsOf).filter(Boolean); myTps = l.length >= 3 ? median(l) : null; CubeLab.paceMenu($('#vSpeed'), myTps, D.prefs.vSpeed); } if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
+  function show(title, group, list, idx){ stopAt = null; planFor = null; { const l = CASES.map(tpsOf).filter(Boolean); myTps = l.length >= 3 ? median(l) : null; CubeLab.paceMenu($('#vSpeed'), myTps, D.prefs.vSpeed); } if ($('#vHint')) $('#vHint').textContent = nextHint || HINT0; nextHint = null;
     opts=list; $('#vTitle3').textContent=title; $('#vGroup').textContent=group; $('#vScr').hidden = !showing;
     curIdx=idx||0; renderOpts();
     { const a = $('#vDetails'), h = curCase ? '#case-' + curCase.id : ''; a.hidden = !h || location.hash===h; if (h) a.setAttribute('href', h); } $('#sheet').classList.toggle('oncase', !!curCase);
@@ -10188,8 +10279,8 @@ const Viewer = (() => {
       $('#vStage').innerHTML = threeFailed ? failMsg : CubeLab.skelCube(3, 11.2);
       if(!threeFailed) loadThree().then(()=>{ ok = true; if(!open) return; $('#vStage').querySelectorAll('.err').forEach(x=>x.remove()); if(!inited) init(); else $('#vStage').appendChild(renderer.domElement); load(curIdx); cancelAnimationFrame(raf); loop(); }, ()=>{ if(open) $('#vStage').innerHTML = failMsg; }); }
     else if(!inited) init();
-    theta=0.62; phi=0.5; load(idx||0); if(ok){ cancelAnimationFrame(raf); loop(); }
-    $('#vClose').focus();
+    if (!stay){ theta=0.62; phi=0.5; } load(idx||0); if(ok){ cancelAnimationFrame(raf); loop(); }
+    if (stay) stay = null; else $('#vClose').focus();
   }
   function caseOpts(c){ const l=algList(c).map((x,i)=>{ const a = fitAlg(c, x.alg); return {src:`Alg ${x.n} · ${x.src}`, alg:a, state:greyed(c, c.state), setup:setupFor(c, a), from: setupBase(c, a), li:i, raw:x.alg}; });
     ownOf(c).forEach((o, i, all)=>{ const a=fitAlg(c, o); l.push({src:ownName(all, i), alg:a, state:c.state, setup:setupFor(c, a), from: setupBase(c, a), li:o, raw:o}); });
@@ -10202,11 +10293,19 @@ const Viewer = (() => {
     $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
     if (curCase){ const o=opts[curIdx], me = o.raw===mi, al = alsoOf(curCase).includes(o.raw); $('#vMine').hidden = me || o.li==='ref'; $('#vAlso').hidden = !D.prefs.multi || me || o.li==='ref'; $('#vAlso').setAttribute('aria-pressed', al); $('#vAlso').textContent = al ? '✓ Also' : 'Also'; $('#vMineMsg').textContent = o.li==='ref' ? `Here to compare. ${trickSays(curCase)}` : me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : al ? 'You use this one too.' : ''; } }
-  function openCase(c, idx){ curCase=c; $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.raw===algOf(c))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
+  function openCase(c, idx){ curCase=c; redo = null; advShow(); $('#vNotes').innerHTML=noteHTML(c); $('#vSpot').hidden=!tipOf(c); $('#vSpot').innerHTML='<b>Spot it:</b> '+esc(tipOf(c)); const l=caseOpts(c); let i = idx==null ? Math.max(0, l.findIndex(o=>o.raw===algOf(c))) : l.findIndex(o=>o.li===idx); show(c.full, c.g+' · '+(SET_SHORT[c.set]||c.set), l, i<0?0:i); }
   let after = null;   // where closing goes back to (a guide)
-  function openSolve(title, group, st, steps, hint, more){ const hd = CubeLab.solveHead(title, group); title = hd.title; group = hd.group; showing = hd.scr; curCase=null; after = more && more.then || null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
+  // ---- Advanced: how Auto solve solves (CFOP). A change solves the same scramble again right away ----
+  let redo = null;
+  function advShow(){ const a = $('#vAdv'); a.hidden = !redo; if (!redo) return; const w = AutoSolve.cfg(), lock = w.ll==='coll' || w.ll==='zbll'; $('#vAdvCross').value = w.cross; $('#vAdvLL').value = w.ll; $('#vAdvLL').options[0].textContent = zbOn() ? 'OLL and PLL, or a shorter ZBLL' : 'OLL and PLL';
+    $('#vAdvEO').checked = w.eo; $('#vAdvEO').disabled = lock; $('#vAdvKnown').checked = w.known; const n = ALL_CASES.filter(c=>(c.g==='OLL' || c.g==='PLL') && isOn(status(c.id))).length;
+    $('#vAdvNote').textContent = (lock ? `${w.ll==='zbll' ? 'ZBLL' : 'COLL'} needs the yellow cross, so edge control stays on. ` : '') + (w.known ? w.ll==='2look' ? '' : `You know ${n} of 78 OLL and PLL cases. The rest use 2-look.` : '');
+    const l = [w.cross!=='auto', w.ll!=='auto', w.eo && !lock, w.known].filter(Boolean).length; $('#vAdvN').textContent = l ? `${l} on` : ''; }
+  $('#vAdv').addEventListener('change', e=>{ const k = {vAdvCross:'asCross', vAdvLL:'asLL', vAdvEO:'asEO', vAdvKnown:'asKnown'}[e.target.id]; if (!k || !redo) return; D.prefs[k] = e.target.type==='checkbox' ? e.target.checked : e.target.value; save(); playing = false; queue = []; clearTimeout(waitT); const el = e.target, go = ()=>{ if (busy) return setTimeout(go, 30); stay = el; redo(null); }; advShow(); $('#vAdvN').textContent = 'Solving…'; go(); });
+  let stay = null;   // a solve that's only being redone keeps its place on the page
+  function openSolve(title, group, st, steps, hint, more){ redo = api.again; api.again = null; const hd = CubeLab.solveHead(title, group); title = hd.title; group = hd.group; showing = hd.scr; curCase=null; after = more && more.then || null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
     const ss = steps.map(x=>{ const t = x.moves ? Cube.fmt(Cube.parse(x.moves)).split(' ').filter(Boolean) : []; return {...x, n:t.length, cnt:t.filter(m=>!'xyz'.includes(m[0])).length}; });
-    show(title, group, [{src:'Auto solve', alg: ss.map(x=>x.moves).filter(Boolean).join(' '), state: st.slice(), li:0, setup:'', steps:ss, end:more && more.end}], 0); }
+    show(title, group, [{src:'Auto solve', alg: ss.map(x=>x.moves).filter(Boolean).join(' '), state: st.slice(), li:0, setup:'', steps:ss, end:more && more.end}], 0); advShow(); }
   function close(quiet){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); CubeLab.sheetOut($('#sheet')); document.body.style.overflow=''; const f = after; after = null; if (f && quiet!==true) f(); }
   $('#vClose').addEventListener('click', close);
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });
@@ -10215,7 +10314,7 @@ const Viewer = (() => {
   $('#vAlso').addEventListener('click', ()=>{ if(!curCase) return; const o=opts[curIdx]; if(!o.raw) return; keepOwn(curCase); if(!toggleAlso(curCase, o.raw)) Toast.show(ALSO_FULL); renderOpts(); const card=document.querySelector(`article[data-id="${curCase.id}"]`); if(card) refreshCard(card, curCase); if(!$('#v-case').hidden) renderCasePage(); });
   $('#vSetupBtn').addEventListener('click', setupFromSolved);
   $('#vReset').addEventListener('click', ()=>{ playing=false; queue=[]; settingUp=false; const wait=()=>{ if(busy) return setTimeout(wait,30); state=base.slice(); pos=0; off=0; if(inited) paint(); renderToks(); }; wait(); });
-  $('#vFwd').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos>=toks.length) return; if(!ok){ pos++; renderToks(); return; } playing=false; const t=toks[pos]; pos++; queue.push([t,speed()]); run(); });
+  $('#vFwd').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos>=toks.length) return; if(!ok){ pos++; renderToks(); return; } playing=false; const t=toks[pos], d=durOf(pos); pos++; queue.push([t,d]); run(); });
   $('#vBack').addEventListener('click', ()=>{ if(settingUp) return; if(off||pos===0) return; if(!ok){pos--;renderToks();return;} playing=false; pos--; queue.push([Cube.invert(toks[pos]),speed()]); run(); });
   $('#vPlay').addEventListener('click', ()=>{ if(playing && stopAt!==null){ stopAt=null; renderToks(); return; } if(!ok||settingUp||!toks.length) return; if(playing){ playing=false; renderToks(); return; }
     if(off) return; if(pos>=toks.length){ state=base.slice(); pos=0; paint(); }
@@ -10240,7 +10339,8 @@ const Viewer = (() => {
     const face = !k ? null : 'rufldb'.includes(k) ? (wide ? k : k.toUpperCase()) : k==='m' ? 'M' : 'xyz'.includes(k) ? k : null; if (!face) return;
     e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat || !ok || settingUp) return;
     playing=false; off++; queue.push([face + (e.shiftKey ? "'" : mod), speed()]); renderToks(); run(); }, true);
-  return { open: openCase, openSolve, close };
+  const api = { open: openCase, openSolve, close, again:null, options:advShow };   // again: set right before openSolve, when the solve can be redone with other options
+  return api;
 })();
 
 // Roux auto solve and block drills: first block (search), second block (a full distance table over R, r, U and M),
@@ -10339,17 +10439,25 @@ const RX = makeRoux(Cube, LSEK, () => ALL_CASES.filter(c=>c.g==='CMLL').map(c=>(
 // ---------- auto solve: CFOP steps, starting with an X-cross when that saves moves (or Roux or ZZ steps, in those modes) on the 3D cube ----------
 const AutoSolve = (() => {
   const algsFor = c => { const out = [], add = a => { if (a && !out.includes(a)) out.push(a); }; add(D.custom[c.id]); add(c.alg); c.alts.forEach(x=>add(x.alg)); return out; };
-  const engine = makeAutoSolve(Cube, () => ALL_CASES.filter(c=>c.g==='F2L'||c.g==='OLL'||c.g==='PLL'||(c.g==='ZBLL' && zbOn())).map(c=>({g:c.g, name:c.g==='ZBLL'?c.full:c.name, algs: c.g==='F2L' ? algsFor(c) : [D.custom[c.id] || c.alg]})));
+  // what Advanced (in the 3D view) is set to. It only applies to CFOP solves started with Auto solve, so the rest of the site keeps the usual solver
+  const pick = (v, l) => l.includes(v) ? v : l[0], cfg = () => { const p = D.prefs, ll = pick(p.asLL, ['auto','2look','coll','zbll']); return {cross:pick(p.asCross, ['auto','plain','x','xx']), ll, eo:!!p.asEO || ll==='coll' || ll==='zbll', known:!!p.asKnown}; };
+  let want = null;
+  const uses = c => ['F2L','OLL','PLL'].includes(c.g) || (c.g==='ZBLL' && (want ? want.ll==='zbll' || (want.ll==='auto' && zbOn()) : zbOn())) || (want && ((c.g==='COLL' && /coll|zbll/.test(want.ll)) || c.g==='2-look' || (c.g==='ZBLS' && want.eo)));
+  let CL = null;   // one solve asks for the list many times
+  const caseList = () => CL || ALL_CASES.filter(uses).map(c=>({g:c.g, id:c.id, known:isOn(status(c.id)), name:c.g==='ZBLL' || c.g==='COLL' || c.g==='ZBLS' ? c.full : c.name, algs: c.g==='F2L' || c.g==='ZBLS' ? algsFor(c) : [D.custom[c.id] || c.alg]}));
+  const engine = makeAutoSolve(Cube, caseList);
   const zz = makeZZ(Cube, eoSolver(), engine, eoHolds, () => ALL_CASES.filter(c=>c.g==='ZZ F2L').map(c=>({name:c.full, algs:algsFor(c)})), () => ALL_CASES.filter(c=>c.g==='COLL').map(c=>({name:c.full, alg:algOf(c)})));
-  const xc = s => (XC = XC || makeXCross(Cube)).best(s);   // built the first time it's needed
+  const xc = s => (XC = XC || makeXCross(Cube)).best(s), xxc = s => (XC = XC || makeXCross(Cube)).best2(s);   // built the first time it's needed
+  const advanced = (state, w) => { want = w || cfg(); CL = null; try { CL = caseList(); return engine.solve(state, {any: cnOn(), xc, xxc, ...want}); } finally { want = null; CL = null; } };
   function run(state, title, btn){
     const was = btn ? btn.textContent : ''; if (btn){ btn.disabled = true; btn.textContent = 'Solving…'; }
-    const rx = isRoux(), z = isZZ(); setTimeout(()=>{ let r = null; try { r = rx ? RX.solve(state, {any: cnOn()}) : z ? zz.solve(state, {any: cnOn()}) : engine.solve(state, {any: cnOn(), xc}); } catch(e){ r = null; }
+    const rx = isRoux(), z = isZZ(); setTimeout(()=>{ let r = null; try { r = rx ? RX.solve(state, {any: cnOn()}) : z ? zz.solve(state, {any: cnOn()}) : advanced(state); } catch(e){ r = null; }
       if (btn){ btn.disabled = false; btn.textContent = was; }
-      if (!r){ Toast.show("Couldn't auto solve that position. Check the scramble."); return; }
-      Viewer.openSolve(title, `3x3 · ${rx ? 'Roux' : z ? 'ZZ' : 'CFOP'} · ${r.total} move${r.total===1?'':'s'}`, state, r.steps); }, 30); }
-  return { run, engine, xc };
+      if (!r){ Viewer.options(); Toast.show("Couldn't auto solve that position. Check the scramble."); return; }
+      Viewer.again = rx || z ? null : b => run(state, title, b); Viewer.openSolve(title, `3x3 · ${rx ? 'Roux' : z ? 'ZZ' : 'CFOP'} · ${r.total} move${r.total===1?'':'s'}`, state, r.steps); }, 30); }
+  return { run, engine, xc, cfg, advanced };
 })();
+CubeLab.solveAdv = (scr, w) => { const st = Cube.apply(S0, scr), t = performance.now(), r = AutoSolve.advanced(st, w); return r && {ms:performance.now() - t, total:r.total, ok:Cube.isSolved(Cube.apply(st, r.steps.map(x=>x.moves).filter(Boolean).join(' '))), steps:r.steps.map(x=>({label:x.label, moves:x.moves, kind:x.kind, id:x.id || ''}))}; };   // for the tests
 // More uses this solver for one-handed solves and for the 3x3 part of big cubes
 // crossDone: the cross is already there (Yau), so there's no X-cross to look for
 CubeLab.solve3x3 = (s, crossDone) => AutoSolve.engine.solve(s, {any:false, xc:crossDone ? null : AutoSolve.xc});
@@ -10656,7 +10764,8 @@ const HELP = {
   ...Object.fromEntries(['whole','f2l','ll','after','zbls'].map(k=>[k, {t:()=>GUIDE_PAGES[method()][k].t, html:()=>pageHTML(k)}])),
   learn:{t:'Learn', s:[
     ['Track your progress',['Tap a group at the top to switch to it.','Tap a case\'s status to cycle <b>New → Learning → Learned → Mastered</b>.','Tap any diagram to watch the alg on a 3D cube.','[[Arrows on PLL diagrams show where each piece goes.||]]']],
-    ['Playback speed',['The menu next to Play sets how fast the 3D cube turns. Pro is about 12 turns a second.','<b>My pace</b> plays at your usual TPS, the same number as on the Stats tab, so the timer shows how long the turning would take you. It shows up once 3 cases have times.']],
+    ['Auto solve options',['In CFOP, open <b>Advanced</b> under the 3D cube to change how Auto solve solves. It solves the same scramble again right away and remembers what you pick.','<b>Cross</b> can be a normal cross, an X-cross or a double X-cross. <b>Last layer</b> can be OLL and PLL, 2-look, COLL or ZBLL. <b>Edge control</b> uses a ZBLS alg for the last pair, so you get a yellow cross.','<b>Only last layer cases I know</b> uses the cases you\'ve marked learned or mastered, and 2-look for the rest.']],
+    ['Playback speed',['The menu next to Play sets how fast the 3D cube turns. Pro is about 12 turns a second.','<b>My pace</b> plays it about the way you would, so the timer is a fair guess at how long the solve would take you. It pauses to look before each step, using your own recognition times where you have them. Cases you\'ve timed play at your speed on them, and the rest at your usual TPS. Moves in a group run together. It shows up once 3 cases have times.']],
     ['Expected time',['On a case\'s page, <b>Expected</b> is about how long an alg that long should take you, from your own times in its set. It\'s green when your average beats it. It needs 3 timed cases that are learned or mastered, and it only counts moves, so an awkward alg can take longer.']],
     ['Status suggestions',['After solves in the Case timer, Cube Lab offers to move a case up: to <b>Learned</b> after 5 clean solves in a row, and to <b>Mastered</b> after 10 clean in a row that average at or under your usual for the learned cases in that group (it needs 3 timed ones to compare). Long algs are allowed more time.','A mastered case that starts slipping (2 DNFs in its last 10, or clearly slower times) gets an offer to move back. <b>Keep</b> hides the offer for 10 more solves.']],
     ['What to work on next',['<b>Learn next</b> suggests 3 cases to start. Cases whose alg is mostly algs you know come first[[ (an Na has your Jb inside it)||||]], then common ones, then the set you changed most recently. Each one says why.','With 4 or more in progress it suggests <b>practicing</b> one of them instead, the least-timed or weakest first. You can still pick a new one.','<b>Builds on what you know</b>, next to All, lists the cases left in the set you\'re on whose alg has one of your Learned algs inside, then the ones that almost do. The button under them shows your other sets.','A learned case you haven\'t practiced in 3 weeks comes back as a <b>quick review</b>, one at a time. Drill it, or tap <b>Still know it</b>.','When you finish a set, it points to the next one. Once you know what comes before an extra set, it offers to turn that on too.']],
@@ -15054,20 +15163,26 @@ const Lab = (() => {
       const mu = multi(), seg = playing && stopAt !== null; $('#mvPlay').textContent = seg ? 'Play all' : playing ? 'Pause' : at >= N && !off && N ? 'Replay' : 'Play'; $('#mvPlay').disabled = !N; $('#mvBack').disabled = off > 0 || !at; $('#mvFwd').disabled = off > 0 || at >= N; $('#mvStep').hidden = !mu; $('#mvStep').textContent = seg ? 'Pause' : 'Play step'; $('#mvStep').disabled = off > 0 || setting; $('#mvSetupBtn').disabled = setting;
       $('#mvNote').textContent = setting ? 'Setting up from a solved puzzle…' : off ? `You've made ${off} move${off > 1 ? 's' : ''} of your own. Reset to go back${N ? ' to the algorithm' : ''}.` : N && at >= N ? cur.end || (mu ? 'Solved.' : 'Step done.') : '';
       { const h = mu ? CubeLab.stepNow(cur.steps, k0, off) : '', w = $('#mvNow'); w.hidden = !h; if (w.innerHTML !== h) w.innerHTML = h; if (h && !setting && !off && at < N) $('#mvNote').textContent = ''; }
-      { const ms = spd(); showClock(cur.toks.map(t => turnMs(t, ms)), at, playing); }
+      { const ms = spd(), p = pace(); showClock(p ? p.ms.map((m, i) => m + p.gap[i]) : cur.toks.map(t => turnMs(t, ms)), at, playing); }
       let n = 0; $('#mvSteps').querySelectorAll('.vstep').forEach((e, k) => { const a = n, b = n += cur.steps[k].w.length; e.classList.toggle('done', !off && at >= b && b > a); e.classList.toggle('cur', !off && at >= a && at < b); }); }
     const still = () => Dr.show3D($('#mvStage'), polys(state(at)), at || cur.shown || off ? undefined : VIEW[cur.ev] || null);
-    let myTps = null; const spd = () => $('#mvSpeed').value === 'mine' ? CubeLab.paceMs(cur.toks.filter(t => !/^[xyz]/.test(t)).length, myTps, cur.toks.map(t => turnMs(t, 1))) : +$('#mvSpeed').value;
+    let myTps = null; const mine = () => $('#mvSpeed').value === 'mine' && !!myTps, spd = () => mine() ? 1000/myTps/1.1 : +$('#mvSpeed').value || 240;
+    // My pace for what's loaded, like the 3x3's: a look before each step, and groups running together
+    let plan = null, planFor = null, loop = 0; const pace = () => { if (!mine() || !cur || !cur.toks.length || cur.ev === 'sq1') return null; if (planFor === cur.toks) return plan; planFor = cur.toks; let n = 0;
+      return plan = CubeLab.paceOf(cur.steps.map((s, i) => { const first = n === 0, t = s.w; n += t.length; return {t, tps:(cur.c && tpsM(cur.c)) || myTps, gap:first || /^(rot|cross)$/.test(s.kind || '') || !t.some(x => !/^[xyz]/.test(x)) ? 0 : CubeLab.lookFor(s.kind, myTps)}; }), t => turnMs(t, 1)); };
+    const durAt = i => { const p = pace(); return p && p.ms[i] ? p.ms[i]/turnMs(cur.toks[i], 1) : spd(); };
     // how long a turn is drawn for: half turns and the slash take a little longer
     const turnMs = (t, ms) => { if (cur.ev !== 'sq1') return ms*(Math.abs(z().turnInfo(t).angle) > 2.2 ? 1.4 : 1); if (t === '/') return ms*1.4; const [x, y] = sq.parse(t)[0]; return ms*Math.max(.8, Math.min(1.4, Math.max(Math.abs(x), Math.abs(y))/3)); }, showClock = CubeLab.makeClock($('#mvNow'));
     let clock = null;   // when the last turn was due to end, so Play runs one turn into the next
     const moving = () => window.THREE && !document.body.classList.contains('noanim');
     async function spin(t, s, dir, ms, from){ if (cur.ev === 'sq1'){ if (t === '/'){ const [fx, mv] = Dr.splitSq(s, '/'), a = 15*Math.PI/180; return Dr.turn3D([[fx], [mv, [Math.cos(a), 0, Math.sin(a)], Math.PI*dir]], ms*1.4, ms, from); } const [x, y] = sq.parse(t)[0], [fx, up, dn] = Dr.splitSq(s, t); return Dr.turn3D([[fx], [up, [0,1,0], -x*Math.PI/6*dir], [dn, [0,1,0], y*Math.PI/6*dir]], ms*Math.max(.8, Math.min(1.4, Math.max(Math.abs(x), Math.abs(y))/3)), ms, from); }
       const inf = z().turnInfo(t), [fx, mv] = Dr.splitTurn(z().P, cols(s), inf); return Dr.turn3D([[fx], [mv, inf.axis, inf.angle*dir]], ms*(Math.abs(inf.angle) > 2.2 ? 1.4 : 1), ms, from); }
-    async function step(dir){ if (busy || !cur || off || setting) return false; if (dir > 0 ? at >= cur.toks.length : at <= 0) return false; const t = cur.toks[dir > 0 ? at : at - 1], s = state(at), ms = spd(), turn = moving(), from = clock !== null && performance.now() - clock < 50 ? clock : undefined; let ok = true; busy = 1;
+    async function step(dir){ if (busy || !cur || off || setting) return false; if (dir > 0 ? at >= cur.toks.length : at <= 0) return false; const t = cur.toks[dir > 0 ? at : at - 1], s = state(at), ms = durAt(dir > 0 ? at : at - 1), turn = moving(), from = clock !== null && performance.now() - clock < 50 ? clock : undefined; let ok = true; busy = 1;
       if (turn) ok = await spin(t, s, dir, ms, from);
       busy = 0; if (!cur || sh.hidden || ok === false) return false; at += dir; cur.shown = true; clock = typeof ok === 'number' ? ok : null; if (!(playing && turn && at < cur.toks.length && at !== stopAt)) still(); draw(); return true; }
-    async function play(to){ if (setting || !cur || !cur.toks.length || off) return; if (at >= cur.toks.length){ at = 0; still(); } stopAt = to === undefined ? null : to; if (playing){ draw(); return; } playing = true; clock = null; draw(); while (playing && cur && !sh.hidden){ if (!(await step(1))) break; if (at >= cur.toks.length || (stopAt !== null && at >= stopAt)) break; if (!moving()) await new Promise(r => setTimeout(r, spd())); } playing = false; stopAt = null; if (cur && !sh.hidden) draw(); }
+    async function play(to){ if (setting || !cur || !cur.toks.length || off) return; if (at >= cur.toks.length){ at = 0; still(); } stopAt = to === undefined ? null : to; if (playing){ draw(); return; } playing = true; clock = null; draw(); const me = ++loop, my = cur; while (playing && cur && !sh.hidden){ const p = pace(), g = p && moving() ? p.gap[at] : 0;
+      if (g > 20){ const till = performance.now() + g; while (playing && loop === me && cur === my && performance.now() < till) await new Promise(r => setTimeout(r, Math.min(40, Math.max(0, till - performance.now())))); if (loop !== me || cur !== my) return; if (!playing) break; }
+      if (!(await step(1))) break; if (at >= cur.toks.length || (stopAt !== null && at >= stopAt)) break; if (!moving()) await new Promise(r => setTimeout(r, spd())); } playing = false; stopAt = null; if (cur && !sh.hidden) draw(); }
     if (D.prefs.vSpeed && [...$('#mvSpeed').options].some(o => o.value === String(D.prefs.vSpeed))) $('#mvSpeed').value = String(D.prefs.vSpeed); $('#mvSpeed').addEventListener('change', () => { D.prefs.vSpeed = $('#mvSpeed').value; save(); if (cur) draw(); });
     const jump = i => { const go = () => { if (!cur) return; if (busy) return setTimeout(go, 20); at = i; off = 0; free = null; still(); draw(); }; playing = false; stopAt = null; queue = []; go(); };
     // tapping a move goes to just before it and plays it
@@ -15104,7 +15219,7 @@ const Lab = (() => {
       try { const e = o.ev === 'sq1' ? S.sqx.goal.all(sq.run(sq.solved(), [cur.scr, ...cur.toks].filter(Boolean).join(' '))) : cur.states[cur.states.length-1].every((v, i, l) => z().face[v] === z().face[l[z().face.indexOf(z().face[i])]]); sh.dataset.solved = e ? '1' : '0'; } catch(e){ sh.dataset.solved = '0'; }
       cur.su = !o.c ? null : o.su ? o.su : o.ev === 'sq1' ? (sq.parse(cur.scr) || []).map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t) : C.toks(z().inv(cur.toks.join(' '))); $('#mvSetupRow').hidden = !cur.su; $('#mvSetup').textContent = cur.su ? cur.su.join(' ') : ''; $('#mvFt').innerHTML = o.c ? ftOf(o.ev, cur.toks.join(' ')) : ''; $('#mvPad').innerHTML = pads(); $('#mvKeys').textContent = keyText(o.ev); tokAt = -1; $('#mvToks').innerHTML = '';
       const mu = multi(); $('#mvSteps').hidden = !mu; $('#mvSteps').innerHTML = mu ? o.steps.map((s, i) => { const n = s.w.filter(t => o.ev === 'sq1' ? t === '/' : !/^[xyz]/.test(t)).length; return `<div class="vstep" data-ms="${i}" role="button" tabindex="0" aria-label="Go to ${esc(s.k)}"><div class="row" style="justify-content:space-between;gap:6px"><b>${esc(s.k)}${s.c ? ' · ' + esc(s.c) : ''}</b><span class="stats">${!s.w.length ? 'skip' : !n ? 'rotation' : `${n} ${o.ev === 'sq1' ? 'slash' : 'move'}${n > 1 ? (o.ev === 'sq1' ? 'es' : 's') : ''}`}</span></div>${s.w.length ? `<code>${esc(s.w.map(t => Array.isArray(t) ? `(${t[0]},${t[1]})` : t).join(' '))}</code>` : ''}${s.why ? `<span class="why">${esc(s.why)}</span>` : ''}</div>`; }).join('') : ''; tabs(); }
-    function open(o){ if (o.list){ opts = o.list; oi = o.at || 0; o = {...o, ...opts[oi].o}; } else opts = []; then = o.then || null; load(o); const c = o.c; { const l = allCases(o.ev).map(tpsM).filter(Boolean); myTps = l.length >= 3 ? med(l) : null; CubeLab.paceMenu($('#mvSpeed'), myTps, D.prefs.vSpeed); }
+    function open(o){ if (o.list){ opts = o.list; oi = o.at || 0; o = {...o, ...opts[oi].o}; } else opts = []; then = o.then || null; load(o); const c = o.c; { const l = allCases(o.ev).map(tpsM).filter(Boolean); myTps = l.length >= 3 ? med(l) : null; planFor = null; CubeLab.paceMenu($('#mvSpeed'), myTps, D.prefs.vSpeed); }
       $('#mvTitle').textContent = o.title; $('#mvGroup').textContent = o.group || EV[o.ev].name; $('#mvHint').textContent = o.hint || 'Drag to look around.'; { const t = c ? spotOf(c) : ''; $('#mvSpot').hidden = !t; $('#mvSpot').innerHTML = t ? '<b>Spot it:</b> ' + esc(t) : ''; } { const a = $('#mvDetails'), h = c ? '#case-' + c.id : ''; a.hidden = !h || location.hash === h; if (h) a.setAttribute('href', h); } { const n = c && (D.notes || {})[c.id]; $('#mvNotes').innerHTML = n ? `<p class="notebox"><b>Your notes</b><span class="ntext">${esc(n)}</span></p>` : ''; }
       algList(); sh.classList.toggle('oncase', !!c); sh.hidden = false; CubeLab.showScr($('#mvScr'), o.say || ''); sh.classList.remove('closing'); document.body.style.overflow = 'hidden'; sh.querySelector('.inner').scrollTop = 0; still(); draw(); $('#mvClose').focus(); }
     function close(){ if (sh.hidden) return; playing = false; queue = []; down.clear(); CubeLab.sheetOut(sh); document.body.style.overflow = ''; $('#mvStage').innerHTML = ''; cur = null; const t = then; then = null; if (t) t(); }
@@ -15154,7 +15269,7 @@ const Lab = (() => {
     const steps = r.steps.filter(s => s.w.length || s.k !== 'Tips'), n = steps.reduce((a, s) => a + s.w.filter(t => ev === 'sq1' ? t === '/' : !/^[xyz]/.test(t)).length, 0); V.open({ev, title, say:scr, group:`${EV[ev].name}${y ? ' · Yau' : ''} · ${n} ${ev === 'sq1' ? 'slash' + (n === 1 ? '' : 'es') : 'move' + (n === 1 ? '' : 's')}`, hint:holdText(ev, r, scr) + ' Drag to look around.', steps, ...held(ev, scr, r)}); }
   // the 3x3 half's own solver finishes a 3x3 or a paired-up big cube. It reads the usual facelet order
   const FL = () => FL.m || (FL.m = E.cube(3).stickers.map(s => { const [x, y, z] = s.c.map(v => Math.round(v*1.5) + 1); return s.f*9 + [[z,x],[2-y,2-z],[2-y,x],[2-z,x],[2-y,z],[2-y,2-x]][s.f].reduce((a, v) => a*3 + v, 0); }));
-  function finish3(cols, n, done){ const s = new Array(54); cols.forEach((f, i) => { s[FL()[i]] = 'DLFURB'[f]; }); const r = CubeLab.solve3x3 && CubeLab.solve3x3(s, done); if (!r) return null; return r.steps.filter(x => !(done && x.kind === 'cross' && !x.moves)).map(x => ({k:x.label, w:x.moves ? x.moves.split(/\s+/).map(t => n > 3 ? t.replace(/^([rufldb])/, (_, f) => (n-1) + f.toUpperCase() + 'w') : t) : []})); }
+  function finish3(cols, n, done){ const s = new Array(54); cols.forEach((f, i) => { s[FL()[i]] = 'DLFURB'[f]; }); const r = CubeLab.solve3x3 && CubeLab.solve3x3(s, done); if (!r) return null; return r.steps.filter(x => !(done && x.kind === 'cross' && !x.moves)).map(x => ({k:x.label, kind:x.kind, w:x.moves ? x.moves.split(/\s+/).map(t => n > 3 ? t.replace(/^([rufldb])/, (_, f) => (n-1) + f.toUpperCase() + 'w') : t) : []})); }
   function solve3x3(scr){ const z = INFO.q('333oh'), hold = S.flipHold(z, 3, 2), p = E.applyTwisty(z.P, scr), o = new Array(54); p.forEach((f, i) => { o[hold[i]] = f; }); const l = finish3(o, 3); return l && {hold, steps:l}; }
 
   // ---- how to spot each set, for the panel at the top of Learn ----

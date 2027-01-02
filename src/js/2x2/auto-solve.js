@@ -81,11 +81,11 @@ const AutoSolve = (() => {
       if (!best || total < best.total) best = {kind, m1, sd, fin, mid, total}; }
     if (!best) return null;
     const {kind, m1, sd, fin, mid, total} = best, dn = [12,13,14,15].map(i => sd.t[i]), col = CNAME[dn.find(x => dn.filter(y => y===x).length > 1)] || 'bottom', steps = [];
-    const add = (label, moves) => { if (moves) steps.push({label, moves, n: Cube.parse(moves).length, cnt: moveCount(moves)}); };
+    const add = (label, moves, id) => { if (moves) steps.push({label, moves, id, n: Cube.parse(moves).length, cnt: moveCount(moves)}); };
     if (!m1 && !sd.q && !fin.c && !fin.post) return {steps:[], total:0, method:'none', summary:'Already solved'};
     add(kind==='twist' ? `First layer, one corner twisted (${col})` : `First ${kind==='layer'?'layer':'face'} (${col})`, m1);
     add(`Turn ${col} to the bottom`, sd.q);
-    if (fin.c) add(fin.c.full + (fin.pre ? ' (lined up first)' : ''), mid);
+    if (fin.c) add(fin.c.full + (fin.pre ? ' (lined up first)' : ''), mid, fin.c.id);
     const fp = moveCount(fin.post||'')>1 ? 'Final turns' : 'Final turn';
     add(fin.c ? fp : 'Last layer already done: ' + fp.toLowerCase(), fin.post);
     const route = !fin.c ? (kind==='layer' ? 'First layer' : 'First face') : fin.c.g==='CLL' ? 'Layer + CLL' : kind==='twist' ? `Twisted layer + ${fin.c.g}` : `Face + ${fin.c.g}`;

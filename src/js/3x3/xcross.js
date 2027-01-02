@@ -40,7 +40,22 @@ const makeXCross = (Cube) => {
       const out = sol ? sol.split(' ').map(t=>face[t[0]] + t.slice(1)).join(' ') : '';
       const n = out ? out.split(' ').length : 0; if (!b || n < b.n) b = {sol: out, n, pair: [r[22], r[13]]}; }
     return b; }
-  return { best, solveFR, ready };
+  // the shortest cross plus two pairs, over the six ways to choose two slots. Each pair is followed as if its own slot were the front-right
+  const YS = ['', 'y', 'y2', "y'"]; let CONJ = null;
+  function best2(s, limit){ ready(); const key = a => a.join(''), S1 = Cube.solved();
+    if (!CONJ) CONJ = YS.map(y=>{ const at = {}; MOVES.forEach((m,k)=>{ at[key(Cube.apply(S1, y ? `${y} ${m} ${Cube.invert(y)}` : m))] = k; }); return MOVES.map(m=>at[key(Cube.apply(S1, m))]); });
+    const R = YS.map(y=>y ? Cube.apply(s, y) : s), P0 = R.map(r=>{ const q = recolor(r); return [findE(q,'D','F','D'), findE(q,'D','R','D'), findE(q,'D','B','D'), findE(q,'D','L','D'), findC(q,['D','F','R']), findE(q,'F','R','F')]; });
+    if (P0.some(p=>p.some(v=>v<0))) return null;
+    const h = p => Math.max(TC[ix(p[0],p[1],p[2],p[3])], TA[ix(p[4],p[5],p[0],p[1])], TB[ix(p[4],p[5],p[2],p[3])]), mv = (p, m) => [EM[m][p[0]], EM[m][p[1]], EM[m][p[2]], EM[m][p[3]], CM[m][p[4]], EM[m][p[5]]];
+    let nodes = 0; const path = [];
+    const dfs = (P, Q, i, j, g, b, last) => { const f = Math.max(h(P), h(Q)); if (!f) return true; if (g + f > b || ++nodes > 3e6) return false;
+      for (let m=0; m<18; m++){ const fc = FACE[m]; if (last >= 0 && (fc === last || (fc % 3 === last % 3 && fc > last))) continue;
+        path.push(MOVES[m]); if (dfs(mv(P, CONJ[i][m]), mv(Q, CONJ[j][m]), i, j, g+1, b, fc)) return true; path.pop(); }
+      return false; };
+    for (let b = 0; b <= (limit||13) && nodes <= 3e6; b++) for (let i=0; i<4; i++) for (let j=i+1; j<4; j++){ path.length = 0;
+      if (dfs(P0[i], P0[j], i, j, 0, b, -1)) return {sol:path.join(' '), n:b, pairs:[i, j].map(k=>[R[k][22], R[k][13]])}; }
+    return null; }
+  return { best, best2, solveFR, ready };
 };
 if (typeof module !== 'undefined') module.exports = makeAutoSolve;
 

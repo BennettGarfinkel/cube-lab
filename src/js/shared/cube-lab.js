@@ -364,6 +364,16 @@ const CubeLab = (() => {
     if (saved && [...sel.options].some(x => x.value === String(saved))) sel.value = String(saved); }
   // the length of a quarter turn that makes the whole thing take moves / tps. lens: each turn's length next to a quarter turn
   const paceMs = (moves, tps, lens) => { const all = lens.reduce((a, b) => a + b, 0); return tps && moves && all ? 1000*moves/tps/all : 240; };
-  return { paceMenu, paceMs, makeClock, stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, mergeBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
+  // My pace, as a person would do it: a look before each step, each case at your speed on it, and turns in a group running together,
+  // with a little more time to start a group or turn the whole cube. steps: [{t:moves, gap:seconds to look, tps}]. Gives ms for every move
+  const PROT = /^[xyz]/;
+  function paceOf(steps, half){ const gap = [], ms = [];
+    for (const st of steps){ const t = st.t, n = t.filter(x => !PROT.test(x)).length, r = t.length - n; if (!t.length) continue; const first = new Set(), inside = new Set(); AlgGroups.of(t.join(' ')).forEach(([a, b]) => { first.add(a); for (let i=a+1;i<b;i++) inside.add(i); });
+      const w = t.map((x, i) => half(x)*(PROT.test(x) ? 1.2 : inside.has(i) ? .9 : first.has(i) && i ? 1.2 : 1)), all = w.reduce((a, b) => a + b, 0), total = 1000*(n + .7*r)/st.tps;
+      t.forEach((x, i) => { gap.push(i ? 0 : 1000*Math.max(0, st.gap || 0)); ms.push(w[i]/all*total); }); }
+    return {gap, ms}; }
+  // how long you look before a step: your own recognition time when there is one, or else a typical pause for someone at your TPS
+  const lookFor = (kind, tps, own) => own ? Math.min(3, Math.max(.2, own)) : Math.min(1.3, Math.max(.25, ({f2l:3, free:2, oll:4, zbll:6, pll:5, auf:.9}[kind] || 3)/tps));
+  return { paceMenu, paceMs, paceOf, lookFor, makeClock, stepNow, solveHead, showScr, go, where, names, blindOn: () => !!(apps.m && apps.m.blindOn()), relayNow: () => apps.m.relay(), animOn, leave, sheetOut, fade, backupDue, bkSet,  scope, register, src, loadThree, skel3D, skelCube, ready, syncShared, tabs, navigate, focusMode, flip, applyAnim, backupCode, parseBackup, restoreBackup, mergeBackup, backupSays, dataOf, setData, pack, unpack, events, extras, SHARED, applyTheme: () => apps[cur].applyTheme(), shortCode, backupError: () => bkErr, cstFile, cstIn: pz => apps[pz].cstIn, streak, eatClick, get current(){ return cur; } };
 })();
 
