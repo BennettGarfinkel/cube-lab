@@ -39,14 +39,12 @@ const AlgParts = (() => {
   const has = (alg, extra, whole, self) => { try { const ps = split(alg, extra, whole, self), n = ps.reduce((a,p)=>a+p.t.length,0), hit = ps.filter(p=>p.name);
     return hit.some(p=>p.kind!=='trig' || MAIN.has(p.name)) || hit.reduce((a,p)=>a+p.t.length,0)*5 >= n*2; } catch(e){ return false; } };
   const box = (p, pz) => p.near ? `<span class="ap blk known near"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}<b class="apk"> ✓</b> <em>without its ${p.near.end ? 'last' : 'first'} ${esc(p.near.cut.join(' '))}</em>${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : p.name ? `<span class="ap ${p.kind==='trig'?'trig':'blk'}${isKnown(p.t, pz) ? ' known' : ''}"><code>${esc(p.t.join(' '))}</code><small>${esc(p.name)}${isKnown(p.t, pz) ? `<b class="apk"> ✓ ${knownAs(p.t, pz) === p.name.replace(/ \(Alg \d+\)$/,'') ? 'you know it' : 'you know it as ' + esc(knownAs(p.t, pz))}</b>` : ''}${p.sub?`<i>${esc(p.sub)}</i>`:''}</small></span>` : `<span class="apraw">${esc(p.t.join(' '))}</span>`;
-  // moves that flow together, by hand: the alg as plain text -> where each group starts and ends. Algs not listed stay in one piece
-  const GROUPS = new Map(), addGroups = l => l.forEach(g => { const r = []; let n = 0; for (const x of g.match(/\([^)]*\)|\S+/g)){ const w = x.replace(/[()]/g, '').split(' ').length; if (x[0] === '(') r.push([n, n + w]); n += w; } GROUPS.set(g.replace(/[()]/g, ''), r); });
   // t: some of an alg's moves, from place i on. A group shows as one only when all of it is in t
   const groupHTML = (t, r, i = 0) => { const out = []; for (let j=0;j<t.length;){ const g = r.find(x => x[0] === i+j && x[1] <= i + t.length); if (g){ out.push(`<span class="mvg">${esc(t.slice(j, g[1]-i).join(' '))}</span>`); j = g[1]-i; } else out.push(esc(t[j++])); } return out.join(' '); };
-  const grouped = alg => { const r = GROUPS.get(String(alg)); return r ? groupHTML(String(alg).split(' '), r) : esc(alg); };
+  const grouped = alg => { const r = AlgGroups.of(alg); return r.length ? groupHTML(AlgGroups.norm(alg).split(' '), r) : esc(alg); };
   // boxes for the parts with a name; whatever is between them keeps its groups
-  const row = (ps, pz) => { const r = GROUPS.get(ps.flatMap(p=>p.t).join(' ')); let n = 0; return `<div class="aparts">${ps.map(p=>{ const i = n; n += p.t.length; return r && !p.name ? `<span class="apraw">${groupHTML(p.t, r, i)}</span>` : box(p, pz); }).join('')}</div>`; };
-  const html = (alg, extra, whole, self, pz) => row(split(alg, extra, whole, self), pz);
+  const row = (ps, pz, alg) => { const t = ps.flatMap(p=>p.t), own = alg && /[()]/.test(alg) && AlgGroups.norm(alg).split(' ').length === t.length, r = AlgGroups.of(own ? alg : t.join(' ')); let n = 0; return `<div class="aparts">${ps.map(p=>{ const i = n; n += p.t.length; return r.length && !p.name ? `<span class="apraw">${groupHTML(p.t, r, i)}</span>` : box(p, pz); }).join('')}</div>`; };
+  const html = (alg, extra, whole, self, pz) => row(split(alg, extra, whole, self), pz, alg);
   // the near match to box in an alg: only when it covers more than the whole algs that are in it
   function nearIn(alg, extra, self, pz){ const x = near(alg, pz, self); if (!x || x.cov <= knownCov(alg, knownBut(pz, self)).cov) return null;
     return split(alg, extra, false, self).some(p=>p.kind==='alg' && p.t.length >= x.len) ? null : x; }
@@ -167,5 +165,5 @@ const AlgParts = (() => {
       if (k.cov >= .5 && k.cov >= base + .25 && m <= mm + 2 && (!best || k.cov > best.cov || (k.cov === best.cov && m < best.m))) best = {n:x.n, alg:x.alg, cov:k.cov, names:k.names, one:k.hits.length === 1, m}; });
     return best; }
   const sugText = s => { const nm = s.names.slice(0,2); return s.cov >= .99 && s.one ? `It's the same as ${nm[0]}, which you know` : `Built from ${nm.join(' and ')}${s.names.length>2?' and more':''}, which you know`; };
-  return { addGroups, grouped, groupEnds: alg => (GROUPS.get(String(alg)) || []), toks, add, hand, mk, fresh, near, nearText, nearIn, nearHTML, knownCov, builds, buildsHTML, flipMore, known: knownBut, used, setUsed: (id, f) => { usedFor[id] = f; }, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; }, setToks };
+  return { grouped, groupEnds: AlgGroups.of, toks, add, hand, mk, fresh, near, nearText, nearIn, nearHTML, knownCov, builds, buildsHTML, flipMore, known: knownBut, used, setUsed: (id, f) => { usedFor[id] = f; }, suggest, glance, isKnown, sugText, setKnown: (id, f) => { knownFor[id] = f; }, split, has, html, editorHTML, preview, get on(){ return on; }, setOn, setExtra: (id, f) => { extraFor[id] = f; }, setToks };
 })();

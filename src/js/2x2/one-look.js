@@ -177,7 +177,7 @@ function renderOl(){ if(olMode==='look') return LK.render();
     const BOTN={'CLL':'solved','EG-1':'an adjacent swap','EG-2':'a diagonal swap'}, botOK=ol.ids.some(i=>BYID[i].g===ol.botGuess);
     const botLine = ol.face && !shownA ? `<span class="stats">Bottom: ${botOK?`right, it was ${BOTN[ol.botGuess]}.`:`you said ${BOTN[ol.botGuess]}, it was ${BOTN[right.g]}.`}</span>` : '';
     h+=`<div class="verdict ${shownA?'':ok?'ok':'no'}">${shownA?(ol.revealed==='end'?'Ended':'Skipped'):ok?'Correct':'Not quite'}</div>
-      <div class="result">${diagBtn(right)}<div><span class="label">${ok?'You called it':'It was'}</span><h2>${right.full}</h2>${spot(right)}<div class="alg">${esc(algOf(right))}</div>
+      <div class="result">${diagBtn(right)}<div><span class="label">${ok?'You called it':'It was'}</span><h2>${right.full}</h2>${spot(right)}<div class="alg">${algHTML(algOf(right))}</div>
       ${botLine}<span class="stats">${ol.full?`First face (${CNAME[cm[sol.col]]})`:`${botName[0].toUpperCase()+botName.slice(1)} ${ol.face?'face':'layer'}`}: <span class="mono">${sol.path}</span>${others.length?` (another equally short solution leads to ${others.join(', ')}, which also counts)`:''}</span>
       ${ok||shownA?'':`<span class="stats">You picked ${BYID[ol.answer].full}.</span>`}</div></div>
       ${statusSeg(right)}<div class="olgo">${ol.revealed==='end'?'<button class="btn" data-olx="home">Home</button><button class="btn alt" id="olGo">Continue</button>':`<button class="btn" id="olGo">${shownA?'Continue':'Next round'}</button><button class="btn alt" data-olx="home">Home</button>`}</div>`;

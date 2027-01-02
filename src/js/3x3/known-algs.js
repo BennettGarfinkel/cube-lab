@@ -1,6 +1,6 @@
 // ---- algs split into groups of moves that flow together, as (R U R' U') D (R2 U' R U') … ----
-// PLL so far. The splits are by hand, with the PLL sheets from CubeSkills and cube.academy as a guide; the parentheses are drawn by CSS, so the text (and a copy of it) is still just the alg
-AlgParts.addGroups([
+// PLL is split by hand, with the sheets from CubeSkills and cube.academy as a guide; AlgGroups works out every other alg. The parentheses are drawn by CSS, so the text (and a copy of it) is still just the alg
+AlgGroups.addHand([
   "l' U R' D2 (R U' R') D2 R2",
   "x R' U R' D2 (R U' R') D2 R2 x'",
   "R' B' R2 D (R' U' R) D' R' U R' B R",

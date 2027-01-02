@@ -382,7 +382,7 @@ def main():
             for (st, i), g in zip(ids, got): check(g['id'] == i, i); by.setdefault((st, g['tip']), []).append(i)
             same = {k: v for k, v in by.items() if len(v) > 1}; check(not same, f'{len(same)} Spot it lines are shared: {list(same.items())[:2]}')
             for g in got:
-                check(2 <= len(g['rows']) <= 3, f"{g['id']}: {len(g['rows'])} lookalikes")
+                check(len(g['rows']) <= 3, f"{g['id']}: {len(g['rows'])} lookalikes")
                 for w in g['rows']:
                     a, b = w['pics']; diff = [k for k in range(21) if a['f'][k] != b['f'][k]]; want = [[round(x - 2.5, 1), round(y - 2.5, 1)] for x, y in (a['at'][k] for k in diff)]
                     key = lambda l: sorted((round(x), round(y)) for x, y in l); check(diff and len(a['ring']) == len(b['ring']) == len(diff) and all(any(abs(x - p) < .2 and abs(y - q) < .2 for p, q in a['ring']) for x, y in want), f"{g['id']} and {w['to']}: circles {a['ring']}, differ {want}")
@@ -426,6 +426,35 @@ def main():
                 for st, i, t in got: check(t and 'undefined' not in t and 'NaN' not in t, f'{i}: {t!r}'); by.setdefault((st, t), []).append(i)
                 same = [v for v in by.values() if len(v) > 1]; check(not same, f'{ev}: {same[:4]}')
             print(f'      {n} cases'); check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_looks_like():
+            """Looks like only lists cases with the same pattern at a glance: E perm has none, N perms have each other"""
+            ctx = r.context(); pg = r.page(ctx, site.url); J = pg.evaluate; J("CubeLab.go('3')"); time.sleep(0.5); want = {'E': '', 'F': '', 'T': '', 'H': 'Z', 'Z': 'H', 'Ua': 'Ub', 'Ub': 'Ua', 'Ja': 'Jb', 'Jb': 'Ja', 'Na': 'Nb', 'Nb': 'Na', 'V': 'Y', 'Y': 'V', 'Ra': 'Ga', 'Ga': 'Ra', 'Rb': 'Gc', 'Gc': 'Rb', 'Gb': 'Gd', 'Gd': 'Gb', 'Aa': '', 'Ab': ''}
+            for n, o in want.items():
+                J("n => { location.hash = '#case-PLL-' + n; }", n); pg.wait_for_function("n => document.querySelector('#app3 #caseBody').dataset.for === 'PLL-' + n", arg=n); got = J("[...document.querySelectorAll('#app3 #caseBody .zbrow a')].map(a => a.getAttribute('href').slice(10)).join()"); check(got == o, f'{n}: {got!r}, not {o!r}'); check((pg.locator('#app3 #caseBody .zblike').count() == 1) == bool(o), f'{n}: box')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
+
+        def t_auto_groups():
+            """Algs are split into groups on every puzzle, never changing the moves; parentheses you type are kept"""
+            ctx = r.context(viewport={'width': 360, 'height': 800}); pg = r.page(ctx, site.url); J = pg.evaluate; J("CubeLab.go('3')"); time.sleep(0.5)
+            # no case page is too wide, no group breaks over two lines, and the text has no parentheses in it
+            look = lambda root: J("""root => { const b = document.querySelector(root), out = []; if (document.documentElement.scrollWidth > innerWidth) out.push('too wide'); for (const g of b.querySelectorAll('.mvg')){ if (new Set([...g.getClientRects()].map(q => Math.round(q.y))).size !== 1) out.push('broken: ' + g.textContent); if (/[()]/.test(g.textContent)) out.push('text: ' + g.textContent); } return {out, n:b.querySelectorAll('.chead .mvg').length}; }""", root); none = 0
+            for i in range(1, 58):
+                J("i => { location.hash = '#case-OLL-' + i; }", i); pg.wait_for_function("i => document.querySelector('#app3 #caseBody').dataset.for === 'OLL-' + i", arg=i); q = look('#app3 #caseBody'); check(not q['out'], f"OLL {i}: {q['out']}"); none += not q['n']
+            check(none == 0, f'{none} OLLs have no groups')
+            for ev, ids in {'2': ['CLL-Sune-1', 'EG1-Pi-3'], '333oh': ['333oh-opll-3'], '444': ['444-ppar-8', '444-b4ll-20'], '666': ['666-ppar6-3', '666-opar6-1'], '777': ['777-c7-9'], 'pyram': ['pyram-l4e-5'], 'skewb': ['skewb-sint-4'], 'minx': ['minx-mep-4', 'minx-mco-3'], 'fto': ['fto-flb-20']}.items():
+                for i in ids: J("([e, i]) => { e === '2' ? CubeLab.go(e) : CubeLab.go('m', e); location.hash = '#case-' + i; }", [ev, i]); time.sleep(0.5); q = look('#app2 #caseBody' if ev == '2' else '#appM #lkBody'); check(not q['out'] and q['n'], f'{i}: {q}')
+            J("CubeLab.go('m', 'sq1'); location.hash = '#case-sq1-sep-3'"); time.sleep(0.5); check(pg.locator('#appM #lkBody .mvg').count() == 0, 'Square-1 has its own parentheses')
+            # your own algs: your parentheses win, a turn added in front keeps the Gd split, and anything else is worked out
+            g = lambda root: J("s => [...document.querySelectorAll(s + ' .chead .mvg')].map(x => x.textContent)", root)
+            def own(ev, i, a, root, box, btn): J("([e, i]) => { e === '3' || e === '2' ? CubeLab.go(e) : CubeLab.go('m', e); location.hash = '#case-' + i; }", [ev, i]); time.sleep(0.6); pg.locator(root + ' ' + box).fill(a); pg.locator(root + ' ' + btn).first.click(); time.sleep(0.5); return g(root), pg.locator(root + ' .chead .alg, ' + root + ' .chead .aparts').first.inner_text()
+            A3 = ('#app3 #caseBody', '#cus3', '[data-act="savealg"]')
+            check(own('3', 'PLL-Gd', "D' R U R' U' D R2 U' R U' R' U R' U R2", *A3)[0][:3] == ["R U R' U'", "R2 U' R U'", "R' U R' U"], f"{g('#app3 #caseBody')}")
+            check(own('3', 'OLL-27', "(R U) (R' U R) (U2 R')", *A3)[0] == ['R U', "R' U R", "U2 R'"], f"{g('#app3 #caseBody')}"); check(own('3', 'OLL-27', "(R U R' U R U2 R'", *A3)[0] in (["R U R' U", "R U2 R'"], ['R U', "R' U R", "U2 R'"]), 'one parenthesis missing')
+            check(own('3', 'OLL-26', "(R' U') (R U' R') (U2 R)", *A3)[0] == ["R' U'", "R U' R'", 'U2 R'], f"with a turn in front: {g('#app3 #caseBody')}")
+            x = own('2', 'CLL-Sune-1', "(R U) (R' U R) (U2 R')", '#app2 #caseBody', '#cus', '[data-act="savealg"]')[0]; check(x == ['R U', "R' U R", "U2 R'"], f'2x2: {x}')
+            x = own('444', '444-b4ll-27', "(R U) (R' U R) (U2 R')", '#appM #lkBody', '#lkNew', '[data-lsave]')[0]; check(x == ['R U', "R' U R", "U2 R'"], f'4x4: {x}')
+            check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_look_times():
             """One-look keeps every round's time and Lookahead's, lists them on every puzzle, and a delete (with Undo) reaches the averages"""
@@ -3261,6 +3290,8 @@ def main():
                          ('PLL algs split into groups', t_alg_groups),
                          ('ZBLL cases can be told apart', t_zbll_spot),
                          ('About this case: the moves it names', t_about_cases),
+                         ('Looks like: only real lookalikes', t_looks_like),
+                         ('auto groups: every puzzle and your own algs', t_auto_groups),
                          ('Spot it: no two alike', t_spot_unique),
                          ('Backspace deletes the last time everywhere', t_backspace),
                          ('merge a backup: both ways, repeats, undo, wrong codes', t_merge),

@@ -1,4 +1,4 @@
-const algHTML = esc;   // only the 3x3 splits algs into groups so far
+const algHTML = alg => AlgParts.grouped(alg);
 // ---- alg parts (triggers and algs you know inside an alg) ----
 // defaults first, then the other listed algs, like the 3x3's OLLs and PLLs
 const PART2 = CASES.filter(c=>c.g==='CLL'||c.g==='Ortega');

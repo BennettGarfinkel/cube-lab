@@ -55,7 +55,7 @@ const Viewer = (() => {
   // a solve shows one step's moves at a time: the step you're in, or the last one with any once it's over
   function tokRange(){ const o = opts[curIdx]; if (!o || !o.steps || o.steps.length < 2) return [0, toks.length]; let k = 0, r = [0, toks.length]; for (const st of o.steps){ if (st.n) r = [k, k+st.n]; k += st.n; if (pos < k) break; } return r; }
   function renderToks(){ renderSteps();
-    { const [a, b] = tokRange(); $('#vToks').innerHTML = toks.slice(a, b).map((t,k)=>{ const i = a+k; return `<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''}">${t}</span>`; }).join(''); }
+    { const [a, b] = tokRange(), gs = new Set(opts[curIdx] && !settingUp ? AlgParts.groupEnds(opts[curIdx].alg).flat() : []); $('#vToks').innerHTML = toks.slice(a, b).map((t,k)=>{ const i = a+k; return `<span data-vt="${i}" class="${i<pos?'done':''} ${i===pos&&!off?'cur':''} ${gs.has(i+1)?'gs':''}">${t}</span>`; }).join(''); }
     $('#vPlay').textContent = playing ? 'Pause' : (pos>=toks.length&&!off ? 'Replay' : 'Play');
     $('#vBack').disabled = off>0 || pos===0; $('#vFwd').disabled = off>0 || pos>=toks.length;
     $('#vPlay').disabled = !ok; $('#vSetupBtn').disabled = settingUp || !ok; if(settingUp){ $('#vNote').textContent='Setting up from a solved cube…'; return; }
@@ -103,7 +103,7 @@ const Viewer = (() => {
     ownOf(c).forEach((o, i, all)=>{ const a=fitAlg(c.state, o, c.set); l.push({src:ownName(all, i), alg:a, state:c.state, setup:setupFor(c.state,a), li:o, raw:o}); });
     return l; }
   function renderOpts(){ const mi = curCase ? algOf(curCase) : null;
-    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && o.raw===mi, al = curCase && alsoOf(curCase).includes(o.raw); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':al?' · Also':''}</small><code>${esc(o.alg)}</code></button>`; }).join('');
+    $('#vAlgSel').innerHTML = opts.map((o,i)=>{ const me = curCase && o.raw===mi, al = curCase && alsoOf(curCase).includes(o.raw); return `<button aria-pressed="${i===curIdx}" data-ai="${i}"><small>${esc(o.src)}${me?' · Mine':al?' · Also':''}</small><code>${algHTML(o.alg)}</code></button>`; }).join('');
     $('#vAlgSel').hidden = opts.length<2 && !curCase;
     const row=$('#vMineRow'); row.hidden = !curCase || opts.length<2;
     if (curCase){ const o=opts[curIdx], me = o.raw===mi, al = alsoOf(curCase).includes(o.raw); $('#vMine').hidden = me; $('#vAlso').hidden = !D.prefs.multi || me; $('#vAlso').setAttribute('aria-pressed', al); $('#vAlso').textContent = al ? '✓ Also' : 'Also'; $('#vMineMsg').textContent = me ? (o.li===0 && !D.custom[curCase.id] ? 'You use the default (Alg 1).' : 'This is your alg.') : al ? 'You use this one too.' : ''; } }

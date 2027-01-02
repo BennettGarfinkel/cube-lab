@@ -65,7 +65,7 @@ const LabInfo = (E, C, S, SETS) => {
   function solves(ev, set, st, a){ const d = def(ev, set); if (PZ[ev].sq){ const l = C.sq.parse(a); if (!l) return null; const z = C.sq.run(st, l); return z && reached(ev, set, z) ? '' : null; }
     const z = q(ev), p = z.alg(a); if (!p) return null; if (SLOTS[set]) return reached(ev, set, z.run(st, p), slotOf.get(st)) ? '' : null; for (const u of d[5]){ const s = z.run(u ? z.apply(st, u) : st, p); if (reached(ev, set, s)) return u; } return null; }
   // the alg with the top turn it needs to work from the picture st. Unchanged if it already does, null if it doesn't solve the case
-  function fit(ev, set, st, a){ const u = solves(ev, set, st, a); if (!u) return u === null ? null : a; const t = C.toks(a); return [...C.tidy(q(ev), [u, t[0]]), ...t.slice(1)].join(' '); }
+  function fit(ev, set, st, a){ const u = solves(ev, set, st, a); if (!u) return u === null ? null : a; const t = C.toks(a); if (/[()]/.test(a) && ev !== 'sq1' && t[0][0] !== u[0]) return u + ' ' + a; return [...C.tidy(q(ev), [u, t[0]]), ...t.slice(1)].join(' '); }
   // setup moves for a case. Pyraminx gets a different way there, so the setup doesn't spell out the alg backwards
   const R = n => Math.floor(Math.random()*n), pick = l => l[R(l.length)];
   function setup(ev, set, a){ const d = def(ev, set); if (PZ[ev].sq) return C.sq.inv(a); const z = q(ev), u = pick(d[5]), v = pick(d[5]);

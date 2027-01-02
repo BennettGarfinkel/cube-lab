@@ -36,7 +36,7 @@ function preFor(state, alg, goal){ try { Cube.parse(alg); } catch(e){ return nul
   // CMLL first counts as the cube is held: an alg may leave the middle slice, and its centers, turned
   if (GOAL[goal](recolor(Cube.reorient(s).s))) return a; } return null; }
 const validAlg = (c, alg) => preFor(c.state, alg, c.goal) !== null;
-const fitAlg = (c, alg) => { const p = preFor(c.state, alg, c.goal); return p ? Cube.simplify(p+' '+alg) : alg; };
+const fitAlg = (c, alg) => { const p = preFor(c.state, alg, c.goal); return !p ? alg : /[()]/.test(alg) && !/^[\s(]*U/.test(alg) ? p+' '+alg : Cube.simplify(p+' '+alg); };   // keeps the groups you typed
 // Advanced F2L is about the trick, so the usual way is there to compare, not to pick, and your own alg has to beat it:
 // fewer turns, or as few without turning the cube. (Edge control algs also orient the edges, which the usual way doesn't)
 const isAF = c => c.g==='Adv F2L', refsOf = c => isAF(c) ? c.alts.filter(a=>a.src.startsWith('Usual way')) : [];
