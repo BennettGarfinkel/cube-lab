@@ -261,12 +261,10 @@
     <div class="toks" id="vToks"></div>
     <p class="stats" id="vNote"></p>
     <details class="sdrop solveopt" id="vAdv" hidden><summary><span>Advanced <span class="stats" id="vAdvN"></span></span></summary>
-      <div class="optgrid">
-        <label class="slabel" for="vAdvCross">Cross</label><select id="vAdvCross"><option value="auto">Shortest way through F2L</option><option value="plain">Normal cross</option><option value="x">X-cross</option><option value="xx">Double X-cross</option></select>
-        <label class="slabel" for="vAdvLL">Last layer</label><select id="vAdvLL"><option value="auto">OLL and PLL</option><option value="2look">2-look</option><option value="coll">COLL, then the edges</option><option value="zbll">ZBLL</option></select>
-      </div>
-      <label class="check"><input type="checkbox" id="vAdvEO"> Edge control (the last pair leaves a yellow cross)</label>
-      <label class="check"><input type="checkbox" id="vAdvKnown"> Only last layer cases I know</label>
+      <p class="stats">What the solver can use. It tries them on every scramble and only uses one when it makes the solve easier.</p>
+      <div class="chips" id="vAdvUse" role="group" aria-label="What the solver can use"></div>
+      <label class="check"><input type="checkbox" id="vAdvKnown"> Only cases I know</label>
+      <label class="check"><input type="checkbox" id="vAdvTwo"> 2-look last layer</label>
       <p class="stats" id="vAdvNote" aria-live="polite"></p>
     </details>
     <div class="vsteps" id="vSteps" hidden></div>

@@ -135,7 +135,7 @@ class Runner:
 
 # SHARD="2/8" runs the second of 8 parts, so GitHub can run them all at the same time. Every test lands in exactly one part.
 # The longest tests are dealt out first, by about how many seconds each takes, to keep the parts even. A test not listed counts as 17.
-SECS = {'Spot it: no two': 40, 'About this case': 33, 'smart cubes:': 126, 'Yau on big cubes': 150, 'Backspace deletes': 70, 'stats: every number': 64, 'Guides:': 46, 'Roux:': 39, 'skips: chips': 39, 'extra sets:': 39, 'alg parts: Y perm': 39, 'ZZ:': 39, 'ZZ extra sets': 37, 'one button style': 36,
+SECS = {'Auto solve options': 60, 'Spot it: no two': 40, 'About this case': 33, 'smart cubes:': 126, 'Yau on big cubes': 150, 'Backspace deletes': 70, 'stats: every number': 64, 'Guides:': 46, 'Roux:': 39, 'skips: chips': 39, 'extra sets:': 39, 'alg parts: Y perm': 39, 'ZZ:': 39, 'ZZ extra sets': 37, 'one button style': 36,
         'start learning': 26, 'Alg hints': 25, 'Builds on': 30, 'More sets': 90, 'More pages': 90}
 def pick_shard(tests, shard):
     if not shard: return tests
@@ -552,9 +552,12 @@ def main():
             q = J("CubeLab.paceOf([{t:\"R U R' U'\".split(' '), gap:9 * 0, tps:5}, {t:\"y R U R' U' R' F R F' U2\".split(' '), gap:.6, tps:8}], t => /2/.test(t) ? 1.4 : 1)"); ms, gap = q['ms'], q['gap']
             check(len(ms) == len(gap) == 14 and abs(sum(ms[:4]) - 800) < 1 and abs(sum(ms[4:]) - (9 + .7)/8*1000) < 1, f'{ms}'); check([i for i, g in enumerate(gap) if g] == [4] and gap[4] == 600, f'{gap}'); check(ms[6] < ms[5] and ms[6] < ms[9], f'a group starts slower than it runs: {ms}')
             check(J("[CubeLab.lookFor('pll', 6), CubeLab.lookFor('pll', 6, .9), CubeLab.lookFor('oll', 2), CubeLab.lookFor('oll', 5, 9)]") == [5/6, .9, 1.3, 3], 'pauses')
-            base = {'status': {k: 'learned' for k in ('PLL-T', 'PLL-Y', 'PLL-Na')}, 'times': {'PLL-T': [2.8]*5, 'PLL-Y': [3.4]*5, 'PLL-Na': [4.2]*5}, 'prefs': {'vSpeed': 'mine', 'asCross': 'plain'}}; SCR = "R U2 F' R2 U' F R' U2 B L2 D R F2 U L' D2 B R2"
+            base = {'status': {k: 'learned' for k in ('PLL-T', 'PLL-Y', 'PLL-Na')}, 'times': {'PLL-T': [2.8]*5, 'PLL-Y': [3.4]*5, 'PLL-Na': [4.2]*5}, 'prefs': {'vSpeed': 'mine', 'asUse': ''}}; SCR = "R U2 F' R2 U' F R' U2 B L2 D R F2 U L' D2 B R2"
             def total(extra): J("o => CubeLab.restoreBackup({'3': o})", {**base, **extra}); time.sleep(0.5); J("CubeLab.go('3')"); J("location.hash = '#prefs'"); time.sleep(0.4); J("s => { document.querySelector('#app3 #pasteBox').open = true; document.querySelector('#pasteIn3').value = s; document.querySelector('#app3 #pasteGo').click(); }", SCR); pg.locator('#app3 .vclock:visible').wait_for(timeout=20000); time.sleep(0.4); t = float(re.findall(r'[\d.]+', pg.locator('#app3 .vclock').inner_text())[-1]); st = J("[...document.querySelectorAll('#app3 .vstep b')].map(b => b.textContent)"); pg.locator('#app3 #vClose').click(); time.sleep(0.5); return t, st
-            t0, steps = total({}); oll = next(x for x in steps if x.startswith('OLL')); oid = oll.replace(' ', '-'); check(re.match(r'OLL-\d+$', oid), f'{steps}')
+            for SCR in (SCR, "F2 R U' B2 D L' F R2 U B' L2 D2 F' R U2 L B D' R2 F", "L U2 R' F D2 B' U R2 F' L2 D B2 U' R F2 D' L B U2 R'"):   # one that doesn't skip OLL
+                t0, steps = total({})
+                if any(re.match(r'OLL \d', x) for x in steps): break
+            oll = next(x for x in steps if x.startswith('OLL')); oid = oll.replace(' ', '-'); check(re.match(r'OLL-\d+$', oid), f'{steps}')
             t1, _ = total({'recog': {oid: [2.6]*5}}); check(1.2 < t1 - t0 < 2.6, f'slow recognition adds to the time: {t0} to {t1}')
             t2, _ = total({'times': {**base['times'], oid: [12]*5}}); check(t2 - t0 > 5, f'a case you are slow on takes longer: {t0} to {t2}')
             # playing: it waits before a step, and the clock keeps counting
@@ -564,7 +567,7 @@ def main():
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()
 
         def t_solve_options():
-            """Auto solve's Advanced: every mix of options solves, does what it says, redoes the same scramble on the spot, and is remembered. Not in Roux, and the rest of the site's solver is unchanged"""
+            """Auto solve's Advanced: each technique is used only when it is on and helps, every mix solves, a change redoes the same scramble on the spot, and it is remembered. Not in Roux, and the rest of the site's solver is unchanged"""
             ctx = r.context(viewport={'width': 390, 'height': 844}); pg = r.page(ctx, site.url); J = pg.evaluate; J("CubeLab.go('3')"); time.sleep(0.6); import random as _r; rn = _r.Random(11); KNOW = {f'OLL-{i}' for i in range(21, 46)} | {'PLL-' + k for k in ('T', 'Ua', 'Ub', 'H', 'Z', 'Ja', 'Jb')}
             J("o => CubeLab.restoreBackup({'3': o})", {'status': {k: 'learned' for k in KNOW}}); time.sleep(0.5)
             def scr():
@@ -573,25 +576,38 @@ def main():
                     f = rn.choice('URFDLB')
                     if f != l: o.append(f + rn.choice(['', '2', "'"])); l = f
                 return ' '.join(o)
-            yellow = J("""() => { const src = CubeLab.src('engine3'), C = new Function(src + '; return Cube;')(); window.__cross = (scr, steps) => { const s = C.apply(C.solved(), [scr, ...steps.map(x => x.moves)].filter(Boolean).join(' ')); return [1,3,5,7].every(i => s[i] === s[4]); }; window.__pairs = (scr, steps) => { const s = C.apply(C.solved(), [scr, ...steps.map(x => x.moves)].filter(Boolean).join(' ')); return [[29,26,15,23,12],[27,44,24,21,41],[33,53,42,50,39],[35,17,51,48,14]].filter(l => l.every(i => s[i] === s[Math.floor(i/9)*9+4])).length; }; return 1; }"""); W = lambda **k: {'cross': 'auto', 'll': 'auto', 'eo': False, 'known': False, **k}
-            for cr in ('auto', 'plain', 'x', 'xx'):
-                for o in (W(), W(ll='2look'), W(eo=True), W(ll='coll', eo=True), W(ll='zbll', eo=True), W(known=True), W(ll='zbll', eo=True, known=True)):
-                    for _ in range(4):
-                        s = scr(); o['cross'] = cr; a = J("([s, o]) => CubeLab.solveAdv(s, o)", [s, o]); check(a and a['ok'], f'{o}: {s}'); st = a['steps']; lab = [x['label'] for x in st]; c = next(i for i, x in enumerate(st) if x['kind'] == 'cross')
-                        if cr != 'auto': check(lab[c].startswith({'plain': 'Cross (', 'x': 'X-cross (', 'xx': 'Double X-cross ('}[cr]), lab[c]); check(J("([s, l]) => __pairs(s, l)", [s, st[:c+1]]) >= {'plain': 0, 'x': 1, 'xx': 2}[cr], f'{lab[c]}: {s}')
-                        last = max([i for i, x in enumerate(st) if x['kind'] in ('cross', 'f2l', 'free')]); ll = st[last+1:]
-                        if o['eo']: check(J("([s, l]) => __cross(s, l)", [s, st[:last+1]]) or ll[0]['label'].startswith('Yellow edges'), f'no yellow cross: {s}')
-                        if o['ll'] == '2look': check(all(not x['id'] or x['id'].startswith('2LK-') for x in ll), f'{lab}')
-                        if o['ll'] == 'coll': check(any(x['id'].startswith('COLL-') for x in ll) or 'OLL skip' in lab, f'{lab}')
-                        if o['ll'] == 'zbll' and not o['known']: check(any(x['id'].startswith('ZB-') for x in ll) or 'OLL skip' in lab, f'{lab}')
-                        if o['known']: check(all(not x['id'] or x['id'].startswith('2LK-') or x['id'] in KNOW for x in ll), f'{lab}')
+            ALL = ['x', 'xx', 'af2l', 'wv', 'sv', 'ocls', 'zbls', 'coll', 'zbll']; PRE = {'af2l': 'AF2L-', 'wv': 'WV-', 'sv': 'SV-', 'ocls': 'OCLS-', 'zbls': 'ZBLS-', 'coll': 'COLL-', 'zbll': 'ZB-'}
+            solve = lambda s, use, two=False, known=False: J("([s, o]) => CubeLab.solveAdv(s, o)", [s, {'use': use, 'two': two, 'known': known}])
+            def legal(a, use, two, known, s):
+                check(a and a['ok'] and a['cost'] is not None, f'{use} {two} {known}: {s}'); c = next(x['label'] for x in a['steps'] if x['kind'] == 'cross'); check(c.startswith('Cross (') or (c.startswith('X-') and 'x' in use) or (c.startswith('Double') and 'xx' in use), f'{use}: {c}')
+                for x in a['steps']:
+                    i = x['id']; k = next((k for k, p in PRE.items() if i.startswith(p)), None)
+                    if k: check(k in use and not known and not (two and k in ('coll', 'zbll')), f'{i} with {use}')
+                    if two and i: check(not re.match(r'(OLL|PLL)-', i), f'{i} in 2-look')
+                    if known and re.match(r'(OLL|PLL)-', i): check(i in KNOW, f'{i} is not known')
+            costs = []
+            for n in range(40):
+                s = scr(); b = {}
+                for name, use, two, known in (('none', [], False, False), ('x', ['x'], False, False), ('all', ALL, False, False), ('two', ALL, True, False), ('known', ALL, False, True), ('mix', rn.sample(ALL, 4), False, False)): a = solve(s, use, two, known); legal(a, use, two, known, s); b[name] = a
+                check(len(b['x']['steps']) and b['all']['cost'] <= b['x']['cost'] + 8, f"{s}: {b['x']['cost']} to {b['all']['cost']}"); costs.append([b[k]['cost'] for k in ('none', 'x', 'all')])
+            m = [sum(c[i] for c in costs)/len(costs) for i in range(3)]; check(m[0] > m[1] > m[2] + 8, f'each step up helps on average: {m}')
+            # each set is picked when the scramble suits it, and left alone when it's off or doesn't fit
+            inv = lambda a: ' '.join(t[:-1] if t.endswith("'") else t if t.endswith('2') else t + "'" for t in reversed(a.split()))
+            T = "R U R' U' R' F R2 U' R' U' R U R' F'"; got = {}
+            for k, ids in (('wv', range(1, 28)), ('sv', range(1, 28)), ('ocls', range(1, 40)), ('zbls', range(1, 30)), ('coll', range(1, 6)), ('zbll', range(1, 10)), ('af2l', range(1, 10))):
+                for i in ids:
+                    cid = {'wv': f'WV-{i}', 'sv': f'SV-{i}', 'ocls': f'OCLS-1-{i}', 'zbls': f'ZBLS-{i}-2', 'coll': f'COLL-T-{i}', 'zbll': f'ZB-T-{i}', 'af2l': f'AF2L-BS{i}'}[k]; g = J("([i, t]) => CubeLab.setupOf(i, t)", [cid, T if k in ('wv', 'sv', 'ocls') else ''])
+                    if not g: continue
+                    a = solve(g, [k]); check(a and a['ok'], f'{cid}: {g}'); got[k] = got.get(k, 0) + any(x['id'].startswith(PRE[k]) for x in a['steps']); check(not any(x['id'].startswith(PRE[k]) for x in solve(g, [])['steps']), f'{cid}: used while off')
+            check(all(got.get(k, 0) >= 3 for k in PRE), f'picked when it fits: {got}'); print('      picked', got)
             # on the page
             J("location.hash = '#solve'"); time.sleep(1); pg.locator('#app3 #sAuto').click(); pg.locator('#app3 .vclock:visible').wait_for(timeout=20000); time.sleep(0.4); scrt = lambda: J("document.querySelector('#app3 #vScr').textContent"); s0 = scrt(); first = lambda: J("[...document.querySelectorAll('#app3 .vstep b')].map(b => b.textContent)"); check(J("!document.querySelector('#vAdv').open"), 'closed to begin with'); pg.locator('#vAdv summary').click(); time.sleep(0.3)
-            pg.locator('#vAdvCross').select_option('xx'); time.sleep(1.5); check(any(x.startswith('Double X-cross') for x in first()) and scrt() == s0, f'{first()}'); check(J("document.querySelector('#vAdv').open"), 'stays open')
-            pg.locator('#vAdvLL').select_option('zbll'); time.sleep(1.8); check(pg.locator('#vAdvEO').is_checked() and pg.locator('#vAdvEO').is_disabled() and any('ZBLL' in x or 'OLL skip' in x for x in first()), f'{first()}'); check('needs the yellow cross' in pg.locator('#vAdvNote').inner_text() and '2 on' in pg.locator('#vAdvN').inner_text(), 'note')
-            pg.locator('#vAdvLL').select_option('auto'); time.sleep(1.5); check(not pg.locator('#vAdvEO').is_checked(), 'edge control goes back off'); pg.locator('#vAdvKnown').click(); time.sleep(1.5); check('You know 32 of 78' in pg.locator('#vAdvNote').inner_text(), pg.locator('#vAdvNote').inner_text()); check(J('document.documentElement.scrollWidth <= innerWidth'), 'too wide')
+            on = lambda: J("[...document.querySelectorAll('#vAdvUse [aria-pressed=true]')].map(b => b.dataset.use)"); check(on() == ['x'], f'{on()}')
+            for k in ALL[1:]: pg.locator(f'#vAdvUse [data-use="{k}"]').click(); time.sleep(0.5)
+            check(on() == ALL and scrt() == s0 and J("document.querySelector('#vAdv').open"), f'{on()}'); note = lambda: pg.locator('#vAdvNote').inner_text(); check('Used here:' in note(), note()); cr = next(x for x in first() if 'ross (' in x); check(('Double X-cross' in note()) == cr.startswith('Double'), f'{note()} / {cr}'); check(J('document.documentElement.scrollWidth <= innerWidth'), 'too wide')
             if os.environ.get('SHOTS'): pg.locator('#vAdv').scroll_into_view_if_needed(); pg.screenshot(path=os.environ['SHOTS'] + '/adv-390.png'); pg.set_viewport_size({'width': 1280, 'height': 900}); time.sleep(0.5); pg.screenshot(path=os.environ['SHOTS'] + '/adv-1280.png'); pg.set_viewport_size({'width': 390, 'height': 844})
-            pg.locator('#app3 #vClose').click(); time.sleep(0.5); pg.reload(); time.sleep(1.5); J("CubeLab.go('3'); location.hash = '#solve'"); time.sleep(1); pg.locator('#app3 #sAuto').click(); pg.locator('#app3 .vclock:visible').wait_for(timeout=20000); time.sleep(0.4); check(any(x.startswith('Double X-cross') for x in first()) and J("document.querySelector('#vAdvKnown').checked"), 'remembered'); pg.locator('#app3 #vClose').click(); time.sleep(0.5)
+            pg.locator('#vAdvTwo').click(); time.sleep(0.8); check(pg.locator('#vAdvUse [data-use="zbll"]').is_disabled() and not any(re.match(r'OLL \d|\w+ perm', x) for x in first()), f'{first()}'); pg.locator('#vAdvTwo').click(); time.sleep(0.6); check(on() == ALL, 'COLL and ZBLL come back'); pg.locator('#vAdvKnown').click(); time.sleep(0.8)
+            pg.locator('#app3 #vClose').click(); time.sleep(0.5); pg.reload(); time.sleep(1.5); J("CubeLab.go('3'); location.hash = '#solve'"); time.sleep(1); pg.locator('#app3 #sAuto').click(); pg.locator('#app3 .vclock:visible').wait_for(timeout=20000); time.sleep(0.4); check(on() == ALL and J("document.querySelector('#vAdvKnown').checked"), 'remembered'); pg.locator('#app3 #vClose').click(); time.sleep(0.5)
             J("location.hash = '#case-PLL-T'"); time.sleep(0.6); pg.locator('#app3 .chero [data-v3]').click(); time.sleep(0.8); check(pg.locator('#vAdv').is_hidden(), 'not for a single alg'); pg.locator('#app3 #vClose').click(); time.sleep(0.4)
             J("CubeLab.go('m', '333oh'); location.hash = '#solve'"); time.sleep(1); pg.locator('#mAuto').click(); pg.locator('#mvNow .vclock').wait_for(timeout=20000); time.sleep(0.4); check(not J("[...document.querySelectorAll('#mvSteps b')].some(b => /Double|Yellow edges/.test(b.textContent))"), 'one-handed keeps the usual solver'); pg.locator('#mvClose').click()
             check(not ctx.errors, f'page errors: {ctx.errors}'); ctx.close()

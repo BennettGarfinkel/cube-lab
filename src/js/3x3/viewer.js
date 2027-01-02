@@ -125,15 +125,19 @@ const Viewer = (() => {
   let after = null;   // where closing goes back to (a guide)
   // ---- Advanced: how Auto solve solves (CFOP). A change solves the same scramble again right away ----
   let redo = null;
-  function advShow(){ const a = $('#vAdv'); a.hidden = !redo; if (!redo) return; const w = AutoSolve.cfg(), lock = w.ll==='coll' || w.ll==='zbll'; $('#vAdvCross').value = w.cross; $('#vAdvLL').value = w.ll; $('#vAdvLL').options[0].textContent = zbOn() ? 'OLL and PLL, or a shorter ZBLL' : 'OLL and PLL';
-    $('#vAdvEO').checked = w.eo; $('#vAdvEO').disabled = lock; $('#vAdvKnown').checked = w.known; const n = ALL_CASES.filter(c=>(c.g==='OLL' || c.g==='PLL') && isOn(status(c.id))).length;
-    $('#vAdvNote').textContent = (lock ? `${w.ll==='zbll' ? 'ZBLL' : 'COLL'} needs the yellow cross, so edge control stays on. ` : '') + (w.known ? w.ll==='2look' ? '' : `You know ${n} of 78 OLL and PLL cases. The rest use 2-look.` : '');
-    const l = [w.cross!=='auto', w.ll!=='auto', w.eo && !lock, w.known].filter(Boolean).length; $('#vAdvN').textContent = l ? `${l} on` : ''; }
-  $('#vAdv').addEventListener('change', e=>{ const k = {vAdvCross:'asCross', vAdvLL:'asLL', vAdvEO:'asEO', vAdvKnown:'asKnown'}[e.target.id]; if (!k || !redo) return; D.prefs[k] = e.target.type==='checkbox' ? e.target.checked : e.target.value; save(); playing = false; queue = []; clearTimeout(waitT); const el = e.target, go = ()=>{ if (busy) return setTimeout(go, 30); stay = el; redo(null); }; advShow(); $('#vAdvN').textContent = 'Solving…'; go(); });
+  const USE_NAME = {x:'X-cross', xx:'Double X-cross', af2l:'Advanced F2L', wv:'WV', sv:'SV', ocls:'OCLS', zbls:'Edge control (ZBLS)', coll:'COLL', zbll:'ZBLL'};
+  function advShow(steps){ const a = $('#vAdv'); a.hidden = !redo; if (!redo) return; const w = AutoSolve.cfg(), off2 = k => w.two && (k==='coll' || k==='zbll');
+    $('#vAdvUse').innerHTML = AutoSolve.USES.map(k=>`<button type="button" class="chip" data-use="${k}" aria-pressed="${w.use.includes(k) && !off2(k)}"${off2(k) ? ' disabled' : ''}>${USE_NAME[k]}</button>`).join('');
+    $('#vAdvKnown').checked = w.known; $('#vAdvTwo').checked = w.two; $('#vAdvN').textContent = ''; if (!steps) return;
+    const ids = steps.map(x=>x.id || ''), c = (steps.find(x=>x.kind==='cross') || {label:''}).label, used = AutoSolve.USES.filter(k=>k==='x' ? /^X-cross/.test(c) : k==='xx' ? /^Double/.test(c) : ids.some(i=>BYID[i] && BYID[i].g===AutoSolve.SETS[k]));
+    $('#vAdvNote').textContent = `${used.length ? `Used here: ${used.map(k=>USE_NAME[k]).join(', ')}.` : 'None of these helped on this scramble.'}${w.known ? ' Normal F2L and 2-look are always allowed.' : ''}`; }
+  const advSet = (k, v) => { if (!redo) return; D.prefs[k] = v; save(); playing = false; queue = []; clearTimeout(waitT); advShow(); $('#vAdvN').textContent = 'Solving…'; const go = ()=>{ if (busy) return setTimeout(go, 30); stay = true; redo(null); }; go(); };
+  $('#vAdvUse').addEventListener('click', e=>{ const b = e.target.closest('[data-use]'); if (!b || !redo) return; const k = b.dataset.use, u = new Set(AutoSolve.cfg().use); u.has(k) ? u.delete(k) : u.add(k); advSet('asUse', [...u].join(',')); const n = $(`#vAdvUse [data-use="${k}"]`); if (n) n.focus({preventScroll:true}); });
+  $('#vAdvKnown').addEventListener('change', e=>advSet('asKnown', e.target.checked)); $('#vAdvTwo').addEventListener('change', e=>advSet('asTwo', e.target.checked));
   let stay = null;   // a solve that's only being redone keeps its place on the page
   function openSolve(title, group, st, steps, hint, more){ redo = api.again; api.again = null; const hd = CubeLab.solveHead(title, group); title = hd.title; group = hd.group; showing = hd.scr; curCase=null; after = more && more.then || null; nextHint = hint || 'White on top, green in front. Drag to look around.'; $('#vSpot').hidden=true; $('#vNotes').innerHTML='';
     const ss = steps.map(x=>{ const t = x.moves ? Cube.fmt(Cube.parse(x.moves)).split(' ').filter(Boolean) : []; return {...x, n:t.length, cnt:t.filter(m=>!'xyz'.includes(m[0])).length}; });
-    show(title, group, [{src:'Auto solve', alg: ss.map(x=>x.moves).filter(Boolean).join(' '), state: st.slice(), li:0, setup:'', steps:ss, end:more && more.end}], 0); advShow(); }
+    show(title, group, [{src:'Auto solve', alg: ss.map(x=>x.moves).filter(Boolean).join(' '), state: st.slice(), li:0, setup:'', steps:ss, end:more && more.end}], 0); advShow(ss); }
   function close(quiet){ open=false; playing=false; queue=[]; cancelAnimationFrame(raf); CubeLab.sheetOut($('#sheet')); document.body.style.overflow=''; const f = after; after = null; if (f && quiet!==true) f(); }
   $('#vClose').addEventListener('click', close);
   $('#sheet').addEventListener('click', e=>{ if(e.target.id==='sheet') close(); });

@@ -148,6 +148,5 @@ body.focus{overscroll-behavior:none}
 /* Advanced options for Auto solve, in the 3D view */
 .solveopt{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .solveopt summary .stats{font-weight:500;padding-left:4px}
-.optgrid{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center}
-.optgrid select{width:100%;min-width:0}
+.solveopt .chip:disabled{opacity:.4}
 .solveopt #vAdvNote:empty{display:none}

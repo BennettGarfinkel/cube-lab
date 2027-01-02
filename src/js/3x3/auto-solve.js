@@ -1,25 +1,25 @@
 // ---------- auto solve: CFOP steps, starting with an X-cross when that saves moves (or Roux or ZZ steps, in those modes) on the 3D cube ----------
 const AutoSolve = (() => {
   const algsFor = c => { const out = [], add = a => { if (a && !out.includes(a)) out.push(a); }; add(D.custom[c.id]); add(c.alg); c.alts.forEach(x=>add(x.alg)); return out; };
-  // what Advanced (in the 3D view) is set to. It only applies to CFOP solves started with Auto solve, so the rest of the site keeps the usual solver
-  const pick = (v, l) => l.includes(v) ? v : l[0], cfg = () => { const p = D.prefs, ll = pick(p.asLL, ['auto','2look','coll','zbll']); return {cross:pick(p.asCross, ['auto','plain','x','xx']), ll, eo:!!p.asEO || ll==='coll' || ll==='zbll', known:!!p.asKnown}; };
-  let want = null;
-  const uses = c => ['F2L','OLL','PLL'].includes(c.g) || (c.g==='ZBLL' && (want ? want.ll==='zbll' || (want.ll==='auto' && zbOn()) : zbOn())) || (want && ((c.g==='COLL' && /coll|zbll/.test(want.ll)) || c.g==='2-look' || (c.g==='ZBLS' && want.eo)));
-  let CL = null;   // one solve asks for the list many times
-  const caseList = () => CL || ALL_CASES.filter(uses).map(c=>({g:c.g, id:c.id, known:isOn(status(c.id)), name:c.g==='ZBLL' || c.g==='COLL' || c.g==='ZBLS' ? c.full : c.name, algs: c.g==='F2L' || c.g==='ZBLS' ? algsFor(c) : [D.custom[c.id] || c.alg]}));
-  const engine = makeAutoSolve(Cube, caseList);
+  // ---- Advanced, in the 3D view: what the solver is allowed to use. Each one is used only when the scramble makes it worth it ----
+  const USES = ['x','xx','af2l','wv','sv','ocls','zbls','coll','zbll'], SETS = {af2l:'Adv F2L', wv:'WV', sv:'SV', ocls:'OCLS', zbls:'ZBLS', coll:'COLL', zbll:'ZBLL'};
+  const cfg = () => { const p = D.prefs, u = typeof p.asUse === 'string' ? p.asUse.split(',') : ['x', zbOn() ? 'zbll' : '']; return {use:USES.filter(k=>u.includes(k)), two:!!p.asTwo, known:!!p.asKnown}; };
+  const engine = makeAutoSolve(Cube, () => ALL_CASES.filter(c=>c.g==='F2L'||c.g==='OLL'||c.g==='PLL'||(c.g==='ZBLL' && zbOn())).map(c=>({g:c.g, id:c.id, name:c.g==='ZBLL'?c.full:c.name, algs: c.g==='F2L' ? algsFor(c) : [D.custom[c.id] || c.alg]})));
   const zz = makeZZ(Cube, eoSolver(), engine, eoHolds, () => ALL_CASES.filter(c=>c.g==='ZZ F2L').map(c=>({name:c.full, algs:algsFor(c)})), () => ALL_CASES.filter(c=>c.g==='COLL').map(c=>({name:c.full, alg:algOf(c)})));
   const xc = s => (XC = XC || makeXCross(Cube)).best(s), xxc = s => (XC = XC || makeXCross(Cube)).best2(s);   // built the first time it's needed
-  const advanced = (state, w) => { want = w || cfg(); CL = null; try { CL = caseList(); return engine.solve(state, {any: cnOn(), xc, xxc, ...want}); } finally { want = null; CL = null; } };
+  let SV = null;
+  const advanced = (state, w) => { w = w || cfg(); SV = SV || makeSolver(Cube, engine); const on = new Set(['F2L','OLL','PLL','2-look', ...w.use.map(k=>SETS[k]).filter(Boolean)]), list = ALL_CASES.filter(c=>on.has(c.g)).map(c=>({g:c.g, id:c.id, known:isOn(status(c.id)), name:['F2L','OLL','PLL','2-look'].includes(c.g) ? c.name : c.full, algs:c.g==='F2L' ? algsFor(c) : [D.custom[c.id] || c.alg]}));
+    return SV.solve(state, {any:cnOn(), xc, xxc, use:new Set(w.use), two:w.two, known:w.known, cases:()=>list}) || engine.solve(state, {any:cnOn(), xc}); };
   function run(state, title, btn){
     const was = btn ? btn.textContent : ''; if (btn){ btn.disabled = true; btn.textContent = 'Solving…'; }
     const rx = isRoux(), z = isZZ(); setTimeout(()=>{ let r = null; try { r = rx ? RX.solve(state, {any: cnOn()}) : z ? zz.solve(state, {any: cnOn()}) : advanced(state); } catch(e){ r = null; }
       if (btn){ btn.disabled = false; btn.textContent = was; }
       if (!r){ Viewer.options(); Toast.show("Couldn't auto solve that position. Check the scramble."); return; }
       Viewer.again = rx || z ? null : b => run(state, title, b); Viewer.openSolve(title, `3x3 · ${rx ? 'Roux' : z ? 'ZZ' : 'CFOP'} · ${r.total} move${r.total===1?'':'s'}`, state, r.steps); }, 30); }
-  return { run, engine, xc, cfg, advanced };
+  return { run, engine, xc, cfg, advanced, USES, SETS };
 })();
-CubeLab.solveAdv = (scr, w) => { const st = Cube.apply(S0, scr), t = performance.now(), r = AutoSolve.advanced(st, w); return r && {ms:performance.now() - t, total:r.total, ok:Cube.isSolved(Cube.apply(st, r.steps.map(x=>x.moves).filter(Boolean).join(' '))), steps:r.steps.map(x=>({label:x.label, moves:x.moves, kind:x.kind, id:x.id || ''}))}; };   // for the tests
+CubeLab.setupOf = (id, more) => { const c = BYID[id]; return c ? Cube.fmt(Cube.parse(Cube.invert([c.alg, more].filter(Boolean).join(' ')))) : ''; };
+CubeLab.solveAdv = (scr, w) => { const st = Cube.apply(S0, scr), t = performance.now(), r = AutoSolve.advanced(st, w); return r && {ms:performance.now() - t, total:r.total, cost:r.cost, ok:Cube.isSolved(Cube.apply(st, r.steps.map(x=>x.moves).filter(Boolean).join(' '))), steps:r.steps.map(x=>({label:x.label, moves:x.moves, kind:x.kind, id:x.id || ''}))}; };   // for the tests
 // More uses this solver for one-handed solves and for the 3x3 part of big cubes
 // crossDone: the cross is already there (Yau), so there's no X-cross to look for
 CubeLab.solve3x3 = (s, crossDone) => AutoSolve.engine.solve(s, {any:false, xc:crossDone ? null : AutoSolve.xc});
