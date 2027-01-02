@@ -520,6 +520,8 @@ def main():
             """My pace plays at your usual TPS (there once 3 cases are timed, and remembered); a solve's moves are evenly spaced, and the step cards keep one border after a tap"""
             ctx = r.context(viewport={'width': 390, 'height': 844}); pg = r.page(ctx, site.url); J = pg.evaluate; num = lambda s: float(re.findall(r'[\d.]+', s)[-1])
             menu = lambda v: J("v => { const fits = e => { const c = getComputedStyle(e), x = document.createElement('canvas').getContext('2d'); x.font = c.font; return x.measureText(e.selectedOptions[0].textContent).width <= e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) + .5 && e.parentNode.scrollWidth <= e.parentNode.clientWidth; }, e = [...document.querySelectorAll('#' + v)].find(x => x.offsetParent); return [e.value, [...e.options].map(o => o.textContent), fits(e)]; }", v); setv = lambda v, x: J("([v, x]) => { const e = [...document.querySelectorAll('#' + v)].find(x => x.offsetParent); e.value = x; e.dispatchEvent(new Event('change', {bubbles:true})); }", [v, x])
+            # the line is '4x4 | 131 moves' with drawn separators, so read its last piece of text
+            moves = lambda g: int(re.match(r'\s*(\d+) move', g.evaluate("e => { const w = document.createTreeWalker(e, 4); let t = '', n; while ((n = w.nextNode())) if (/\\d+ move/.test(n.textContent)) t = n.textContent.match(/\\d+ move/)[0]; return t; }")).group(1))
             def solve(ev):
                 s = ev in '23'; p = '#app' + (ev if s else 'M') + ' '; J("([e, s]) => { s ? CubeLab.go(e) : CubeLab.go('m', e); location.hash = '#solve'; }", [ev, s]); time.sleep(1); pg.locator(p + 'button:visible', has_text='Auto solve').first.click(); c = pg.locator('.vclock:visible'); c.wait_for(timeout=30000); time.sleep(0.4); return c, pg.locator(('#v' if s else '#mv') + 'Group:visible')
             c, g = solve('3'); check(menu('vSpeed')[1] == ['Slow', 'Normal', 'Fast', 'Pro'], f"no times yet: {menu('vSpeed')}"); check(J("[...document.querySelectorAll('#app3 #vToks .gs')].length") == 0, 'gaps between the moves of a solve'); pg.locator('#app3 #vClose').click(); time.sleep(0.5)
@@ -530,12 +532,12 @@ def main():
             for ev in ('3', '2', '444'):
                 c, g = solve(ev)
                 for _ in range(8):
-                    if num(g.inner_text()) >= 9: break
+                    if moves(g) >= 9: break
                     pg.locator('#vClose:visible, #mvClose:visible').click(); time.sleep(0.5); pg.locator('button:visible', has_text='New scramble').first.click(); time.sleep(0.8); c, g = solve(ev)
                 v = 'vSpeed' if ev in '23' else 'mvSpeed'; m = menu(v); check(m[1][-1] == 'My pace', f'{ev}: {m}'); setv(v, 'mine'); time.sleep(0.3); check(menu(v)[0] == 'mine', 'picked')
                 for w in (320, 350, 360, 375, 393, 430):
                     pg.set_viewport_size({'width': w, 'height': 844}); J("for (const b of document.querySelectorAll('#vPlay, #mvPlay')) b.textContent = 'Replay'"); check(menu(v)[2], f'{ev}: {w}: the name fits beside Replay'); J("for (const b of document.querySelectorAll('#vPlay, #mvPlay')) b.textContent = 'Play'")
-                pg.set_viewport_size({'width': 390, 'height': 844}); mv = num(g.inner_text()); tot = num(c.inner_text())
+                pg.set_viewport_size({'width': 390, 'height': 844}); mv = moves(g); tot = num(c.inner_text())
                 if ev == '3': check(abs(tot - mv/tps) < .25, f'{mv} moves at {tps} TPS: {tot}s')
                 else: check(.12 < tot/mv < .9, f'{ev}: {mv} moves in {tot}s')
                 pl = pg.locator('#vPlay:visible, #mvPlay:visible'); pl.click(); time.sleep(1.2); pl.click(); time.sleep(0.6); check(0.7 < float(re.findall(r'[\d.]+', c.inner_text())[0]) < 2.2, f'{ev}: {c.inner_text()}')
